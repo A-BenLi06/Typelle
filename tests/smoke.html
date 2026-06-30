@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Markdown Studio Smoke</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 18px;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #f4f6f8;
+        color: #20242a;
+      }
+
+      iframe {
+        width: 100%;
+        height: 620px;
+        border: 1px solid #d9dde3;
+        border-radius: 8px;
+        background: white;
+      }
+
+      pre {
+        white-space: pre-wrap;
+        padding: 14px;
+        border: 1px solid #d9dde3;
+        border-radius: 8px;
+        background: white;
+      }
+
+      .pass {
+        color: #196f3d;
+      }
+
+      .fail {
+        color: #a93226;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Smoke Test</h1>
+    <pre id="result">Running...</pre>
+    <iframe id="appFrame"></iframe>
+
+    <script>
+      const result = document.getElementById("result");
+      const frame = document.getElementById("appFrame");
+
+      function assert(condition, message) {
+        if (!condition) throw new Error(message);
+      }
+
+      function key(target, value) {
+        target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: value }));
+      }
+
+      function shiftKey(target, value) {
+        target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: value, shiftKey: true }));
+      }
+
+      function ctrlKey(target, value) {
+        target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: value, ctrlKey: true }));
+      }
+
+      function ctrlShiftKey(target, value) {
+        target.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: value, ctrlKey: true, shiftKey: true }));
+      }
+
+      function input(target) {
+        target.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: null }));
+      }
+
+      function move(target) {
+        target.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, clientX: 120, clientY: 120 }));
+        target.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: 120, clientY: 120 }));
+      }
+
+      function selectEnd(win, doc, target) {
+        const range = doc.createRange();
+        range.selectNodeContents(target);
+        range.collapse(false);
+        const selection = win.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+
+      function selectText(win, doc, target, start, end) {
+        function pointAt(offset) {
+          let remaining = offset;
+          const walker = doc.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+          let node = walker.nextNode();
+          while (node) {
+            if (remaining <= node.nodeValue.length) return { node, offset: remaining };
+            remaining -= node.nodeValue.length;
+            node = walker.nextNode();
+          }
+          return { node: target, offset: target.childNodes.length };
+        }
+        const startPoint = pointAt(start);
+        const endPoint = pointAt(end);
+        const range = doc.createRange();
+        range.setStart(startPoint.node, startPoint.offset);
+        range.setEnd(endPoint.node, endPoint.offset);
+        const selection = win.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        target.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
+      }
+
+      function appendEmptyBlock(win, doc, preview) {
+        const empty = preview.querySelector(".trailing-paragraph");
+        assert(empty, "write mode should keep a trailing paragraph");
+        selectEnd(win, doc, empty);
+        return empty;
+      }
+
+      function syncPreview(win, preview) {
+        if (win.__MarkdownStudioTest && typeof win.__MarkdownStudioTest.syncPreview === "function") {
+          win.__MarkdownStudioTest.syncPreview();
+        } else {
+          input(preview);
+        }
+      }
+
+      async function run() {
+        const win = frame.contentWindow;
+        const doc = frame.contentDocument;
+        const step = (name) => {
+          result.textContent = "Running...\n" + name;
+        };
+
+        await new Promise((resolve) => setTimeout(resolve, 120));
+
+        const app = doc.querySelector(".app-shell");
+        const source = doc.getElementById("markdownInput");
+        const preview = doc.getElementById("preview");
+        const write = doc.querySelector('button[data-mode="write"]');
+        const split = doc.querySelector('button[data-mode="split"]');
+        const search = doc.getElementById("searchInput");
+        const replace = doc.getElementById("replaceInput");
+        const replaceAll = doc.getElementById("replaceAllBtn");
+        const undo = doc.getElementById("undoBtn");
+        const redo = doc.getElementById("redoBtn");
+
+        step("initial source setup");
+        assert(doc.getElementById("docTitle").value === "Welcome", "default document should use the product welcome title");
+        assert(source.value.includes("# Welcome to Typora Markdown Studio"), "default document should show welcome content");
+        assert(source.value.includes("Local-first editing"), "default document should present polished first-run guidance");
+        assert(!source.value.includes("SOTA Markdown Draft"), "default document should not expose draft placeholder text");
+        assert(!win.__MarkdownStudioTest.isDirty(), "default welcome document should start clean");
+        const welcomeExport = win.__MarkdownStudioTest.buildHtmlExport();
+        assert(welcomeExport.includes("<style>"), "HTML export should embed document styles");
+        assert(!welcomeExport.includes("href=\"styles.css\""), "HTML export should not depend on an external stylesheet");
+        assert(!welcomeExport.includes("trailing-paragraph"), "HTML export should omit the editing placeholder paragraph");
+        assert(!welcomeExport.includes("data-md-line"), "HTML export should omit source mapping internals");
+        assert(welcomeExport.includes("disabled"), "HTML export should make task checkboxes read-only");
+        const originalPrint = win.print;
+        let printCalls = 0;
+        win.print = () => {
+          printCalls += 1;
+        };
+        assert(await win.__MarkdownStudioTest.printDocument(), "browser print workflow should request printing");
+        assert(printCalls === 1, "browser print workflow should call window.print");
+        assert(doc.getElementById("saveState").textContent === "Print requested", "browser print workflow should update status");
+        ctrlKey(source, "p");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(printCalls === 2, "Ctrl+P should route through the print workflow");
+        win.print = originalPrint;
+        const titleInput = doc.getElementById("docTitle");
+        titleInput.focus();
+        ctrlKey(titleInput, "k");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(!doc.getElementById("commandPalette").classList.contains("hidden"), "global Ctrl+K should open command palette from title input");
+        key(doc, "Escape");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(doc.getElementById("commandPalette").classList.contains("hidden"), "escape should close command palette");
+        ctrlKey(titleInput, ",");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(!doc.getElementById("settingsModal").classList.contains("hidden"), "global Ctrl+, should open settings from title input");
+        doc.getElementById("settingsCloseBtn").click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        const focusBefore = app.getAttribute("data-focus");
+        ctrlShiftKey(titleInput, "F");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(app.getAttribute("data-focus") !== focusBefore, "global Ctrl+Shift+F should toggle focus mode from title input");
+        ctrlShiftKey(titleInput, "F");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(app.getAttribute("data-focus") === focusBefore, "global Ctrl+Shift+F should toggle focus mode back");
+        split.click();
+        source.value = "# Smoke\n\n- [ ] Toggle me\n\n[Old link](https://example.com/old)\n\n![Old image](data:image/gif;base64,R0lGODlhAQABAAAAACw= \"Old title\")\n\nParagraph";
+        input(source);
+        write.click();
+
+        assert(app.getAttribute("data-mode") === "write", "write mode should be active");
+        assert(preview.getAttribute("contenteditable") === "true", "preview should be editable in write mode");
+        assert(doc.querySelector("#preview .trailing-paragraph"), "write mode should render a trailing paragraph");
+        assert(!undo.disabled, "undo should be available after source edit");
+        assert(redo.disabled, "redo should start unavailable after a fresh edit");
+        assert(doc.querySelector("#preview h1").textContent === "Smoke", "heading should render");
+        const task = doc.querySelector("#preview .task-check");
+        assert(task && !task.disabled, "task checkbox should be editable in write mode");
+        task.click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(task.checked, "task checkbox should become checked");
+        assert(source.value.includes("- [x] Toggle me"), "task checkbox should sync checked markdown");
+
+        step("toolbar accessibility");
+        const toolButtons = Array.from(doc.querySelectorAll(".top-actions .icon-button, .formatbar button, #inlineToolbar button, #visualInlineToolbar button, #visualBlockToolbar button, #visualTableToolbar button, #visualCodeToolbar button"));
+        assert(toolButtons.length >= 45, "toolbars should expose the expected compact controls");
+        toolButtons.forEach((button) => {
+          const label = button.getAttribute("aria-label");
+          assert(label && label.trim(), "tool button should expose an aria-label");
+          assert(button.getAttribute("title") && button.getAttribute("title").trim(), "tool button should expose a tooltip title");
+          assert(button.textContent.trim().length <= 4, "tool button should use a compact visible label");
+        });
+        const actionButtons = Array.from(doc.querySelectorAll(".top-actions .icon-button"));
+        actionButtons.forEach((button) => {
+          assert(button.getBoundingClientRect().width <= 44, "top action buttons should keep stable icon sizing");
+        });
+
+        step("settings workflow");
+        doc.getElementById("settingsBtn").click();
+        assert(!doc.getElementById("settingsModal").classList.contains("hidden"), "settings modal should open");
+        const fontSize = doc.getElementById("settingsFontSize");
+        const lineWidth = doc.getElementById("settingsLineWidth");
+        const spellcheck = doc.getElementById("settingsSpellcheck");
+        const showPanels = doc.getElementById("settingsShowPanels");
+        const showStatus = doc.getElementById("settingsShowStatus");
+        fontSize.value = "19";
+        input(fontSize);
+        lineWidth.value = "860";
+        input(lineWidth);
+        spellcheck.checked = false;
+        spellcheck.dispatchEvent(new Event("change", { bubbles: true }));
+        showPanels.checked = false;
+        showPanels.dispatchEvent(new Event("change", { bubbles: true }));
+        showStatus.checked = false;
+        showStatus.dispatchEvent(new Event("change", { bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(app.style.getPropertyValue("--editor-font-size") === "19px", "font size setting should update editor CSS variable");
+        assert(app.style.getPropertyValue("--editor-line-width") === "860px", "line width setting should update editor CSS variable");
+        assert(source.spellcheck === false, "spellcheck setting should update source textarea");
+        assert(app.getAttribute("data-panels") === "off", "panel setting should hide side panels");
+        assert(app.getAttribute("data-status") === "off", "status setting should hide status bar");
+        fontSize.value = "17";
+        input(fontSize);
+        lineWidth.value = "780";
+        input(lineWidth);
+        spellcheck.checked = true;
+        spellcheck.dispatchEvent(new Event("change", { bubbles: true }));
+        showPanels.checked = true;
+        showPanels.dispatchEvent(new Event("change", { bubbles: true }));
+        showStatus.checked = true;
+        showStatus.dispatchEvent(new Event("change", { bubbles: true }));
+        doc.getElementById("settingsCloseBtn").click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(doc.getElementById("settingsModal").classList.contains("hidden"), "settings modal should close");
+        assert(app.getAttribute("data-panels") === "on", "panel setting should restore side panels");
+        assert(app.getAttribute("data-status") === "on", "status setting should restore status bar");
+
+        step("workspace backup workflow");
+        const workspaceBackup = JSON.parse(win.__MarkdownStudioTest.buildWorkspaceBackup());
+        assert(workspaceBackup.type === "typora-markdown-studio-backup", "workspace backup should carry a product backup type");
+        assert(workspaceBackup.version === 1, "workspace backup should carry a supported schema version");
+        assert(workspaceBackup.document.markdown.includes("# Smoke"), "workspace backup should include the current markdown");
+        assert(workspaceBackup.workspace.settings.fontSize === 17, "workspace backup should include normalized settings");
+        const markdownBeforeInvalidBackup = source.value;
+        assert(!win.__MarkdownStudioTest.applyWorkspaceBackup("{", "broken.json", { skipConfirm: true }), "invalid workspace backup should be rejected");
+        assert(source.value === markdownBeforeInvalidBackup, "invalid workspace backup should not replace the document");
+        const browserBackupJson = JSON.stringify({
+          type: "typora-markdown-studio-backup",
+          version: 1,
+          document: {
+            title: "Restored",
+            markdown: "# Restored\n\nBackup body",
+            fileName: "Restored.md"
+          },
+          workspace: {
+            theme: "dark",
+            mode: "split",
+            focus: false,
+            settings: {
+              fontSize: 18,
+              lineWidth: 820,
+              spellcheck: false,
+              showPanels: true,
+              showStatus: true
+            },
+            recentDocuments: [
+              { fileName: "Backup.md", token: "token-backup", openedAt: Date.now() }
+            ]
+          }
+        });
+        assert(win.__MarkdownStudioTest.applyWorkspaceBackup(browserBackupJson, "backup.json", { skipConfirm: true }), "valid workspace backup should import");
+        assert(source.value.includes("# Restored"), "workspace backup import should replace markdown");
+        assert(doc.getElementById("docTitle").value === "Restored", "workspace backup import should restore title");
+        assert(app.getAttribute("data-theme") === "dark", "workspace backup import should restore theme");
+        assert(app.getAttribute("data-mode") === "split", "workspace backup import should restore mode");
+        assert(win.__MarkdownStudioTest.getSettings().fontSize === 18, "workspace backup import should restore settings");
+        assert(doc.getElementById("recentPanel").textContent.includes("Backup.md"), "workspace backup import should restore recent index");
+        assert(!doc.getElementById("recentClearBtn").disabled, "restored recent files should enable clear recent");
+        const localRecentRemove = doc.querySelector("#recentPanel [data-recent-remove]");
+        assert(localRecentRemove && localRecentRemove.getAttribute("aria-label").includes("Backup.md"), "recent remove button should be accessible");
+        localRecentRemove.click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(!doc.getElementById("recentPanel").textContent.includes("Backup.md"), "recent remove should delete one restored recent item");
+        assert(doc.getElementById("recentPanel").textContent.includes("No recent files"), "recent panel should show empty state after removing the only recent item");
+        assert(doc.getElementById("recentClearBtn").disabled, "empty recent list should disable clear recent");
+        assert(win.__MarkdownStudioTest.getAboutInfo().currentFile === "Untitled document", "workspace backup import should clear native file binding");
+        assert(!win.__MarkdownStudioTest.isDirty(), "workspace backup import should start clean");
+
+        step("workspace reset workflow");
+        assert(win.__MarkdownStudioTest.applyWorkspaceBackup(browserBackupJson, "backup.json", { skipConfirm: true }), "workspace reset setup should import non-default backup state");
+        assert(doc.getElementById("recentPanel").textContent.includes("Backup.md"), "workspace reset setup should restore recent files");
+        assert(win.__MarkdownStudioTest.getAboutInfo().autosave !== "Empty", "workspace reset setup should have local autosave state");
+        assert(win.__MarkdownStudioTest.resetWorkspace({ skipConfirm: true }), "workspace reset should complete without confirmation when requested by tests");
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(doc.getElementById("docTitle").value === "Welcome", "workspace reset should restore the welcome title");
+        assert(source.value.includes("# Welcome to Typora Markdown Studio"), "workspace reset should restore the welcome sample document");
+        assert(app.getAttribute("data-theme") === "light", "workspace reset should restore the light theme");
+        assert(app.getAttribute("data-mode") === "write", "workspace reset should restore write mode");
+        assert(app.getAttribute("data-focus") === "off", "workspace reset should leave focus mode off");
+        const resetSettings = win.__MarkdownStudioTest.getSettings();
+        assert(resetSettings.fontSize === 17 && resetSettings.lineWidth === 780, "workspace reset should restore default size settings");
+        assert(resetSettings.spellcheck && resetSettings.showPanels && resetSettings.showStatus, "workspace reset should restore default toggles");
+        assert(doc.getElementById("recentPanel").textContent.includes("No recent files"), "workspace reset should clear recent files");
+        assert(doc.getElementById("recentClearBtn").disabled, "workspace reset should disable recent clear on an empty list");
+        assert(win.__MarkdownStudioTest.getAboutInfo().currentFile === "Untitled document", "workspace reset should clear the current file label");
+        assert(win.__MarkdownStudioTest.getAboutInfo().autosave === "Empty", "workspace reset should remove local autosave storage");
+        assert(!win.__MarkdownStudioTest.isDirty(), "workspace reset should leave the welcome document clean");
+
+        step("about workflow");
+        doc.getElementById("aboutBtn").click();
+        const aboutModal = doc.getElementById("aboutModal");
+        assert(!aboutModal.classList.contains("hidden"), "about modal should open");
+        const aboutInfo = win.__MarkdownStudioTest.getAboutInfo();
+        assert(doc.getElementById("aboutVersion").textContent === "0.1.0.0", "about modal should show product version");
+        assert(doc.getElementById("aboutRuntime").textContent === aboutInfo.runtime, "about modal should show runtime");
+        assert(doc.getElementById("aboutPackage").textContent.indexOf("Windows.Universal") !== -1, "about modal should show UWP target");
+        doc.getElementById("aboutCloseBtn").click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(aboutModal.classList.contains("hidden"), "about modal should close");
+
+        step("preview source mapping");
+        split.click();
+        source.value = "# Map\n\nFirst paragraph\n\nSecond paragraph";
+        input(source);
+        const mappedParagraph = Array.from(doc.querySelectorAll("#preview p")).find((node) => node.textContent.trim() === "Second paragraph");
+        assert(mappedParagraph && mappedParagraph.getAttribute("data-md-line") === "4", "preview paragraph should expose source line metadata");
+        mappedParagraph.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(source.selectionStart === source.value.indexOf("Second paragraph"), "preview block click should move source cursor to mapped line");
+        assert(mappedParagraph.classList.contains("is-source-active"), "preview block click should highlight mapped preview block");
+        assert(doc.querySelector('#blocksPanel [data-line="4"].active'), "preview block click should sync block navigator active state");
+        source.focus();
+        source.setSelectionRange(source.value.indexOf("First paragraph"), source.value.indexOf("First paragraph"));
+        source.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, key: "ArrowUp" }));
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        const firstMappedParagraph = Array.from(doc.querySelectorAll("#preview p")).find((node) => node.textContent.trim() === "First paragraph");
+        assert(firstMappedParagraph.classList.contains("is-source-active"), "source cursor movement should highlight matching preview block");
+        assert(doc.querySelector('#blocksPanel [data-line="2"].active'), "source cursor movement should sync block navigator active state");
+        write.click();
+
+        step("list marker round trip");
+        split.click();
+        source.value = "# Marker Roundtrip\n\n* Asterisk\n  + Plus child\n2) Ordered paren";
+        input(source);
+        write.click();
+        assert(doc.querySelector('#preview li[data-md-marker="*"]'), "asterisk list marker should render as metadata");
+        assert(doc.querySelector('#preview li[data-md-marker="+"]'), "plus list marker should render as metadata");
+        assert(doc.querySelector('#preview li[data-md-marker="2)"]'), "ordered paren marker should render as metadata");
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("* Asterisk"), "round-trip should preserve asterisk list marker");
+        assert(source.value.includes("  + Plus child"), "round-trip should preserve plus child list marker");
+        assert(source.value.includes("2) Ordered paren"), "round-trip should preserve ordered paren marker");
+
+        step("definition round trip");
+        split.click();
+        source.value = "+++\ntitle = \"Round Trip\"\ntags = [\"uwp\", \"sota\"]\n+++\n\nReference [Milkdown][milkdown] and footnote[^deep].\n\n[milkdown]: https://milkdown.dev \"Milkdown Docs\"\n\n[^deep]: First line\n  second line";
+        input(source);
+        const footnoteItem = doc.querySelector('#preview .md-footnotes li[data-md-footnote-id="deep"]');
+        assert(footnoteItem && footnoteItem.getAttribute("data-md-line") === "9", "footnote definition should expose source line metadata");
+        const referenceInspectorRow = Array.from(doc.querySelectorAll("#referencePanel .reference-row")).find((row) => row.textContent.includes("ref:milkdown"));
+        assert(referenceInspectorRow && referenceInspectorRow.getAttribute("data-line") === "7", "reference inspector row should expose source line metadata");
+        referenceInspectorRow.click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(source.selectionStart === source.value.indexOf("[milkdown]: https://milkdown.dev"), "reference inspector click should move source cursor to definition line");
+        const footnoteInspectorRow = Array.from(doc.querySelectorAll("#referencePanel .reference-row")).find((row) => row.textContent.includes("fn:deep"));
+        assert(footnoteInspectorRow && footnoteInspectorRow.getAttribute("data-line") === "9", "footnote inspector row should expose source line metadata");
+        footnoteInspectorRow.click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(source.selectionStart === source.value.indexOf("[^deep]: First line"), "footnote inspector click should move source cursor to definition line");
+        footnoteItem.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(source.selectionStart === source.value.indexOf("[^deep]: First line"), "footnote preview click should move source cursor to definition line");
+        assert(footnoteItem.classList.contains("is-source-active"), "footnote preview click should highlight mapped definition");
+        assert(doc.querySelector('#blocksPanel [data-line="9"].active'), "footnote preview click should sync block navigator active state");
+        write.click();
+        assert(doc.querySelector("#preview .md-frontmatter"), "frontmatter should render");
+        assert(doc.querySelector('#preview a[data-md-reference-id="milkdown"]'), "reference link should keep definition metadata");
+        assert(doc.querySelector('#preview sup[data-md-footnote-ref="deep"]'), "footnote reference should keep definition metadata");
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(source.value.includes("+++\ntitle = \"Round Trip\"\ntags = [\"uwp\", \"sota\"]\n+++"), "frontmatter raw block should survive visual sync");
+        assert(source.value.includes("[Milkdown][milkdown]"), "reference link syntax should survive visual sync");
+        assert(source.value.includes("[milkdown]: https://milkdown.dev \"Milkdown Docs\""), "reference definition should survive visual sync");
+        assert(source.value.includes("[^deep]: First line\n  second line"), "multiline footnote definition should survive visual sync");
+
+        step("visual reference link");
+        const referenceLink = doc.querySelector('#preview a[data-md-reference-id="milkdown"]');
+        assert(referenceLink, "reference link should render for visual editing");
+        referenceLink.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        const referencePopover = doc.getElementById("visualReferencePopover");
+        assert(!referencePopover.classList.contains("hidden"), "visual reference popover should open on reference link click");
+        assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "reference click should not open normal link popover");
+        const referenceText = doc.getElementById("visualReferenceText");
+        const referenceId = doc.getElementById("visualReferenceId");
+        const referenceHref = doc.getElementById("visualReferenceHref");
+        const referenceTitle = doc.getElementById("visualReferenceTitle");
+        referenceText.value = "Milkdown Docs";
+        input(referenceText);
+        referenceId.value = "milkdocs";
+        input(referenceId);
+        referenceHref.value = "https://example.com/milk";
+        input(referenceHref);
+        referenceTitle.value = "Edited Docs";
+        input(referenceTitle);
+        referencePopover.querySelector('[data-reference-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(source.value.includes("[Milkdown Docs][milkdocs]"), "visual reference edit should update reference syntax");
+        assert(source.value.includes("[milkdocs]: https://example.com/milk \"Edited Docs\""), "visual reference edit should update reference definition");
+        assert(!source.value.includes("[milkdown]: https://milkdown.dev \"Milkdown Docs\""), "visual reference edit should remove unused old definition");
+        assert(doc.getElementById("referencePanel").textContent.includes("ref:milkdocs"), "visual reference edit should update reference inspector");
+
+        step("visual wiki link");
+        split.click();
+        source.value = "# Wiki Roundtrip\n\nJump to [[Design System|design notes]] and [[Roadmap]].";
+        input(source);
+        write.click();
+        const wikiAlias = doc.querySelector('#preview .wiki-link[data-md-wiki-target="Design System"]');
+        const wikiPlain = doc.querySelector('#preview .wiki-link[data-md-wiki-target="Roadmap"]');
+        assert(wikiAlias && wikiAlias.textContent === "design notes", "wiki alias link should render display text with target metadata");
+        assert(wikiPlain && wikiPlain.textContent === "Roadmap", "plain wiki link should render target text");
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("[[Design System|design notes]]"), "wiki alias syntax should survive visual sync");
+        assert(source.value.includes("[[Roadmap]]"), "plain wiki syntax should survive visual sync");
+        wikiAlias.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        const wikiPopover = doc.getElementById("visualWikiPopover");
+        assert(!wikiPopover.classList.contains("hidden"), "visual wiki popover should open on wiki link click");
+        assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "wiki click should not open normal link popover");
+        const wikiTarget = doc.getElementById("visualWikiTarget");
+        const wikiAliasInput = doc.getElementById("visualWikiAlias");
+        wikiTarget.value = "Architecture Notes";
+        input(wikiTarget);
+        wikiAliasInput.value = "architecture";
+        input(wikiAliasInput);
+        wikiPopover.querySelector('[data-wiki-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("[[Architecture Notes|architecture]]"), "visual wiki edit should update target and alias syntax");
+        const editedWiki = doc.querySelector('#preview .wiki-link[data-md-wiki-target="Architecture Notes"]');
+        assert(editedWiki && editedWiki.textContent === "architecture", "visual wiki edit should keep rendered alias");
+        editedWiki.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        doc.getElementById("visualWikiPopover").querySelector('[data-wiki-action="unlink"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("Jump to architecture and [[Roadmap]]."), "visual wiki unlink should remove only the selected wiki syntax");
+
+        step("visual inline math");
+        split.click();
+        source.value = "# Inline Math\n\nUse $E = mc^2$ beside `code`.";
+        input(source);
+        write.click();
+        const inlineMath = doc.querySelector('#preview .inline-math[data-md-inline-math="E = mc^2"]');
+        assert(inlineMath && inlineMath.textContent === "E = mc^2", "inline math should render with formula metadata");
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("$E = mc^2$"), "inline math should survive visual sync as dollar syntax");
+        assert(source.value.includes("`code`"), "ordinary inline code should stay code while inline math is preserved");
+        inlineMath.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        const inlineMathPopover = doc.getElementById("visualMathPopover");
+        assert(!inlineMathPopover.classList.contains("hidden"), "visual math popover should open on inline math click");
+        const inlineMathSource = doc.getElementById("visualMathSource");
+        inlineMathSource.value = "\\alpha + \\beta";
+        input(inlineMathSource);
+        inlineMathPopover.querySelector('[data-math-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("$\\alpha + \\beta$"), "visual inline math edit should sync dollar math syntax");
+        const editedInlineMath = Array.from(doc.querySelectorAll("#preview .inline-math"))
+          .find((node) => node.getAttribute("data-md-inline-math") === "\\alpha + \\beta");
+        assert(editedInlineMath && editedInlineMath.textContent === "\\alpha + \\beta", "visual inline math edit should keep rendered formula metadata");
+        editedInlineMath.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        doc.getElementById("visualMathPopover").querySelector('[data-math-action="paragraph"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("Use \\alpha + \\beta beside `code`."), "visual inline math text conversion should remove only dollar syntax");
+
+        step("visual keyboard key");
+        split.click();
+        source.value = "# Keyboard\n\nPress <kbd>Ctrl+K</kbd> then <kbd>Enter</kbd>.";
+        input(source);
+        write.click();
+        const kbd = doc.querySelector("#preview kbd");
+        assert(kbd && kbd.textContent === "Ctrl+K", "kbd should render as a keyboard key");
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("<kbd>Ctrl+K</kbd>"), "kbd should survive visual sync as HTML kbd syntax");
+        kbd.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        const kbdPopover = doc.getElementById("visualKbdPopover");
+        assert(!kbdPopover.classList.contains("hidden"), "visual kbd popover should open on keyboard key click");
+        assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "kbd click should not open link popover");
+        const kbdText = doc.getElementById("visualKbdText");
+        kbdText.value = "Ctrl+Shift+P";
+        input(kbdText);
+        kbdPopover.querySelector('[data-kbd-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("<kbd>Ctrl+Shift+P</kbd>"), "visual kbd edit should sync HTML kbd syntax");
+        const editedKbd = Array.from(doc.querySelectorAll("#preview kbd")).find((node) => node.textContent === "Ctrl+Shift+P");
+        assert(editedKbd, "visual kbd edit should update rendered key text");
+        editedKbd.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        doc.getElementById("visualKbdPopover").querySelector('[data-kbd-action="text"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("Press Ctrl+Shift+P then <kbd>Enter</kbd>."), "visual kbd text conversion should remove only selected kbd markup");
+
+        split.click();
+        source.value = "+++\ntitle = \"Round Trip\"\ntags = [\"uwp\", \"sota\"]\n+++\n\nReference [Milkdown Docs][milkdocs] and footnote[^deep].\n\n[milkdocs]: https://example.com/milk \"Edited Docs\"\n\n[^deep]: First line\n  second line";
+        input(source);
+        write.click();
+
+        step("visual frontmatter");
+        const frontmatter = doc.querySelector("#preview .md-frontmatter");
+        assert(frontmatter, "frontmatter block should render");
+        frontmatter.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        const frontmatterPopover = doc.getElementById("visualFrontmatterPopover");
+        assert(!frontmatterPopover.classList.contains("hidden"), "visual frontmatter popover should open on frontmatter click");
+        assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "frontmatter click should not open link popover");
+        const frontmatterFence = doc.getElementById("visualFrontmatterFence");
+        const frontmatterRaw = doc.getElementById("visualFrontmatterRaw");
+        frontmatterFence.value = "---";
+        input(frontmatterFence);
+        frontmatterRaw.value = "title: Visual Meta\ntags: editor, uwp\nstatus: reviewed";
+        input(frontmatterRaw);
+        frontmatterPopover.querySelector('[data-frontmatter-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(source.value.includes("---\ntitle: Visual Meta\ntags: editor, uwp\nstatus: reviewed\n---"), "visual frontmatter edit should sync raw markdown and fence");
+        assert(doc.querySelector("#preview .md-frontmatter").getAttribute("data-md-fence") === "---", "visual frontmatter edit should update fence metadata");
+        assert(doc.getElementById("metaPanel").textContent.includes("Visual Meta"), "visual frontmatter edit should update metadata inspector");
+        assert(doc.getElementById("metaPanel").textContent.includes("reviewed"), "visual frontmatter edit should include new metadata keys");
+
+        step("visual footnote");
+        const footnoteRef = doc.querySelector('#preview sup[data-md-footnote-ref="deep"]');
+        assert(footnoteRef, "footnote reference should render");
+        footnoteRef.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        const footnotePopover = doc.getElementById("visualFootnotePopover");
+        assert(!footnotePopover.classList.contains("hidden"), "visual footnote popover should open on footnote reference click");
+        assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "footnote click should not open normal link popover");
+        const footnoteLabel = doc.getElementById("visualFootnoteLabel");
+        const footnoteText = doc.getElementById("visualFootnoteText");
+        footnoteLabel.value = "edited";
+        input(footnoteLabel);
+        footnoteText.value = "Edited first\nEdited second";
+        input(footnoteText);
+        footnotePopover.querySelector('[data-footnote-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("footnote[^edited]"), "visual footnote edit should update reference label");
+        assert(source.value.includes("[^edited]: Edited first\n  Edited second"), "visual footnote edit should update multiline definition");
+
+        step("visual callout");
+        split.click();
+        source.value = "# Callout Roundtrip\n\n> [!warning] Risk title\n> First line\n> Second **line**";
+        input(source);
+        write.click();
+        const callout = doc.querySelector("#preview .md-callout.warn");
+        assert(callout, "callout should render with warning tone");
+        assert(callout.getAttribute("data-md-callout-kind") === "WARNING", "callout kind should normalize while keeping metadata");
+        assert(callout.getAttribute("data-md-callout-title") === "Risk title", "callout title should render as metadata");
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(source.value.includes("> [!WARNING] Risk title"), "callout round-trip should preserve explicit title");
+        assert(source.value.includes("> First line\n> Second **line**"), "callout round-trip should preserve body lines and inline markdown");
+        callout.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        const calloutPopover = doc.getElementById("visualCalloutPopover");
+        assert(!calloutPopover.classList.contains("hidden"), "visual callout popover should open on callout click");
+        assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "callout click should not open link popover");
+        const calloutKind = doc.getElementById("visualCalloutKind");
+        const calloutTitle = doc.getElementById("visualCalloutTitle");
+        const calloutBody = doc.getElementById("visualCalloutBody");
+        calloutKind.value = "tip";
+        input(calloutKind);
+        calloutTitle.value = "Better title";
+        input(calloutTitle);
+        calloutBody.value = "New first\nNew **second**";
+        input(calloutBody);
+        calloutPopover.querySelector('[data-callout-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(callout.classList.contains("tip"), "visual callout edit should update tone");
+        assert(source.value.includes("> [!TIP] Better title\n> New first\n> New **second**"), "visual callout edit should sync markdown kind, title, and body");
+        split.click();
+        source.value = "# Smoke\n\n- [x] Toggle me\n\n[Old link](https://example.com/old)\n\n![Old image](data:image/gif;base64,R0lGODlhAQABAAAAACw= \"Old title\")\n\nParagraph";
+        input(source);
+        write.click();
+
+        step("visual link");
+        const link = doc.querySelector('#preview a[href="https://example.com/old"]');
+        assert(link, "link should render");
+        link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        const linkPopover = doc.getElementById("visualLinkPopover");
+        assert(!linkPopover.classList.contains("hidden"), "visual link popover should open on link click");
+        const linkText = doc.getElementById("visualLinkText");
+        const linkHref = doc.getElementById("visualLinkHref");
+        linkText.value = "New link";
+        input(linkText);
+        linkHref.value = "https://example.com/new";
+        input(linkHref);
+        linkPopover.querySelector('[data-link-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(link.textContent === "New link", "visual link popover should update link text");
+        assert(link.getAttribute("href") === "https://example.com/new", "visual link popover should update href");
+        assert(source.value.includes("[New link](https://example.com/new)"), "visual link edit should sync markdown");
+
+        step("visual image");
+        const image = doc.querySelector('#preview img[alt="Old image"]');
+        assert(image, "image should render");
+        image.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        const imagePopover = doc.getElementById("visualImagePopover");
+        assert(!imagePopover.classList.contains("hidden"), "visual image popover should open on image click");
+        const imageAlt = doc.getElementById("visualImageAlt");
+        const imageSrc = doc.getElementById("visualImageSrc");
+        const imageTitle = doc.getElementById("visualImageTitle");
+        imageAlt.value = "New image";
+        input(imageAlt);
+        imageSrc.value = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+        input(imageSrc);
+        imageTitle.value = "New title";
+        input(imageTitle);
+        imagePopover.querySelector('[data-image-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(image.getAttribute("alt") === "New image", "visual image popover should update alt text");
+        assert(image.getAttribute("title") === "New title", "visual image popover should update title");
+        assert(source.value.includes("![New image](data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw== \"New title\")"), "visual image edit should sync markdown");
+        undo.click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("![Old image](data:image/gif;base64,R0lGODlhAQABAAAAACw= \"Old title\")"), "undo should restore visual image markdown");
+        assert(doc.querySelector('#preview img[alt="Old image"]'), "undo should restore visual image preview");
+        assert(!redo.disabled, "redo should be available after undo");
+        redo.click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("![New image](data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw== \"New title\")"), "redo should reapply visual image markdown");
+        assert(doc.querySelector('#preview img[alt="New image"]'), "redo should reapply visual image preview");
+
+        step("visual autolink");
+        split.click();
+        source.value = "# Autolink\n\nVisit https://example.com/raw and mailto:hello@example.com.";
+        input(source);
+        write.click();
+        const autoLink = doc.querySelector('#preview a[data-md-autolink="true"][href="https://example.com/raw"]');
+        assert(autoLink && autoLink.textContent === "https://example.com/raw", "bare URL should render as an autolink with metadata");
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("Visit https://example.com/raw and mailto:hello@example.com."), "autolink visual sync should preserve bare URL syntax");
+        assert(!source.value.includes("[https://example.com/raw](https://example.com/raw)"), "autolink visual sync should not wrap bare URL as Markdown link");
+        autoLink.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        assert(!linkPopover.classList.contains("hidden"), "visual link popover should open on autolink click");
+        linkText.value = "https://example.com/raw";
+        input(linkText);
+        linkHref.value = "https://example.com/raw";
+        input(linkHref);
+        linkPopover.querySelector('[data-link-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("Visit https://example.com/raw and mailto:hello@example.com."), "unchanged autolink edit should remain bare URL syntax");
+        const editedAutoLink = doc.querySelector('#preview a[data-md-autolink="true"][href="https://example.com/raw"]');
+        editedAutoLink.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        linkText.value = "Example site";
+        input(linkText);
+        linkHref.value = "https://example.com/raw";
+        input(linkHref);
+        linkPopover.querySelector('[data-link-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("[Example site](https://example.com/raw)"), "renamed autolink should convert to explicit Markdown link");
+        assert(!doc.querySelector('#preview a[data-md-autolink="true"][href="https://example.com/raw"]'), "renamed autolink should drop autolink metadata");
+        split.click();
+        source.value = "# Smoke\n\n- [x] Toggle me\n\nParagraph";
+        input(source);
+        write.click();
+
+        step("markdown shortcuts and visual lists");
+        step("shortcut heading marker");
+        const shortcutHeadingMarker = doc.createElement("p");
+        shortcutHeadingMarker.textContent = "##";
+        preview.appendChild(shortcutHeadingMarker);
+        selectEnd(win, doc, shortcutHeadingMarker);
+        key(preview, " ");
+        step("shortcut heading sync");
+        const shortcutHeading = Array.from(doc.querySelectorAll("#preview h2")).find((node) => !node.textContent.trim());
+        assert(shortcutHeading, "markdown shortcut should turn ## into a heading");
+        shortcutHeading.textContent = "Shortcut Heading";
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        assert(source.value.includes("## Shortcut Heading"), "heading shortcut should sync markdown");
+
+        step("shortcut list marker");
+        const shortcutListMarker = doc.createElement("p");
+        shortcutListMarker.textContent = "-";
+        preview.appendChild(shortcutListMarker);
+        selectEnd(win, doc, shortcutListMarker);
+        key(preview, " ");
+        step("shortcut list sync");
+        const shortcutListItem = Array.from(doc.querySelectorAll("#preview li")).find((node) => !node.textContent.trim());
+        assert(shortcutListItem, "markdown shortcut should turn - into a list item");
+        shortcutListItem.textContent = "Shortcut item";
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        assert(source.value.includes("- Shortcut item"), "list shortcut should sync markdown");
+        step("visual list enter");
+        selectEnd(win, doc, shortcutListItem);
+        assert(win.__MarkdownStudioTest.visualListEnter(), "visual list enter command should run");
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        let visualListItems = Array.from(doc.querySelectorAll("#preview li")).filter((node) => node.closest("#preview") && node.parentElement === shortcutListItem.parentElement);
+        let insertedListItem = visualListItems[visualListItems.indexOf(shortcutListItem) + 1];
+        assert(insertedListItem, "enter in visual list should create a same-level list item");
+        insertedListItem.textContent = "Nested child";
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        assert(source.value.includes("- Nested child"), "visual list enter should sync the new item");
+        step("visual list indent");
+        selectEnd(win, doc, insertedListItem);
+        assert(win.__MarkdownStudioTest.visualListIndent(false), "visual list indent command should run");
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(insertedListItem.getAttribute("data-md-indent") === "1", "tab in visual list should indent item");
+        assert(source.value.includes("  - Nested child"), "visual list indent should sync nested markdown");
+        step("visual list outdent");
+        selectEnd(win, doc, insertedListItem);
+        assert(win.__MarkdownStudioTest.visualListIndent(true), "visual list outdent command should run");
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(insertedListItem.getAttribute("data-md-indent") === "0", "shift tab in visual list should outdent item");
+        assert(source.value.includes("- Nested child"), "visual list outdent should sync markdown");
+        step("visual list empty item");
+        selectEnd(win, doc, insertedListItem);
+        assert(win.__MarkdownStudioTest.visualListEnter(), "visual list enter should create an empty item");
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        visualListItems = Array.from(doc.querySelectorAll("#preview li")).filter((node) => node.closest("#preview") && node.parentElement === shortcutListItem.parentElement);
+        const emptyListItem = visualListItems[visualListItems.indexOf(insertedListItem) + 1];
+        assert(emptyListItem && !emptyListItem.textContent.trim(), "enter after list item should create an empty list item");
+        step("visual list exit");
+        selectEnd(win, doc, emptyListItem);
+        assert(win.__MarkdownStudioTest.visualListEnter(), "visual list enter should exit empty item");
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(!doc.body.contains(emptyListItem), "enter on empty visual list item should exit the list");
+        assert(Array.from(doc.querySelectorAll("#preview p")).some((node) => !node.textContent.trim()), "exiting a visual list should create an empty paragraph");
+
+        const shortcutQuoteMarker = doc.createElement("p");
+        shortcutQuoteMarker.textContent = ">";
+        preview.appendChild(shortcutQuoteMarker);
+        selectEnd(win, doc, shortcutQuoteMarker);
+        key(preview, " ");
+        const shortcutQuote = Array.from(doc.querySelectorAll("#preview blockquote p")).find((node) => !node.textContent.trim());
+        assert(shortcutQuote, "markdown shortcut should turn > into a quote");
+        shortcutQuote.textContent = "Shortcut quote";
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        assert(source.value.includes("> Shortcut quote"), "quote shortcut should sync markdown");
+
+        step("visual inline and block toolbar");
+        const paragraph = Array.from(doc.querySelectorAll("#preview p")).find((node) => node.textContent.trim() === "Paragraph");
+        assert(paragraph, "paragraph block should render");
+        selectText(win, doc, paragraph, 0, 9);
+        const visualInlineToolbar = doc.getElementById("visualInlineToolbar");
+        assert(!visualInlineToolbar.classList.contains("hidden"), "visual inline toolbar should open on selection");
+        visualInlineToolbar.querySelector('[data-visual-inline="bold"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("**Paragraph**"), "visual inline bold should sync markdown");
+        const boldParagraph = Array.from(doc.querySelectorAll("#preview p")).find((node) => node.textContent.trim() === "Paragraph");
+        selectText(win, doc, boldParagraph, 0, 9);
+        assert(!visualInlineToolbar.classList.contains("hidden"), "visual inline toolbar should reopen after bold");
+        visualInlineToolbar.querySelector('[data-visual-inline="mark"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("==**Paragraph**==") || source.value.includes("**==Paragraph==**"), "visual inline highlight should sync markdown");
+        const formattedParagraph = Array.from(doc.querySelectorAll("#preview p")).find((node) => node.textContent.trim() === "Paragraph");
+        move(formattedParagraph);
+        const blockToolbar = doc.getElementById("visualBlockToolbar");
+        assert(!blockToolbar.classList.contains("hidden"), "visual block toolbar should open on block hover");
+        blockToolbar.querySelector('[data-block-transform="h2"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        assert(doc.querySelector("#preview h2").textContent.trim() === "Paragraph", "visual block toolbar should transform paragraph to heading");
+        assert(source.value.includes("## Paragraph"), "visual block heading transform should sync markdown");
+        const headingBlock = doc.querySelector("#preview h2");
+        move(headingBlock);
+        blockToolbar.querySelector('[data-block-transform="callout"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const transformedCallout = doc.querySelector("#preview .md-callout");
+        assert(transformedCallout && transformedCallout.textContent.includes("Paragraph"), "visual block toolbar should transform heading to callout");
+        assert(source.value.includes("> [!NOTE]"), "visual block callout transform should sync callout marker");
+        assert(source.value.includes("> Paragraph"), "visual block callout transform should preserve text");
+        move(transformedCallout);
+        blockToolbar.querySelector('[data-block-transform="paragraph"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const formattedParagraphAfterTransform = Array.from(doc.querySelectorAll("#preview p")).find((node) => node.textContent.trim() === "Paragraph");
+        assert(formattedParagraphAfterTransform, "visual block toolbar should transform callout back to paragraph");
+        move(formattedParagraphAfterTransform);
+        blockToolbar.querySelector('[data-block-action="duplicate"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        const paragraphCount = Array.from(doc.querySelectorAll("#preview p")).filter((node) => node.textContent.trim() === "Paragraph").length;
+        assert(paragraphCount === 2, "visual block duplicate should clone the paragraph");
+        assert((source.value.match(/Paragraph/g) || []).length === 2, "visual block duplicate should sync markdown");
+
+        step("visual slash code");
+        appendEmptyBlock(win, doc, preview);
+
+        key(preview, "/");
+        assert(!doc.getElementById("visualSlashMenu").classList.contains("hidden"), "visual slash should open");
+        key(preview, "c");
+        key(preview, "o");
+        key(preview, "d");
+        assert(/Code block/.test(doc.getElementById("visualSlashMenu").textContent), "visual slash should filter to code block");
+        key(preview, "Enter");
+        const codeBlock = doc.querySelector('#preview pre[data-lang="text"]');
+        assert(codeBlock, "visual slash should insert a code block");
+        move(codeBlock);
+        const codeToolbar = doc.getElementById("visualCodeToolbar");
+        assert(!codeToolbar.classList.contains("hidden"), "visual code toolbar should open on code block hover");
+        const codeLang = doc.getElementById("visualCodeLang");
+        codeLang.value = "js";
+        input(codeLang);
+        codeToolbar.querySelector('[data-code-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(codeBlock.getAttribute("data-lang") === "js", "visual code toolbar should update language");
+        assert(source.value.includes("```js"), "visual code language should sync markdown fence");
+
+        step("visual slash math");
+        appendEmptyBlock(win, doc, preview);
+        key(preview, "/");
+        assert(!doc.getElementById("visualSlashMenu").classList.contains("hidden"), "visual slash should reopen for math");
+        key(preview, "m");
+        key(preview, "a");
+        key(preview, "t");
+        assert(/Math block/.test(doc.getElementById("visualSlashMenu").textContent), "visual slash should filter to math block");
+        key(preview, "Enter");
+        const mathBlock = doc.querySelector("#preview .md-math");
+        assert(mathBlock, "visual slash should insert a math block");
+        mathBlock.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        const mathPopover = doc.getElementById("visualMathPopover");
+        assert(!mathPopover.classList.contains("hidden"), "visual math popover should open on math click");
+        const mathSource = doc.getElementById("visualMathSource");
+        mathSource.value = "a^2 + b^2 = c^2";
+        input(mathSource);
+        mathPopover.querySelector('[data-math-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(mathBlock.textContent.includes("a^2 + b^2 = c^2"), "visual math popover should update formula");
+        assert(source.value.includes("$$\na^2 + b^2 = c^2\n$$"), "visual math edit should sync markdown");
+        undo.click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("$$\nE = mc^2\n$$"), "undo should restore visual math markdown");
+        assert(doc.querySelector("#preview .md-math").textContent.includes("E = mc^2"), "undo should restore visual math preview");
+        redo.click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("$$\na^2 + b^2 = c^2\n$$"), "redo should reapply visual math markdown");
+
+        step("visual diagram");
+        split.click();
+        source.value = "# Smoke\n\n```mermaid\ngraph TD\n  A[Start] --> B[End]\n```";
+        input(source);
+        write.click();
+        const diagramBlock = doc.querySelector("#preview .md-diagram");
+        assert(diagramBlock, "diagram fence should render as a diagram block");
+        diagramBlock.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        const diagramPopover = doc.getElementById("visualDiagramPopover");
+        assert(!diagramPopover.classList.contains("hidden"), "visual diagram popover should open on diagram click");
+        const diagramLang = doc.getElementById("visualDiagramLang");
+        const diagramSource = doc.getElementById("visualDiagramSource");
+        assert(diagramLang.value === "mermaid", "visual diagram popover should read language");
+        diagramLang.value = "plantuml";
+        input(diagramLang);
+        diagramSource.value = "@startuml\nAlice -> Bob: hello\n@enduml";
+        input(diagramSource);
+        diagramPopover.querySelector('[data-diagram-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(diagramBlock.querySelector(".diagram-title").textContent === "plantuml", "visual diagram edit should update title");
+        assert(diagramBlock.textContent.includes("Alice -> Bob: hello"), "visual diagram edit should update source");
+        assert(source.value.includes("```plantuml\n@startuml\nAlice -> Bob: hello\n@enduml\n```"), "visual diagram edit should sync fenced markdown");
+
+        step("visual table alignment");
+        split.click();
+        source.value = "# Smoke\n\n| Left | Center | Right |\n| --- | :---: | ---: |\n| a | b | c |";
+        input(source);
+        write.click();
+        const alignedTable = doc.querySelector("#preview table");
+        assert(alignedTable, "aligned markdown table should render");
+        assert(alignedTable.querySelectorAll("th")[1].getAttribute("data-md-align") === "center", "table header should preserve center align");
+        assert(alignedTable.querySelectorAll("td")[2].getAttribute("data-md-align") === "right", "table body should preserve right align");
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(source.value.includes("| --- | :---: | ---: |"), "visual table sync should preserve alignment markers");
+        const alignedCenterCell = alignedTable.querySelectorAll("tbody td")[1];
+        move(alignedCenterCell);
+        const alignToolbar = doc.getElementById("visualTableToolbar");
+        assert(!alignToolbar.classList.contains("hidden"), "visual table toolbar should open for alignment");
+        alignToolbar.querySelector('[data-table-action="align-right"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(alignedTable.querySelectorAll("th")[1].getAttribute("data-md-align") === "right", "visual table toolbar should update column align");
+        assert(source.value.includes("| --- | ---: | ---: |"), "visual table align action should sync markdown divider");
+
+        step("visual slash table");
+        appendEmptyBlock(win, doc, preview);
+        key(preview, "/");
+        assert(!doc.getElementById("visualSlashMenu").classList.contains("hidden"), "visual slash should reopen");
+        key(preview, "t");
+        key(preview, "a");
+        key(preview, "b");
+        assert(/Table/.test(doc.getElementById("visualSlashMenu").textContent), "visual slash should filter to table");
+        key(preview, "Enter");
+        const visualTables = doc.querySelectorAll("#preview table");
+        const table = visualTables[visualTables.length - 1];
+        assert(table, "visual slash should insert a table");
+        assert(source.value.includes("| Column 1 | Column 2 | Column 3 |"), "visual slash should sync table markdown");
+
+        const firstDataCell = table.querySelector("tbody td");
+        move(firstDataCell);
+        const tableToolbar = doc.getElementById("visualTableToolbar");
+        assert(!tableToolbar.classList.contains("hidden"), "visual table toolbar should open on table cell hover");
+        tableToolbar.querySelector('[data-table-action="col-right"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(table.querySelectorAll("thead th").length === 4, "visual table toolbar should insert a column");
+        assert(source.value.includes("| Column 1 |  | Column 2 | Column 3 |"), "visual table column insert should sync markdown");
+        tableToolbar.querySelector('[data-table-action="row-below"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(table.querySelectorAll("tbody tr").length === 2, "visual table toolbar should insert a row");
+        const tableRows = source.value.split("\n").filter((line) => /^\|/.test(line));
+        assert(tableRows.length >= 4, "visual table row insert should sync markdown");
+        tableToolbar.querySelector('[data-table-action="delete-row"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(table.querySelectorAll("tbody tr").length === 1, "visual table toolbar should delete a row");
+        tableToolbar.querySelector('[data-table-action="delete-col"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(table.querySelectorAll("thead th").length === 3, "visual table toolbar should delete a column");
+
+        step("search decoration sync");
+        split.click();
+        search.value = "Smoke";
+        input(search);
+        assert(doc.querySelector("#preview mark.search-hit"), "search should decorate preview matches");
+        const smokeHitCount = doc.querySelectorAll("#preview mark.search-hit").length;
+        search.value = "Smo";
+        input(search);
+        assert(doc.querySelectorAll("#preview mark.search-hit").length === smokeHitCount, "search redecorating should replace old hits");
+        assert(!doc.querySelector("#preview mark.search-hit mark.search-hit"), "search redecorating should not nest highlights");
+        search.value = "";
+        input(search);
+        assert(!doc.querySelector("#preview mark.search-hit"), "clearing search should remove preview highlights");
+        search.value = "Smoke";
+        input(search);
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(!source.value.includes("==Smoke=="), "search decoration should not sync as markdown highlight");
+        assert(source.value.includes("# Smoke"), "search decoration sync should preserve original heading text");
+        search.value = "";
+        input(search);
+
+        step("search replace");
+        split.click();
+        search.value = "Smoke";
+        input(search);
+        replace.value = "Verified";
+        input(replace);
+        replaceAll.click();
+        assert(source.value.includes("# Verified"), "replace all should update source markdown");
+        assert(doc.querySelector("#preview h1").textContent === "Verified", "replace all should update preview");
+        undo.click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("# Smoke"), "undo should restore source replace markdown");
+        assert(doc.querySelector("#preview h1").textContent === "Smoke", "undo should restore source replace preview");
+        redo.click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("# Verified"), "redo should restore source replace markdown");
+        assert(doc.querySelector("#preview h1").textContent === "Verified", "redo should restore source replace preview");
+
+        step("trailing paragraph");
+        split.click();
+        source.value = "";
+        input(source);
+        write.click();
+        const emptyTrailing = doc.querySelector("#preview .trailing-paragraph");
+        assert(emptyTrailing, "empty document should keep an editable trailing paragraph");
+        assert(emptyTrailing.getAttribute("data-placeholder") === "Start writing", "empty trailing paragraph should expose placeholder text");
+        emptyTrailing.textContent = "Fresh start";
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        assert(source.value === "Fresh start", "trailing paragraph text should sync without placeholder markdown");
+
+        step("file workflow");
+        assert(win.__MarkdownStudioTest.isDirty(), "visual edit should mark document dirty");
+        let confirmCalls = 0;
+        win.confirm = () => {
+          confirmCalls += 1;
+          return false;
+        };
+        doc.getElementById("newBtn").click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(source.value === "Fresh start", "canceling new document should keep current markdown");
+        assert(confirmCalls === 1, "new document should confirm before discarding dirty changes");
+        win.confirm = () => {
+          confirmCalls += 1;
+          return true;
+        };
+        doc.getElementById("newBtn").click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value === "", "confirmed new document should clear markdown");
+        assert(doc.getElementById("docTitle").value === "Untitled", "new document should reset the title");
+        assert(!win.__MarkdownStudioTest.isDirty(), "new blank document should start clean");
+        split.click();
+        source.value = "# Unsaved\n\nDraft";
+        input(source);
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        assert(win.__MarkdownStudioTest.isDirty(), "source edit should mark document dirty");
+
+        step("UWP native bridge");
+        const bridgeCalls = [];
+        const nativeBackupJson = JSON.stringify({
+          type: "typora-markdown-studio-backup",
+          version: 1,
+          document: {
+            title: "Native backup",
+            markdown: "# Native Backup\n\nFrom UWP backup bridge",
+            fileName: "Native backup.md"
+          },
+          workspace: {
+            theme: "light",
+            mode: "split",
+            focus: false,
+            settings: {
+              fontSize: 17,
+              lineWidth: 780,
+              spellcheck: true,
+              showPanels: true,
+              showStatus: true
+            },
+            recentDocuments: [
+              { fileName: "Native backup.md", token: "token-native-backup", openedAt: Date.now() }
+            ]
+          }
+        });
+        win.MarkdownStudioNativeHost = {
+          notify(message) {
+            const request = JSON.parse(message);
+            bridgeCalls.push(request);
+            const payload = request.action === "bridgeReadyCheck"
+              ? { ready: true }
+              : request.action === "debugRunFileSelfTest"
+              ? { ok: true, fileName: "SelfTest.md", markdown: "# Self Test\n\nSaved through native bridge self-test.", complete: true, token: "token-self-test" }
+              : request.action === "openMarkdown"
+              ? { canceled: false, fileName: "Native file.md", markdown: "# Native\n\nFrom UWP bridge", token: "token-native" }
+              : request.action === "openRecentMarkdown"
+              ? { canceled: false, fileName: "Recent file.md", markdown: "# Recent\n\nFrom UWP MRU", token: request.payload.token || "token-native" }
+              : request.action === "printDocument"
+              ? { started: true }
+              : request.action === "removeRecentMarkdown"
+              ? { removed: true }
+              : request.action === "clearRecentMarkdown"
+              ? { cleared: true }
+              : request.action === "openBackup"
+              ? { canceled: false, fileName: "Workspace backup.json", backup: nativeBackupJson }
+              : request.action === "saveBackup"
+              ? { canceled: false, fileName: "Workspace backup.json", complete: true }
+              : request.action === "clearCurrentFile"
+              ? { cleared: true }
+              : { canceled: false, fileName: request.action === "saveHtml" ? "Native file.html" : "Native file.md", complete: true, token: "token-native" };
+            win.MarkdownStudioUwp.receive(JSON.stringify({ id: request.id, ok: true, payload }));
+          }
+        };
+        assert(await win.MarkdownStudioUwp.bridgeReadyCheck(), "UWP bridge readiness should round-trip through native notify/receive");
+
+        doc.getElementById("importBtn").click();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(confirmCalls >= 3, "opening a native document should confirm before discarding dirty changes");
+        assert(bridgeCalls.some((call) => call.action === "bridgeReadyCheck"), "UWP bridge readiness should call native host");
+        assert(bridgeCalls.some((call) => call.action === "openMarkdown"), "UWP bridge should handle native markdown import");
+        assert(source.value.includes("# Native"), "UWP bridge import should apply returned markdown");
+        assert(doc.getElementById("docTitle").value === "Native file", "UWP bridge import should update title from filename");
+        assert(!win.__MarkdownStudioTest.isDirty(), "native import should reset dirty state");
+        assert(doc.getElementById("recentPanel").textContent.includes("Native file.md"), "native import should add a recent document");
+        source.value = "# Dirty before recent\n\nDraft";
+        input(source);
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        doc.querySelector("#recentPanel [data-recent-index]").click();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(bridgeCalls.some((call) => call.action === "openRecentMarkdown"), "recent document should reopen through the UWP MRU token");
+        assert(source.value.includes("# Recent"), "recent document should load returned markdown");
+        assert(doc.getElementById("docTitle").value === "Recent file", "recent document should update the title");
+        doc.querySelector("#recentPanel [data-recent-remove]").click();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(bridgeCalls.some((call) => call.action === "removeRecentMarkdown" && call.payload.token === "token-native"), "recent remove should ask UWP to remove the MRU token");
+        assert(doc.getElementById("recentPanel").textContent.includes("No recent files"), "recent remove should clear the visible recent row");
+        doc.getElementById("saveBtn").click();
+        doc.getElementById("exportMdBtn").click();
+        doc.getElementById("exportHtmlBtn").click();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(bridgeCalls.some((call) => call.action === "saveMarkdown"), "UWP bridge should handle native save");
+        assert(bridgeCalls.some((call) => call.action === "saveMarkdownAs"), "UWP bridge should handle native Markdown export");
+        assert(bridgeCalls.some((call) => call.action === "saveHtml"), "UWP bridge should handle native HTML export");
+        const saveHtmlCall = bridgeCalls.find((call) => call.action === "saveHtml");
+        assert(saveHtmlCall.payload.html.includes("<style>"), "UWP HTML export should send embedded styles");
+        assert(!saveHtmlCall.payload.html.includes("href=\"styles.css\""), "UWP HTML export should not reference external styles");
+        assert(saveHtmlCall.payload.html.includes("Recent"), "UWP HTML export should include the rendered document content");
+        assert(!saveHtmlCall.payload.html.includes("data-md-line"), "UWP HTML export should omit source mapping internals");
+        await win.__MarkdownStudioTest.printDocument();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(bridgeCalls.some((call) => call.action === "printDocument"), "UWP bridge should handle native print/PDF requests");
+        assert(doc.getElementById("saveState").textContent === "Print requested", "UWP print workflow should surface requested status");
+        await win.__MarkdownStudioTest.exportWorkspaceBackup();
+        await win.__MarkdownStudioTest.importWorkspaceBackup({ skipConfirm: true });
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(bridgeCalls.some((call) => call.action === "saveBackup"), "UWP bridge should handle native workspace backup export");
+        assert(bridgeCalls.some((call) => call.action === "openBackup"), "UWP bridge should handle native workspace backup import");
+        const saveBackupCall = bridgeCalls.find((call) => call.action === "saveBackup");
+        assert(saveBackupCall.payload.backup.includes("typora-markdown-studio-backup"), "UWP backup export should send serialized backup JSON");
+        assert(saveBackupCall.payload.backup.includes("# Recent"), "UWP backup export should include the current document");
+        assert(source.value.includes("# Native Backup"), "UWP backup import should apply returned backup markdown");
+        assert(doc.getElementById("docTitle").value === "Native backup", "UWP backup import should apply returned backup title");
+        assert(doc.getElementById("recentPanel").textContent.includes("Native backup.md"), "UWP backup import should restore backup recent entries");
+        doc.getElementById("recentClearBtn").click();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(bridgeCalls.some((call) => call.action === "clearRecentMarkdown"), "clear recent should ask UWP to clear MRU tokens");
+        assert(doc.getElementById("recentPanel").textContent.includes("No recent files"), "clear recent should empty the visible recent list");
+        assert(!win.__MarkdownStudioTest.isDirty(), "UWP backup import should reset dirty state");
+        win.__MarkdownStudioTest.newDocument();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        const clearIndex = bridgeCalls.findIndex((call) => call.action === "clearCurrentFile");
+        assert(clearIndex >= 0, "new document should clear the native current-file binding");
+        doc.getElementById("saveBtn").click();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(bridgeCalls.slice(clearIndex + 1).some((call) => call.action === "saveMarkdownAs" && call.payload.title === "Untitled"), "saving a new document should use Save As instead of overwriting the previous native file");
+        await win.__MarkdownStudioTest.debugRunFileSelfTest();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(bridgeCalls.some((call) => call.action === "debugRunFileSelfTest"), "UWP debug self-test should call native host");
+        assert(doc.getElementById("saveState").textContent === "UWP self-test passed", "UWP debug self-test should surface pass status");
+        assert(source.value.includes("Saved through native bridge self-test."), "UWP debug self-test should apply returned saved markdown");
+        const resetBridgeStart = bridgeCalls.length;
+        assert(win.__MarkdownStudioTest.resetWorkspace({ skipConfirm: true }), "workspace reset should complete with a UWP bridge present");
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        const resetBridgeCalls = bridgeCalls.slice(resetBridgeStart);
+        assert(resetBridgeCalls.some((call) => call.action === "clearCurrentFile"), "workspace reset should clear the UWP current-file binding");
+        assert(resetBridgeCalls.some((call) => call.action === "clearRecentMarkdown"), "workspace reset should clear UWP recent-file tokens");
+        assert(source.value.includes("# Welcome to Typora Markdown Studio"), "UWP workspace reset should restore welcome markdown");
+        assert(doc.getElementById("docTitle").value === "Welcome", "UWP workspace reset should restore welcome title");
+        assert(doc.getElementById("recentPanel").textContent.includes("No recent files"), "UWP workspace reset should clear visible recent rows");
+        assert(win.__MarkdownStudioTest.getAboutInfo().currentFile === "Untitled document", "UWP workspace reset should clear current file state");
+        assert(!win.__MarkdownStudioTest.isDirty(), "UWP workspace reset should leave the document clean");
+        win.MarkdownStudioNativeHost.notify = function (message) {
+          const request = JSON.parse(message);
+          bridgeCalls.push(request);
+          win.MarkdownStudioUwp.receive(JSON.stringify({
+            id: request.id,
+            ok: true,
+            payload: { canceled: false, fileName: "Incomplete.md", complete: false }
+          }));
+        };
+        doc.getElementById("saveBtn").click();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(doc.getElementById("saveState").textContent === "Save incomplete", "UWP save should surface incomplete file-update status");
+        win.MarkdownStudioUwp.openFromNative("Activated.markdown", "# Activated\n\nFrom file activation");
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("# Activated"), "UWP file activation should inject markdown through native bridge");
+        assert(doc.getElementById("docTitle").value === "Activated", "UWP file activation should update title from activated filename");
+
+        const hasOverflow = doc.documentElement.scrollWidth > doc.defaultView.innerWidth + 1;
+        assert(!hasOverflow, "page should not horizontally overflow at current viewport");
+
+        result.className = "pass";
+        result.textContent = "PASS\nfirst-run welcome, self-contained HTML export, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+      }
+
+      localStorage.clear();
+      frame.addEventListener("load", () => {
+        run().catch((error) => {
+          result.className = "fail";
+          result.textContent = "FAIL\n" + (error && error.stack ? error.stack : error);
+        });
+      });
+      frame.src = "../index.html?smoke=" + Date.now();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,95 @@
+# Release Audit
+
+Date checked: 2026-07-01
+
+## Deliverable Snapshot
+
+- Product name: Typora Markdown Studio
+- Package identity: `MarkdownStudio.Uwp`
+- Package version: `0.1.0.0`
+- App model: Windows 10 UWP (`Windows.Universal`)
+- Web surface: classic XAML `Windows.UI.Xaml.Controls.WebView`
+- Editor assets: `index.html`, `app.js`, `styles.css`
+- First-run document: polished `Welcome` sample with legacy draft autosave migration
+- Workspace backup: JSON import/export for the current document, editor state, settings, and recent-file index
+- Workspace reset: command palette action restores the welcome document, default UI settings, empty autosave storage, and clears recent-file state
+- Recent files: reopen, remove, and clear flows backed by UWP `MostRecentlyUsedList` token cleanup
+- Print/PDF: shared editor command with `Ctrl+P`, browser fallback, and UWP WebView bridge routing
+- UWP shell assets: branded tile, store-logo, lock-screen, and splash-screen PNGs under `uwp/MarkdownStudio.Uwp/Assets`
+- Generated packages: `Debug|x86`, `Debug|x64`, `Debug|ARM`, `Release|x86`, `Release|x64`, `Release|ARM`
+- Artifact folders: `artifacts/uwp-debug`, `artifacts/uwp-release`
+- Distribution archives: `artifacts/TyporaMarkdownStudio-0.1.0.0-uwp-debug.zip`, `artifacts/TyporaMarkdownStudio-0.1.0.0-uwp-release.zip`
+
+## Passed Validation
+
+The latest local validation run passed:
+
+```powershell
+node tests\run-validation.mjs
+```
+
+Coverage includes:
+
+- JavaScript syntax checks for the app, smoke runner, and parser regression runner.
+- Browser smoke test through a temporary local static server and headless Chrome CDP.
+- Markdown parser regression matrix through the same browser/CDP harness.
+- Editor workflows for first-run welcome content, self-contained HTML export, `Ctrl+P` print/PDF requests, workspace backup import/export, local workspace reset, recent-file management, native current-file binding safety, source/write/split/read modes, compact toolbar accessibility, settings, about panel, file dirty-state handling, UWP bridge protocol, recent files, search/replace, source-preview mapping, and horizontal overflow.
+- Markdown workflows for frontmatter, references, footnotes, wiki links, autolinks, images, callouts, inline and display math, diagrams, tables, lists, task checkboxes, code blocks, slash menus, visual block tools, fenced-definition safety, unsafe URL neutralization, and write-mode round trips.
+- UWP package rebuilds for Debug and Release across x86, x64, and ARM with MSBuild 14.
+- ARM64 toolchain audit with built/skipped results written to `artifacts/toolchain-report.json`.
+- Artifact manifest verification against generated file sizes and SHA256 hashes.
+- No-install installer verification through `Install.ps1 -VerifyOnly`.
+- Package-content verification for every generated `.appxbundle`, including inner `.appx` manifest identity/version/architecture, product description, UWP `ms-appx-web` rule, Markdown file associations with content types/icon/InfoTip, executable, branded UWP asset dimensions, first-run welcome sample, self-contained HTML export support, print workflow support, workspace backup support, workspace reset support, recent cleanup support, native current-file binding guards, compact icon toolbar assets, and `www/` editor assets.
+- Distribution ZIP generation and read-back verification, with top-level hashes written to `artifacts/distribution-manifest.json`.
+
+## Installability
+
+Each artifact folder contains:
+
+- Platform `.appxbundle` packages for x86, x64, and ARM.
+- Matching `.appxsym` symbol packages.
+- Matching `.cer` test certificates.
+- Platform dependency `.appx` files under `Dependencies/`.
+- `Install.ps1`, which selects a package platform, verifies the selected bundle, certificate, and dependencies against `manifest.json`, supports `-VerifyOnly` for no-install verification, trusts the matching certificate from an elevated PowerShell prompt, and installs dependencies plus the bundle.
+- `Uninstall.ps1`, which removes the installed `MarkdownStudio.Uwp` package for the current user or, with elevation, all users; it supports `-WhatIf` previews.
+- `INSTALL.md`, with quick install, safe verification, and manual sideload commands.
+- `VERIFY.md`, with a compact handoff checklist for package verification, install, remove, and release evidence.
+- `RELEASE.md`, with product surface, built platforms, no-install verification, install commands, package hashes, and ARM64 status for the artifact folder.
+- `manifest.json`, with SHA256 hashes for the deliverable files.
+
+The validation runner opens each generated `.appxbundle` and inner `.appx` to prove the package contains the expected UWP manifest, executable, branded shell assets, file associations, and editor assets. File association verification covers `.md`, `.markdown`, and `.txt` content types plus the association logo and InfoTip. It also writes `artifacts/toolchain-report.json`, which records the MSBuild tools found, whether newer UWP `WindowsXaml` targets are available, and whether each configuration/platform was built or skipped.
+
+The release folder is also packaged as `artifacts/TyporaMarkdownStudio-0.1.0.0-uwp-release.zip`; its SHA256 is recorded in `artifacts/distribution-manifest.json`.
+
+## Product Surface
+
+The app currently provides:
+
+- Local Markdown editing with live rendered write mode and source mode.
+- First-run welcome document that demonstrates core Markdown features without exposing internal draft placeholders.
+- Compact icon toolbars with tooltip titles and accessible labels.
+- Application-level file/view shortcuts that work from editor and non-editor controls.
+- Native UWP open, recent-file reopen/remove/clear, guarded current-file save, save-as, self-contained styled HTML export, Print/PDF requests, JSON workspace backup import/export, and local workspace reset cleanup through the WebView bridge.
+- Windows file activation for `.md`, `.markdown`, and `.txt`.
+- Autosave, dirty-state prompts, command palette, settings, about panel, outline, block navigator, metadata, references, and status bar.
+- Markdown feature coverage aligned with the current custom editor core.
+
+## Known Limits
+
+- `ARM64` remains a product target. It is now audited by validation, but on this machine it is not generated because MSBuild 18 is present without matching UWP `WindowsXaml` targets; a newer UWP workload/toolchain with those targets is required for real ARM64 packages.
+- Packages are signed with a local test certificate, so sideloading requires trusting the matching certificate or replacing the signing certificate for distribution.
+- The editor is still a static custom editor implementation rather than a hardened Milkdown/ProseMirror production core.
+- The workspace has a local Git repository for the handoff baseline, but no remote repository is configured in this workspace.
+
+## Release Gate
+
+For a handoff build, the minimum acceptable gate is:
+
+- `node tests\run-validation.mjs` passes.
+- `artifacts/uwp-release` contains x86, x64, and ARM bundles, dependencies, `Install.ps1`, `Uninstall.ps1`, `INSTALL.md`, `VERIFY.md`, `RELEASE.md`, and `manifest.json`.
+- `artifacts/TyporaMarkdownStudio-0.1.0.0-uwp-release.zip` exists, verifies by read-back, and is listed in `artifacts/distribution-manifest.json`.
+- Generated `.appxbundle` files pass package-content verification for UWP manifest metadata, branded asset dimensions, file associations, executable, and packaged web assets.
+- `artifacts/toolchain-report.json` records all built and skipped UWP platform targets.
+- The target machine can verify package hashes with `Install.ps1 -VerifyOnly -Platform x64`, then trust the package certificate and install through `Install.ps1 -Platform x64` or another explicit platform.
+- ARM64 is either built with a newer toolchain or called out as unsupported in that build.
+- `git status --short` is clean after the handoff baseline commit.

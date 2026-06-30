@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Markdown Regression Test</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        background: #f4f6f8;
+        color: #17202a;
+        font-family: "Segoe UI", sans-serif;
+      }
+
+      #result {
+        padding: 12px;
+        border: 1px solid #d6dde6;
+        border-radius: 6px;
+        background: #fff;
+        white-space: pre-wrap;
+      }
+
+      iframe {
+        width: 1280px;
+        height: 900px;
+        border: 1px solid #d6dde6;
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Markdown Regression Test</h1>
+    <pre id="result">Running...</pre>
+    <iframe id="appFrame"></iframe>
+
+    <script>
+      const result = document.getElementById("result");
+      const frame = document.getElementById("appFrame");
+
+      function assert(condition, message) {
+        if (!condition) throw new Error(message);
+      }
+
+      function input(target) {
+        target.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: null }));
+      }
+
+      function normalize(value) {
+        return String(value || "").replace(/\r\n?/g, "\n").trim();
+      }
+
+      function count(value, needle) {
+        return String(value || "").split(needle).length - 1;
+      }
+
+      function step(name) {
+        result.textContent = "Running...\n" + name;
+      }
+
+      function wait(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      async function setMarkdown(doc, source, write, split, markdown) {
+        split.click();
+        source.value = normalize(markdown);
+        input(source);
+        write.click();
+        await wait(100);
+      }
+
+      async function syncFromPreview(win) {
+        assert(win.__MarkdownStudioTest && typeof win.__MarkdownStudioTest.syncPreview === "function", "test sync API should be available");
+        win.__MarkdownStudioTest.syncPreview();
+        await wait(80);
+      }
+
+      async function run() {
+        const win = frame.contentWindow;
+        const doc = frame.contentDocument;
+        await wait(160);
+
+        const source = doc.getElementById("markdownInput");
+        const preview = doc.getElementById("preview");
+        const write = doc.querySelector('button[data-mode="write"]');
+        const split = doc.querySelector('button[data-mode="split"]');
+
+        assert(source && preview && write && split, "app frame should expose editor controls");
+
+        step("complex markdown render");
+        const complexMarkdown = `
+---
+title: Regression Matrix
+tags: parser, uwp
+---
+
+# Parser Matrix
+
+Paragraph with **bold**, _emphasis_, ~~strike~~, ==mark==, \`code\`, <kbd>Ctrl+S</kbd>, and $a_b + c$.
+Visit https://example.com/raw and mailto:editor@example.com.
+
+> [!WARNING] Risk title
+> Keep **format**.
+> Second line.
+
+* Asterisk item
+  + Plus child
+2) Ordered paren
+
+| Name | Count | Right |
+| --- | :---: | ---: |
+| Alpha | 2 | 9 |
+
+[Docs][docs] and [[Vault/Page|alias]] and note[^n].
+
+![Pixel](data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw== "Tiny")
+
+\`\`\`mermaid
+graph TD
+  A --> B
+\`\`\`
+
+$$
+E = mc^2
+$$
+
+[docs]: https://example.com/docs "Docs"
+[^n]: First line
+  second line
+`;
+        await setMarkdown(doc, source, write, split, complexMarkdown);
+
+        assert(preview.querySelector(".md-frontmatter").getAttribute("data-md-fence") === "---", "YAML frontmatter should render with fence metadata");
+        assert(preview.querySelector("h1").id === "parser-matrix", "heading should render with a stable slug");
+        assert(preview.querySelector("strong").textContent === "bold", "bold inline markup should render");
+        assert(preview.querySelector("em").textContent === "emphasis", "emphasis inline markup should render");
+        assert(preview.querySelector("del").textContent === "strike", "strike inline markup should render");
+        assert(preview.querySelector("mark").textContent === "mark", "highlight inline markup should render");
+        assert(preview.querySelector("kbd").textContent === "Ctrl+S", "keyboard markup should render");
+        assert(preview.querySelector(".inline-math").getAttribute("data-md-inline-math") === "a_b + c", "inline math should render with formula metadata");
+        assert(preview.querySelector(".md-callout.warn").getAttribute("data-md-callout-kind") === "WARNING", "warning callout should render with normalized metadata");
+        assert(preview.querySelector('li[data-md-marker="*"]'), "asterisk list marker should be retained");
+        assert(preview.querySelector('li[data-md-marker="+"]'), "plus child list marker should be retained");
+        assert(preview.querySelector('li[data-md-marker="2)"]'), "ordered paren marker should be retained");
+        assert(preview.querySelectorAll("table th")[1].getAttribute("data-md-align") === "center", "center table alignment should render");
+        assert(preview.querySelectorAll("table td")[2].getAttribute("data-md-align") === "right", "right table alignment should render");
+        assert(preview.querySelector('a[data-md-reference-id="docs"]').getAttribute("data-md-reference-title") === "Docs", "reference link should render with definition metadata");
+        assert(preview.querySelector('.wiki-link[data-md-wiki-target="Vault/Page"]').textContent === "alias", "wiki alias should render with target metadata");
+        assert(preview.querySelector('sup[data-md-footnote-ref="n"]'), "footnote reference should render");
+        assert(preview.querySelector(".md-footnotes").textContent.includes("second line"), "multiline footnote definition should render");
+        assert(preview.querySelector(".md-image").getAttribute("title") === "Tiny", "data image should render with title");
+        assert(preview.querySelector(".md-diagram .diagram-title").textContent === "mermaid", "diagram fence should render as a diagram block");
+        assert(preview.querySelector(".md-math").textContent.includes("E = mc^2"), "display math should render as a math block");
+
+        step("complex markdown round trip");
+        await syncFromPreview(win);
+        const complexRoundTrip = normalize(source.value);
+        [
+          "---\ntitle: Regression Matrix\ntags: parser, uwp\n---",
+          "Visit https://example.com/raw and mailto:editor@example.com.",
+          "> [!WARNING] Risk title",
+          "* Asterisk item",
+          "  + Plus child",
+          "2) Ordered paren",
+          "| --- | :---: | ---: |",
+          "[Docs][docs]",
+          "[[Vault/Page|alias]]",
+          "[docs]: https://example.com/docs \"Docs\"",
+          "[^n]: First line\n  second line",
+          "```mermaid\ngraph TD\n  A --> B\n```",
+          "$$\nE = mc^2\n$$"
+        ].forEach((snippet) => {
+          assert(complexRoundTrip.includes(snippet), "round trip should preserve snippet: " + snippet);
+        });
+
+        step("definition fence safety");
+        const fenceMarkdown = `
+# Fence Safety
+
+\`\`\`markdown
+[notref]: https://not.example
+[^ghost]: should stay code
+> [!DANGER] not a callout
+\`\`\`
+
+[Real][real]
+
+[real]: https://example.com/real "Real"
+`;
+        await setMarkdown(doc, source, write, split, fenceMarkdown);
+
+        assert(preview.querySelector("pre code").textContent.includes("[notref]: https://not.example"), "definition-looking code should stay in the fence");
+        assert(preview.querySelector('a[data-md-reference-id="real"]'), "real reference link should render");
+        assert(!preview.querySelector('a[data-md-reference-id="notref"]'), "fenced reference-looking text should not become a reference");
+        assert(!preview.querySelector(".md-callout.danger"), "fenced callout-looking text should not become a callout");
+        assert(!doc.getElementById("referencePanel").textContent.includes("notref"), "reference inspector should ignore fenced definitions");
+
+        await syncFromPreview(win);
+        const fenceRoundTrip = normalize(source.value);
+        assert(count(fenceRoundTrip, "[notref]: https://not.example") === 1, "fenced definition-looking text should round-trip only inside the fence");
+        assert(fenceRoundTrip.includes("```markdown\n[notref]: https://not.example"), "fenced code block should keep its language and body");
+        assert(fenceRoundTrip.includes("[real]: https://example.com/real \"Real\""), "real reference definition should survive round trip");
+
+        step("unsafe inline URL handling");
+        const unsafeMarkdown = `
+# URL Safety
+
+[Bad link](javascript:alert)
+![Bad image](javascript:alert)
+[Safe link](https://safe.example/path)
+![Safe image](data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw== "Safe")
+`;
+        await setMarkdown(doc, source, write, split, unsafeMarkdown);
+
+        const badLink = Array.from(preview.querySelectorAll("a")).find((link) => link.textContent === "Bad link");
+        const safeLink = Array.from(preview.querySelectorAll("a")).find((link) => link.textContent === "Safe link");
+        assert(badLink && badLink.getAttribute("href") === "#", "unsafe link URL should be neutralized");
+        assert(safeLink && safeLink.getAttribute("href") === "https://safe.example/path", "safe link URL should be preserved");
+        assert(preview.querySelector(".image-fallback").textContent === "Bad image", "unsafe image URL should render as fallback text");
+        assert(preview.querySelector('.md-image[alt="Safe image"]').getAttribute("title") === "Safe", "safe data image should render");
+
+        const hasOverflow = doc.documentElement.scrollWidth > doc.defaultView.innerWidth + 1;
+        assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
+
+        result.className = "pass";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+      }
+
+      localStorage.clear();
+      frame.addEventListener("load", () => {
+        run().catch((error) => {
+          result.className = "fail";
+          result.textContent = "FAIL\n" + (error && error.stack ? error.stack : error);
+        });
+      });
+      frame.src = "../index.html?parser-regression=" + Date.now();
+    </script>
+  </body>
+</html>

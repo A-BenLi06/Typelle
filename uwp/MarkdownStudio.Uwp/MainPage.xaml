@@ -1,0 +1,28 @@
+<Page
+    x:Class="MarkdownStudio.Uwp.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Grid>
+        <WebView x:Name="EditorWebView" />
+        <Border x:Name="StatusOverlay"
+                Background="#FFF4F6F8">
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Width="460">
+                <TextBlock Text="Loading Markdown Studio"
+                           FontSize="20"
+                           FontWeight="SemiBold"
+                           Foreground="#232827"
+                           TextAlignment="Center" />
+                <TextBlock x:Name="StatusText"
+                           Margin="0,12,0,0"
+                           Text="Opening ms-appx-web:///www/index.html"
+                           FontSize="13"
+                           Foreground="#68736F"
+                           TextWrapping="WrapWholeWords"
+                           TextAlignment="Center" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Page>

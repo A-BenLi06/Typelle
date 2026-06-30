@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Typora Markdown Studio</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell" data-theme="light" data-mode="write" data-focus="off">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">M</div>
+          <input id="docTitle" class="title-input" value="Welcome" aria-label="Document title" />
+        </div>
+        <div class="mode-switch" role="tablist" aria-label="View mode">
+          <button class="segmented active" data-mode="write" title="Write">Write</button>
+          <button class="segmented" data-mode="split" title="Split">Split</button>
+          <button class="segmented" data-mode="read" title="Read">Read</button>
+        </div>
+        <nav class="top-actions" aria-label="File actions">
+          <button id="newBtn" class="icon-button" title="New document" aria-label="New document"><span class="mdl2" aria-hidden="true">&#xE710;</span></button>
+          <button id="importBtn" class="icon-button" title="Import Markdown" aria-label="Import Markdown"><span class="mdl2" aria-hidden="true">&#xE8E5;</span></button>
+          <button id="saveBtn" class="icon-button" title="Save locally" aria-label="Save locally"><span class="mdl2" aria-hidden="true">&#xE74E;</span></button>
+          <button id="exportMdBtn" class="icon-button" title="Save Markdown As" aria-label="Save Markdown As"><span class="mdl2" aria-hidden="true">&#xE792;</span></button>
+          <button id="exportHtmlBtn" class="icon-button" title="Download HTML" aria-label="Download HTML"><span class="tool-glyph" aria-hidden="true">&lt;/&gt;</span></button>
+          <button id="printBtn" class="icon-button" title="Print or PDF" aria-label="Print or PDF"><span class="mdl2" aria-hidden="true">&#xE749;</span></button>
+          <button id="settingsBtn" class="icon-button" title="Settings" aria-label="Settings"><span class="mdl2" aria-hidden="true">&#xE713;</span></button>
+          <button id="aboutBtn" class="icon-button" title="About" aria-label="About"><span class="mdl2" aria-hidden="true">&#xE946;</span></button>
+          <button id="themeBtn" class="icon-button" title="Toggle theme" aria-label="Toggle theme"><span class="mdl2" aria-hidden="true">&#xE706;</span></button>
+        </nav>
+      </header>
+
+      <div class="formatbar" role="toolbar" aria-label="Markdown toolbar">
+        <button id="undoBtn" data-command="undo" title="Undo" aria-label="Undo"><span class="mdl2" aria-hidden="true">&#xE7A7;</span></button>
+        <button id="redoBtn" data-command="redo" title="Redo" aria-label="Redo"><span class="mdl2" aria-hidden="true">&#xE7A6;</span></button>
+        <span class="divider" aria-hidden="true"></span>
+        <button data-command="bold" title="Bold" aria-label="Bold"><strong>B</strong></button>
+        <button data-command="italic" title="Italic" aria-label="Italic"><em>I</em></button>
+        <button data-command="strike" title="Strikethrough" aria-label="Strikethrough"><span class="strike-icon" aria-hidden="true">S</span></button>
+        <button data-command="code" title="Inline code" aria-label="Inline code"><span class="tool-glyph" aria-hidden="true">&lt;/&gt;</span></button>
+        <button data-command="mark" title="Highlight" aria-label="Highlight"><span class="tool-glyph" aria-hidden="true">==</span></button>
+        <span class="divider" aria-hidden="true"></span>
+        <button data-command="h1" title="Heading 1" aria-label="Heading 1">H1</button>
+        <button data-command="h2" title="Heading 2" aria-label="Heading 2">H2</button>
+        <button data-command="h3" title="Heading 3" aria-label="Heading 3">H3</button>
+        <button data-command="quote" title="Quote" aria-label="Quote"><span class="tool-glyph" aria-hidden="true">&gt;</span></button>
+        <button data-command="bullet" title="Bullet list" aria-label="Bullet list"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
+        <button data-command="ordered" title="Ordered list" aria-label="Ordered list">1.</button>
+        <button data-command="task" title="Task list" aria-label="Task list"><span class="tool-glyph" aria-hidden="true">[ ]</span></button>
+        <span class="divider" aria-hidden="true"></span>
+        <button data-command="link" title="Link" aria-label="Link"><span class="mdl2" aria-hidden="true">&#xE71B;</span></button>
+        <button data-command="image" title="Image" aria-label="Image"><span class="mdl2" aria-hidden="true">&#xEB9F;</span></button>
+        <button data-command="table" title="Table" aria-label="Table"><span class="table-icon" aria-hidden="true"></span></button>
+        <button data-command="codeblock" title="Code block" aria-label="Code block"><span class="tool-glyph" aria-hidden="true">{ }</span></button>
+        <button data-command="callout" title="Callout" aria-label="Callout"><span class="tool-glyph" aria-hidden="true">!</span></button>
+        <button data-command="footnote" title="Footnote" aria-label="Footnote">Fn</button>
+        <button data-command="frontmatter" title="Frontmatter" aria-label="Frontmatter"><span class="tool-glyph" aria-hidden="true">---</span></button>
+        <span class="spacer" aria-hidden="true"></span>
+        <button id="paletteBtn" title="Command palette" aria-label="Command palette"><span class="mdl2" aria-hidden="true">&#xE8B0;</span></button>
+        <button id="focusBtn" title="Focus mode" aria-label="Focus mode"><span class="mdl2" aria-hidden="true">&#xE740;</span></button>
+      </div>
+
+      <div class="workspace">
+        <aside class="side-panel left-panel" aria-label="Navigation">
+          <div class="panel-tabs">
+            <button class="active" data-panel="outline">Outline</button>
+            <button data-panel="blocks">Blocks</button>
+          </div>
+          <div id="outlinePanel" class="panel-section"></div>
+          <div id="blocksPanel" class="panel-section hidden"></div>
+        </aside>
+
+        <main class="editor-stage">
+          <section class="editor-pane source-pane" aria-label="Markdown editor">
+            <textarea id="markdownInput" spellcheck="true" aria-label="Markdown source"></textarea>
+            <div id="inlineToolbar" class="inline-toolbar hidden" role="toolbar" aria-label="Selection toolbar">
+              <button data-command="bold" title="Bold" aria-label="Bold">B</button>
+              <button data-command="italic" title="Italic" aria-label="Italic">I</button>
+              <button data-command="link" title="Link" aria-label="Link"><span class="mdl2" aria-hidden="true">&#xE71B;</span></button>
+              <button data-command="code" title="Code" aria-label="Code"><span class="tool-glyph" aria-hidden="true">&lt;/&gt;</span></button>
+            </div>
+            <div id="slashMenu" class="floating-menu hidden" role="listbox"></div>
+            <div id="tablePicker" class="table-picker hidden" aria-label="Table picker"></div>
+          </section>
+
+          <section class="editor-pane preview-pane" aria-label="Rendered preview">
+            <div id="visualInlineToolbar" class="visual-inline-toolbar hidden" role="toolbar" aria-label="Inline selection tools">
+              <button data-visual-inline="bold" title="Bold" aria-label="Bold"><strong>B</strong></button>
+              <button data-visual-inline="italic" title="Italic" aria-label="Italic"><em>I</em></button>
+              <button data-visual-inline="strike" title="Strikethrough" aria-label="Strikethrough"><span class="strike-icon" aria-hidden="true">S</span></button>
+              <button data-visual-inline="code" title="Inline code" aria-label="Inline code"><span class="tool-glyph" aria-hidden="true">&lt;/&gt;</span></button>
+              <button data-visual-inline="mark" title="Highlight" aria-label="Highlight"><span class="tool-glyph" aria-hidden="true">==</span></button>
+              <button data-visual-inline="link" title="Link" aria-label="Link"><span class="mdl2" aria-hidden="true">&#xE71B;</span></button>
+            </div>
+            <div id="visualSlashMenu" class="floating-menu visual-slash-menu hidden" role="listbox"></div>
+            <div id="visualBlockToolbar" class="visual-block-toolbar hidden" role="toolbar" aria-label="Block tools">
+              <button data-block-transform="paragraph" title="Convert to paragraph" aria-label="Convert to paragraph">P</button>
+              <button data-block-transform="h2" title="Convert to heading 2" aria-label="Convert to heading 2">H2</button>
+              <button data-block-transform="quote" title="Convert to quote" aria-label="Convert to quote"><span class="tool-glyph" aria-hidden="true">&gt;</span></button>
+              <button data-block-transform="bullet" title="Convert to bullet list" aria-label="Convert to bullet list"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
+              <button data-block-transform="codeblock" title="Convert to code block" aria-label="Convert to code block"><span class="tool-glyph" aria-hidden="true">{ }</span></button>
+              <button data-block-transform="callout" title="Convert to callout" aria-label="Convert to callout"><span class="tool-glyph" aria-hidden="true">!</span></button>
+              <button data-block-action="insert" title="Insert block below" aria-label="Insert block below">+</button>
+              <button data-block-action="up" title="Move block up" aria-label="Move block up"><span class="mdl2" aria-hidden="true">&#xE70E;</span></button>
+              <button data-block-action="down" title="Move block down" aria-label="Move block down"><span class="mdl2" aria-hidden="true">&#xE70D;</span></button>
+              <button data-block-action="duplicate" title="Duplicate block" aria-label="Duplicate block"><span class="mdl2" aria-hidden="true">&#xE8C8;</span></button>
+              <button data-block-action="delete" title="Delete block" aria-label="Delete block"><span class="mdl2" aria-hidden="true">&#xE74D;</span></button>
+            </div>
+            <div id="visualTableToolbar" class="visual-table-toolbar hidden" role="toolbar" aria-label="Table tools">
+              <button data-table-action="row-above" title="Insert row above" aria-label="Insert row above"><span class="tool-glyph" aria-hidden="true">R+</span></button>
+              <button data-table-action="row-below" title="Insert row below" aria-label="Insert row below"><span class="tool-glyph" aria-hidden="true">+R</span></button>
+              <button data-table-action="col-left" title="Insert column left" aria-label="Insert column left"><span class="tool-glyph" aria-hidden="true">C+</span></button>
+              <button data-table-action="col-right" title="Insert column right" aria-label="Insert column right"><span class="tool-glyph" aria-hidden="true">+C</span></button>
+              <button data-table-action="align-left" title="Align column left" aria-label="Align column left"><span class="mdl2" aria-hidden="true">&#xE8E4;</span></button>
+              <button data-table-action="align-center" title="Align column center" aria-label="Align column center"><span class="mdl2" aria-hidden="true">&#xE8E3;</span></button>
+              <button data-table-action="align-right" title="Align column right" aria-label="Align column right"><span class="mdl2" aria-hidden="true">&#xE8E2;</span></button>
+              <button data-table-action="delete-row" title="Delete row" aria-label="Delete row"><span class="tool-glyph" aria-hidden="true">R-</span></button>
+              <button data-table-action="delete-col" title="Delete column" aria-label="Delete column"><span class="tool-glyph" aria-hidden="true">C-</span></button>
+            </div>
+            <div id="visualLinkPopover" class="visual-link-popover hidden" role="dialog" aria-label="Link editor">
+              <label>
+                <span>Text</span>
+                <input id="visualLinkText" type="text" aria-label="Link text" />
+              </label>
+              <label>
+                <span>URL</span>
+                <input id="visualLinkHref" type="url" aria-label="Link URL" />
+              </label>
+              <div class="link-popover-actions">
+                <button data-link-action="apply" title="Apply link">Apply</button>
+                <button data-link-action="open" title="Open link">Open</button>
+                <button data-link-action="unlink" title="Remove link">Unlink</button>
+              </div>
+            </div>
+            <div id="visualWikiPopover" class="visual-wiki-popover hidden" role="dialog" aria-label="Wiki link editor">
+              <label>
+                <span>Target</span>
+                <input id="visualWikiTarget" type="text" aria-label="Wiki link target" />
+              </label>
+              <label>
+                <span>Alias</span>
+                <input id="visualWikiAlias" type="text" aria-label="Wiki link alias" />
+              </label>
+              <div class="wiki-popover-actions">
+                <button data-wiki-action="apply" title="Apply wiki link">Apply</button>
+                <button data-wiki-action="unlink" title="Remove wiki link">Unlink</button>
+              </div>
+            </div>
+            <div id="visualKbdPopover" class="visual-kbd-popover hidden" role="dialog" aria-label="Keyboard key editor">
+              <label>
+                <span>Key</span>
+                <input id="visualKbdText" type="text" aria-label="Keyboard key text" />
+              </label>
+              <div class="kbd-popover-actions">
+                <button data-kbd-action="apply" title="Apply keyboard key">Apply</button>
+                <button data-kbd-action="text" title="Convert to text">Text</button>
+              </div>
+            </div>
+            <div id="visualReferencePopover" class="visual-reference-popover hidden" role="dialog" aria-label="Reference link editor">
+              <label>
+                <span>Text</span>
+                <input id="visualReferenceText" type="text" aria-label="Reference link text" />
+              </label>
+              <label>
+                <span>ID</span>
+                <input id="visualReferenceId" type="text" aria-label="Reference link id" />
+              </label>
+              <label>
+                <span>URL</span>
+                <input id="visualReferenceHref" type="url" aria-label="Reference link URL" />
+              </label>
+              <label>
+                <span>Title</span>
+                <input id="visualReferenceTitle" type="text" aria-label="Reference link title" />
+              </label>
+              <div class="reference-popover-actions">
+                <button data-reference-action="apply" title="Apply reference">Apply</button>
+                <button data-reference-action="inline" title="Convert to inline link">Inline</button>
+                <button data-reference-action="unlink" title="Remove link">Unlink</button>
+              </div>
+            </div>
+            <div id="visualFrontmatterPopover" class="visual-frontmatter-popover hidden" role="dialog" aria-label="Frontmatter editor">
+              <label>
+                <span>Fence</span>
+                <input id="visualFrontmatterFence" type="text" aria-label="Frontmatter fence" />
+              </label>
+              <label>
+                <span>Raw</span>
+                <textarea id="visualFrontmatterRaw" rows="5" aria-label="Frontmatter raw content"></textarea>
+              </label>
+              <div class="frontmatter-popover-actions">
+                <button data-frontmatter-action="apply" title="Apply frontmatter">Apply</button>
+                <button data-frontmatter-action="yaml" title="Use YAML fence">YAML</button>
+                <button data-frontmatter-action="toml" title="Use TOML fence">TOML</button>
+                <button data-frontmatter-action="remove" title="Remove frontmatter">Remove</button>
+              </div>
+            </div>
+            <div id="visualFootnotePopover" class="visual-footnote-popover hidden" role="dialog" aria-label="Footnote editor">
+              <label>
+                <span>Label</span>
+                <input id="visualFootnoteLabel" type="text" aria-label="Footnote label" />
+              </label>
+              <label>
+                <span>Definition</span>
+                <textarea id="visualFootnoteText" rows="4" aria-label="Footnote definition"></textarea>
+              </label>
+              <div class="footnote-popover-actions">
+                <button data-footnote-action="apply" title="Apply footnote">Apply</button>
+                <button data-footnote-action="goto" title="Go to definition">Go to</button>
+                <button data-footnote-action="remove" title="Remove footnote">Remove</button>
+              </div>
+            </div>
+            <div id="visualCalloutPopover" class="visual-callout-popover hidden" role="dialog" aria-label="Callout editor">
+              <label>
+                <span>Kind</span>
+                <input id="visualCalloutKind" type="text" aria-label="Callout kind" />
+              </label>
+              <label>
+                <span>Title</span>
+                <input id="visualCalloutTitle" type="text" aria-label="Callout title" />
+              </label>
+              <label>
+                <span>Body</span>
+                <textarea id="visualCalloutBody" rows="4" aria-label="Callout body"></textarea>
+              </label>
+              <div class="callout-popover-actions">
+                <button data-callout-action="apply" title="Apply callout">Apply</button>
+                <button data-callout-action="paragraph" title="Convert to quote">Quote</button>
+              </div>
+            </div>
+            <div id="visualImagePopover" class="visual-image-popover hidden" role="dialog" aria-label="Image editor">
+              <label>
+                <span>Alt</span>
+                <input id="visualImageAlt" type="text" aria-label="Image alt text" />
+              </label>
+              <label>
+                <span>Source</span>
+                <input id="visualImageSrc" type="url" aria-label="Image source" />
+              </label>
+              <label>
+                <span>Title</span>
+                <input id="visualImageTitle" type="text" aria-label="Image title" />
+              </label>
+              <div class="image-popover-actions">
+                <button data-image-action="apply" title="Apply image">Apply</button>
+                <button data-image-action="remove" title="Remove image">Remove</button>
+              </div>
+            </div>
+            <div id="visualCodeToolbar" class="visual-code-toolbar hidden" role="toolbar" aria-label="Code block tools">
+              <label>
+                <span>Lang</span>
+                <input id="visualCodeLang" type="text" aria-label="Code language" />
+              </label>
+              <button data-code-action="apply" title="Apply language" aria-label="Apply language"><span class="mdl2" aria-hidden="true">&#xE73E;</span></button>
+              <button data-code-action="copy" title="Copy code" aria-label="Copy code"><span class="mdl2" aria-hidden="true">&#xE8C8;</span></button>
+              <button data-code-action="paragraph" title="Convert to paragraph" aria-label="Convert to paragraph">P</button>
+            </div>
+            <div id="visualMathPopover" class="visual-math-popover hidden" role="dialog" aria-label="Math editor">
+              <label>
+                <span>Formula</span>
+                <textarea id="visualMathSource" rows="4" aria-label="Math formula"></textarea>
+              </label>
+              <div class="math-popover-actions">
+                <button data-math-action="apply" title="Apply formula">Apply</button>
+                <button data-math-action="paragraph" title="Convert to paragraph">Text</button>
+              </div>
+            </div>
+            <div id="visualDiagramPopover" class="visual-diagram-popover hidden" role="dialog" aria-label="Diagram editor">
+              <label>
+                <span>Lang</span>
+                <input id="visualDiagramLang" type="text" aria-label="Diagram language" />
+              </label>
+              <label>
+                <span>Source</span>
+                <textarea id="visualDiagramSource" rows="5" aria-label="Diagram source"></textarea>
+              </label>
+              <div class="diagram-popover-actions">
+                <button data-diagram-action="apply" title="Apply diagram">Apply</button>
+                <button data-diagram-action="code" title="Convert to code block">Code</button>
+              </div>
+            </div>
+            <article id="preview" class="markdown-body" tabindex="0"></article>
+          </section>
+        </main>
+
+        <aside class="side-panel right-panel" aria-label="Inspector">
+          <section class="inspector-section">
+            <div class="section-title">Search</div>
+            <div class="search-grid">
+              <input id="searchInput" type="search" placeholder="Find" aria-label="Find" />
+              <input id="replaceInput" type="text" placeholder="Replace" aria-label="Replace" />
+              <button id="prevMatchBtn" title="Previous match">Prev</button>
+              <button id="nextMatchBtn" title="Next match">Next</button>
+              <button id="replaceBtn" title="Replace active match">Replace</button>
+              <button id="replaceAllBtn" title="Replace all matches">All</button>
+            </div>
+            <div id="matchStatus" class="muted-line">0 matches</div>
+          </section>
+          <section class="inspector-section">
+            <div class="inspector-header">
+              <div class="section-title">Recent</div>
+              <button id="recentClearBtn" class="inspector-action" type="button" title="Clear recent files" aria-label="Clear recent files">
+                <span class="mdl2" aria-hidden="true">&#xE74D;</span>
+              </button>
+            </div>
+            <div id="recentPanel" class="recent-list"></div>
+          </section>
+          <section class="inspector-section">
+            <div class="section-title">Metadata</div>
+            <div id="metaPanel" class="meta-list"></div>
+          </section>
+          <section class="inspector-section">
+            <div class="section-title">References</div>
+            <div id="referencePanel" class="reference-list"></div>
+          </section>
+        </aside>
+      </div>
+
+      <footer class="statusbar">
+        <span id="wordCount">0 words</span>
+        <span id="charCount">0 chars</span>
+        <span id="readTime">0 min</span>
+        <span id="cursorState">Ln 1, Col 1</span>
+        <span id="saveState">Saved</span>
+      </footer>
+    </div>
+
+    <div id="commandPalette" class="modal hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="modal-panel">
+        <input id="commandSearch" type="search" placeholder="Command" aria-label="Command search" />
+        <div id="commandList" class="command-list"></div>
+      </div>
+    </div>
+
+    <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Settings">
+      <div class="modal-panel settings-panel">
+        <div class="settings-header">
+          <div class="section-title">Settings</div>
+          <button id="settingsCloseBtn" type="button" title="Close settings">Close</button>
+        </div>
+        <label class="settings-row">
+          <span>Font size</span>
+          <input id="settingsFontSize" type="range" min="14" max="22" step="1" />
+          <output id="settingsFontSizeValue"></output>
+        </label>
+        <label class="settings-row">
+          <span>Line width</span>
+          <input id="settingsLineWidth" type="range" min="620" max="980" step="20" />
+          <output id="settingsLineWidthValue"></output>
+        </label>
+        <label class="settings-check">
+          <input id="settingsSpellcheck" type="checkbox" />
+          <span>Spellcheck</span>
+        </label>
+        <label class="settings-check">
+          <input id="settingsShowPanels" type="checkbox" />
+          <span>Side panels</span>
+        </label>
+        <label class="settings-check">
+          <input id="settingsShowStatus" type="checkbox" />
+          <span>Status bar</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="aboutModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="About">
+      <div class="modal-panel about-panel">
+        <div class="settings-header">
+          <div class="section-title">About</div>
+          <button id="aboutCloseBtn" type="button" title="Close about">Close</button>
+        </div>
+        <div class="about-hero">
+          <div class="brand-mark about-mark" aria-hidden="true">M</div>
+          <div>
+            <h2>Typora Markdown Studio</h2>
+            <p>UWP Markdown editor</p>
+          </div>
+        </div>
+        <dl class="about-grid">
+          <div>
+            <dt>Version</dt>
+            <dd id="aboutVersion"></dd>
+          </div>
+          <div>
+            <dt>Build</dt>
+            <dd id="aboutBuild"></dd>
+          </div>
+          <div>
+            <dt>Runtime</dt>
+            <dd id="aboutRuntime"></dd>
+          </div>
+          <div>
+            <dt>Package</dt>
+            <dd id="aboutPackage"></dd>
+          </div>
+          <div>
+            <dt>Current file</dt>
+            <dd id="aboutFile"></dd>
+          </div>
+          <div>
+            <dt>Autosave</dt>
+            <dd id="aboutStorage"></dd>
+          </div>
+          <div>
+            <dt>UWP bridge</dt>
+            <dd id="aboutBridge"></dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <input id="fileInput" class="hidden" type="file" accept=".md,.markdown,.txt" />
+    <input id="backupInput" class="hidden" type="file" accept=".json,application/json" />
+    <script src="./app.js?v=20260608-wiki-popover"></script>
+  </body>
+</html>

@@ -1,0 +1,754 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Windows.Data.Json;
+using Windows.Storage;
+using Windows.Storage.AccessCache;
+using Windows.Storage.Pickers;
+using Windows.Storage.Provider;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Navigation;
+
+namespace MarkdownStudio.Uwp
+{
+    public sealed partial class MainPage : Page
+    {
+        private const int EditorReadinessAttempts = 20;
+        private const int EditorReadinessDelayMs = 150;
+        private const string EditorReadinessScript =
+            @"(function () {
+                var missing = [];
+                function require(name, condition) {
+                    if (!condition) missing.push(name);
+                }
+                var input = document.getElementById('markdownInput');
+                var preview = document.getElementById('preview');
+                require('app shell', !!document.querySelector('.app-shell'));
+                require('markdown input', !!input);
+                require('preview article', !!preview);
+                require('preview content', !!preview && (preview.children.length > 0 || preview.textContent.length > 0));
+                require('UWP bridge receive', !!window.MarkdownStudioUwp && typeof window.MarkdownStudioUwp.receive === 'function');
+                require('UWP bridge openFromNative', !!window.MarkdownStudioUwp && typeof window.MarkdownStudioUwp.openFromNative === 'function');
+                require('UWP bridge ready check', !!window.MarkdownStudioUwp && typeof window.MarkdownStudioUwp.bridgeReadyCheck === 'function');
+                require('test surface', !!window.__MarkdownStudioTest && typeof window.__MarkdownStudioTest.syncPreview === 'function');
+                return JSON.stringify({ ok: missing.length === 0, missing: missing });
+            }())";
+        private const string EditorBridgeReadinessScript =
+            @"(function () {
+                var id = 'uwp-bridge-ready-' + Date.now() + '-' + Math.floor(Math.random() * 100000);
+                window.__MarkdownStudioBridgeReady = { id: id, ok: false, pending: true, error: '' };
+                if (!window.MarkdownStudioUwp || typeof window.MarkdownStudioUwp.bridgeReadyCheck !== 'function') {
+                    window.__MarkdownStudioBridgeReady.pending = false;
+                    window.__MarkdownStudioBridgeReady.error = 'bridgeReadyCheck is missing';
+                    return id;
+                }
+                window.MarkdownStudioUwp.bridgeReadyCheck().then(function (ready) {
+                    if (!window.__MarkdownStudioBridgeReady || window.__MarkdownStudioBridgeReady.id !== id) return;
+                    window.__MarkdownStudioBridgeReady.pending = false;
+                    window.__MarkdownStudioBridgeReady.ok = !!ready;
+                    window.__MarkdownStudioBridgeReady.error = ready ? '' : 'native bridge returned not ready';
+                }, function (error) {
+                    if (!window.__MarkdownStudioBridgeReady || window.__MarkdownStudioBridgeReady.id !== id) return;
+                    window.__MarkdownStudioBridgeReady.pending = false;
+                    window.__MarkdownStudioBridgeReady.ok = false;
+                    window.__MarkdownStudioBridgeReady.error = error && error.message ? error.message : String(error);
+                });
+                return id;
+            }())";
+        private const string EditorBridgeReadinessResultScript =
+            @"(function () {
+                var result = window.__MarkdownStudioBridgeReady || {};
+                return JSON.stringify({
+                    id: result.id || '',
+                    ok: !!result.ok,
+                    pending: !!result.pending,
+                    error: result.error || ''
+                });
+            }())";
+        private const string EditorPrintScript =
+            @"(function () {
+                try {
+                    if (typeof window.print !== 'function') {
+                        return JSON.stringify({ started: false, error: 'window.print is unavailable' });
+                    }
+
+                    window.print();
+                    return JSON.stringify({ started: true });
+                } catch (error) {
+                    return JSON.stringify({
+                        started: false,
+                        error: error && error.message ? error.message : String(error)
+                    });
+                }
+            }())";
+
+        private StorageFile currentMarkdownFile;
+        private StorageFile pendingActivatedFile;
+        private bool editorReady;
+#if DEBUG
+        private bool runDebugFileSelfTestOnReady;
+#endif
+
+        public MainPage()
+        {
+            InitializeComponent();
+            EditorWebView.ScriptNotify += OnEditorScriptNotify;
+            EditorWebView.NavigationStarting += OnEditorNavigationStarting;
+            EditorWebView.NavigationCompleted += OnEditorNavigationCompleted;
+        }
+
+        protected override void OnNavigatedTo(NavigationEventArgs e)
+        {
+            pendingActivatedFile = e.Parameter as StorageFile ?? App.TakePendingActivatedFile();
+#if DEBUG
+            var launchArguments = e.Parameter as string;
+            runDebugFileSelfTestOnReady = !string.IsNullOrWhiteSpace(launchArguments) &&
+                launchArguments.IndexOf("debug-file-self-test", StringComparison.OrdinalIgnoreCase) >= 0;
+#endif
+            EditorWebView.Navigate(new System.Uri("ms-appx-web:///www/index.html"));
+        }
+
+        internal async void OpenActivatedFile(StorageFile file)
+        {
+            pendingActivatedFile = file;
+            if (editorReady)
+            {
+                var error = await LoadActivatedFileAsync();
+                if (!string.IsNullOrEmpty(error))
+                {
+                    ShowStatus(error);
+                }
+            }
+        }
+
+        private void OnEditorNavigationStarting(WebView sender, WebViewNavigationStartingEventArgs args)
+        {
+            editorReady = false;
+            StatusOverlay.Visibility = Visibility.Visible;
+            StatusText.Text = "Opening " + (args.Uri == null ? "editor" : args.Uri.ToString());
+        }
+
+        private async void OnEditorNavigationCompleted(WebView sender, WebViewNavigationCompletedEventArgs args)
+        {
+            editorReady = false;
+            StatusOverlay.Visibility = Visibility.Visible;
+
+            if (!args.IsSuccess)
+            {
+                StatusText.Text = "WebView navigation failed: " + args.WebErrorStatus;
+                return;
+            }
+
+            var readinessError = await WaitForEditorReadyAsync();
+            if (!string.IsNullOrEmpty(readinessError))
+            {
+                StatusText.Text = "WebView content did not initialize: " + readinessError;
+                return;
+            }
+
+            editorReady = true;
+            StatusOverlay.Visibility = Visibility.Collapsed;
+            var activationError = await LoadActivatedFileAsync();
+            if (!string.IsNullOrEmpty(activationError))
+            {
+                ShowStatus(activationError);
+                return;
+            }
+
+#if DEBUG
+            if (runDebugFileSelfTestOnReady)
+            {
+                runDebugFileSelfTestOnReady = false;
+                try
+                {
+                    var result = await DebugRunFileSelfTestAsync(null);
+                    ShowStatus(GetBoolean(result, "ok")
+                        ? "UWP file self-test passed: " + GetString(result, "fileName")
+                        : "UWP file self-test failed: " + result.Stringify());
+                }
+                catch (Exception ex)
+                {
+                    ShowStatus("UWP file self-test failed: " + ex.Message);
+                }
+            }
+#endif
+        }
+
+        private async void OnEditorScriptNotify(object sender, NotifyEventArgs e)
+        {
+            var id = string.Empty;
+
+            try
+            {
+                JsonObject request;
+
+                if (!JsonObject.TryParse(e.Value, out request))
+                {
+                    StatusOverlay.Visibility = Visibility.Visible;
+                    StatusText.Text = "Native bridge received invalid JSON from WebView.";
+                    return;
+                }
+
+                id = GetString(request, "id");
+                var action = GetString(request, "action");
+                var payload = GetObject(request, "payload");
+                JsonObject responsePayload;
+
+                switch (action)
+                {
+                    case "bridgeReadyCheck":
+                        responsePayload = CreateReadyResponse();
+                        break;
+                    case "openMarkdown":
+                        responsePayload = await OpenMarkdownAsync();
+                        break;
+                    case "openRecentMarkdown":
+                        responsePayload = await OpenRecentMarkdownAsync(GetString(payload, "token"));
+                        break;
+                    case "removeRecentMarkdown":
+                        responsePayload = RemoveRecentMarkdown(GetString(payload, "token"));
+                        break;
+                    case "clearRecentMarkdown":
+                        responsePayload = ClearRecentMarkdown();
+                        break;
+                    case "clearCurrentFile":
+                        currentMarkdownFile = null;
+                        responsePayload = new JsonObject
+                        {
+                            ["cleared"] = JsonValue.CreateBooleanValue(true)
+                        };
+                        break;
+                    case "openBackup":
+                        responsePayload = await OpenTextAsync(
+                            "Typora Markdown Studio backup",
+                            new[] { ".json" },
+                            "backup");
+                        break;
+                    case "saveBackup":
+                        responsePayload = await SaveTextAsync(
+                            GetString(payload, "title"),
+                            GetString(payload, "backup"),
+                            ".json",
+                            "Typora Markdown Studio backup",
+                            new[] { ".json" });
+                        break;
+                    case "saveMarkdown":
+                        responsePayload = await SaveMarkdownAsync(
+                            GetString(payload, "title"),
+                            GetString(payload, "markdown"),
+                            false);
+                        break;
+                    case "saveMarkdownAs":
+                        responsePayload = await SaveMarkdownAsync(
+                            GetString(payload, "title"),
+                            GetString(payload, "markdown"),
+                            true);
+                        break;
+                    case "saveHtml":
+                        responsePayload = await SaveTextAsync(
+                            GetString(payload, "title"),
+                            GetString(payload, "html"),
+                            ".html",
+                            "HTML document",
+                            new[] { ".html", ".htm" });
+                        break;
+                    case "printDocument":
+                        responsePayload = await PrintDocumentAsync();
+                        break;
+#if DEBUG
+                    case "debugRunFileSelfTest":
+                        responsePayload = await DebugRunFileSelfTestAsync(GetString(payload, "markdown"));
+                        break;
+#endif
+                    default:
+                        await SendBridgeResponseAsync(id, false, null, "Unknown native action: " + action);
+                        return;
+                }
+
+                await SendBridgeResponseAsync(id, true, responsePayload, null);
+            }
+            catch (Exception ex)
+            {
+                if (string.IsNullOrEmpty(id))
+                {
+                    StatusOverlay.Visibility = Visibility.Visible;
+                    StatusText.Text = "Native bridge failed before a response id was available: " + ex.Message;
+                    return;
+                }
+
+                try
+                {
+                    await SendBridgeResponseAsync(id, false, null, ex.Message);
+                }
+                catch (Exception responseEx)
+                {
+                    StatusOverlay.Visibility = Visibility.Visible;
+                    StatusText.Text = "Native bridge response failed: " + responseEx.Message;
+                }
+            }
+        }
+
+        private static string GetString(JsonObject source, string key)
+        {
+            if (source == null || !source.ContainsKey(key))
+            {
+                return string.Empty;
+            }
+
+            var value = source.GetNamedValue(key);
+            return value.ValueType == JsonValueType.String ? value.GetString() : value.Stringify();
+        }
+
+        private static JsonObject GetObject(JsonObject source, string key)
+        {
+            if (source == null || !source.ContainsKey(key))
+            {
+                return new JsonObject();
+            }
+
+            var value = source.GetNamedValue(key);
+            return value.ValueType == JsonValueType.Object ? value.GetObject() : new JsonObject();
+        }
+
+        private static bool GetBoolean(JsonObject source, string key)
+        {
+            if (source == null || !source.ContainsKey(key))
+            {
+                return false;
+            }
+
+            var value = source.GetNamedValue(key);
+            return value.ValueType == JsonValueType.Boolean && value.GetBoolean();
+        }
+
+        private static string GetStringList(JsonObject source, string key)
+        {
+            if (source == null || !source.ContainsKey(key))
+            {
+                return string.Empty;
+            }
+
+            var values = source.GetNamedArray(key);
+            var items = new List<string>();
+            foreach (var value in values)
+            {
+                if (value.ValueType == JsonValueType.String)
+                {
+                    items.Add(value.GetString());
+                }
+            }
+
+            return string.Join(", ", items);
+        }
+
+        private async Task<string> WaitForEditorReadyAsync()
+        {
+            var lastError = "editor readiness check timed out";
+            var contentReady = false;
+
+            for (var attempt = 1; attempt <= EditorReadinessAttempts; attempt += 1)
+            {
+                StatusText.Text = "Checking editor initialization " + attempt + "/" + EditorReadinessAttempts;
+
+                try
+                {
+                    var response = await EditorWebView.InvokeScriptAsync("eval", new[] { EditorReadinessScript });
+                    JsonObject result;
+                    if (JsonObject.TryParse(response, out result))
+                    {
+                        if (GetBoolean(result, "ok"))
+                        {
+                            contentReady = true;
+                            break;
+                        }
+
+                        var missing = GetStringList(result, "missing");
+                        lastError = string.IsNullOrEmpty(missing) ? response : "missing " + missing;
+                    }
+                    else
+                    {
+                        lastError = "unexpected script response: " + response;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    lastError = ex.Message;
+                }
+
+                await Task.Delay(EditorReadinessDelayMs);
+            }
+
+            if (!contentReady)
+            {
+                return lastError;
+            }
+
+            return await WaitForNativeBridgeReadyAsync();
+        }
+
+        private async Task<string> WaitForNativeBridgeReadyAsync()
+        {
+            var lastError = "native bridge readiness check timed out";
+            var checkId = string.Empty;
+
+            try
+            {
+                checkId = await EditorWebView.InvokeScriptAsync("eval", new[] { EditorBridgeReadinessScript });
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+
+            for (var attempt = 1; attempt <= EditorReadinessAttempts; attempt += 1)
+            {
+                StatusText.Text = "Checking native bridge " + attempt + "/" + EditorReadinessAttempts;
+
+                try
+                {
+                    var response = await EditorWebView.InvokeScriptAsync("eval", new[] { EditorBridgeReadinessResultScript });
+                    JsonObject result;
+                    if (JsonObject.TryParse(response, out result))
+                    {
+                        if (GetString(result, "id") != checkId)
+                        {
+                            lastError = "unexpected native bridge check id";
+                            await Task.Delay(EditorReadinessDelayMs);
+                            continue;
+                        }
+
+                        if (GetBoolean(result, "ok"))
+                        {
+                            return null;
+                        }
+
+                        if (GetBoolean(result, "pending"))
+                        {
+                            await Task.Delay(EditorReadinessDelayMs);
+                            continue;
+                        }
+
+                        lastError = GetString(result, "error");
+                        if (string.IsNullOrEmpty(lastError))
+                        {
+                            lastError = response;
+                        }
+                    }
+                    else
+                    {
+                        lastError = "unexpected script response: " + response;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    lastError = ex.Message;
+                }
+
+                await Task.Delay(EditorReadinessDelayMs);
+            }
+
+            return lastError;
+        }
+
+        private static JsonObject CreateReadyResponse()
+        {
+            return new JsonObject
+            {
+                ["ready"] = JsonValue.CreateBooleanValue(true)
+            };
+        }
+
+        private async Task<JsonObject> OpenMarkdownAsync()
+        {
+            var picker = new FileOpenPicker
+            {
+                SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+                ViewMode = PickerViewMode.List
+            };
+            picker.FileTypeFilter.Add(".md");
+            picker.FileTypeFilter.Add(".markdown");
+            picker.FileTypeFilter.Add(".txt");
+
+            var file = await picker.PickSingleFileAsync();
+            var result = new JsonObject();
+
+            if (file == null)
+            {
+                result["canceled"] = JsonValue.CreateBooleanValue(true);
+                return result;
+            }
+
+            result["canceled"] = JsonValue.CreateBooleanValue(false);
+            result["fileName"] = JsonValue.CreateStringValue(file.Name);
+            result["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(file));
+            result["token"] = JsonValue.CreateStringValue(AddToRecentFiles(file));
+            currentMarkdownFile = file;
+            return result;
+        }
+
+        private async Task<JsonObject> OpenRecentMarkdownAsync(string token)
+        {
+            var result = new JsonObject();
+
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                result["canceled"] = JsonValue.CreateBooleanValue(true);
+                return result;
+            }
+
+            var file = await StorageApplicationPermissions.MostRecentlyUsedList.GetFileAsync(token);
+            result["canceled"] = JsonValue.CreateBooleanValue(false);
+            result["fileName"] = JsonValue.CreateStringValue(file.Name);
+            result["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(file));
+            result["token"] = JsonValue.CreateStringValue(AddToRecentFiles(file));
+            currentMarkdownFile = file;
+            return result;
+        }
+
+        private JsonObject RemoveRecentMarkdown(string token)
+        {
+            var removed = false;
+            if (!string.IsNullOrWhiteSpace(token) && StorageApplicationPermissions.MostRecentlyUsedList.ContainsItem(token))
+            {
+                StorageApplicationPermissions.MostRecentlyUsedList.Remove(token);
+                removed = true;
+            }
+
+            return new JsonObject
+            {
+                ["removed"] = JsonValue.CreateBooleanValue(removed)
+            };
+        }
+
+        private JsonObject ClearRecentMarkdown()
+        {
+            StorageApplicationPermissions.MostRecentlyUsedList.Clear();
+            return new JsonObject
+            {
+                ["cleared"] = JsonValue.CreateBooleanValue(true)
+            };
+        }
+
+        private async Task<JsonObject> OpenTextAsync(string label, IEnumerable<string> extensions, string contentProperty)
+        {
+            var picker = new FileOpenPicker
+            {
+                SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+                ViewMode = PickerViewMode.List
+            };
+            foreach (var extension in extensions)
+            {
+                picker.FileTypeFilter.Add(extension);
+            }
+
+            var file = await picker.PickSingleFileAsync();
+            var result = new JsonObject();
+
+            if (file == null)
+            {
+                result["canceled"] = JsonValue.CreateBooleanValue(true);
+                return result;
+            }
+
+            result["canceled"] = JsonValue.CreateBooleanValue(false);
+            result["fileName"] = JsonValue.CreateStringValue(file.Name);
+            result[contentProperty] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(file));
+            result["label"] = JsonValue.CreateStringValue(label);
+            return result;
+        }
+
+        private async Task<JsonObject> PrintDocumentAsync()
+        {
+            var response = await EditorWebView.InvokeScriptAsync("eval", new[] { EditorPrintScript });
+            JsonObject result;
+            if (JsonObject.TryParse(response, out result))
+            {
+                return result;
+            }
+
+            return new JsonObject
+            {
+                ["started"] = JsonValue.CreateBooleanValue(false),
+                ["error"] = JsonValue.CreateStringValue("Print script returned an invalid response.")
+            };
+        }
+
+        private async Task<string> LoadActivatedFileAsync()
+        {
+            var file = pendingActivatedFile;
+            if (file == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                var markdown = await FileIO.ReadTextAsync(file);
+                var recentToken = AddToRecentFiles(file);
+                var script = "window.MarkdownStudioUwp && window.MarkdownStudioUwp.openFromNative(" +
+                    JsonValue.CreateStringValue(file.Name).Stringify() + "," +
+                    JsonValue.CreateStringValue(markdown).Stringify() + "," +
+                    JsonValue.CreateStringValue(recentToken).Stringify() + ");";
+                var openResult = await EditorWebView.InvokeScriptAsync("eval", new[] { script });
+                if (string.Equals(openResult, "false", StringComparison.OrdinalIgnoreCase))
+                {
+                    return "File activation was canceled because the current document has unsaved changes.";
+                }
+
+                pendingActivatedFile = null;
+                currentMarkdownFile = file;
+                return null;
+            }
+            catch (Exception ex)
+            {
+                pendingActivatedFile = file;
+                return "Failed to open activated file '" + file.Name + "': " + ex.Message;
+            }
+        }
+
+        private async Task<JsonObject> SaveMarkdownAsync(string title, string text, bool saveAs)
+        {
+            if (!saveAs && currentMarkdownFile != null)
+            {
+                return await WriteTextToFileAsync(currentMarkdownFile, text);
+            }
+
+            var file = await PickSaveFileAsync(title, ".md", "Markdown document", new[] { ".md", ".markdown", ".txt" });
+            var result = new JsonObject();
+
+            if (file == null)
+            {
+                result["canceled"] = JsonValue.CreateBooleanValue(true);
+                return result;
+            }
+
+            currentMarkdownFile = file;
+            return await WriteTextToFileAsync(file, text);
+        }
+
+        private async Task<JsonObject> SaveTextAsync(string title, string text, string defaultExtension, string label, IEnumerable<string> extensions)
+        {
+            var file = await PickSaveFileAsync(title, defaultExtension, label, extensions);
+            var result = new JsonObject();
+
+            if (file == null)
+            {
+                result["canceled"] = JsonValue.CreateBooleanValue(true);
+                return result;
+            }
+
+            return await WriteTextToFileAsync(file, text);
+        }
+
+#if DEBUG
+        private async Task<JsonObject> DebugRunFileSelfTestAsync(string markdown)
+        {
+            var result = new JsonObject();
+            var fileName = "MarkdownStudio.Uwp.FileSelfTest.md";
+            var initialMarkdown = "# UWP File Self Test\r\n\r\nLoaded through StorageFile activation.";
+            var savedMarkdown = string.IsNullOrEmpty(markdown)
+                ? "# UWP File Self Test\r\n\r\nSaved through native bridge."
+                : markdown + "\r\n\r\nSaved through native bridge self-test.";
+
+            var file = await ApplicationData.Current.TemporaryFolder.CreateFileAsync(
+                fileName,
+                CreationCollisionOption.ReplaceExisting);
+            await FileIO.WriteTextAsync(file, initialMarkdown);
+
+            pendingActivatedFile = file;
+            var loadError = await LoadActivatedFileAsync();
+            if (!string.IsNullOrEmpty(loadError))
+            {
+                throw new InvalidOperationException(loadError);
+            }
+
+            currentMarkdownFile = file;
+            var writeResult = await SaveMarkdownAsync(file.DisplayName, savedMarkdown, false);
+            var savedText = await FileIO.ReadTextAsync(file);
+            var ok = savedText == savedMarkdown && GetBoolean(writeResult, "complete");
+            pendingActivatedFile = file;
+            var reloadError = await LoadActivatedFileAsync();
+            if (!string.IsNullOrEmpty(reloadError))
+            {
+                throw new InvalidOperationException(reloadError);
+            }
+
+            result["ok"] = JsonValue.CreateBooleanValue(ok);
+            result["fileName"] = JsonValue.CreateStringValue(file.Name);
+            result["markdown"] = JsonValue.CreateStringValue(savedText);
+            result["complete"] = JsonValue.CreateBooleanValue(GetBoolean(writeResult, "complete"));
+            result["pathHint"] = JsonValue.CreateStringValue(file.Path);
+            return result;
+        }
+#endif
+
+        private static async Task<JsonObject> WriteTextToFileAsync(StorageFile file, string text)
+        {
+            CachedFileManager.DeferUpdates(file);
+            await FileIO.WriteTextAsync(file, text ?? string.Empty);
+            var status = await CachedFileManager.CompleteUpdatesAsync(file);
+
+            var result = new JsonObject();
+            result["canceled"] = JsonValue.CreateBooleanValue(false);
+            result["fileName"] = JsonValue.CreateStringValue(file.Name);
+            result["token"] = JsonValue.CreateStringValue(AddToRecentFiles(file));
+            result["complete"] = JsonValue.CreateBooleanValue(status == FileUpdateStatus.Complete);
+            return result;
+        }
+
+        private static string AddToRecentFiles(StorageFile file)
+        {
+            return file == null
+                ? string.Empty
+                : StorageApplicationPermissions.MostRecentlyUsedList.Add(file, file.Name);
+        }
+
+        private static async Task<StorageFile> PickSaveFileAsync(string title, string defaultExtension, string label, IEnumerable<string> extensions)
+        {
+            var picker = new FileSavePicker
+            {
+                SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+                SuggestedFileName = SanitizeSuggestedFileName(title)
+            };
+            picker.FileTypeChoices.Add(label, new List<string>(extensions));
+            picker.DefaultFileExtension = defaultExtension;
+            return await picker.PickSaveFileAsync();
+        }
+
+        private static string SanitizeSuggestedFileName(string value)
+        {
+            var name = string.IsNullOrWhiteSpace(value) ? "document" : value.Trim();
+            foreach (var invalid in System.IO.Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(invalid, '-');
+            }
+
+            return name;
+        }
+
+        private void ShowStatus(string message)
+        {
+            StatusOverlay.Visibility = Visibility.Visible;
+            StatusText.Text = message;
+        }
+
+        private async Task SendBridgeResponseAsync(string id, bool ok, JsonObject payload, string error)
+        {
+            var response = new JsonObject
+            {
+                ["id"] = JsonValue.CreateStringValue(id ?? string.Empty),
+                ["ok"] = JsonValue.CreateBooleanValue(ok),
+                ["payload"] = payload ?? new JsonObject()
+            };
+
+            if (!string.IsNullOrEmpty(error))
+            {
+                response["error"] = JsonValue.CreateStringValue(error);
+            }
+
+            var script = "window.MarkdownStudioUwp && window.MarkdownStudioUwp.receive(" + JsonValue.CreateStringValue(response.Stringify()).Stringify() + ");";
+            await EditorWebView.InvokeScriptAsync("eval", new[] { script });
+        }
+    }
+}

@@ -1,0 +1,46 @@
+# Project Status
+
+Date checked: 2026-07-01
+
+## Current Shape
+
+- The workspace is now a local Git repository with generated artifacts and reference clones excluded by `.gitignore`.
+- The product is a static Markdown editor prototype loaded directly from `index.html`, `app.js`, and `styles.css`.
+- The Windows host is a UWP project under `uwp/MarkdownStudio.Uwp.sln`.
+- The UWP project links the root web assets into `www/` and loads `ms-appx-web:///www/index.html` through the classic XAML `WebView`.
+- First launch opens a polished `Welcome` sample document; untouched legacy draft autosaves are migrated to that welcome sample.
+- The editor can export and import JSON workspace backups containing the current document, settings, mode, theme, focus state, and recent-file index.
+- The command palette can reset the local workspace back to the welcome document, default settings, empty autosave storage, and no recent-file entries while clearing the UWP current-file binding and recent tokens when the bridge is available.
+- Recent-file rows can be reopened, removed individually, or cleared as a group; the UWP host removes matching `MostRecentlyUsedList` tokens when the editor cleans up recent files.
+- Print/PDF requests use a shared editor command and `Ctrl+P`; the browser path calls `window.print()` and the UWP path routes through the WebView bridge.
+- File/view shortcuts such as command palette, settings, focus, save, and Print/PDF route through an application-level shortcut handler so they still work outside the main editor surface.
+- Branded UWP tile, store-logo, lock-screen, and splash-screen assets live under `uwp/MarkdownStudio.Uwp/Assets` and can be regenerated with `tools/generate-uwp-assets.ps1`.
+- `src/` is currently empty; the active editor implementation lives in the root `app.js`.
+- `.codex_references/` contains local MarkText and Milkdown reference clones and should stay out of product source history.
+
+## Validation Run
+
+These checks passed on this machine:
+
+```powershell
+node tests\run-validation.mjs
+```
+
+The validation runner checks JavaScript syntax, runs the browser smoke test, runs the Markdown parser regression matrix, rebuilds `Debug|x86`, `Debug|x64`, `Debug|ARM`, `Release|x86`, `Release|x64`, and `Release|ARM` with MSBuild 14 when the toolchain is installed, audits ARM64 toolchain availability, and archives the built bundles under `artifacts/uwp-debug` and `artifacts/uwp-release` with certificates, dependencies, `Install.ps1`, `Uninstall.ps1`, install/verification/release notes, and SHA256 manifests. It verifies generated artifact manifests against file sizes and hashes, runs `Install.ps1 -VerifyOnly` to exercise package verification without installing, opens each `.appxbundle` and inner `.appx` to verify the packaged UWP manifest, product description, branded asset dimensions, `ms-appx-web` rule, Markdown file associations with content types/icon/InfoTip, executable, first-run welcome sample, self-contained HTML export support, print workflow support, workspace backup support, workspace reset support, recent cleanup support, native current-file binding guards, compact icon toolbar assets, and `www/` editor assets, then records built/skipped targets in `artifacts/toolchain-report.json`. It also builds and verifies `artifacts/TyporaMarkdownStudio-0.1.0.0-uwp-debug.zip`, `artifacts/TyporaMarkdownStudio-0.1.0.0-uwp-release.zip`, and `artifacts/distribution-manifest.json`. The generated installer verifies selected package files against `manifest.json` before installing unless `-SkipHashCheck` is explicitly supplied; add `-VerifyOnly` to stop after verification. The smoke runner starts a temporary static server unless `SMOKE_URL` points at an existing server. Smoke coverage currently includes first-run welcome content, self-contained HTML export, `Ctrl+P` print/PDF requests, application-level shortcuts, workspace backup import/export, local workspace reset, recent-file management, native current-file binding safety, undo/redo, toolbar accessibility, settings workflow behavior, about panel behavior, file workflow dirty-state handling, recent-file MRU reopening, UWP bridge protocol, file activation injection, source/preview line mapping, references, footnotes, wiki links, inline math, keyboard-key markup, frontmatter, callouts, images, autolinks, Markdown shortcuts, visual list editing, visual table tools, search/replace, task toggles, source sync, and horizontal overflow checks. Parser regression coverage currently includes complex Markdown rendering and write-mode round trips for frontmatter, inline formatting, autolinks, callouts, mixed list markers, aligned tables, reference links, wiki links, footnotes, data images, diagrams, display math, fenced-definition safety, and unsafe URL neutralization.
+
+The current handoff gate and known release limits are recorded in `docs/release-audit.md`.
+
+## Immediate Cleanup
+
+- Configure a remote repository or backup target if this local handoff baseline should be shared outside this machine.
+- Keep generated UWP output and browser scratch profiles ignored.
+- Decide whether old generated folders should be deleted locally after confirming no package artifacts need to be preserved.
+- Keep `project.lock.json` until the VS2015 UWP restore path is intentionally replaced.
+
+## Improvement Priorities
+
+1. Product structure: move the static prototype toward a normal app structure when the toolchain decision is made, or keep the current static shape but split `app.js` into focused modules.
+2. Editor core: decide whether the production path is still Milkdown/Crepe, or whether this custom renderer/editor should be hardened.
+3. Test depth: keep extending `tests/parser-regression.html` with focused parser edge cases as the editor core expands.
+4. UWP packaging: keep VS2015 `x86`, `x64`, and `ARM` package validation green, keep the artifact self-checks passing, then install/use a newer UWP toolchain with `WindowsXaml` targets for real ARM64 package generation.
+5. UX polish: continue tightening responsive behavior and icon affordances while preserving the current UWP WebView compatibility constraints.
