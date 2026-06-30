@@ -447,7 +447,7 @@ function renderReleaseNotes(configuration, packageEntries, platforms) {
     "## Product Surface",
     "",
     "- Local Markdown editing with write/split/read modes, command palette, compact toolbars, and visual editing surfaces.",
-    "- Markdown import/save/export, self-contained HTML export, workspace backup import/export, local workspace reset, and Print/PDF requests.",
+    "- Markdown import/save/export, clipboard copy, self-contained HTML export, workspace backup import/export, local workspace reset, and Print/PDF requests.",
     "- UWP native file pickers, current-file save protection, recent-file token cleanup, and `.md`, `.markdown`, `.txt` file activation.",
     "",
     "## Install And Verify",
@@ -916,6 +916,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /Welcome to Typora Markdown Studio/i, `${configuration}|${platform} packaged welcome sample`);
   assertText(appJs, /buildStandaloneHtmlExport/i, `${configuration}|${platform} packaged standalone HTML export`);
   assertText(appJs, /getExportCss/i, `${configuration}|${platform} packaged embedded HTML export styles`);
+  assertText(appJs, /copyMarkdown/i, `${configuration}|${platform} packaged Markdown copy command`);
+  assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged HTML copy command`);
   assertText(appJs, /printDocument/i, `${configuration}|${platform} packaged print workflow`);
   assertText(appJs, /Ctrl\+P/i, `${configuration}|${platform} packaged print shortcut`);
   assertText(appJs, /handleAppShortcut/i, `${configuration}|${platform} packaged app shortcut router`);

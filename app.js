@@ -227,6 +227,8 @@
     { id: "saveDocument", group: "File", label: "Save", shortcut: "Ctrl+S", run: handleSaveClick },
     { id: "saveDocumentAs", group: "File", label: "Save Markdown As", shortcut: "Ctrl+Shift+S", run: exportMarkdown },
     { id: "exportHtml", group: "File", label: "Export HTML", shortcut: "", run: exportHtml },
+    { id: "copyMarkdown", group: "File", label: "Copy Markdown", shortcut: "", run: copyMarkdown },
+    { id: "copyHtml", group: "File", label: "Copy HTML", shortcut: "", run: copyHtml },
     { id: "exportWorkspaceBackup", group: "File", label: "Export workspace backup", shortcut: "", run: exportWorkspaceBackup },
     { id: "importWorkspaceBackup", group: "File", label: "Import workspace backup", shortcut: "", run: importWorkspaceBackup },
     { id: "printDocument", group: "File", label: "Print or PDF", shortcut: "Ctrl+P", run: printDocument },
@@ -291,6 +293,8 @@
     },
     getAboutInfo: getAboutInfo,
     buildHtmlExport: buildStandaloneHtmlExport,
+    copyMarkdown: copyMarkdown,
+    copyHtml: copyHtml,
     buildWorkspaceBackup: buildWorkspaceBackup,
     applyWorkspaceBackup: applyWorkspaceBackup,
     exportWorkspaceBackup: exportWorkspaceBackup,
@@ -5551,6 +5555,76 @@
       return;
     }
     download(docTitle.value || "document", "html", html, "text/html");
+  }
+
+  function copyMarkdown(options) {
+    return copyTextToClipboard(input.value, "Copied Markdown", options && options.writeText);
+  }
+
+  function copyHtml(options) {
+    return copyTextToClipboard(buildStandaloneHtmlExport(), "Copied HTML", options && options.writeText);
+  }
+
+  function copyTextToClipboard(text, statusText, writeText) {
+    var value = String(text || "");
+    if (typeof writeText === "function") {
+      return Promise.resolve(writeText(value)).then(function () {
+        saveState.textContent = statusText;
+        return true;
+      }).catch(function () {
+        saveState.textContent = "Clipboard unavailable";
+        return false;
+      });
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      return navigator.clipboard.writeText(value).then(function () {
+        saveState.textContent = statusText;
+        return true;
+      }).catch(function () {
+        return copyTextWithSelectionFallback(value, statusText);
+      });
+    }
+    return Promise.resolve(copyTextWithSelectionFallback(value, statusText));
+  }
+
+  function copyTextWithSelectionFallback(text, statusText) {
+    var active = document.activeElement;
+    var activeSelection = null;
+    if (active && typeof active.selectionStart === "number" && typeof active.selectionEnd === "number") {
+      activeSelection = {
+        start: active.selectionStart,
+        end: active.selectionEnd,
+      };
+    }
+
+    var scratch = document.createElement("textarea");
+    scratch.value = text;
+    scratch.setAttribute("readonly", "readonly");
+    scratch.style.position = "fixed";
+    scratch.style.left = "-9999px";
+    scratch.style.top = "0";
+    scratch.style.opacity = "0";
+    document.body.appendChild(scratch);
+    scratch.focus();
+    scratch.select();
+
+    var copied = false;
+    try {
+      copied = Boolean(document.execCommand && document.execCommand("copy"));
+    } catch (error) {
+      copied = false;
+    }
+    scratch.remove();
+
+    if (active && typeof active.focus === "function") {
+      active.focus();
+      if (activeSelection && typeof active.setSelectionRange === "function") {
+        active.setSelectionRange(activeSelection.start, activeSelection.end);
+      }
+    }
+
+    saveState.textContent = copied ? statusText : "Clipboard unavailable";
+    return copied;
   }
 
   function printDocument() {

@@ -155,6 +155,19 @@
         assert(!welcomeExport.includes("trailing-paragraph"), "HTML export should omit the editing placeholder paragraph");
         assert(!welcomeExport.includes("data-md-line"), "HTML export should omit source mapping internals");
         assert(welcomeExport.includes("disabled"), "HTML export should make task checkboxes read-only");
+        const clipboardWrites = [];
+        const clipboardWriter = (value) => {
+          clipboardWrites.push(String(value));
+          return Promise.resolve();
+        };
+        assert(await win.__MarkdownStudioTest.copyMarkdown({ writeText: clipboardWriter }), "copy markdown should report success");
+        assert(clipboardWrites[0].includes("# Welcome to Typora Markdown Studio"), "copy markdown should write the source markdown");
+        assert(doc.getElementById("saveState").textContent === "Copied Markdown", "copy markdown should update status");
+        assert(await win.__MarkdownStudioTest.copyHtml({ writeText: clipboardWriter }), "copy HTML should report success");
+        assert(clipboardWrites[1].includes("<!doctype html>"), "copy HTML should write a full standalone document");
+        assert(clipboardWrites[1].includes("<style>"), "copy HTML should include embedded styles");
+        assert(!clipboardWrites[1].includes("href=\"styles.css\""), "copy HTML should not depend on external styles");
+        assert(doc.getElementById("saveState").textContent === "Copied HTML", "copy HTML should update status");
         const originalPrint = win.print;
         let printCalls = 0;
         win.print = () => {
@@ -1165,7 +1178,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, self-contained HTML export, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();
