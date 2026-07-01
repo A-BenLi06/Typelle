@@ -176,6 +176,12 @@
         assert(clipboardWrites[2].includes("Welcome to Typora Markdown Studio"), "copy plain text should write rendered document text");
         assert(!clipboardWrites[2].includes("# Welcome"), "copy plain text should omit Markdown heading markers");
         assert(doc.getElementById("saveState").textContent === "Copied text", "copy plain text should update status");
+        const mixedStats = win.__MarkdownStudioTest.countDocumentStats("# 国际化\n\nMarkdown 编辑器支持中文段落没有空格。English words stay counted.");
+        assert(mixedStats.cjkCharacters >= 14, "document stats should count CJK characters as readable units");
+        assert(mixedStats.latinWords >= 5, "document stats should keep counting Latin words");
+        source.value = "# 国际化\n\nMarkdown 编辑器支持中文段落没有空格。";
+        input(source);
+        assert(parseInt(doc.getElementById("wordCount").textContent, 10) >= 14, "status bar should use CJK-aware word counts");
         const originalPrint = win.print;
         let printCalls = 0;
         win.print = () => {
@@ -1230,7 +1236,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

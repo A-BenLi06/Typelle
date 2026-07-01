@@ -299,6 +299,7 @@
       };
     },
     getAboutInfo: getAboutInfo,
+    countDocumentStats: countDocumentStats,
     buildHtmlExport: buildStandaloneHtmlExport,
     buildPlainTextExport: buildPlainTextExport,
     exportPlainText: exportPlainText,
@@ -2147,11 +2148,25 @@
   }
 
   function updateStats() {
-    var text = stripMarkdown(input.value);
-    var words = text.trim() ? text.trim().split(/\s+/).length : 0;
-    wordCount.textContent = words + " words";
-    charCount.textContent = input.value.length + " chars";
-    readTime.textContent = Math.max(1, Math.ceil(words / 240)) + " min";
+    var stats = countDocumentStats(input.value);
+    wordCount.textContent = stats.words + " words";
+    charCount.textContent = stats.characters + " chars";
+    readTime.textContent = stats.readMinutes + " min";
+  }
+
+  function countDocumentStats(markdown) {
+    var text = stripMarkdown(markdown);
+    var cjkMatches = text.match(/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/g) || [];
+    var withoutCjk = text.replace(/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/g, " ");
+    var latinMatches = withoutCjk.match(/[A-Za-z0-9]+(?:[.'_-][A-Za-z0-9]+)*/g) || [];
+    var words = latinMatches.length + cjkMatches.length;
+    return {
+      words: words,
+      characters: String(markdown || "").length,
+      readMinutes: Math.max(1, Math.ceil(words / 240)),
+      latinWords: latinMatches.length,
+      cjkCharacters: cjkMatches.length,
+    };
   }
 
   function updateCursor() {
