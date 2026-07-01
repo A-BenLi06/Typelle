@@ -12,7 +12,7 @@ Date checked: 2026-07-01
 - The editor can export and import JSON workspace backups containing the current document, settings, mode, theme, focus state, and recent-file index.
 - The command palette can reset the local workspace back to the welcome document, default settings, empty autosave storage, and no recent-file entries while clearing the UWP current-file binding and recent tokens when the bridge is available.
 - Recent-file rows can be reopened, removed individually, or cleared as a group; the UWP host removes matching `MostRecentlyUsedList` tokens when the editor cleans up recent files.
-- The command palette can copy the current Markdown source or a complete self-contained HTML document to the clipboard.
+- The command palette can copy the current Markdown source or a complete self-contained HTML document to the clipboard; the UWP host provides a native Windows clipboard bridge for this path.
 - Print/PDF requests use a shared editor command and `Ctrl+P`; the browser path calls `window.print()` and the UWP path routes through the WebView bridge.
 - File/view shortcuts such as command palette, settings, focus, save, and Print/PDF route through an application-level shortcut handler so they still work outside the main editor surface.
 - Branded UWP tile, store-logo, lock-screen, and splash-screen assets live under `uwp/MarkdownStudio.Uwp/Assets` and can be regenerated with `tools/generate-uwp-assets.ps1`.

@@ -51,6 +51,7 @@ Native commands:
 - `saveMarkdown`: saves to the current Markdown file when one has been opened, activated, or saved; otherwise opens a `FileSavePicker`.
 - `saveMarkdownAs`: always opens a `FileSavePicker` for Markdown.
 - `saveHtml`: opens a `FileSavePicker` for HTML export.
+- `copyText`: writes Markdown or standalone HTML exports through the native Windows clipboard.
 - `printDocument`: asks the host to invoke the WebView print/PDF path.
 - `openBackup`: opens a `FileOpenPicker` for JSON workspace backups.
 - `saveBackup`: opens a `FileSavePicker` for JSON workspace backups.

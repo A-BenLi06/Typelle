@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Data.Json;
 using Windows.Storage;
 using Windows.Storage.AccessCache;
@@ -252,6 +253,9 @@ namespace MarkdownStudio.Uwp
                             ".html",
                             "HTML document",
                             new[] { ".html", ".htm" });
+                        break;
+                    case "copyText":
+                        responsePayload = CopyTextToClipboard(GetString(payload, "text"));
                         break;
                     case "printDocument":
                         responsePayload = await PrintDocumentAsync();
@@ -571,6 +575,18 @@ namespace MarkdownStudio.Uwp
             {
                 ["started"] = JsonValue.CreateBooleanValue(false),
                 ["error"] = JsonValue.CreateStringValue("Print script returned an invalid response.")
+            };
+        }
+
+        private static JsonObject CopyTextToClipboard(string text)
+        {
+            var data = new DataPackage();
+            data.SetText(text ?? string.Empty);
+            Clipboard.SetContent(data);
+            Clipboard.Flush();
+            return new JsonObject
+            {
+                ["copied"] = JsonValue.CreateBooleanValue(true)
             };
         }
 

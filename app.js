@@ -5576,6 +5576,17 @@
         return false;
       });
     }
+    if (hasNativeBridge()) {
+      return callNativeBridge("copyText", {
+        text: value,
+      }).then(function (result) {
+        if (result && result.copied === false) return copyTextWithSelectionFallback(value, statusText);
+        saveState.textContent = statusText;
+        return true;
+      }).catch(function () {
+        return copyTextWithSelectionFallback(value, statusText);
+      });
+    }
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       return navigator.clipboard.writeText(value).then(function () {
         saveState.textContent = statusText;

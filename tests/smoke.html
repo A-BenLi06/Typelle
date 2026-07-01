@@ -1073,6 +1073,8 @@
               ? { canceled: false, fileName: "Workspace backup.json", backup: nativeBackupJson }
               : request.action === "saveBackup"
               ? { canceled: false, fileName: "Workspace backup.json", complete: true }
+              : request.action === "copyText"
+              ? { copied: true }
               : request.action === "clearCurrentFile"
               ? { cleared: true }
               : { canceled: false, fileName: request.action === "saveHtml" ? "Native file.html" : "Native file.md", complete: true, token: "token-native" };
@@ -1114,6 +1116,14 @@
         assert(!saveHtmlCall.payload.html.includes("href=\"styles.css\""), "UWP HTML export should not reference external styles");
         assert(saveHtmlCall.payload.html.includes("Recent"), "UWP HTML export should include the rendered document content");
         assert(!saveHtmlCall.payload.html.includes("data-md-line"), "UWP HTML export should omit source mapping internals");
+        await win.__MarkdownStudioTest.copyMarkdown();
+        await win.__MarkdownStudioTest.copyHtml();
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        const copyBridgeCalls = bridgeCalls.filter((call) => call.action === "copyText");
+        assert(copyBridgeCalls.length >= 2, "UWP bridge should handle native Markdown and HTML clipboard copy");
+        assert(copyBridgeCalls[0].payload.text.includes("# Recent"), "native Markdown copy should send source markdown");
+        assert(copyBridgeCalls[1].payload.text.includes("<!doctype html>"), "native HTML copy should send standalone HTML");
+        assert(doc.getElementById("saveState").textContent === "Copied HTML", "UWP native clipboard copy should update status");
         await win.__MarkdownStudioTest.printDocument();
         await new Promise((resolve) => setTimeout(resolve, 160));
         assert(bridgeCalls.some((call) => call.action === "printDocument"), "UWP bridge should handle native print/PDF requests");

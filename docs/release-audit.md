@@ -14,7 +14,7 @@ Date checked: 2026-07-01
 - Workspace backup: JSON import/export for the current document, editor state, settings, and recent-file index
 - Workspace reset: command palette action restores the welcome document, default UI settings, empty autosave storage, and clears recent-file state
 - Recent files: reopen, remove, and clear flows backed by UWP `MostRecentlyUsedList` token cleanup
-- Clipboard copy: command palette actions copy Markdown source or standalone HTML
+- Clipboard copy: command palette actions copy Markdown source or standalone HTML, using a native Windows clipboard bridge inside UWP
 - Print/PDF: shared editor command with `Ctrl+P`, browser fallback, and UWP WebView bridge routing
 - UWP shell assets: branded tile, store-logo, lock-screen, and splash-screen PNGs under `uwp/MarkdownStudio.Uwp/Assets`
 - Generated packages: `Debug|x86`, `Debug|x64`, `Debug|ARM`, `Release|x86`, `Release|x64`, `Release|ARM`
@@ -70,7 +70,7 @@ The app currently provides:
 - First-run welcome document that demonstrates core Markdown features without exposing internal draft placeholders.
 - Compact icon toolbars with tooltip titles and accessible labels.
 - Application-level file/view shortcuts that work from editor and non-editor controls.
-- Native UWP open, recent-file reopen/remove/clear, guarded current-file save, save-as, Markdown/HTML clipboard copy, self-contained styled HTML export, Print/PDF requests, JSON workspace backup import/export, and local workspace reset cleanup through the WebView bridge.
+- Native UWP open, recent-file reopen/remove/clear, guarded current-file save, save-as, native Markdown/HTML clipboard copy, self-contained styled HTML export, Print/PDF requests, JSON workspace backup import/export, and local workspace reset cleanup through the WebView bridge.
 - Windows file activation for `.md`, `.markdown`, and `.txt`.
 - Autosave, dirty-state prompts, command palette, settings, about panel, outline, block navigator, metadata, references, and status bar.
 - Markdown feature coverage aligned with the current custom editor core.

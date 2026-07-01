@@ -48,7 +48,7 @@ Then visit `http://127.0.0.1:4173/`.
 - Recent Markdown documents in the inspector, backed by UWP `MostRecentlyUsedList` tokens for reopening native files, with per-item remove and clear-all cleanup.
 - Settings panel for editor font size, line width, spellcheck, side panels, and status bar visibility.
 - About panel with app version, build date, runtime, package target, current file, autosave usage, and UWP bridge status.
-- In the UWP host, Import/Save/Markdown export/self-contained HTML export/workspace backup import/export use native Windows file pickers through a WebView bridge, local workspace reset clears the current native file binding and UWP recent-file tokens, and Print/PDF requests are routed through the host bridge.
+- In the UWP host, Import/Save/Markdown export/self-contained HTML export/workspace backup import/export use native Windows file pickers through a WebView bridge, Markdown/HTML clipboard copy uses the native Windows clipboard bridge, local workspace reset clears the current native file binding and UWP recent-file tokens, and Print/PDF requests are routed through the host bridge.
 - The UWP package registers Markdown file associations for `.md`, `.markdown`, and `.txt`; file activation loads the selected document through the WebView bridge and keeps Save pointed at that StorageFile.
 - New documents and non-native local imports clear the UWP current-file binding, so Save opens a picker instead of overwriting the last native file.
 - Paste URL over selection as a link, paste/drop images as data URLs, and paste basic HTML as Markdown.

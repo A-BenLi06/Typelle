@@ -918,6 +918,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /getExportCss/i, `${configuration}|${platform} packaged embedded HTML export styles`);
   assertText(appJs, /copyMarkdown/i, `${configuration}|${platform} packaged Markdown copy command`);
   assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged HTML copy command`);
+  assertText(appJs, /copyText/i, `${configuration}|${platform} packaged native clipboard bridge request`);
   assertText(appJs, /printDocument/i, `${configuration}|${platform} packaged print workflow`);
   assertText(appJs, /Ctrl\+P/i, `${configuration}|${platform} packaged print shortcut`);
   assertText(appJs, /handleAppShortcut/i, `${configuration}|${platform} packaged app shortcut router`);
@@ -1188,6 +1189,7 @@ async function main() {
   await runStep("Check app.js syntax", process.execPath, ["--check", path.join(workspaceRoot, "app.js")]);
   await runStep("Check smoke runner syntax", process.execPath, ["--check", path.join(workspaceRoot, "tests", "run-smoke-cdp.mjs")]);
   await runStep("Check parser regression runner syntax", process.execPath, ["--check", path.join(workspaceRoot, "tests", "run-parser-regression.mjs")]);
+  verifyUwpSourceFeatures();
   await runStep("Run browser smoke test", process.execPath, [path.join(workspaceRoot, "tests", "run-smoke-cdp.mjs")]);
   await runStep("Run Markdown parser regression test", process.execPath, [path.join(workspaceRoot, "tests", "run-parser-regression.mjs")]);
 
@@ -1255,6 +1257,13 @@ async function main() {
     .map((configuration) => writeArtifactZip(configuration))
     .filter(Boolean);
   writeDistributionManifest(zipPaths);
+}
+
+function verifyUwpSourceFeatures() {
+  const mainPage = fs.readFileSync(path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp", "MainPage.xaml.cs"), "utf8");
+  assertText(mainPage, /case "copyText"/i, "UWP native clipboard bridge action");
+  assertText(mainPage, /Clipboard\.SetContent/i, "UWP native clipboard write");
+  assertText(mainPage, /DataPackage/i, "UWP native clipboard data package");
 }
 
 main().catch((error) => {
