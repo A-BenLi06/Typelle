@@ -258,6 +258,14 @@ namespace MarkdownStudio.Uwp
                             "HTML document",
                             new[] { ".html", ".htm" });
                         break;
+                    case "savePlainText":
+                        responsePayload = await SaveTextAsync(
+                            GetString(payload, "title"),
+                            GetString(payload, "text"),
+                            ".txt",
+                            "Plain text document",
+                            new[] { ".txt" });
+                        break;
                     case "copyText":
                         responsePayload = CopyTextToClipboard(GetString(payload, "text"));
                         break;

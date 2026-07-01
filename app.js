@@ -230,8 +230,10 @@
     { id: "saveDocumentAs", group: "File", label: "Save Markdown As", shortcut: "Ctrl+Shift+S", run: exportMarkdown },
     { id: "revealCurrentFile", group: "File", label: "Reveal current file", shortcut: "", run: revealCurrentFileLocation },
     { id: "exportHtml", group: "File", label: "Export HTML", shortcut: "", run: exportHtml },
+    { id: "exportPlainText", group: "File", label: "Export plain text", shortcut: "", run: exportPlainText },
     { id: "copyMarkdown", group: "File", label: "Copy Markdown", shortcut: "", run: copyMarkdown },
     { id: "copyHtml", group: "File", label: "Copy HTML", shortcut: "", run: copyHtml },
+    { id: "copyPlainText", group: "File", label: "Copy plain text", shortcut: "", run: copyPlainText },
     { id: "exportWorkspaceBackup", group: "File", label: "Export workspace backup", shortcut: "", run: exportWorkspaceBackup },
     { id: "importWorkspaceBackup", group: "File", label: "Import workspace backup", shortcut: "", run: importWorkspaceBackup },
     { id: "printDocument", group: "File", label: "Print or PDF", shortcut: "Ctrl+P", run: printDocument },
@@ -298,8 +300,11 @@
     },
     getAboutInfo: getAboutInfo,
     buildHtmlExport: buildStandaloneHtmlExport,
+    buildPlainTextExport: buildPlainTextExport,
+    exportPlainText: exportPlainText,
     copyMarkdown: copyMarkdown,
     copyHtml: copyHtml,
+    copyPlainText: copyPlainText,
     buildMarkdownToc: buildMarkdownToc,
     insertMarkdownToc: insertMarkdownToc,
     copyMarkdownToc: copyMarkdownToc,
@@ -5622,12 +5627,34 @@
     download(docTitle.value || "document", "html", html, "text/html");
   }
 
+  function exportPlainText() {
+    var text = buildPlainTextExport();
+    if (hasNativeBridge()) {
+      callNativeBridge("savePlainText", {
+        title: docTitle.value || "document",
+        text: text,
+      }).then(function (result) {
+        if (!result || result.canceled) return;
+        saveState.textContent = result.complete === false ? "Text export incomplete" : "Exported text";
+      }).catch(function (error) {
+        saveState.textContent = error.message || "Export failed";
+      });
+      return;
+    }
+    download(docTitle.value || "document", "txt", text, "text/plain");
+    saveState.textContent = "Exported text";
+  }
+
   function copyMarkdown(options) {
     return copyTextToClipboard(input.value, "Copied Markdown", options && options.writeText);
   }
 
   function copyHtml(options) {
     return copyTextToClipboard(buildStandaloneHtmlExport(), "Copied HTML", options && options.writeText);
+  }
+
+  function copyPlainText(options) {
+    return copyTextToClipboard(buildPlainTextExport(), "Copied text", options && options.writeText);
   }
 
   function buildMarkdownToc() {
@@ -5925,6 +5952,25 @@
   }
 
   function getExportBodyHtml() {
+    return createExportPreviewClone({ disableChecks: true }).innerHTML;
+  }
+
+  function buildPlainTextExport() {
+    if (state.mode === "write") syncMarkdownFromPreview();
+    var clone = createExportPreviewClone({ plainTextChecks: true });
+    clone.removeAttribute("id");
+    clone.style.position = "fixed";
+    clone.style.left = "-9999px";
+    clone.style.top = "0";
+    clone.style.width = "720px";
+    document.body.appendChild(clone);
+    var text = clone.innerText || clone.textContent || "";
+    document.body.removeChild(clone);
+    return normalizePlainTextExport(text);
+  }
+
+  function createExportPreviewClone(options) {
+    options = options || {};
     var clone = preview.cloneNode(true);
     var liveChecks = preview.querySelectorAll("input[type=\"checkbox\"]");
     clone.querySelectorAll("input[type=\"checkbox\"]").forEach(function (checkbox, index) {
@@ -5933,7 +5979,12 @@
       } else {
         checkbox.removeAttribute("checked");
       }
-      checkbox.setAttribute("disabled", "");
+      if (options.plainTextChecks) {
+        var marker = document.createTextNode((liveChecks[index] && liveChecks[index].checked ? "[x] " : "[ ] "));
+        if (checkbox.parentNode) checkbox.parentNode.replaceChild(marker, checkbox);
+      } else if (options.disableChecks) {
+        checkbox.setAttribute("disabled", "");
+      }
     });
     clone.querySelectorAll(".trailing-paragraph").forEach(function (node) {
       node.remove();
@@ -5953,7 +6004,19 @@
         node.classList.remove("active");
       }
     });
-    return clone.innerHTML;
+    return clone;
+  }
+
+  function normalizePlainTextExport(text) {
+    var normalized = String(text || "")
+      .replace(/\u00a0/g, " ")
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .map(function (line) { return line.replace(/[ \t]+$/g, ""); })
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    return normalized ? normalized + "\n" : "";
   }
 
   function getExportCss() {

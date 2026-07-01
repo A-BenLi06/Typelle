@@ -919,9 +919,11 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /DEFAULT_TITLE = "Welcome"/i, `${configuration}|${platform} packaged default title constant`);
   assertText(appJs, /Welcome to Typora Markdown Studio/i, `${configuration}|${platform} packaged welcome sample`);
   assertText(appJs, /buildStandaloneHtmlExport/i, `${configuration}|${platform} packaged standalone HTML export`);
+  assertText(appJs, /buildPlainTextExport/i, `${configuration}|${platform} packaged plain-text export`);
   assertText(appJs, /getExportCss/i, `${configuration}|${platform} packaged embedded HTML export styles`);
   assertText(appJs, /copyMarkdown/i, `${configuration}|${platform} packaged Markdown copy command`);
   assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged HTML copy command`);
+  assertText(appJs, /copyPlainText/i, `${configuration}|${platform} packaged plain-text copy command`);
   assertText(appJs, /buildMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC builder`);
   assertText(appJs, /insertMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC insert command`);
   assertText(appJs, /copyMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC copy command`);
@@ -937,6 +939,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /applyWorkspaceBackup/i, `${configuration}|${platform} packaged workspace backup importer`);
   assertText(appJs, /resetWorkspace/i, `${configuration}|${platform} packaged workspace reset`);
   assertText(appJs, /saveBackup/i, `${configuration}|${platform} packaged workspace backup save bridge`);
+  assertText(appJs, /savePlainText/i, `${configuration}|${platform} packaged plain-text save bridge`);
   assertText(appJs, /openBackup/i, `${configuration}|${platform} packaged workspace backup open bridge`);
   assertText(appJs, /removeRecentMarkdown/i, `${configuration}|${platform} packaged recent remove bridge`);
   assertText(appJs, /clearRecentMarkdown/i, `${configuration}|${platform} packaged recent clear bridge`);
@@ -1286,6 +1289,8 @@ async function main() {
 function verifyUwpSourceFeatures() {
   const mainPage = fs.readFileSync(path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp", "MainPage.xaml.cs"), "utf8");
   assertText(mainPage, /case "copyText"/i, "UWP native clipboard bridge action");
+  assertText(mainPage, /case "savePlainText"/i, "UWP native plain-text save bridge action");
+  assertText(mainPage, /Plain text document/i, "UWP native plain-text save picker");
   assertText(mainPage, /Clipboard\.SetContent/i, "UWP native clipboard write");
   assertText(mainPage, /DataPackage/i, "UWP native clipboard data package");
   assertText(mainPage, /case "revealCurrentFile"/i, "UWP reveal current file bridge action");

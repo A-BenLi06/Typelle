@@ -155,6 +155,10 @@
         assert(!welcomeExport.includes("trailing-paragraph"), "HTML export should omit the editing placeholder paragraph");
         assert(!welcomeExport.includes("data-md-line"), "HTML export should omit source mapping internals");
         assert(welcomeExport.includes("disabled"), "HTML export should make task checkboxes read-only");
+        const welcomeTextExport = win.__MarkdownStudioTest.buildPlainTextExport();
+        assert(welcomeTextExport.includes("Welcome to Typora Markdown Studio"), "plain-text export should include rendered document text");
+        assert(!welcomeTextExport.includes("# Welcome"), "plain-text export should omit Markdown heading markers");
+        assert(!welcomeTextExport.includes("data-md-line"), "plain-text export should omit source mapping internals");
         const clipboardWrites = [];
         const clipboardWriter = (value) => {
           clipboardWrites.push(String(value));
@@ -168,6 +172,10 @@
         assert(clipboardWrites[1].includes("<style>"), "copy HTML should include embedded styles");
         assert(!clipboardWrites[1].includes("href=\"styles.css\""), "copy HTML should not depend on external styles");
         assert(doc.getElementById("saveState").textContent === "Copied HTML", "copy HTML should update status");
+        assert(await win.__MarkdownStudioTest.copyPlainText({ writeText: clipboardWriter }), "copy plain text should report success");
+        assert(clipboardWrites[2].includes("Welcome to Typora Markdown Studio"), "copy plain text should write rendered document text");
+        assert(!clipboardWrites[2].includes("# Welcome"), "copy plain text should omit Markdown heading markers");
+        assert(doc.getElementById("saveState").textContent === "Copied text", "copy plain text should update status");
         const originalPrint = win.print;
         let printCalls = 0;
         win.print = () => {
@@ -209,7 +217,7 @@
         assert(toc.includes("  - [Details](#details)"), "Markdown TOC should indent second-level headings");
         assert(toc.includes("    - [Deep Dive](#deep-dive)"), "Markdown TOC should indent third-level headings");
         assert(await win.__MarkdownStudioTest.copyMarkdownToc({ writeText: clipboardWriter }), "copy TOC should report success");
-        assert(clipboardWrites[2].includes("[Details](#details)"), "copy TOC should write Markdown links");
+        assert(clipboardWrites[3].includes("[Details](#details)"), "copy TOC should write Markdown links");
         assert(doc.getElementById("saveState").textContent === "Copied TOC", "copy TOC should update status");
         source.setSelectionRange(0, 0);
         assert(win.__MarkdownStudioTest.insertMarkdownToc(), "insert TOC should report success");
@@ -232,6 +240,7 @@
         await new Promise((resolve) => setTimeout(resolve, 80));
         assert(task.checked, "task checkbox should become checked");
         assert(source.value.includes("- [x] Toggle me"), "task checkbox should sync checked markdown");
+        assert(win.__MarkdownStudioTest.buildPlainTextExport().includes("[x] Toggle me"), "plain-text export should preserve task checkbox state");
 
         step("toolbar accessibility");
         const toolButtons = Array.from(doc.querySelectorAll(".top-actions .icon-button, .formatbar button, #inlineToolbar button, #visualInlineToolbar button, #visualBlockToolbar button, #visualTableToolbar button, #visualCodeToolbar button"));
@@ -1098,7 +1107,7 @@
               ? { copied: true }
               : request.action === "clearCurrentFile"
               ? { cleared: true }
-              : { canceled: false, fileName: request.action === "saveHtml" ? "Native file.html" : "Native file.md", complete: true, token: "token-native" };
+              : { canceled: false, fileName: request.action === "saveHtml" ? "Native file.html" : request.action === "savePlainText" ? "Native file.txt" : "Native file.md", complete: true, token: "token-native" };
             win.MarkdownStudioUwp.receive(JSON.stringify({ id: request.id, ok: true, payload }));
           }
         };
@@ -1132,23 +1141,31 @@
         doc.getElementById("saveBtn").click();
         doc.getElementById("exportMdBtn").click();
         doc.getElementById("exportHtmlBtn").click();
+        win.__MarkdownStudioTest.exportPlainText();
         await new Promise((resolve) => setTimeout(resolve, 160));
         assert(bridgeCalls.some((call) => call.action === "saveMarkdown"), "UWP bridge should handle native save");
         assert(bridgeCalls.some((call) => call.action === "saveMarkdownAs"), "UWP bridge should handle native Markdown export");
         assert(bridgeCalls.some((call) => call.action === "saveHtml"), "UWP bridge should handle native HTML export");
+        assert(bridgeCalls.some((call) => call.action === "savePlainText"), "UWP bridge should handle native plain-text export");
         const saveHtmlCall = bridgeCalls.find((call) => call.action === "saveHtml");
         assert(saveHtmlCall.payload.html.includes("<style>"), "UWP HTML export should send embedded styles");
         assert(!saveHtmlCall.payload.html.includes("href=\"styles.css\""), "UWP HTML export should not reference external styles");
         assert(saveHtmlCall.payload.html.includes("Recent"), "UWP HTML export should include the rendered document content");
         assert(!saveHtmlCall.payload.html.includes("data-md-line"), "UWP HTML export should omit source mapping internals");
+        const savePlainTextCall = bridgeCalls.find((call) => call.action === "savePlainText");
+        assert(savePlainTextCall.payload.text.includes("Recent"), "UWP plain-text export should send rendered text");
+        assert(!savePlainTextCall.payload.text.includes("# Recent"), "UWP plain-text export should omit Markdown heading markers");
         await win.__MarkdownStudioTest.copyMarkdown();
         await win.__MarkdownStudioTest.copyHtml();
+        await win.__MarkdownStudioTest.copyPlainText();
         await new Promise((resolve) => setTimeout(resolve, 160));
         const copyBridgeCalls = bridgeCalls.filter((call) => call.action === "copyText");
-        assert(copyBridgeCalls.length >= 2, "UWP bridge should handle native Markdown and HTML clipboard copy");
+        assert(copyBridgeCalls.length >= 3, "UWP bridge should handle native Markdown, HTML, and plain-text clipboard copy");
         assert(copyBridgeCalls[0].payload.text.includes("# Recent"), "native Markdown copy should send source markdown");
         assert(copyBridgeCalls[1].payload.text.includes("<!doctype html>"), "native HTML copy should send standalone HTML");
-        assert(doc.getElementById("saveState").textContent === "Copied HTML", "UWP native clipboard copy should update status");
+        assert(copyBridgeCalls[2].payload.text.includes("Recent"), "native plain-text copy should send rendered text");
+        assert(!copyBridgeCalls[2].payload.text.includes("# Recent"), "native plain-text copy should omit Markdown heading markers");
+        assert(doc.getElementById("saveState").textContent === "Copied text", "UWP native clipboard copy should update status");
         await win.__MarkdownStudioTest.printDocument();
         await new Promise((resolve) => setTimeout(resolve, 160));
         assert(bridgeCalls.some((call) => call.action === "printDocument"), "UWP bridge should handle native print/PDF requests");
@@ -1213,7 +1230,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, Markdown TOC, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();
