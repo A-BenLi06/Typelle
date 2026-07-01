@@ -1069,6 +1069,8 @@
               ? { canceled: false, fileName: "Recent file.md", markdown: "# Recent\n\nFrom UWP MRU", token: request.payload.token || "token-native" }
               : request.action === "printDocument"
               ? { started: true }
+              : request.action === "revealCurrentFile"
+              ? { launched: true, fileName: "Recent file.md", folderName: "Documents" }
               : request.action === "removeRecentMarkdown"
               ? { removed: true }
               : request.action === "clearRecentMarkdown"
@@ -1104,6 +1106,10 @@
         assert(bridgeCalls.some((call) => call.action === "openRecentMarkdown"), "recent document should reopen through the UWP MRU token");
         assert(source.value.includes("# Recent"), "recent document should load returned markdown");
         assert(doc.getElementById("docTitle").value === "Recent file", "recent document should update the title");
+        assert(await win.__MarkdownStudioTest.revealCurrentFileLocation(), "reveal current file should report success when a native file is bound");
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(bridgeCalls.some((call) => call.action === "revealCurrentFile"), "UWP bridge should reveal the current native file location");
+        assert(doc.getElementById("saveState").textContent === "Opened file location", "reveal current file should update status");
         doc.querySelector("#recentPanel [data-recent-remove]").click();
         await new Promise((resolve) => setTimeout(resolve, 160));
         assert(bridgeCalls.some((call) => call.action === "removeRecentMarkdown" && call.payload.token === "token-native"), "recent remove should ask UWP to remove the MRU token");
@@ -1192,7 +1198,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

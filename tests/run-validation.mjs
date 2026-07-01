@@ -921,6 +921,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged HTML copy command`);
   assertText(appJs, /copyText/i, `${configuration}|${platform} packaged native clipboard bridge request`);
   assertText(appJs, /printDocument/i, `${configuration}|${platform} packaged print workflow`);
+  assertText(appJs, /revealCurrentFileLocation/i, `${configuration}|${platform} packaged reveal current file command`);
+  assertText(appJs, /revealCurrentFile/i, `${configuration}|${platform} packaged reveal current file bridge request`);
   assertText(appJs, /Ctrl\+P/i, `${configuration}|${platform} packaged print shortcut`);
   assertText(appJs, /handleAppShortcut/i, `${configuration}|${platform} packaged app shortcut router`);
   assertText(appJs, /buildWorkspaceBackup/i, `${configuration}|${platform} packaged workspace backup builder`);
@@ -1267,6 +1269,8 @@ function verifyUwpSourceFeatures() {
   assertText(mainPage, /case "copyText"/i, "UWP native clipboard bridge action");
   assertText(mainPage, /Clipboard\.SetContent/i, "UWP native clipboard write");
   assertText(mainPage, /DataPackage/i, "UWP native clipboard data package");
+  assertText(mainPage, /case "revealCurrentFile"/i, "UWP reveal current file bridge action");
+  assertText(mainPage, /Launcher\.LaunchFolderAsync/i, "UWP reveal current file folder launch");
 }
 
 main().catch((error) => {

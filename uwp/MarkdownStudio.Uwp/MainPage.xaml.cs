@@ -7,6 +7,7 @@ using Windows.Storage;
 using Windows.Storage.AccessCache;
 using Windows.Storage.Pickers;
 using Windows.Storage.Provider;
+using Windows.System;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
@@ -219,6 +220,9 @@ namespace MarkdownStudio.Uwp
                         {
                             ["cleared"] = JsonValue.CreateBooleanValue(true)
                         };
+                        break;
+                    case "revealCurrentFile":
+                        responsePayload = await RevealCurrentFileAsync();
                         break;
                     case "openBackup":
                         responsePayload = await OpenTextAsync(
@@ -641,6 +645,37 @@ namespace MarkdownStudio.Uwp
 
             currentMarkdownFile = file;
             return await WriteTextToFileAsync(file, text);
+        }
+
+        private async Task<JsonObject> RevealCurrentFileAsync()
+        {
+            var result = new JsonObject();
+
+            if (currentMarkdownFile == null)
+            {
+                result["launched"] = JsonValue.CreateBooleanValue(false);
+                result["error"] = JsonValue.CreateStringValue("No current Markdown file is bound.");
+                return result;
+            }
+
+            var parent = await currentMarkdownFile.GetParentAsync();
+            if (parent == null)
+            {
+                result["launched"] = JsonValue.CreateBooleanValue(false);
+                result["error"] = JsonValue.CreateStringValue("The current file folder is unavailable.");
+                return result;
+            }
+
+            var launched = await Launcher.LaunchFolderAsync(parent);
+            result["launched"] = JsonValue.CreateBooleanValue(launched);
+            result["fileName"] = JsonValue.CreateStringValue(currentMarkdownFile.Name);
+            result["folderName"] = JsonValue.CreateStringValue(parent.Name);
+            if (!launched)
+            {
+                result["error"] = JsonValue.CreateStringValue("Windows could not open the current file folder.");
+            }
+
+            return result;
         }
 
         private async Task<JsonObject> SaveTextAsync(string title, string text, string defaultExtension, string label, IEnumerable<string> extensions)

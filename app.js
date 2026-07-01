@@ -228,6 +228,7 @@
     { id: "openDocument", group: "File", label: "Open Markdown", shortcut: "Ctrl+O", run: handleImportClick },
     { id: "saveDocument", group: "File", label: "Save", shortcut: "Ctrl+S", run: handleSaveClick },
     { id: "saveDocumentAs", group: "File", label: "Save Markdown As", shortcut: "Ctrl+Shift+S", run: exportMarkdown },
+    { id: "revealCurrentFile", group: "File", label: "Reveal current file", shortcut: "", run: revealCurrentFileLocation },
     { id: "exportHtml", group: "File", label: "Export HTML", shortcut: "", run: exportHtml },
     { id: "copyMarkdown", group: "File", label: "Copy Markdown", shortcut: "", run: copyMarkdown },
     { id: "copyHtml", group: "File", label: "Copy HTML", shortcut: "", run: copyHtml },
@@ -302,6 +303,7 @@
     applyWorkspaceBackup: applyWorkspaceBackup,
     exportWorkspaceBackup: exportWorkspaceBackup,
     importWorkspaceBackup: importWorkspaceBackup,
+    revealCurrentFileLocation: revealCurrentFileLocation,
     printDocument: printDocument,
     clearRecentDocuments: clearRecentDocuments,
     resetWorkspace: resetWorkspace,
@@ -5715,6 +5717,28 @@
     window.print();
     saveState.textContent = "Print requested";
     return Promise.resolve(true);
+  }
+
+  function revealCurrentFileLocation() {
+    if (!hasNativeBridge()) {
+      saveState.textContent = "File location requires UWP";
+      return Promise.resolve(false);
+    }
+    if (!state.nativeFileBound) {
+      saveState.textContent = "Save or open a file first";
+      return Promise.resolve(false);
+    }
+    return callNativeBridge("revealCurrentFile").then(function (result) {
+      if (result && result.launched === false) {
+        saveState.textContent = result.error || "File location unavailable";
+        return false;
+      }
+      saveState.textContent = "Opened file location";
+      return true;
+    }).catch(function (error) {
+      saveState.textContent = error.message || "File location unavailable";
+      return false;
+    });
   }
 
   function exportWorkspaceBackup() {
