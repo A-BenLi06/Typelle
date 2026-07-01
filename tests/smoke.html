@@ -224,6 +224,17 @@
         ctrlKey(titleInput, "f");
         await new Promise((resolve) => setTimeout(resolve, 80));
         assert(app.getAttribute("data-panels") === "on", "global Ctrl+F should reveal the search panel from title input");
+        assert(app.getAttribute("data-search-panel") === "on", "global Ctrl+F should mark the responsive search panel active");
+        assert(doc.activeElement === search, "global Ctrl+F should focus the search field, active: " + (doc.activeElement && (doc.activeElement.id || doc.activeElement.tagName)));
+        findPanelsToggle.checked = false;
+        findPanelsToggle.dispatchEvent(new Event("change", { bubbles: true }));
+        assert(app.getAttribute("data-panels") === "off", "test setup should hide panels before Ctrl+H");
+        titleInput.focus();
+        ctrlKey(titleInput, "h");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(app.getAttribute("data-panels") === "on", "global Ctrl+H should reveal the search panel from title input");
+        assert(app.getAttribute("data-search-panel") === "on", "global Ctrl+H should mark the responsive search panel active");
+        assert(doc.activeElement === replace, "global Ctrl+H should focus the replace field, active: " + (doc.activeElement && (doc.activeElement.id || doc.activeElement.tagName)));
         search.value = "alpha";
         input(search);
         await new Promise((resolve) => setTimeout(resolve, 80));
@@ -1284,7 +1295,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, standard find shortcuts, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, standard find/replace shortcuts, responsive search-panel reveal, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

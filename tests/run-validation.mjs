@@ -930,6 +930,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /copyMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC copy command`);
   assertText(appJs, /copyText/i, `${configuration}|${platform} packaged native clipboard bridge request`);
   assertText(appJs, /focusSearch/i, `${configuration}|${platform} packaged standard find shortcut`);
+  assertText(appJs, /focusReplace/i, `${configuration}|${platform} packaged standard replace shortcut`);
+  assertText(appJs, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel state`);
   assertText(appJs, /F3/i, `${configuration}|${platform} packaged find-next shortcut`);
   assertText(appJs, /handleSearchKeydown/i, `${configuration}|${platform} packaged keyboard search navigation`);
   assertText(appJs, /handleReplaceKeydown/i, `${configuration}|${platform} packaged keyboard replace workflow`);
@@ -955,6 +957,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(styles, /\.app-shell/i, `${configuration}|${platform} packaged shell styles`);
   assertText(styles, /Segoe MDL2 Assets/i, `${configuration}|${platform} packaged icon font styles`);
   assertText(styles, /\.table-icon/i, `${configuration}|${platform} packaged compact icon styles`);
+  assertText(styles, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel styles`);
 }
 
 function assertText(text, pattern, label) {

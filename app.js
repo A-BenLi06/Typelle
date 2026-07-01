@@ -158,6 +158,7 @@
     settings: null,
     slashIndex: 0,
     commandIndex: 0,
+    searchPanelActive: false,
     matches: [],
     matchIndex: -1,
     lastParse: null,
@@ -267,6 +268,7 @@
     { id: "duplicate", group: "Block", label: "Duplicate block", shortcut: "Ctrl+Shift+D", run: duplicateBlock },
     { id: "deleteBlock", group: "Block", label: "Delete block", shortcut: "Ctrl+Shift+Backspace", run: deleteBlock },
     { id: "find", group: "Search", label: "Find in document", shortcut: "Ctrl+F", run: focusSearch },
+    { id: "replace", group: "Search", label: "Replace in document", shortcut: "Ctrl+H", run: focusReplace },
     { id: "findNext", group: "Search", label: "Find next", shortcut: "F3", run: function () { jumpMatch(1); } },
     { id: "findPrevious", group: "Search", label: "Find previous", shortcut: "Shift+F3", run: function () { jumpMatch(-1); } },
     { id: "palette", group: "View", label: "Command palette", shortcut: "Ctrl+K", run: openCommandPalette },
@@ -786,6 +788,11 @@
       focusSearch();
       return true;
     }
+    if (!event.shiftKey && key === "h") {
+      event.preventDefault();
+      focusReplace();
+      return true;
+    }
     if (!event.shiftKey && event.key === ",") {
       event.preventDefault();
       openSettings();
@@ -933,6 +940,7 @@
     app.setAttribute("data-focus", state.focus ? "on" : "off");
     app.setAttribute("data-dirty", state.dirty ? "true" : "false");
     app.setAttribute("data-panels", state.settings && state.settings.showPanels ? "on" : "off");
+    app.setAttribute("data-search-panel", state.searchPanelActive ? "on" : "off");
     app.setAttribute("data-status", state.settings && state.settings.showStatus ? "on" : "off");
     if (state.settings) {
       app.style.setProperty("--editor-font-size", state.settings.fontSize + "px");
@@ -5492,19 +5500,42 @@
     setInputValue(input.value.slice(0, start) + text + input.value.slice(input.selectionEnd), start, start + text.length);
   }
 
-  function focusSearch() {
+  function revealSearchPanel() {
+    state.searchPanelActive = true;
     if (state.settings && !state.settings.showPanels) {
       state.settings.showPanels = true;
       applyShellState();
       updateSettingsControls();
       scheduleSave();
+    } else {
+      applyShellState();
     }
-    setTimeout(function () {
-      if (typeof window.focus === "function") window.focus();
-      searchInput.focus();
-      searchInput.select();
-    }, 0);
+  }
+
+  function focusSearch() {
+    revealSearchPanel();
+    focusFieldAfterPanelReveal(searchInput);
     updateSearch(false);
+  }
+
+  function focusReplace() {
+    revealSearchPanel();
+    focusFieldAfterPanelReveal(replaceInput);
+    updateSearch(false);
+  }
+
+  function focusFieldAfterPanelReveal(field) {
+    setTimeout(function () {
+      var focusField = function () {
+        field.focus();
+        field.select();
+      };
+      if (typeof window.requestAnimationFrame === "function") {
+        window.requestAnimationFrame(focusField);
+      } else {
+        focusField();
+      }
+    }, 0);
   }
 
   function handleSearchKeydown(event) {
@@ -5646,6 +5677,8 @@
   }
 
   function setPanel(panel) {
+    state.searchPanelActive = false;
+    applyShellState();
     document.querySelectorAll("[data-panel]").forEach(function (button) {
       button.classList.toggle("active", button.getAttribute("data-panel") === panel);
     });
