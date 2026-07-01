@@ -34,6 +34,7 @@ Coverage includes:
 
 - JavaScript syntax checks for the app, smoke runner, and parser regression runner.
 - Browser smoke test through a temporary local static server and headless Chrome CDP.
+- ARM64 UWP toolchain preflight through `tools/check-uwp-arm64-toolchain.ps1`, with `-FailOnMissing` available for a strict gate.
 - Markdown parser regression matrix through the same browser/CDP harness.
 - Editor workflows for first-run welcome content, self-contained HTML export, Markdown/HTML clipboard copy, `Ctrl+P` print/PDF requests, workspace backup import/export with autosave recovery diagnostics, local workspace reset, recent-file management, native current-file binding safety, reveal-current-file requests, source/write/split/read modes, compact toolbar accessibility, settings, about panel, file dirty-state handling, UWP bridge protocol, recent files, search/replace, source-preview mapping, and horizontal overflow.
 - Markdown workflows for frontmatter, references, footnotes, wiki links, autolinks, images, callouts, inline and display math, diagrams, tables, lists, task checkboxes, code blocks, slash menus, visual block tools, fenced-definition safety, unsafe URL neutralization, and write-mode round trips.
@@ -42,7 +43,7 @@ Coverage includes:
 - Artifact manifest verification against generated file sizes and SHA256 hashes.
 - No-install installer verification through `Install.ps1 -VerifyOnly`.
 - Package-content verification for every generated `.appxbundle`, including inner `.appx` manifest identity/version/architecture, product description, UWP `ms-appx-web` rule, Markdown file associations with content types/icon/InfoTip, executable, branded UWP asset dimensions, first-run welcome sample, self-contained HTML export support, clipboard copy support, print workflow support, workspace backup support with autosave diagnostics, workspace reset support, recent cleanup support, native current-file binding guards, reveal-current-file support, compact icon toolbar assets, and `www/` editor assets.
-- Distribution ZIP generation and read-back verification, with top-level hashes written to `artifacts/distribution-manifest.json`.
+- Distribution ZIP generation and read-back verification, with top-level hashes written to `artifacts/distribution-manifest.json`; each ZIP includes `toolchain-report.json` and `tools/check-uwp-arm64-toolchain.ps1`.
 
 ## Installability
 
@@ -58,6 +59,7 @@ Each artifact folder contains:
 - `VERIFY.md`, with a compact handoff checklist for package verification, install, remove, and release evidence.
 - `RELEASE.md`, with product surface, built platforms, no-install verification, install commands, package hashes, and ARM64 status for the artifact folder.
 - `manifest.json`, with SHA256 hashes for the deliverable files.
+- The distribution ZIP also includes `toolchain-report.json` and `tools/check-uwp-arm64-toolchain.ps1` for ARM64 readiness evidence.
 
 The validation runner opens each generated `.appxbundle` and inner `.appx` to prove the package contains the expected UWP manifest, executable, branded shell assets, file associations, and editor assets. File association verification covers `.md`, `.markdown`, and `.txt` content types plus the association logo and InfoTip. It also writes `artifacts/toolchain-report.json`, which records the MSBuild tools found, whether newer UWP `WindowsXaml` targets are available, and whether each configuration/platform was built or skipped.
 
@@ -78,7 +80,7 @@ The app currently provides:
 
 ## Known Limits
 
-- `ARM64` remains a product target. It is now audited by validation, but on this machine it is not generated because MSBuild 18 is present without matching UWP `WindowsXaml` targets; a newer UWP workload/toolchain with those targets is required for real ARM64 packages.
+- `ARM64` remains a product target. It is now audited by validation and by `tools/check-uwp-arm64-toolchain.ps1`, but on this machine it is not generated because MSBuild 18 is present without matching UWP `WindowsXaml` targets; a newer UWP workload/toolchain with those targets is required for real ARM64 packages.
 - Packages are signed with a local test certificate, so sideloading requires trusting the matching certificate or replacing the signing certificate for distribution.
 - The editor is still a static custom editor implementation rather than a hardened Milkdown/ProseMirror production core.
 - The workspace has a local Git repository for the handoff baseline, but no remote repository is configured in this workspace.
@@ -88,6 +90,7 @@ The app currently provides:
 For a handoff build, the minimum acceptable gate is:
 
 - `node tests\run-validation.mjs` passes.
+- `powershell -NoProfile -ExecutionPolicy Bypass -File tools\check-uwp-arm64-toolchain.ps1` records whether the current machine can build ARM64; add `-FailOnMissing` for a strict ARM64 gate.
 - `artifacts/uwp-release` contains x86, x64, and ARM bundles, dependencies, `Install.ps1`, `Uninstall.ps1`, `INSTALL.md`, `VERIFY.md`, `RELEASE.md`, and `manifest.json`.
 - `artifacts/TyporaMarkdownStudio-0.1.0.0-uwp-release.zip` exists, verifies by read-back, and is listed in `artifacts/distribution-manifest.json`.
 - Generated `.appxbundle` files pass package-content verification for UWP manifest metadata, branded asset dimensions, file associations, executable, and packaged web assets.

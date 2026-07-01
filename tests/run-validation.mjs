@@ -10,6 +10,7 @@ const msbuild14 = "C:/Program Files (x86)/MSBuild/14.0/Bin/MSBuild.exe";
 const defaultUwpConfigurations = ["Debug", "Release"];
 const defaultUwpPlatforms = ["x86", "x64", "ARM", "ARM64"];
 const uwpProjectRoot = path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp");
+const arm64PreflightScript = path.join(workspaceRoot, "tools", "check-uwp-arm64-toolchain.ps1");
 const productVersion = "0.1.0.0";
 const modernMsbuildCandidates = [
   "C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/MSBuild/Current/Bin/MSBuild.exe",
@@ -414,6 +415,7 @@ function renderVerificationGuide(configuration, platforms) {
     "- `manifest.json` records SHA256 hashes for the deliverable files in this folder.",
     "- `INSTALL.md` contains platform-specific manual sideload commands.",
     "- `toolchain-report.json` records built and skipped UWP package targets when this folder is packed into the distribution ZIP.",
+    "- `tools/check-uwp-arm64-toolchain.ps1` in the distribution ZIP reports whether the current machine can build ARM64 UWP packages.",
     "- ARM64 is audited but only appears as an installable package when a newer UWP toolchain with ARM64 support was available during validation.",
     "",
   ].join("\n");
@@ -442,6 +444,7 @@ function renderReleaseNotes(configuration, packageEntries, platforms) {
     "- Signed UWP `.appxbundle` packages for the built platforms.",
     "- Matching `.appxsym` symbols, `.cer` test certificates, and platform dependency packages.",
     "- `Install.ps1`, `Uninstall.ps1`, `INSTALL.md`, `VERIFY.md`, this `RELEASE.md`, and `manifest.json`.",
+    "- The distribution ZIP also includes `toolchain-report.json` and `tools/check-uwp-arm64-toolchain.ps1` for ARM64 toolchain evidence.",
     "- `manifest.json` records file sizes and SHA256 hashes for every deliverable file in this folder.",
     "",
     "## Product Surface",
@@ -1115,6 +1118,13 @@ function writeArtifactZip(configuration) {
       sourcePath: toolchainReportPath,
     });
   }
+  if (fs.existsSync(arm64PreflightScript)) {
+    entries.push({
+      name: `${zipRootName}/tools/check-uwp-arm64-toolchain.ps1`,
+      data: fs.readFileSync(arm64PreflightScript),
+      sourcePath: arm64PreflightScript,
+    });
+  }
 
   if (fs.existsSync(zipPath)) fs.rmSync(zipPath, { force: true });
   writeZipFile(zipPath, entries);
@@ -1179,6 +1189,11 @@ function writeToolchainReport(results) {
     generatedAt: new Date().toISOString(),
     msbuild14,
     msbuild14Found: fs.existsSync(msbuild14),
+    arm64Preflight: {
+      script: "tools/check-uwp-arm64-toolchain.ps1",
+      command: "powershell -NoProfile -ExecutionPolicy Bypass -File tools\\check-uwp-arm64-toolchain.ps1",
+      failOnMissingCommand: "powershell -NoProfile -ExecutionPolicy Bypass -File tools\\check-uwp-arm64-toolchain.ps1 -FailOnMissing",
+    },
     modernMsbuildCandidates: modernMsbuildCandidates.map((candidate) => ({
       path: candidate,
       found: fs.existsSync(candidate),
@@ -1194,6 +1209,7 @@ async function main() {
   await runStep("Check app.js syntax", process.execPath, ["--check", path.join(workspaceRoot, "app.js")]);
   await runStep("Check smoke runner syntax", process.execPath, ["--check", path.join(workspaceRoot, "tests", "run-smoke-cdp.mjs")]);
   await runStep("Check parser regression runner syntax", process.execPath, ["--check", path.join(workspaceRoot, "tests", "run-parser-regression.mjs")]);
+  await runStep("Run ARM64 toolchain preflight", "powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", arm64PreflightScript, "-Json"]);
   verifyUwpSourceFeatures();
   await runStep("Run browser smoke test", process.execPath, [path.join(workspaceRoot, "tests", "run-smoke-cdp.mjs")]);
   await runStep("Run Markdown parser regression test", process.execPath, [path.join(workspaceRoot, "tests", "run-parser-regression.mjs")]);
