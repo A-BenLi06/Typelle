@@ -1,6 +1,6 @@
 # Release Audit
 
-Date checked: 2026-07-01
+Date checked: 2026-07-02
 
 ## Deliverable Snapshot
 
@@ -11,7 +11,7 @@ Date checked: 2026-07-01
 - Web surface: classic XAML `Windows.UI.Xaml.Controls.WebView`
 - Editor assets: `index.html`, `app.js`, `styles.css`
 - First-run document: polished `Welcome` sample with legacy draft autosave migration
-- Workspace backup: JSON import/export for the current document, editor state, settings, and recent-file index
+- Workspace backup: JSON import/export for the current document, editor state, settings, recent-file index, and autosave recovery diagnostics
 - Workspace reset: command palette action restores the welcome document, default UI settings, empty autosave storage, and clears recent-file state
 - Recent files: reopen, remove, and clear flows backed by UWP `MostRecentlyUsedList` token cleanup
 - Clipboard copy: command palette actions copy Markdown source or standalone HTML, using a native Windows clipboard bridge inside UWP
@@ -34,13 +34,13 @@ Coverage includes:
 - JavaScript syntax checks for the app, smoke runner, and parser regression runner.
 - Browser smoke test through a temporary local static server and headless Chrome CDP.
 - Markdown parser regression matrix through the same browser/CDP harness.
-- Editor workflows for first-run welcome content, self-contained HTML export, Markdown/HTML clipboard copy, `Ctrl+P` print/PDF requests, workspace backup import/export, local workspace reset, recent-file management, native current-file binding safety, source/write/split/read modes, compact toolbar accessibility, settings, about panel, file dirty-state handling, UWP bridge protocol, recent files, search/replace, source-preview mapping, and horizontal overflow.
+- Editor workflows for first-run welcome content, self-contained HTML export, Markdown/HTML clipboard copy, `Ctrl+P` print/PDF requests, workspace backup import/export with autosave recovery diagnostics, local workspace reset, recent-file management, native current-file binding safety, source/write/split/read modes, compact toolbar accessibility, settings, about panel, file dirty-state handling, UWP bridge protocol, recent files, search/replace, source-preview mapping, and horizontal overflow.
 - Markdown workflows for frontmatter, references, footnotes, wiki links, autolinks, images, callouts, inline and display math, diagrams, tables, lists, task checkboxes, code blocks, slash menus, visual block tools, fenced-definition safety, unsafe URL neutralization, and write-mode round trips.
 - UWP package rebuilds for Debug and Release across x86, x64, and ARM with MSBuild 14.
 - ARM64 toolchain audit with built/skipped results written to `artifacts/toolchain-report.json`.
 - Artifact manifest verification against generated file sizes and SHA256 hashes.
 - No-install installer verification through `Install.ps1 -VerifyOnly`.
-- Package-content verification for every generated `.appxbundle`, including inner `.appx` manifest identity/version/architecture, product description, UWP `ms-appx-web` rule, Markdown file associations with content types/icon/InfoTip, executable, branded UWP asset dimensions, first-run welcome sample, self-contained HTML export support, clipboard copy support, print workflow support, workspace backup support, workspace reset support, recent cleanup support, native current-file binding guards, compact icon toolbar assets, and `www/` editor assets.
+- Package-content verification for every generated `.appxbundle`, including inner `.appx` manifest identity/version/architecture, product description, UWP `ms-appx-web` rule, Markdown file associations with content types/icon/InfoTip, executable, branded UWP asset dimensions, first-run welcome sample, self-contained HTML export support, clipboard copy support, print workflow support, workspace backup support with autosave diagnostics, workspace reset support, recent cleanup support, native current-file binding guards, compact icon toolbar assets, and `www/` editor assets.
 - Distribution ZIP generation and read-back verification, with top-level hashes written to `artifacts/distribution-manifest.json`.
 
 ## Installability
@@ -72,7 +72,7 @@ The app currently provides:
 - Application-level file/view shortcuts that work from editor and non-editor controls.
 - Native UWP open, recent-file reopen/remove/clear, guarded current-file save, save-as, native Markdown/HTML clipboard copy, self-contained styled HTML export, Print/PDF requests, JSON workspace backup import/export, and local workspace reset cleanup through the WebView bridge.
 - Windows file activation for `.md`, `.markdown`, and `.txt`.
-- Autosave, dirty-state prompts, command palette, settings, about panel, outline, block navigator, metadata, references, and status bar.
+- Autosave with invalid-data recovery diagnostics, dirty-state prompts, command palette, settings, about panel, outline, block navigator, metadata, references, and status bar.
 - Markdown feature coverage aligned with the current custom editor core.
 
 ## Known Limits

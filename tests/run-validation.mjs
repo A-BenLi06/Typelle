@@ -906,6 +906,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(indexHtml, /value="Welcome"/i, `${configuration}|${platform} packaged default document title`);
   assertText(indexHtml, /id="markdownInput"/i, `${configuration}|${platform} packaged editor surface`);
   assertText(indexHtml, /id="aboutModal"/i, `${configuration}|${platform} packaged about surface`);
+  assertText(indexHtml, /id="aboutRecovery"/i, `${configuration}|${platform} packaged autosave recovery about field`);
   assertText(indexHtml, /id="backupInput"/i, `${configuration}|${platform} packaged workspace backup input`);
   assertText(indexHtml, /id="recentClearBtn"/i, `${configuration}|${platform} packaged recent clear control`);
   assertText(indexHtml, /aria-label="New document"/i, `${configuration}|${platform} packaged accessible icon toolbar`);
@@ -923,6 +924,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /Ctrl\+P/i, `${configuration}|${platform} packaged print shortcut`);
   assertText(appJs, /handleAppShortcut/i, `${configuration}|${platform} packaged app shortcut router`);
   assertText(appJs, /buildWorkspaceBackup/i, `${configuration}|${platform} packaged workspace backup builder`);
+  assertText(appJs, /inspectAutosave/i, `${configuration}|${platform} packaged autosave recovery diagnostics`);
+  assertText(appJs, /diagnostics:\s*\{\s*autosave/i, `${configuration}|${platform} packaged backup autosave diagnostics`);
   assertText(appJs, /applyWorkspaceBackup/i, `${configuration}|${platform} packaged workspace backup importer`);
   assertText(appJs, /resetWorkspace/i, `${configuration}|${platform} packaged workspace reset`);
   assertText(appJs, /saveBackup/i, `${configuration}|${platform} packaged workspace backup save bridge`);

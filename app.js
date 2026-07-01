@@ -146,6 +146,7 @@
   var aboutPackage = document.getElementById("aboutPackage");
   var aboutFile = document.getElementById("aboutFile");
   var aboutStorage = document.getElementById("aboutStorage");
+  var aboutRecovery = document.getElementById("aboutRecovery");
   var aboutBridge = document.getElementById("aboutBridge");
   var fileInput = document.getElementById("fileInput");
   var backupInput = document.getElementById("backupInput");
@@ -190,6 +191,7 @@
     nativeFileBound: false,
     lastPersistedSignature: "",
     dirty: false,
+    storageDiagnostic: null,
     recentDocuments: [],
     skipNextImportConfirm: false,
     skipNextBackupConfirm: false,
@@ -295,6 +297,7 @@
     buildHtmlExport: buildStandaloneHtmlExport,
     copyMarkdown: copyMarkdown,
     copyHtml: copyHtml,
+    inspectAutosave: inspectAutosave,
     buildWorkspaceBackup: buildWorkspaceBackup,
     applyWorkspaceBackup: applyWorkspaceBackup,
     exportWorkspaceBackup: exportWorkspaceBackup,
@@ -419,6 +422,7 @@
 
   function init() {
     var stored = loadStored();
+    state.storageDiagnostic = stored.__storageDiagnostic || storageDiagnostic("ready", "Autosave ready");
     var hasStoredMarkdown = Object.prototype.hasOwnProperty.call(stored, "markdown");
     var hasStoredTitle = Object.prototype.hasOwnProperty.call(stored, "title");
     var storedMarkdown = hasStoredMarkdown ? String(stored.markdown || "") : "";
@@ -428,6 +432,7 @@
       hasStoredMarkdown = false;
       hasStoredTitle = false;
       migratedLegacyDefault = true;
+      state.storageDiagnostic = storageDiagnostic("migrated", "Migrated legacy welcome autosave");
     }
     input.value = hasStoredMarkdown ? storedMarkdown : DEFAULT_MARKDOWN;
     docTitle.value = hasStoredTitle ? storedTitle : DEFAULT_TITLE;
@@ -447,6 +452,11 @@
     updateAll();
     updateDirtyState();
     pushHistory("init", true);
+    if (state.storageDiagnostic.status === "recovered") {
+      saveState.textContent = "Recovered autosave";
+    } else if (state.storageDiagnostic.status === "unavailable") {
+      saveState.textContent = "Storage unavailable";
+    }
   }
 
   function bindEvents() {
@@ -945,12 +955,45 @@
     preview.appendChild(tail);
   }
 
+  function storageDiagnostic(status, detail) {
+    return {
+      status: status || "ready",
+      detail: detail || "Autosave ready",
+    };
+  }
+
+  function attachStorageDiagnostic(record, diagnostic) {
+    var value = record && typeof record === "object" && !Array.isArray(record) ? record : {};
+    value.__storageDiagnostic = diagnostic;
+    return value;
+  }
+
+  function parseStoredWorkspace(raw) {
+    if (!raw) {
+      return attachStorageDiagnostic({}, storageDiagnostic("empty", "No local autosave found"));
+    }
+    try {
+      var parsed = JSON.parse(String(raw));
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return attachStorageDiagnostic({}, storageDiagnostic("recovered", "Autosave was invalid; loaded welcome document"));
+      }
+      return attachStorageDiagnostic(parsed, storageDiagnostic("loaded", "Autosave loaded"));
+    } catch (error) {
+      return attachStorageDiagnostic({}, storageDiagnostic("recovered", "Autosave was unreadable; loaded welcome document"));
+    }
+  }
+
   function loadStored() {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      return parseStoredWorkspace(localStorage.getItem(STORAGE_KEY) || "");
     } catch (error) {
-      return {};
+      return attachStorageDiagnostic({}, storageDiagnostic("unavailable", "Autosave storage unavailable"));
     }
+  }
+
+  function inspectAutosave(raw) {
+    var stored = parseStoredWorkspace(raw);
+    return stored.__storageDiagnostic;
   }
 
   function isLegacyDefaultDocument(markdown, title) {
@@ -1024,6 +1067,7 @@
       packageTarget: PRODUCT_PACKAGE_TARGET,
       currentFile: state.currentFileName || "Untitled document",
       autosave: storageBytes ? formatBytes(storageBytes) + " local" : "Empty",
+      recovery: formatStorageDiagnostic(state.storageDiagnostic),
       bridge: hasNativeBridge() ? "Available" : "Unavailable",
     };
   }
@@ -1036,7 +1080,16 @@
     aboutPackage.textContent = info.packageTarget;
     aboutFile.textContent = info.currentFile;
     aboutStorage.textContent = info.autosave;
+    aboutRecovery.textContent = info.recovery;
     aboutBridge.textContent = info.bridge;
+  }
+
+  function formatStorageDiagnostic(diagnostic) {
+    diagnostic = diagnostic || storageDiagnostic("ready", "Autosave ready");
+    if (diagnostic.status === "recovered") return "Recovered invalid autosave";
+    if (diagnostic.status === "migrated") return "Migrated welcome autosave";
+    if (diagnostic.status === "unavailable" || diagnostic.status === "save-error") return "Storage unavailable";
+    return "Ready";
   }
 
   function openAbout() {
@@ -1218,6 +1271,7 @@
     state.currentFileName = "";
     state.lastPersistedSignature = documentSignature();
     state.recentDocuments = [];
+    state.storageDiagnostic = storageDiagnostic("empty", "Workspace reset cleared local autosave");
     state.referenceEdits = {};
     state.matches = [];
     state.matchIndex = -1;
@@ -1329,9 +1383,13 @@
         lastPersistedSignature: state.lastPersistedSignature,
         recentDocuments: state.recentDocuments,
       }));
+      if (!state.storageDiagnostic || /^(empty|loaded|ready|unavailable|save-error)$/.test(state.storageDiagnostic.status)) {
+        state.storageDiagnostic = storageDiagnostic("ready", "Autosave ready");
+      }
       updateDirtyState();
       saveState.textContent = state.dirty ? "Saved locally" : "Saved";
     } catch (error) {
+      state.storageDiagnostic = storageDiagnostic("save-error", "Autosave write failed");
       saveState.textContent = "Storage unavailable";
     }
   }
@@ -5715,6 +5773,9 @@
         focus: Boolean(state.focus),
         settings: normalizeSettings(state.settings),
         recentDocuments: normalizeRecentDocuments(state.recentDocuments),
+      },
+      diagnostics: {
+        autosave: state.storageDiagnostic || storageDiagnostic("ready", "Autosave ready"),
       },
     }, null, 2);
   }

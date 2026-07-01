@@ -278,6 +278,9 @@
         assert(workspaceBackup.version === 1, "workspace backup should carry a supported schema version");
         assert(workspaceBackup.document.markdown.includes("# Smoke"), "workspace backup should include the current markdown");
         assert(workspaceBackup.workspace.settings.fontSize === 17, "workspace backup should include normalized settings");
+        assert(workspaceBackup.diagnostics.autosave.status === "ready", "workspace backup should include autosave diagnostics");
+        const corruptAutosave = win.__MarkdownStudioTest.inspectAutosave("{broken");
+        assert(corruptAutosave.status === "recovered", "corrupt autosave should be reported as recoverable");
         const markdownBeforeInvalidBackup = source.value;
         assert(!win.__MarkdownStudioTest.applyWorkspaceBackup("{", "broken.json", { skipConfirm: true }), "invalid workspace backup should be rejected");
         assert(source.value === markdownBeforeInvalidBackup, "invalid workspace backup should not replace the document");
@@ -351,6 +354,7 @@
         assert(doc.getElementById("aboutVersion").textContent === "0.1.0.0", "about modal should show product version");
         assert(doc.getElementById("aboutRuntime").textContent === aboutInfo.runtime, "about modal should show runtime");
         assert(doc.getElementById("aboutPackage").textContent.indexOf("Windows.Universal") !== -1, "about modal should show UWP target");
+        assert(doc.getElementById("aboutRecovery").textContent === aboutInfo.recovery, "about modal should show autosave recovery status");
         doc.getElementById("aboutCloseBtn").click();
         await new Promise((resolve) => setTimeout(resolve, 80));
         assert(aboutModal.classList.contains("hidden"), "about modal should close");
