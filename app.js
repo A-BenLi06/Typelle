@@ -266,6 +266,9 @@
     { id: "moveDown", group: "Block", label: "Move block down", shortcut: "Alt+Down", run: function () { moveBlock(1); } },
     { id: "duplicate", group: "Block", label: "Duplicate block", shortcut: "Ctrl+Shift+D", run: duplicateBlock },
     { id: "deleteBlock", group: "Block", label: "Delete block", shortcut: "Ctrl+Shift+Backspace", run: deleteBlock },
+    { id: "find", group: "Search", label: "Find in document", shortcut: "Ctrl+F", run: focusSearch },
+    { id: "findNext", group: "Search", label: "Find next", shortcut: "F3", run: function () { jumpMatch(1); } },
+    { id: "findPrevious", group: "Search", label: "Find previous", shortcut: "Shift+F3", run: function () { jumpMatch(-1); } },
     { id: "palette", group: "View", label: "Command palette", shortcut: "Ctrl+K", run: openCommandPalette },
     { id: "focus", group: "View", label: "Focus mode", shortcut: "Ctrl+Shift+F", run: toggleFocus },
     { id: "settings", group: "View", label: "Settings", shortcut: "Ctrl+,", run: openSettings },
@@ -300,6 +303,7 @@
     },
     getAboutInfo: getAboutInfo,
     countDocumentStats: countDocumentStats,
+    focusSearch: focusSearch,
     buildHtmlExport: buildStandaloneHtmlExport,
     buildPlainTextExport: buildPlainTextExport,
     exportPlainText: exportPlainText,
@@ -634,6 +638,7 @@
       scheduleSave();
       queueHistory("title");
     });
+    docTitle.addEventListener("keydown", handleAppShortcut);
     document.querySelectorAll("[data-command]").forEach(function (button) {
       button.addEventListener("click", function () {
         dispatchCommand(button.getAttribute("data-command"));
@@ -691,6 +696,8 @@
     });
 
     searchInput.addEventListener("input", updateSearch);
+    searchInput.addEventListener("keydown", handleAppShortcut);
+    replaceInput.addEventListener("keydown", handleAppShortcut);
     document.getElementById("prevMatchBtn").addEventListener("click", function () { jumpMatch(-1); });
     document.getElementById("nextMatchBtn").addEventListener("click", function () { jumpMatch(1); });
     document.getElementById("replaceBtn").addEventListener("click", replaceActiveMatch);
@@ -707,6 +714,15 @@
 
   function handleGlobalKeydown(event) {
     if (!event.defaultPrevented && handleAppShortcut(event)) return;
+    if (!event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.altKey && event.key === "F3") {
+      event.preventDefault();
+      if (searchInput.value) {
+        jumpMatch(event.shiftKey ? -1 : 1);
+      } else {
+        focusSearch();
+      }
+      return;
+    }
     if (event.key === "Escape") {
       closeCommandPalette();
       closeSettings();
@@ -761,6 +777,11 @@
     if (!event.shiftKey && key === "k") {
       event.preventDefault();
       openCommandPalette();
+      return true;
+    }
+    if (!event.shiftKey && key === "f") {
+      event.preventDefault();
+      focusSearch();
       return true;
     }
     if (!event.shiftKey && event.key === ",") {
@@ -5467,6 +5488,21 @@
   function insertAtCursor(text) {
     var start = input.selectionStart;
     setInputValue(input.value.slice(0, start) + text + input.value.slice(input.selectionEnd), start, start + text.length);
+  }
+
+  function focusSearch() {
+    if (state.settings && !state.settings.showPanels) {
+      state.settings.showPanels = true;
+      applyShellState();
+      updateSettingsControls();
+      scheduleSave();
+    }
+    setTimeout(function () {
+      if (typeof window.focus === "function") window.focus();
+      searchInput.focus();
+      searchInput.select();
+    }, 0);
+    updateSearch(false);
   }
 
   function updateSearch(allowJump) {

@@ -929,6 +929,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /insertMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC insert command`);
   assertText(appJs, /copyMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC copy command`);
   assertText(appJs, /copyText/i, `${configuration}|${platform} packaged native clipboard bridge request`);
+  assertText(appJs, /focusSearch/i, `${configuration}|${platform} packaged standard find shortcut`);
+  assertText(appJs, /F3/i, `${configuration}|${platform} packaged find-next shortcut`);
   assertText(appJs, /printDocument/i, `${configuration}|${platform} packaged print workflow`);
   assertText(appJs, /revealCurrentFileLocation/i, `${configuration}|${platform} packaged reveal current file command`);
   assertText(appJs, /revealCurrentFile/i, `${configuration}|${platform} packaged reveal current file bridge request`);

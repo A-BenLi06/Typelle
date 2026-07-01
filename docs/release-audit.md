@@ -19,6 +19,7 @@ Date checked: 2026-07-02
 - Clipboard copy: command palette actions copy Markdown source, standalone HTML, or rendered plain text, using a native Windows clipboard bridge inside UWP
 - Plain-text export: command palette action saves rendered text through browser download or a native UWP `.txt` save picker
 - Document statistics: status bar counts Latin words plus CJK readable characters for word/read-time estimates
+- Search shortcuts: `Ctrl+F`, `F3`, and `Shift+F3` work from editor and non-editor controls
 - Print/PDF: shared editor command with `Ctrl+P`, browser fallback, and UWP WebView bridge routing
 - UWP shell assets: branded tile, store-logo, lock-screen, and splash-screen PNGs under `uwp/MarkdownStudio.Uwp/Assets`
 - Generated packages: `Debug|x86`, `Debug|x64`, `Debug|ARM`, `Release|x86`, `Release|x64`, `Release|ARM`
@@ -39,13 +40,13 @@ Coverage includes:
 - Browser smoke test through a temporary local static server and headless Chrome CDP.
 - ARM64 UWP toolchain preflight through `tools/check-uwp-arm64-toolchain.ps1`, with `-FailOnMissing` available for a strict gate.
 - Markdown parser regression matrix through the same browser/CDP harness.
-- Editor workflows for first-run welcome content, CJK-aware document statistics, Markdown TOC generation/copy/insert, plain-text export/copy, self-contained HTML export, Markdown/HTML clipboard copy, `Ctrl+P` print/PDF requests, workspace backup import/export with autosave recovery diagnostics, local workspace reset, recent-file management, native current-file binding safety, reveal-current-file requests, source/write/split/read modes, compact toolbar accessibility, settings, about panel, file dirty-state handling, UWP bridge protocol, recent files, search/replace, source-preview mapping, and horizontal overflow.
+- Editor workflows for first-run welcome content, CJK-aware document statistics, standard find shortcuts, Markdown TOC generation/copy/insert, plain-text export/copy, self-contained HTML export, Markdown/HTML clipboard copy, `Ctrl+P` print/PDF requests, workspace backup import/export with autosave recovery diagnostics, local workspace reset, recent-file management, native current-file binding safety, reveal-current-file requests, source/write/split/read modes, compact toolbar accessibility, settings, about panel, file dirty-state handling, UWP bridge protocol, recent files, search/replace, source-preview mapping, and horizontal overflow.
 - Markdown workflows for frontmatter, references, footnotes, wiki links, autolinks, images, callouts, inline and display math, diagrams, tables, lists, task checkboxes, code blocks, slash menus, visual block tools, fenced-definition safety, unsafe URL neutralization, and write-mode round trips.
 - UWP package rebuilds for Debug and Release across x86, x64, and ARM with MSBuild 14.
 - ARM64 toolchain audit with built/skipped results written to `artifacts/toolchain-report.json`.
 - Artifact manifest verification against generated file sizes and SHA256 hashes.
 - No-install installer verification through `Install.ps1 -VerifyOnly`.
-- Package-content verification for every generated `.appxbundle`, including inner `.appx` manifest identity/version/architecture, product description, UWP `ms-appx-web` rule, Markdown file associations with content types/icon/InfoTip, executable, branded UWP asset dimensions, first-run welcome sample, CJK-aware document statistics, Markdown TOC commands, plain-text export/copy support, self-contained HTML export support, clipboard copy support, print workflow support, workspace backup support with autosave diagnostics, workspace reset support, recent cleanup support, native current-file binding guards, reveal-current-file support, compact icon toolbar assets, and `www/` editor assets.
+- Package-content verification for every generated `.appxbundle`, including inner `.appx` manifest identity/version/architecture, product description, UWP `ms-appx-web` rule, Markdown file associations with content types/icon/InfoTip, executable, branded UWP asset dimensions, first-run welcome sample, CJK-aware document statistics, standard find shortcuts, Markdown TOC commands, plain-text export/copy support, self-contained HTML export support, clipboard copy support, print workflow support, workspace backup support with autosave diagnostics, workspace reset support, recent cleanup support, native current-file binding guards, reveal-current-file support, compact icon toolbar assets, and `www/` editor assets.
 - Distribution ZIP generation and read-back verification, with top-level hashes written to `artifacts/distribution-manifest.json`; each ZIP includes `toolchain-report.json` and `tools/check-uwp-arm64-toolchain.ps1`.
 
 ## Installability
@@ -81,6 +82,7 @@ The app currently provides:
 - Windows file activation for `.md`, `.markdown`, and `.txt`.
 - Autosave with invalid-data recovery diagnostics, dirty-state prompts, command palette, settings, about panel, outline, block navigator, metadata, references, and status bar.
 - CJK-aware word and reading-time statistics for multilingual Markdown drafts.
+- Standard find navigation shortcuts for search-heavy editing.
 - Markdown feature coverage aligned with the current custom editor core.
 
 ## Known Limits
