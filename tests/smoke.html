@@ -1044,6 +1044,30 @@
         assert(source.value.includes("# Verified"), "redo should restore source replace markdown");
         assert(doc.querySelector("#preview h1").textContent === "Verified", "redo should restore source replace preview");
 
+        step("keyboard search replace");
+        source.value = "# Keyboard Search\n\nalpha beta alpha gamma alpha";
+        input(source);
+        search.value = "alpha";
+        input(search);
+        assert(doc.getElementById("matchStatus").textContent === "1 / 3 matches", "keyboard search setup should select the first match");
+        key(search, "Enter");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(doc.getElementById("matchStatus").textContent === "2 / 3 matches", "Enter in search should jump to the next match");
+        shiftKey(search, "Enter");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(doc.getElementById("matchStatus").textContent === "1 / 3 matches", "Shift+Enter in search should jump to the previous match");
+        replace.value = "omega";
+        input(replace);
+        key(replace, "Enter");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(source.value.includes("omega beta alpha"), "Enter in replace should replace the active match");
+        replace.value = "done";
+        input(replace);
+        ctrlKey(replace, "Enter");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(!/alpha/i.test(source.value), "Ctrl+Enter in replace should replace all remaining matches");
+        assert(source.value.includes("omega beta done gamma done"), "Ctrl+Enter in replace should keep the prior active replacement");
+
         step("trailing paragraph");
         split.click();
         source.value = "";
@@ -1260,7 +1284,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, standard find shortcuts, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, standard find shortcuts, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

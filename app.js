@@ -697,7 +697,9 @@
 
     searchInput.addEventListener("input", updateSearch);
     searchInput.addEventListener("keydown", handleAppShortcut);
+    searchInput.addEventListener("keydown", handleSearchKeydown);
     replaceInput.addEventListener("keydown", handleAppShortcut);
+    replaceInput.addEventListener("keydown", handleReplaceKeydown);
     document.getElementById("prevMatchBtn").addEventListener("click", function () { jumpMatch(-1); });
     document.getElementById("nextMatchBtn").addEventListener("click", function () { jumpMatch(1); });
     document.getElementById("replaceBtn").addEventListener("click", replaceActiveMatch);
@@ -5503,6 +5505,27 @@
       searchInput.select();
     }, 0);
     updateSearch(false);
+  }
+
+  function handleSearchKeydown(event) {
+    if (event.defaultPrevented) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      jumpMatch(event.shiftKey ? -1 : 1);
+    }
+  }
+
+  function handleReplaceKeydown(event) {
+    if (event.defaultPrevented) return;
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      replaceAllMatches();
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      replaceActiveMatch();
+    }
   }
 
   function updateSearch(allowJump) {
