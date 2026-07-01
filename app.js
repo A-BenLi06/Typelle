@@ -237,6 +237,8 @@
     { id: "printDocument", group: "File", label: "Print or PDF", shortcut: "Ctrl+P", run: printDocument },
     { id: "clearRecentFiles", group: "File", label: "Clear recent files", shortcut: "", run: clearRecentDocuments },
     { id: "resetWorkspace", group: "File", label: "Reset local workspace", shortcut: "", run: resetWorkspace },
+    { id: "insertToc", group: "Document", label: "Insert table of contents", shortcut: "", run: insertMarkdownToc },
+    { id: "copyToc", group: "Document", label: "Copy table of contents", shortcut: "", run: copyMarkdownToc },
     { id: "undo", group: "History", label: "Undo", shortcut: "Ctrl+Z", run: undoHistory },
     { id: "redo", group: "History", label: "Redo", shortcut: "Ctrl+Y", run: redoHistory },
     { id: "bold", group: "Inline", label: "Bold", shortcut: "Ctrl+B", run: function () { wrapSelection("**", "**", "text"); } },
@@ -298,6 +300,9 @@
     buildHtmlExport: buildStandaloneHtmlExport,
     copyMarkdown: copyMarkdown,
     copyHtml: copyHtml,
+    buildMarkdownToc: buildMarkdownToc,
+    insertMarkdownToc: insertMarkdownToc,
+    copyMarkdownToc: copyMarkdownToc,
     inspectAutosave: inspectAutosave,
     buildWorkspaceBackup: buildWorkspaceBackup,
     applyWorkspaceBackup: applyWorkspaceBackup,
@@ -2316,7 +2321,7 @@
       if (!url) return true;
       return execVisual("createLink", url);
     }
-    if (id === "frontmatter" || id === "table" || id === "codeblock" || id === "callout" || id === "footnote" || id === "image" || id === "mark" || id === "task") {
+    if (id === "frontmatter" || id === "table" || id === "codeblock" || id === "callout" || id === "footnote" || id === "image" || id === "mark" || id === "task" || id === "insertToc" || id === "copyToc") {
       syncMarkdownFromPreview();
       var command = commands.find(function (item) { return item.id === id; });
       if (command) command.run();
@@ -5623,6 +5628,45 @@
 
   function copyHtml(options) {
     return copyTextToClipboard(buildStandaloneHtmlExport(), "Copied HTML", options && options.writeText);
+  }
+
+  function buildMarkdownToc() {
+    var parse = state.lastParse || parseMarkdown(input.value);
+    var outline = ((parse && parse.outline) || []).filter(function (item) {
+      return !/^table of contents$/i.test(String(item.text || "").trim());
+    });
+    if (!outline.length) return "";
+    var minLevel = outline.reduce(function (level, item) {
+      return Math.min(level, item.level || 1);
+    }, 6);
+    return "## Table of contents\n\n" + outline.map(function (item) {
+      var indent = "  ".repeat(Math.max(0, (item.level || minLevel) - minLevel));
+      var label = normalizeMarkdownInlineText(item.text || "Section") || "Section";
+      var slug = item.slug || slugify(label);
+      return indent + "- [" + label + "](#" + slug + ")";
+    }).join("\n");
+  }
+
+  function insertMarkdownToc() {
+    if (state.mode === "write") syncMarkdownFromPreview();
+    var toc = buildMarkdownToc();
+    if (!toc) {
+      saveState.textContent = "No headings";
+      return false;
+    }
+    insertBlock(toc);
+    saveState.textContent = "Inserted TOC";
+    return true;
+  }
+
+  function copyMarkdownToc(options) {
+    if (state.mode === "write") syncMarkdownFromPreview();
+    var toc = buildMarkdownToc();
+    if (!toc) {
+      saveState.textContent = "No headings";
+      return Promise.resolve(false);
+    }
+    return copyTextToClipboard(toc, "Copied TOC", options && options.writeText);
   }
 
   function copyTextToClipboard(text, statusText, writeText) {

@@ -922,6 +922,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /getExportCss/i, `${configuration}|${platform} packaged embedded HTML export styles`);
   assertText(appJs, /copyMarkdown/i, `${configuration}|${platform} packaged Markdown copy command`);
   assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged HTML copy command`);
+  assertText(appJs, /buildMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC builder`);
+  assertText(appJs, /insertMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC insert command`);
+  assertText(appJs, /copyMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC copy command`);
   assertText(appJs, /copyText/i, `${configuration}|${platform} packaged native clipboard bridge request`);
   assertText(appJs, /printDocument/i, `${configuration}|${platform} packaged print workflow`);
   assertText(appJs, /revealCurrentFileLocation/i, `${configuration}|${platform} packaged reveal current file command`);

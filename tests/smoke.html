@@ -201,6 +201,21 @@
         await new Promise((resolve) => setTimeout(resolve, 80));
         assert(app.getAttribute("data-focus") === focusBefore, "global Ctrl+Shift+F should toggle focus mode back");
         split.click();
+        source.value = "# Smoke\n\n## Details\n\n### Deep Dive\n\nParagraph";
+        input(source);
+        const toc = win.__MarkdownStudioTest.buildMarkdownToc();
+        assert(toc.includes("## Table of contents"), "Markdown TOC should include a title");
+        assert(toc.includes("- [Smoke](#smoke)"), "Markdown TOC should link to the top heading");
+        assert(toc.includes("  - [Details](#details)"), "Markdown TOC should indent second-level headings");
+        assert(toc.includes("    - [Deep Dive](#deep-dive)"), "Markdown TOC should indent third-level headings");
+        assert(await win.__MarkdownStudioTest.copyMarkdownToc({ writeText: clipboardWriter }), "copy TOC should report success");
+        assert(clipboardWrites[2].includes("[Details](#details)"), "copy TOC should write Markdown links");
+        assert(doc.getElementById("saveState").textContent === "Copied TOC", "copy TOC should update status");
+        source.setSelectionRange(0, 0);
+        assert(win.__MarkdownStudioTest.insertMarkdownToc(), "insert TOC should report success");
+        assert(source.value.indexOf("## Table of contents") === 0, "insert TOC should insert at the cursor");
+        assert(!win.__MarkdownStudioTest.buildMarkdownToc().includes("[Table of contents]"), "TOC generation should not include the TOC heading itself");
+        assert(doc.getElementById("saveState").textContent === "Inserted TOC", "insert TOC should update status");
         source.value = "# Smoke\n\n- [ ] Toggle me\n\n[Old link](https://example.com/old)\n\n![Old image](data:image/gif;base64,R0lGODlhAQABAAAAACw= \"Old title\")\n\nParagraph";
         input(source);
         write.click();
@@ -1198,7 +1213,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, Markdown TOC, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();
