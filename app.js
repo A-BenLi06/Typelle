@@ -248,9 +248,9 @@
     { id: "redo", group: "History", label: "Redo", shortcut: "Ctrl+Y", run: redoHistory },
     { id: "bold", group: "Inline", label: "Bold", shortcut: "Ctrl+B", run: function () { wrapSelection("**", "**", "text"); } },
     { id: "italic", group: "Inline", label: "Italic", shortcut: "Ctrl+I", run: function () { wrapSelection("_", "_", "text"); } },
-    { id: "strike", group: "Inline", label: "Strikethrough", shortcut: "", run: function () { wrapSelection("~~", "~~", "text"); } },
+    { id: "strike", group: "Inline", label: "Strikethrough", shortcut: "Ctrl+Shift+X", run: function () { wrapSelection("~~", "~~", "text"); } },
     { id: "code", group: "Inline", label: "Inline code", shortcut: "Ctrl+E", run: function () { wrapSelection("`", "`", "code"); } },
-    { id: "mark", group: "Inline", label: "Highlight", shortcut: "", run: function () { wrapSelection("==", "==", "text"); } },
+    { id: "mark", group: "Inline", label: "Highlight", shortcut: "Ctrl+Shift+H", run: function () { wrapSelection("==", "==", "text"); } },
     { id: "comment", group: "Inline", label: "Toggle comment", shortcut: "Ctrl+/", run: toggleComment },
     { id: "link", group: "Inline", label: "Link", shortcut: "Ctrl+L", run: insertLink },
     { id: "image", group: "Block", label: "Image", shortcut: "", run: insertImage },
@@ -781,6 +781,16 @@
     if (!event.shiftKey && key === "i") {
       event.preventDefault();
       dispatchCommand("italic");
+      return true;
+    }
+    if (event.shiftKey && key === "x") {
+      event.preventDefault();
+      dispatchCommand("strike");
+      return true;
+    }
+    if (event.shiftKey && key === "h") {
+      event.preventDefault();
+      dispatchCommand("mark");
       return true;
     }
     if (!event.shiftKey && key === "e") {
@@ -3064,6 +3074,12 @@
     } else if (mod && event.key.toLowerCase() === "i") {
       event.preventDefault();
       dispatchCommand("italic");
+    } else if (mod && event.shiftKey && event.key.toLowerCase() === "x") {
+      event.preventDefault();
+      dispatchCommand("strike");
+    } else if (mod && event.shiftKey && event.key.toLowerCase() === "h") {
+      event.preventDefault();
+      dispatchCommand("mark");
     } else if (mod && event.key.toLowerCase() === "e") {
       event.preventDefault();
       dispatchCommand("code");
@@ -5118,6 +5134,20 @@
     if (mod && event.key.toLowerCase() === "i") {
       event.preventDefault();
       document.execCommand("italic");
+      handleVisualInput();
+      flushHistory("visual-inline-key");
+      return;
+    }
+    if (mod && event.shiftKey && event.key.toLowerCase() === "x") {
+      event.preventDefault();
+      document.execCommand("strikeThrough");
+      handleVisualInput();
+      flushHistory("visual-inline-key");
+      return;
+    }
+    if (mod && event.shiftKey && event.key.toLowerCase() === "h") {
+      event.preventDefault();
+      wrapVisualSelection("mark");
       handleVisualInput();
       flushHistory("visual-inline-key");
       return;
