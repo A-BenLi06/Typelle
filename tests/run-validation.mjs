@@ -923,6 +923,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /DEFAULT_TITLE = "Welcome"/i, `${configuration}|${platform} packaged default title constant`);
   assertText(appJs, /Welcome to Typora Markdown Studio/i, `${configuration}|${platform} packaged welcome sample`);
   assertText(appJs, /countDocumentStats/i, `${configuration}|${platform} packaged CJK-aware document statistics`);
+  assertText(appJs, /selectedStats/i, `${configuration}|${platform} packaged selection status statistics`);
+  assertText(appJs, /Sel /i, `${configuration}|${platform} packaged selection status label`);
   assertText(appJs, /buildStandaloneHtmlExport/i, `${configuration}|${platform} packaged standalone HTML export`);
   assertText(appJs, /buildPlainTextExport/i, `${configuration}|${platform} packaged plain-text export`);
   assertText(appJs, /getExportCss/i, `${configuration}|${platform} packaged embedded HTML export styles`);

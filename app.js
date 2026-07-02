@@ -492,7 +492,10 @@
       queueHistory("source");
     });
     input.addEventListener("scroll", syncPreviewScroll);
-    input.addEventListener("select", updateSelectionTools);
+    input.addEventListener("select", function () {
+      updateCursor();
+      updateSelectionTools();
+    });
     input.addEventListener("keyup", function () {
       updateCursor();
       updateSelectionTools();
@@ -2285,8 +2288,18 @@
   }
 
   function updateCursor() {
-    var before = input.value.slice(0, input.selectionStart);
+    var start = input.selectionStart;
+    var end = input.selectionEnd;
+    var before = input.value.slice(0, start);
     var lines = before.split("\n");
+    if (end > start) {
+      var selectedStats = countDocumentStats(input.value.slice(start, end));
+      cursorState.textContent = "Sel " + selectedStats.words + " words, " + selectedStats.characters + " chars";
+      if (state.mode !== "write") {
+        markSourceLine(lines.length - 1);
+      }
+      return;
+    }
     cursorState.textContent = "Ln " + lines.length + ", Col " + lines[lines.length - 1].length;
     if (state.mode !== "write") {
       markSourceLine(lines.length - 1);
