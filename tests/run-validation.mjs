@@ -968,7 +968,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /toggleTheme/i, `${configuration}|${platform} packaged theme toggle command`);
   assertText(appJs, /Ctrl\+Shift\+T/i, `${configuration}|${platform} packaged theme shortcut`);
   assertText(appJs, /revealCurrentFileLocation/i, `${configuration}|${platform} packaged reveal current file command`);
+  assertText(appJs, /copyCurrentFilePath/i, `${configuration}|${platform} packaged copy current file path command`);
   assertText(appJs, /revealCurrentFile/i, `${configuration}|${platform} packaged reveal current file bridge request`);
+  assertText(appJs, /getCurrentFilePath/i, `${configuration}|${platform} packaged current file path bridge request`);
   assertText(appJs, /Ctrl\+P/i, `${configuration}|${platform} packaged print shortcut`);
   assertText(appJs, /handleAppShortcut/i, `${configuration}|${platform} packaged app shortcut router`);
   assertText(appJs, /buildWorkspaceBackup/i, `${configuration}|${platform} packaged workspace backup builder`);
@@ -1345,6 +1347,8 @@ function verifyUwpSourceFeatures() {
   assertText(mainPage, /DataTransferManager\.ShowShareUI/i, "UWP native share UI");
   assertText(mainPage, /SetHtmlFormat/i, "UWP native HTML share payload");
   assertText(mainPage, /case "revealCurrentFile"/i, "UWP reveal current file bridge action");
+  assertText(mainPage, /case "getCurrentFilePath"/i, "UWP current file path bridge action");
+  assertText(mainPage, /currentMarkdownFile\.Path/i, "UWP current file path source");
   assertText(mainPage, /Launcher\.LaunchFolderAsync/i, "UWP reveal current file folder launch");
 }
 

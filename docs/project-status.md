@@ -14,6 +14,7 @@ Date checked: 2026-07-03
 - The command palette can reset the local workspace back to the welcome document, default settings, empty autosave storage, and no recent-file entries while clearing the UWP current-file binding and recent tokens when the bridge is available.
 - Recent-file rows can be reopened, removed individually, or cleared as a group; the UWP host removes matching `MostRecentlyUsedList` tokens when the editor cleans up recent files.
 - The command palette can copy the current Markdown source, a complete self-contained HTML document, or rendered plain text to the clipboard; the UWP host provides a native Windows clipboard bridge for this path.
+- The command palette can copy the current native file path when the UWP host has a bound `StorageFile`.
 - The command palette can share the current document through the Windows share UI with Markdown text and a standalone HTML payload when running in the UWP host.
 - The command palette can export rendered plain text through browser download or a native UWP `.txt` save picker.
 - The command palette can build a Markdown table of contents from the current outline, insert it at the cursor, or copy it as Markdown links.
@@ -45,6 +46,8 @@ It also verifies `Ctrl+Shift+T` theme switching from non-editor controls and che
 It also verifies write-mode visual block toolbar transforms across the full H1-H6 heading range and checks that the packaged editor exposes the H6 block transform.
 
 It also verifies native system share bridge requests and checks that the packaged UWP host exposes the Windows share UI with HTML share payload support.
+
+It also verifies native current-file path copy requests and checks that the packaged UWP host exposes the bound `StorageFile.Path`.
 
 The current handoff gate and known release limits are recorded in `docs/release-audit.md`.
 

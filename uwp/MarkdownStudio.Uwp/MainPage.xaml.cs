@@ -229,6 +229,9 @@ namespace MarkdownStudio.Uwp
                     case "revealCurrentFile":
                         responsePayload = await RevealCurrentFileAsync();
                         break;
+                    case "getCurrentFilePath":
+                        responsePayload = GetCurrentFilePath();
+                        break;
                     case "openBackup":
                         responsePayload = await OpenTextAsync(
                             "Typora Markdown Studio backup",
@@ -724,6 +727,31 @@ namespace MarkdownStudio.Uwp
                 result["error"] = JsonValue.CreateStringValue("Windows could not open the current file folder.");
             }
 
+            return result;
+        }
+
+        private JsonObject GetCurrentFilePath()
+        {
+            var result = new JsonObject();
+
+            if (currentMarkdownFile == null)
+            {
+                result["available"] = JsonValue.CreateBooleanValue(false);
+                result["error"] = JsonValue.CreateStringValue("No current Markdown file is bound.");
+                return result;
+            }
+
+            var path = currentMarkdownFile.Path ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                result["available"] = JsonValue.CreateBooleanValue(false);
+                result["error"] = JsonValue.CreateStringValue("The current file path is unavailable.");
+                return result;
+            }
+
+            result["available"] = JsonValue.CreateBooleanValue(true);
+            result["fileName"] = JsonValue.CreateStringValue(currentMarkdownFile.Name);
+            result["path"] = JsonValue.CreateStringValue(path);
             return result;
         }
 

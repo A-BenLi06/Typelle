@@ -232,6 +232,7 @@
     { id: "saveDocument", group: "File", label: "Save", shortcut: "Ctrl+S", run: handleSaveClick },
     { id: "saveDocumentAs", group: "File", label: "Save Markdown As", shortcut: "Ctrl+Shift+S", run: exportMarkdown },
     { id: "revealCurrentFile", group: "File", label: "Reveal current file", shortcut: "", run: revealCurrentFileLocation },
+    { id: "copyCurrentFilePath", group: "File", label: "Copy current file path", shortcut: "", run: copyCurrentFilePath },
     { id: "exportHtml", group: "File", label: "Export HTML", shortcut: "", run: exportHtml },
     { id: "exportPlainText", group: "File", label: "Export plain text", shortcut: "", run: exportPlainText },
     { id: "copyMarkdown", group: "File", label: "Copy Markdown", shortcut: "", run: copyMarkdown },
@@ -333,6 +334,7 @@
     exportWorkspaceBackup: exportWorkspaceBackup,
     importWorkspaceBackup: importWorkspaceBackup,
     revealCurrentFileLocation: revealCurrentFileLocation,
+    copyCurrentFilePath: copyCurrentFilePath,
     printDocument: printDocument,
     clearRecentDocuments: clearRecentDocuments,
     resetWorkspace: resetWorkspace,
@@ -6316,6 +6318,27 @@
       return true;
     }).catch(function (error) {
       saveState.textContent = error.message || "File location unavailable";
+      return false;
+    });
+  }
+
+  function copyCurrentFilePath() {
+    if (!hasNativeBridge()) {
+      saveState.textContent = "File path requires UWP";
+      return Promise.resolve(false);
+    }
+    if (!state.nativeFileBound) {
+      saveState.textContent = "Save or open a file first";
+      return Promise.resolve(false);
+    }
+    return callNativeBridge("getCurrentFilePath", {}).then(function (result) {
+      if (!result || !result.path) {
+        saveState.textContent = result && result.error ? result.error : "File path unavailable";
+        return false;
+      }
+      return copyTextToClipboard(result.path, "Copied file path");
+    }).catch(function (error) {
+      saveState.textContent = error.message || "File path unavailable";
       return false;
     });
   }
