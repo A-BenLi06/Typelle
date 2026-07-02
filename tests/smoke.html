@@ -251,6 +251,20 @@
         assert(doc.getElementById("matchStatus").textContent === "1 / 3 matches", "Shift+F3 should jump to the previous search match");
         search.value = "";
         input(search);
+        source.value = "# Go To Line\n\nFirst paragraph\n\nTarget paragraph\n\nLast paragraph";
+        input(source);
+        source.setSelectionRange(0, 0);
+        assert(win.__MarkdownStudioTest.promptGoToLine("5"), "go-to-line command should accept a requested line number");
+        assert(source.selectionStart === source.value.indexOf("Target paragraph"), "go-to-line command should move the source cursor to the requested line");
+        assert(doc.getElementById("cursorState").textContent.indexOf("Ln 5") === 0, "go to line should update the cursor status");
+        assert(doc.getElementById("saveState").textContent === "Line 5", "go to line should update the save status");
+        source.setSelectionRange(0, 0);
+        win.__MarkdownStudioGoToLinePrompt = () => "1";
+        titleInput.focus();
+        ctrlKey(titleInput, "g");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        delete win.__MarkdownStudioGoToLinePrompt;
+        assert(doc.getElementById("saveState").textContent === "Line 1", "global Ctrl+G should run the go-to-line shortcut");
         split.click();
         source.value = "# Smoke\n\n## Details\n\n### Deep Dive\n\nParagraph";
         input(source);
@@ -1328,7 +1342,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, standard find/replace shortcuts, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, standard find/replace shortcuts, go-to-line shortcut, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

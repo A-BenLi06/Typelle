@@ -939,6 +939,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /findSearchMatches/i, `${configuration}|${platform} packaged search option matcher`);
   assertText(appJs, /isWholeWordMatch/i, `${configuration}|${platform} packaged whole-word search matcher`);
   assertText(appJs, /F3/i, `${configuration}|${platform} packaged find-next shortcut`);
+  assertText(appJs, /promptGoToLine/i, `${configuration}|${platform} packaged go-to-line command`);
+  assertText(appJs, /Ctrl\+G/i, `${configuration}|${platform} packaged go-to-line shortcut`);
   assertText(appJs, /handleSearchKeydown/i, `${configuration}|${platform} packaged keyboard search navigation`);
   assertText(appJs, /handleReplaceKeydown/i, `${configuration}|${platform} packaged keyboard replace workflow`);
   assertText(appJs, /printDocument/i, `${configuration}|${platform} packaged print workflow`);

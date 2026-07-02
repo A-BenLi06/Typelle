@@ -273,6 +273,7 @@
     { id: "replace", group: "Search", label: "Replace in document", shortcut: "Ctrl+H", run: focusReplace },
     { id: "findNext", group: "Search", label: "Find next", shortcut: "F3", run: function () { jumpMatch(1); } },
     { id: "findPrevious", group: "Search", label: "Find previous", shortcut: "Shift+F3", run: function () { jumpMatch(-1); } },
+    { id: "goToLine", group: "Navigation", label: "Go to line", shortcut: "Ctrl+G", run: promptGoToLine },
     { id: "palette", group: "View", label: "Command palette", shortcut: "Ctrl+K", run: openCommandPalette },
     { id: "focus", group: "View", label: "Focus mode", shortcut: "Ctrl+Shift+F", run: toggleFocus },
     { id: "settings", group: "View", label: "Settings", shortcut: "Ctrl+,", run: openSettings },
@@ -308,6 +309,7 @@
     getAboutInfo: getAboutInfo,
     countDocumentStats: countDocumentStats,
     focusSearch: focusSearch,
+    promptGoToLine: promptGoToLine,
     buildHtmlExport: buildStandaloneHtmlExport,
     buildPlainTextExport: buildPlainTextExport,
     exportPlainText: exportPlainText,
@@ -795,6 +797,11 @@
     if (!event.shiftKey && key === "h") {
       event.preventDefault();
       focusReplace();
+      return true;
+    }
+    if (!event.shiftKey && key === "g") {
+      event.preventDefault();
+      promptGoToLine();
       return true;
     }
     if (!event.shiftKey && event.key === ",") {
@@ -2619,6 +2626,27 @@
     input.setSelectionRange(pos, pos);
     updateCursor();
     markSourceLine(lineNumber);
+  }
+
+  function promptGoToLine(requestedLine) {
+    if (state.mode === "write") {
+      syncMarkdownFromPreview();
+    }
+    var before = input.value.slice(0, input.selectionStart);
+    var currentLine = before.split("\n").length;
+    var lineCount = Math.max(1, input.value.split("\n").length);
+    var requested = arguments.length ? requestedLine : (
+      typeof window.__MarkdownStudioGoToLinePrompt === "function"
+        ? window.__MarkdownStudioGoToLinePrompt(currentLine, lineCount)
+        : window.prompt("Go to line", String(currentLine))
+    );
+    if (requested == null) return false;
+    var normalized = String(requested).trim();
+    if (!/^\d+$/.test(normalized)) return false;
+    var target = Math.min(lineCount, Math.max(1, parseInt(normalized, 10)));
+    focusLine(target - 1);
+    saveState.textContent = "Line " + target;
+    return true;
   }
 
   function markSourceLine(lineNumber) {
