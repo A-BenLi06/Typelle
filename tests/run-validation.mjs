@@ -943,6 +943,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /F3/i, `${configuration}|${platform} packaged find-next shortcut`);
   assertText(appJs, /promptGoToLine/i, `${configuration}|${platform} packaged go-to-line command`);
   assertText(appJs, /Ctrl\+G/i, `${configuration}|${platform} packaged go-to-line shortcut`);
+  assertText(appJs, /applyParagraph/i, `${configuration}|${platform} packaged paragraph shortcut command`);
+  assertText(appJs, /Ctrl\+0/i, `${configuration}|${platform} packaged paragraph shortcut`);
+  assertText(appJs, /Ctrl\+6/i, `${configuration}|${platform} packaged level-six heading shortcut`);
   assertText(appJs, /Ctrl\+Shift\+8/i, `${configuration}|${platform} packaged bullet shortcut`);
   assertText(appJs, /toggleQuote/i, `${configuration}|${platform} packaged quote shortcut`);
   assertText(appJs, /toggleLinePrefix/i, `${configuration}|${platform} packaged source list shortcut handler`);
@@ -973,6 +976,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(styles, /Segoe MDL2 Assets/i, `${configuration}|${platform} packaged icon font styles`);
   assertText(styles, /\.table-icon/i, `${configuration}|${platform} packaged compact icon styles`);
   assertText(styles, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel styles`);
+  assertText(styles, /\.markdown-body h5/i, `${configuration}|${platform} packaged lower heading styles`);
 }
 
 function assertText(text, pattern, label) {

@@ -254,9 +254,13 @@
     { id: "comment", group: "Inline", label: "Toggle comment", shortcut: "Ctrl+/", run: toggleComment },
     { id: "link", group: "Inline", label: "Link", shortcut: "Ctrl+L", run: insertLink },
     { id: "image", group: "Block", label: "Image", shortcut: "", run: insertImage },
+    { id: "paragraph", group: "Block", label: "Paragraph", shortcut: "Ctrl+0", run: applyParagraph },
     { id: "h1", group: "Block", label: "Heading 1", shortcut: "Ctrl+1", run: function () { applyHeading(1); } },
     { id: "h2", group: "Block", label: "Heading 2", shortcut: "Ctrl+2", run: function () { applyHeading(2); } },
     { id: "h3", group: "Block", label: "Heading 3", shortcut: "Ctrl+3", run: function () { applyHeading(3); } },
+    { id: "h4", group: "Block", label: "Heading 4", shortcut: "Ctrl+4", run: function () { applyHeading(4); } },
+    { id: "h5", group: "Block", label: "Heading 5", shortcut: "Ctrl+5", run: function () { applyHeading(5); } },
+    { id: "h6", group: "Block", label: "Heading 6", shortcut: "Ctrl+6", run: function () { applyHeading(6); } },
     { id: "quote", group: "Block", label: "Quote", shortcut: "Ctrl+Shift+Q", run: toggleQuote },
     { id: "bullet", group: "Block", label: "Bullet list", shortcut: "Ctrl+Shift+8", run: function () { toggleLinePrefix("- "); } },
     { id: "ordered", group: "Block", label: "Ordered list", shortcut: "Ctrl+Shift+7", run: function () { toggleLinePrefix("1. "); } },
@@ -793,6 +797,11 @@
       dispatchCommand("comment");
       return true;
     }
+    if (!event.shiftKey && event.key === "0") {
+      event.preventDefault();
+      dispatchCommand("paragraph");
+      return true;
+    }
     if (!event.shiftKey && event.key === "1") {
       event.preventDefault();
       dispatchCommand("h1");
@@ -806,6 +815,21 @@
     if (!event.shiftKey && event.key === "3") {
       event.preventDefault();
       dispatchCommand("h3");
+      return true;
+    }
+    if (!event.shiftKey && event.key === "4") {
+      event.preventDefault();
+      dispatchCommand("h4");
+      return true;
+    }
+    if (!event.shiftKey && event.key === "5") {
+      event.preventDefault();
+      dispatchCommand("h5");
+      return true;
+    }
+    if (!event.shiftKey && event.key === "6") {
+      event.preventDefault();
+      dispatchCommand("h6");
       return true;
     }
     if (event.shiftKey && key === "q") {
@@ -2452,9 +2476,13 @@
 
   function runVisualCommand(id) {
     var blockMap = {
+      paragraph: "p",
       h1: "h1",
       h2: "h2",
       h3: "h3",
+      h4: "h4",
+      h5: "h5",
+      h6: "h6",
     };
     if (id === "bold") return execVisual("bold");
     if (id === "italic") return execVisual("italic");
@@ -2546,6 +2574,12 @@
   function applyHeading(level) {
     transformSelectedLines(function (line) {
       return "#".repeat(level) + " " + line.replace(/^#{1,6}\s+/, "").trim();
+    });
+  }
+
+  function applyParagraph() {
+    transformSelectedLines(function (line) {
+      return line.replace(/^#{1,6}\s+/, "");
     });
   }
 
@@ -5041,6 +5075,12 @@
       handleVisualInput();
       return;
     }
+    if (mod && event.key === "0") {
+      event.preventDefault();
+      document.execCommand("formatBlock", false, "p");
+      handleVisualInput();
+      return;
+    }
     if (mod && event.key === "1") {
       event.preventDefault();
       document.execCommand("formatBlock", false, "h1");
@@ -5056,6 +5096,24 @@
     if (mod && event.key === "3") {
       event.preventDefault();
       document.execCommand("formatBlock", false, "h3");
+      handleVisualInput();
+      return;
+    }
+    if (mod && event.key === "4") {
+      event.preventDefault();
+      document.execCommand("formatBlock", false, "h4");
+      handleVisualInput();
+      return;
+    }
+    if (mod && event.key === "5") {
+      event.preventDefault();
+      document.execCommand("formatBlock", false, "h5");
+      handleVisualInput();
+      return;
+    }
+    if (mod && event.key === "6") {
+      event.preventDefault();
+      document.execCommand("formatBlock", false, "h6");
       handleVisualInput();
       return;
     }
@@ -5095,7 +5153,7 @@
     if (!block || !canTransformVisualShortcutBlock(block) || !isSelectionAtVisualBlockEnd(block)) return false;
     var marker = block.textContent.replace(/\u00a0/g, " ").trim();
     var next = null;
-    if (/^#{1,3}$/.test(marker)) {
+    if (/^#{1,6}$/.test(marker)) {
       next = document.createElement("h" + marker.length);
     } else if (/^(?:[-+*])$/.test(marker)) {
       next = createVisualBlock("bullet");
@@ -6373,7 +6431,7 @@
       "  overflow-wrap: anywhere;",
       "}",
       ".markdown-body > *:first-child { margin-top: 0; }",
-      "h1, h2, h3, h4 {",
+      "h1, h2, h3, h4, h5, h6 {",
       "  font-family: 'Segoe UI', Arial, sans-serif;",
       "  line-height: 1.2;",
       "  margin: 1.6em 0 0.55em;",
@@ -6382,6 +6440,8 @@
       "h1 { font-size: 2.25rem; }",
       "h2 { font-size: 1.65rem; padding-bottom: 0.2em; border-bottom: 1px solid var(--line); }",
       "h3 { font-size: 1.28rem; }",
+      "h4 { font-size: 1.08rem; }",
+      "h5, h6 { font-size: 0.95rem; }",
       "p { margin: 0.85em 0; }",
       "a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }",
       "code, kbd {",

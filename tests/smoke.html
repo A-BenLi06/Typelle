@@ -292,6 +292,25 @@
         source.setSelectionRange(codeStart, codeStart + "Code".length);
         ctrlKey(source, "e");
         assert(source.value.includes("**Bold** _Italic_ `Code`"), "Ctrl+E should wrap the selected source text in inline code Markdown");
+        source.value = "Heading One\nHeading Four\nHeading Six\n###### Body copy";
+        input(source);
+        source.setSelectionRange(0, 0);
+        ctrlKey(source, "1");
+        assert(source.value.indexOf("# Heading One") === 0, "Ctrl+1 should apply a level-one heading marker");
+        const h4Start = source.value.indexOf("Heading Four");
+        source.setSelectionRange(h4Start, h4Start);
+        ctrlKey(source, "4");
+        assert(source.value.includes("#### Heading Four"), "Ctrl+4 should apply a level-four heading marker");
+        const h6Start = source.value.indexOf("Heading Six");
+        source.setSelectionRange(h6Start, h6Start);
+        ctrlKey(source, "6");
+        assert(source.value.includes("###### Heading Six"), "Ctrl+6 should apply a level-six heading marker");
+        const paragraphStart = source.value.indexOf("###### Body copy");
+        source.setSelectionRange(paragraphStart, paragraphStart);
+        ctrlKey(source, "0");
+        assert(source.value.includes("\nBody copy") && !source.value.includes("###### Body copy"), "Ctrl+0 should convert a heading line back to paragraph text");
+        source.value = "Bold Italic Code\n\nBullet\nOrdered\nTask\nQuote\nComment me";
+        input(source);
         const bulletStart = source.value.indexOf("Bullet");
         source.setSelectionRange(bulletStart, bulletStart);
         ctrlShiftKey(source, "8");
@@ -1392,7 +1411,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source formatting shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source formatting shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();
