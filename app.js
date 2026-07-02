@@ -4945,7 +4945,7 @@
     if (!canTransformVisualBlock(block)) return null;
     var text = getVisualBlockPlainText(block);
     if (type === "paragraph") return makeVisualElement("p", text || "");
-    if (/^h[1-3]$/.test(type)) return makeVisualElement(type, text || "Heading");
+    if (/^h[1-6]$/.test(type)) return makeVisualElement(type, text || "Heading");
     if (type === "quote") {
       var quote = document.createElement("blockquote");
       quote.appendChild(makeVisualElement("p", text || ""));

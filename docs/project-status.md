@@ -41,6 +41,8 @@ Current editor validation also covers selected-text status statistics, `Ctrl+G` 
 
 It also verifies `Ctrl+Shift+T` theme switching from non-editor controls and checks that the packaged editor includes the matching command and shortcut.
 
+It also verifies write-mode visual block toolbar transforms across the full H1-H6 heading range and checks that the packaged editor exposes the H6 block transform.
+
 The current handoff gate and known release limits are recorded in `docs/release-audit.md`.
 
 ## Immediate Cleanup

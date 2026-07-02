@@ -919,6 +919,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(indexHtml, /aria-label="New document"/i, `${configuration}|${platform} packaged accessible icon toolbar`);
   assertText(indexHtml, /data-command="strike"/i, `${configuration}|${platform} packaged source strikethrough toolbar button`);
   assertText(indexHtml, /data-command="mark"/i, `${configuration}|${platform} packaged source highlight toolbar button`);
+  assertText(indexHtml, /data-block-transform="h6"/i, `${configuration}|${platform} packaged visual heading toolbar range`);
   assertText(indexHtml, /class="table-icon"/i, `${configuration}|${platform} packaged compact table icon`);
   assertText(appJs, /window\.MarkdownStudioUwp/i, `${configuration}|${platform} packaged UWP bridge`);
   assertText(appJs, /PRODUCT_VERSION = "0\.1\.0\.0"/i, `${configuration}|${platform} packaged version`);
@@ -950,6 +951,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /Ctrl\+6/i, `${configuration}|${platform} packaged level-six heading shortcut`);
   assertText(appJs, /Ctrl\+Shift\+X/i, `${configuration}|${platform} packaged strikethrough shortcut`);
   assertText(appJs, /Ctrl\+Shift\+H/i, `${configuration}|${platform} packaged highlight shortcut`);
+  assertText(appJs, /\^h\[1-6\]\$/i, `${configuration}|${platform} packaged visual H1-H6 block transform`);
   assertText(appJs, /Ctrl\+Shift\+8/i, `${configuration}|${platform} packaged bullet shortcut`);
   assertText(appJs, /toggleQuote/i, `${configuration}|${platform} packaged quote shortcut`);
   assertText(appJs, /toggleLinePrefix/i, `${configuration}|${platform} packaged source list shortcut handler`);

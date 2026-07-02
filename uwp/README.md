@@ -78,6 +78,7 @@ The repository-level validation runner copies the latest x86, x64, and ARM `.app
 
 The same package audit checks that `Ctrl+G` go-to-line navigation and `Ctrl+Shift+T` theme switching are present in the packaged editor assets.
 It also verifies source-formatting and block-operation shortcut handlers for inline Markdown, strikethrough, highlight, paragraph, heading, comment, list, task, quote, move, duplicate, and delete commands.
+It also verifies that the packaged write-mode block toolbar exposes the full H1-H6 heading transform range.
 It also verifies selected-text status statistics in the packaged editor assets.
 
 Run the ARM64 preflight independently with:

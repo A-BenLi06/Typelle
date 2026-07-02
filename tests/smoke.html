@@ -978,11 +978,11 @@
         move(formattedParagraph);
         const blockToolbar = doc.getElementById("visualBlockToolbar");
         assert(!blockToolbar.classList.contains("hidden"), "visual block toolbar should open on block hover");
-        blockToolbar.querySelector('[data-block-transform="h2"]').click();
+        blockToolbar.querySelector('[data-block-transform="h6"]').click();
         await new Promise((resolve) => setTimeout(resolve, 100));
-        assert(doc.querySelector("#preview h2").textContent.trim() === "Paragraph", "visual block toolbar should transform paragraph to heading");
-        assert(source.value.includes("## Paragraph"), "visual block heading transform should sync markdown");
-        const headingBlock = doc.querySelector("#preview h2");
+        assert(doc.querySelector("#preview h6").textContent.trim() === "Paragraph", "visual block toolbar should transform paragraph to heading 6");
+        assert(source.value.includes("###### Paragraph"), "visual block heading 6 transform should sync markdown");
+        const headingBlock = doc.querySelector("#preview h6");
         move(headingBlock);
         blockToolbar.querySelector('[data-block-transform="callout"]').click();
         await new Promise((resolve) => setTimeout(resolve, 100));
