@@ -724,6 +724,7 @@
 
   function handleGlobalKeydown(event) {
     if (!event.defaultPrevented && handleAppShortcut(event)) return;
+    if (!event.defaultPrevented && handleEditorFormattingShortcut(event)) return;
     if (!event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.altKey && event.key === "F3") {
       event.preventDefault();
       if (searchInput.value) {
@@ -753,6 +754,72 @@
       hideVisualMathPopover();
       hideVisualDiagramPopover();
     }
+  }
+
+  function handleEditorFormattingShortcut(event) {
+    var target = event.target;
+    var inSource = target === input;
+    var inPreview = target === preview || (target && preview.contains(target));
+    if (!inSource && !inPreview) return false;
+    var mod = event.ctrlKey || event.metaKey;
+    if (!mod || event.altKey) return false;
+    var key = String(event.key || "").toLowerCase();
+    if (!event.shiftKey && key === "b") {
+      event.preventDefault();
+      dispatchCommand("bold");
+      return true;
+    }
+    if (!event.shiftKey && key === "i") {
+      event.preventDefault();
+      dispatchCommand("italic");
+      return true;
+    }
+    if (!event.shiftKey && key === "e") {
+      event.preventDefault();
+      dispatchCommand("code");
+      return true;
+    }
+    if (!event.shiftKey && key === "l") {
+      event.preventDefault();
+      dispatchCommand("link");
+      return true;
+    }
+    if (!event.shiftKey && event.key === "1") {
+      event.preventDefault();
+      dispatchCommand("h1");
+      return true;
+    }
+    if (!event.shiftKey && event.key === "2") {
+      event.preventDefault();
+      dispatchCommand("h2");
+      return true;
+    }
+    if (!event.shiftKey && event.key === "3") {
+      event.preventDefault();
+      dispatchCommand("h3");
+      return true;
+    }
+    if (event.shiftKey && key === "q") {
+      event.preventDefault();
+      dispatchCommand("quote");
+      return true;
+    }
+    if (event.shiftKey && isShortcutKey(event, "7", "&")) {
+      event.preventDefault();
+      dispatchCommand("ordered");
+      return true;
+    }
+    if (event.shiftKey && isShortcutKey(event, "8", "*")) {
+      event.preventDefault();
+      dispatchCommand("bullet");
+      return true;
+    }
+    if (event.shiftKey && isShortcutKey(event, "9", "(")) {
+      event.preventDefault();
+      dispatchCommand("task");
+      return true;
+    }
+    return false;
   }
 
   function handleAppShortcut(event) {
@@ -2879,6 +2946,18 @@
     } else if (mod && event.key === "3") {
       event.preventDefault();
       applyHeading(3);
+    } else if (mod && event.shiftKey && event.key.toLowerCase() === "q") {
+      event.preventDefault();
+      toggleQuote();
+    } else if (mod && event.shiftKey && isShortcutKey(event, "7", "&")) {
+      event.preventDefault();
+      toggleLinePrefix("1. ");
+    } else if (mod && event.shiftKey && isShortcutKey(event, "8", "*")) {
+      event.preventDefault();
+      toggleLinePrefix("- ");
+    } else if (mod && event.shiftKey && isShortcutKey(event, "9", "(")) {
+      event.preventDefault();
+      toggleLinePrefix("- [ ] ");
     } else if (event.altKey && event.key === "ArrowUp") {
       event.preventDefault();
       moveBlock(-1);
@@ -2895,6 +2974,10 @@
       event.preventDefault();
       indentSourceLines(event.shiftKey);
     }
+  }
+
+  function isShortcutKey(event, key, shiftedKey) {
+    return event.key === key || event.key === shiftedKey || event.code === "Digit" + key;
   }
 
   function handlePaste(event) {
@@ -4924,6 +5007,26 @@
       event.preventDefault();
       document.execCommand("formatBlock", false, "h3");
       handleVisualInput();
+      return;
+    }
+    if (mod && event.shiftKey && event.key.toLowerCase() === "q") {
+      event.preventDefault();
+      dispatchCommand("quote");
+      return;
+    }
+    if (mod && event.shiftKey && isShortcutKey(event, "7", "&")) {
+      event.preventDefault();
+      dispatchCommand("ordered");
+      return;
+    }
+    if (mod && event.shiftKey && isShortcutKey(event, "8", "*")) {
+      event.preventDefault();
+      dispatchCommand("bullet");
+      return;
+    }
+    if (mod && event.shiftKey && isShortcutKey(event, "9", "(")) {
+      event.preventDefault();
+      dispatchCommand("task");
       return;
     }
     if (event.key === " " && runVisualMarkdownShortcut()) {
