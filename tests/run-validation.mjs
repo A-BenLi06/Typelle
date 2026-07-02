@@ -947,6 +947,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /insertMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC insert command`);
   assertText(appJs, /copyMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC copy command`);
   assertText(appJs, /copyText/i, `${configuration}|${platform} packaged native clipboard bridge request`);
+  assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged native rich HTML clipboard bridge request`);
   assertText(appJs, /focusSearch/i, `${configuration}|${platform} packaged standard find shortcut`);
   assertText(appJs, /focusReplace/i, `${configuration}|${platform} packaged standard replace shortcut`);
   assertText(appJs, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel state`);
@@ -1354,11 +1355,13 @@ function verifyUwpSourceFeatures() {
   const mainPage = fs.readFileSync(path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp", "MainPage.xaml.cs"), "utf8");
   const app = fs.readFileSync(path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp", "App.xaml.cs"), "utf8");
   assertText(mainPage, /case "copyText"/i, "UWP native clipboard bridge action");
+  assertText(mainPage, /case "copyHtml"/i, "UWP native rich HTML clipboard bridge action");
   assertText(mainPage, /case "shareDocument"/i, "UWP native share bridge action");
   assertText(mainPage, /case "savePlainText"/i, "UWP native plain-text save bridge action");
   assertText(mainPage, /Plain text document/i, "UWP native plain-text save picker");
   assertText(mainPage, /Clipboard\.SetContent/i, "UWP native clipboard write");
   assertText(mainPage, /DataPackage/i, "UWP native clipboard data package");
+  assertText(mainPage, /CopyHtmlToClipboard/i, "UWP native rich HTML clipboard writer");
   assertText(mainPage, /DataTransferManager\.ShowShareUI/i, "UWP native share UI");
   assertText(mainPage, /SetHtmlFormat/i, "UWP native HTML share payload");
   assertText(mainPage, /case "revealCurrentFile"/i, "UWP reveal current file bridge action");

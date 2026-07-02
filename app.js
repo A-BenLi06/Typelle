@@ -6217,7 +6217,23 @@
   }
 
   function copyHtml(options) {
-    return copyTextToClipboard(buildStandaloneHtmlExport(), "Copied HTML", options && options.writeText);
+    var html = buildStandaloneHtmlExport();
+    if (options && options.writeText) {
+      return copyTextToClipboard(html, "Copied HTML", options.writeText);
+    }
+    if (hasNativeBridge()) {
+      return callNativeBridge("copyHtml", {
+        html: html,
+        text: buildPlainTextExport(),
+      }).then(function (result) {
+        if (result && result.copied === false) return copyTextWithSelectionFallback(html, "Copied HTML");
+        saveState.textContent = "Copied HTML";
+        return true;
+      }).catch(function () {
+        return copyTextWithSelectionFallback(html, "Copied HTML");
+      });
+    }
+    return copyTextToClipboard(html, "Copied HTML");
   }
 
   function copyPlainText(options) {

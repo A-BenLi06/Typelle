@@ -327,6 +327,11 @@ namespace MarkdownStudio.Uwp
                     case "copyText":
                         responsePayload = CopyTextToClipboard(GetString(payload, "text"));
                         break;
+                    case "copyHtml":
+                        responsePayload = CopyHtmlToClipboard(
+                            GetString(payload, "html"),
+                            GetString(payload, "text"));
+                        break;
                     case "shareDocument":
                         responsePayload = ShareDocument(
                             GetString(payload, "title"),
@@ -746,6 +751,20 @@ namespace MarkdownStudio.Uwp
             return new JsonObject
             {
                 ["copied"] = JsonValue.CreateBooleanValue(true)
+            };
+        }
+
+        private static JsonObject CopyHtmlToClipboard(string html, string text)
+        {
+            var data = new DataPackage();
+            data.SetHtmlFormat(HtmlFormatHelper.CreateHtmlFormat(html ?? string.Empty));
+            data.SetText(string.IsNullOrWhiteSpace(text) ? html ?? string.Empty : text);
+            Clipboard.SetContent(data);
+            Clipboard.Flush();
+            return new JsonObject
+            {
+                ["copied"] = JsonValue.CreateBooleanValue(true),
+                ["html"] = JsonValue.CreateBooleanValue(true)
             };
         }
 
