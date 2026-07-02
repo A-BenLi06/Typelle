@@ -139,6 +139,8 @@
         const split = doc.querySelector('button[data-mode="split"]');
         const search = doc.getElementById("searchInput");
         const replace = doc.getElementById("replaceInput");
+        const searchCase = doc.getElementById("searchCaseToggle");
+        const searchWholeWord = doc.getElementById("searchWholeWordToggle");
         const replaceAll = doc.getElementById("replaceAllBtn");
         const undo = doc.getElementById("undoBtn");
         const redo = doc.getElementById("redoBtn");
@@ -1055,6 +1057,37 @@
         assert(source.value.includes("# Verified"), "redo should restore source replace markdown");
         assert(doc.querySelector("#preview h1").textContent === "Verified", "redo should restore source replace preview");
 
+        step("search options");
+        source.value = "# Search Options\n\nAlpha alpha alphabet ALPHA beta";
+        input(source);
+        searchCase.checked = false;
+        searchCase.dispatchEvent(new Event("change", { bubbles: true }));
+        searchWholeWord.checked = false;
+        searchWholeWord.dispatchEvent(new Event("change", { bubbles: true }));
+        search.value = "alpha";
+        input(search);
+        assert(doc.getElementById("matchStatus").textContent === "1 / 4 matches", "default search should match case-insensitive text and partial words");
+        searchCase.checked = true;
+        searchCase.dispatchEvent(new Event("change", { bubbles: true }));
+        assert(doc.getElementById("matchStatus").textContent === "2 matches", "case-sensitive search should narrow matches");
+        searchWholeWord.checked = true;
+        searchWholeWord.dispatchEvent(new Event("change", { bubbles: true }));
+        assert(doc.getElementById("matchStatus").textContent === "1 matches", "whole-word search should exclude partial words");
+        replace.value = "omega";
+        input(replace);
+        replaceAll.click();
+        assert(source.value.includes("Alpha omega alphabet ALPHA beta"), "case-sensitive whole-word replace should keep nonmatching words");
+        searchCase.checked = false;
+        searchCase.dispatchEvent(new Event("change", { bubbles: true }));
+        searchWholeWord.checked = true;
+        searchWholeWord.dispatchEvent(new Event("change", { bubbles: true }));
+        replace.value = "done";
+        input(replace);
+        replaceAll.click();
+        assert(source.value.includes("done omega alphabet done beta"), "case-insensitive whole-word replace should keep partial words");
+        searchWholeWord.checked = false;
+        searchWholeWord.dispatchEvent(new Event("change", { bubbles: true }));
+
         step("keyboard search replace");
         source.value = "# Keyboard Search\n\nalpha beta alpha gamma alpha";
         input(source);
@@ -1295,7 +1328,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, standard find/replace shortcuts, responsive search-panel reveal, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, standard find/replace shortcuts, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

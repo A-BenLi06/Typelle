@@ -290,6 +290,16 @@
             <div class="search-grid">
               <input id="searchInput" type="search" placeholder="Find" aria-label="Find" />
               <input id="replaceInput" type="text" placeholder="Replace" aria-label="Replace" />
+              <div class="search-options" aria-label="Search options">
+                <label class="search-option" title="Match case">
+                  <input id="searchCaseToggle" type="checkbox" />
+                  <span>Aa</span>
+                </label>
+                <label class="search-option" title="Match whole word">
+                  <input id="searchWholeWordToggle" type="checkbox" />
+                  <span>Word</span>
+                </label>
+              </div>
               <button id="prevMatchBtn" title="Previous match">Prev</button>
               <button id="nextMatchBtn" title="Next match">Next</button>
               <button id="replaceBtn" title="Replace active match">Replace</button>

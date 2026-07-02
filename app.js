@@ -86,6 +86,8 @@
   var saveState = document.getElementById("saveState");
   var searchInput = document.getElementById("searchInput");
   var replaceInput = document.getElementById("replaceInput");
+  var searchCaseToggle = document.getElementById("searchCaseToggle");
+  var searchWholeWordToggle = document.getElementById("searchWholeWordToggle");
   var matchStatus = document.getElementById("matchStatus");
   var inlineToolbar = document.getElementById("inlineToolbar");
   var slashMenu = document.getElementById("slashMenu");
@@ -700,6 +702,8 @@
     searchInput.addEventListener("input", updateSearch);
     searchInput.addEventListener("keydown", handleAppShortcut);
     searchInput.addEventListener("keydown", handleSearchKeydown);
+    searchCaseToggle.addEventListener("change", function () { updateSearch(false); });
+    searchWholeWordToggle.addEventListener("change", function () { updateSearch(false); });
     replaceInput.addEventListener("keydown", handleAppShortcut);
     replaceInput.addEventListener("keydown", handleReplaceKeydown);
     document.getElementById("prevMatchBtn").addEventListener("click", function () { jumpMatch(-1); });
@@ -5561,20 +5565,43 @@
 
   function updateSearch(allowJump) {
     var query = searchInput.value;
-    state.matches = [];
+    state.matches = findSearchMatches(input.value, query);
     state.matchIndex = -1;
-    if (query) {
-      var value = input.value.toLowerCase();
-      var needle = query.toLowerCase();
-      var pos = value.indexOf(needle);
-      while (pos !== -1) {
-        state.matches.push({ start: pos, end: pos + needle.length });
-        pos = value.indexOf(needle, pos + Math.max(1, needle.length));
-      }
-    }
     matchStatus.textContent = state.matches.length + " matches";
     highlightPreview();
     if (allowJump !== false && state.matches.length) jumpMatch(1);
+  }
+
+  function getSearchOptions() {
+    return {
+      caseSensitive: Boolean(searchCaseToggle && searchCaseToggle.checked),
+      wholeWord: Boolean(searchWholeWordToggle && searchWholeWordToggle.checked),
+    };
+  }
+
+  function findSearchMatches(value, query) {
+    var matches = [];
+    if (!query) return matches;
+    var options = getSearchOptions();
+    var haystack = options.caseSensitive ? value : value.toLowerCase();
+    var needle = options.caseSensitive ? query : query.toLowerCase();
+    var pos = haystack.indexOf(needle);
+    while (pos !== -1) {
+      var end = pos + needle.length;
+      if (!options.wholeWord || isWholeWordMatch(value, pos, end)) {
+        matches.push({ start: pos, end: end });
+      }
+      pos = haystack.indexOf(needle, pos + Math.max(1, needle.length));
+    }
+    return matches;
+  }
+
+  function isWholeWordMatch(value, start, end) {
+    return !isSearchWordChar(value.charAt(start - 1)) && !isSearchWordChar(value.charAt(end));
+  }
+
+  function isSearchWordChar(char) {
+    return /[A-Za-z0-9_]/.test(char || "");
   }
 
   function jumpMatch(direction) {
@@ -5598,8 +5625,15 @@
   function replaceAllMatches() {
     var query = searchInput.value;
     if (!query) return;
-    var escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    setInputValue(input.value.replace(new RegExp(escaped, "gi"), replaceInput.value), input.selectionStart, input.selectionStart);
+    var matches = findSearchMatches(input.value, query);
+    if (!matches.length) return;
+    var replacement = replaceInput.value;
+    var value = input.value;
+    for (var i = matches.length - 1; i >= 0; i -= 1) {
+      value = value.slice(0, matches[i].start) + replacement + value.slice(matches[i].end);
+    }
+    var cursor = Math.min(input.selectionStart, value.length);
+    setInputValue(value, cursor, cursor);
     updateSearch(false);
   }
 
@@ -5610,27 +5644,24 @@
     var walker = document.createTreeWalker(preview, NodeFilter.SHOW_TEXT, {
       acceptNode: function (node) {
         if (node.parentElement && node.parentElement.closest("script, style")) return NodeFilter.FILTER_REJECT;
-        return node.nodeValue.toLowerCase().indexOf(query.toLowerCase()) !== -1 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        return findSearchMatches(node.nodeValue, query).length ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       },
     });
     var nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach(function (node) {
       var value = node.nodeValue;
-      var lower = value.toLowerCase();
-      var needle = query.toLowerCase();
+      var matches = findSearchMatches(value, query);
       var frag = document.createDocumentFragment();
       var pos = 0;
-      var match = lower.indexOf(needle);
-      while (match !== -1) {
-        frag.appendChild(document.createTextNode(value.slice(pos, match)));
+      matches.forEach(function (match) {
+        frag.appendChild(document.createTextNode(value.slice(pos, match.start)));
         var mark = document.createElement("mark");
         mark.className = "search-hit";
-        mark.textContent = value.slice(match, match + needle.length);
+        mark.textContent = value.slice(match.start, match.end);
         frag.appendChild(mark);
-        pos = match + needle.length;
-        match = lower.indexOf(needle, pos);
-      }
+        pos = match.end;
+      });
       frag.appendChild(document.createTextNode(value.slice(pos)));
       node.parentNode.replaceChild(frag, node);
     });

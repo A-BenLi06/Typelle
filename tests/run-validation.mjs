@@ -11,6 +11,8 @@ const defaultUwpConfigurations = ["Debug", "Release"];
 const defaultUwpPlatforms = ["x86", "x64", "ARM", "ARM64"];
 const uwpProjectRoot = path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp");
 const arm64PreflightScript = path.join(workspaceRoot, "tools", "check-uwp-arm64-toolchain.ps1");
+const visualStudioInstaller = "C:/Program Files (x86)/Microsoft Visual Studio/Installer/vs_installer.exe";
+const visualStudio18BuildTools = "C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools";
 const productVersion = "0.1.0.0";
 const modernMsbuildCandidates = [
   "C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/MSBuild/Current/Bin/MSBuild.exe",
@@ -63,7 +65,7 @@ function resolveBuildPlan(platform) {
 
   if (candidates.length) {
     return {
-      skipReason: "Skipped because newer MSBuild was found but matching UWP WindowsXaml targets were not installed. Install the UWP workload for the newer toolchain or set UWP_ARM64_MSBUILD.",
+      skipReason: "Skipped because newer MSBuild was found but matching UWP WindowsXaml targets were not installed. Install the UWP workload for the newer toolchain from an elevated PowerShell prompt or set UWP_ARM64_MSBUILD.",
       candidates,
     };
   }
@@ -908,6 +910,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(indexHtml, /<title>Typora Markdown Studio<\/title>/i, `${configuration}|${platform} packaged index title`);
   assertText(indexHtml, /value="Welcome"/i, `${configuration}|${platform} packaged default document title`);
   assertText(indexHtml, /id="markdownInput"/i, `${configuration}|${platform} packaged editor surface`);
+  assertText(indexHtml, /id="searchCaseToggle"/i, `${configuration}|${platform} packaged search case option`);
+  assertText(indexHtml, /id="searchWholeWordToggle"/i, `${configuration}|${platform} packaged whole-word search option`);
   assertText(indexHtml, /id="aboutModal"/i, `${configuration}|${platform} packaged about surface`);
   assertText(indexHtml, /id="aboutRecovery"/i, `${configuration}|${platform} packaged autosave recovery about field`);
   assertText(indexHtml, /id="backupInput"/i, `${configuration}|${platform} packaged workspace backup input`);
@@ -932,6 +936,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /focusSearch/i, `${configuration}|${platform} packaged standard find shortcut`);
   assertText(appJs, /focusReplace/i, `${configuration}|${platform} packaged standard replace shortcut`);
   assertText(appJs, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel state`);
+  assertText(appJs, /findSearchMatches/i, `${configuration}|${platform} packaged search option matcher`);
+  assertText(appJs, /isWholeWordMatch/i, `${configuration}|${platform} packaged whole-word search matcher`);
   assertText(appJs, /F3/i, `${configuration}|${platform} packaged find-next shortcut`);
   assertText(appJs, /handleSearchKeydown/i, `${configuration}|${platform} packaged keyboard search navigation`);
   assertText(appJs, /handleReplaceKeydown/i, `${configuration}|${platform} packaged keyboard replace workflow`);
@@ -1207,6 +1213,14 @@ function writeToolchainReport(results) {
       script: "tools/check-uwp-arm64-toolchain.ps1",
       command: "powershell -NoProfile -ExecutionPolicy Bypass -File tools\\check-uwp-arm64-toolchain.ps1",
       failOnMissingCommand: "powershell -NoProfile -ExecutionPolicy Bypass -File tools\\check-uwp-arm64-toolchain.ps1 -FailOnMissing",
+    },
+    visualStudioInstaller: {
+      path: visualStudioInstaller,
+      found: fs.existsSync(visualStudioInstaller),
+      suggestedInstallCommand: fs.existsSync(visualStudioInstaller) && fs.existsSync(visualStudio18BuildTools)
+        ? `"${visualStudioInstaller}" modify --installPath "${visualStudio18BuildTools}" --add Microsoft.VisualStudio.Workload.UniversalBuildTools --includeRecommended --passive --norestart`
+        : "",
+      suggestedInstallRequiresElevation: fs.existsSync(visualStudioInstaller) && fs.existsSync(visualStudio18BuildTools),
     },
     modernMsbuildCandidates: modernMsbuildCandidates.map((candidate) => ({
       path: candidate,

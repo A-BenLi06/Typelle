@@ -93,11 +93,12 @@ $report = [pscustomobject]@{
     path = $installerPath
     found = Test-File -Path $installerPath
     suggestedInstallCommand = $installCommand
+    suggestedInstallRequiresElevation = [bool]$installCommand
   }
   missingReason = if ($ready) {
     ""
   } else {
-    "No newer MSBuild with UWP WindowsXaml targets was found. Install the UWP Build Tools workload, then rerun validation."
+    "No newer MSBuild with UWP WindowsXaml targets was found. Install the UWP Build Tools workload from an elevated PowerShell prompt, then rerun validation."
   }
 }
 
@@ -126,6 +127,7 @@ if ($Json) {
       Write-Host ""
       Write-Host "Suggested install command:"
       Write-Host $report.visualStudioInstaller.suggestedInstallCommand
+      Write-Host "Run the suggested command from an elevated PowerShell prompt."
     }
   }
 }
