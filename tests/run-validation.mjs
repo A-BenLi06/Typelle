@@ -874,6 +874,11 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(manifest, /<uap:DisplayName>Markdown document<\/uap:DisplayName>/i, `${configuration}|${platform} file association display name`);
   assertText(manifest, /<uap:Logo>Assets\\Square44x44Logo\.png<\/uap:Logo>/i, `${configuration}|${platform} file association logo`);
   assertText(manifest, /<uap:InfoTip>Open with Typora Markdown Studio<\/uap:InfoTip>/i, `${configuration}|${platform} file association infotip`);
+  assertText(manifest, /Category="windows\.shareTarget"/i, `${configuration}|${platform} share target extension`);
+  assertText(manifest, /<uap:ShareTarget Description="Open shared Markdown or text in Typora Markdown Studio">/i, `${configuration}|${platform} share target description`);
+  ["Text", "Html", "WebLink"].forEach((format) => {
+    assertText(manifest, new RegExp(`<uap:DataFormat>${format}</uap:DataFormat>`, "i"), `${configuration}|${platform} share target ${format} format`);
+  });
   [
     [".md", "text/markdown"],
     [".markdown", "text/markdown"],
@@ -1338,6 +1343,7 @@ async function main() {
 
 function verifyUwpSourceFeatures() {
   const mainPage = fs.readFileSync(path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp", "MainPage.xaml.cs"), "utf8");
+  const app = fs.readFileSync(path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp", "App.xaml.cs"), "utf8");
   assertText(mainPage, /case "copyText"/i, "UWP native clipboard bridge action");
   assertText(mainPage, /case "shareDocument"/i, "UWP native share bridge action");
   assertText(mainPage, /case "savePlainText"/i, "UWP native plain-text save bridge action");
@@ -1350,6 +1356,10 @@ function verifyUwpSourceFeatures() {
   assertText(mainPage, /case "getCurrentFilePath"/i, "UWP current file path bridge action");
   assertText(mainPage, /currentMarkdownFile\.Path/i, "UWP current file path source");
   assertText(mainPage, /Launcher\.LaunchFolderAsync/i, "UWP reveal current file folder launch");
+  assertText(app, /OnShareTargetActivated/i, "UWP share target activation");
+  assertText(app, /GetTextAsync/i, "UWP share target text import");
+  assertText(app, /GetHtmlFormatAsync/i, "UWP share target HTML import");
+  assertText(app, /GetWebLinkAsync/i, "UWP share target link import");
 }
 
 main().catch((error) => {

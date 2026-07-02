@@ -87,6 +87,7 @@ namespace MarkdownStudio.Uwp
 
         private StorageFile currentMarkdownFile;
         private StorageFile pendingActivatedFile;
+        private App.PendingSharedDocument pendingSharedDocument;
         private string pendingShareTitle;
         private string pendingShareMarkdown;
         private string pendingShareText;
@@ -108,6 +109,7 @@ namespace MarkdownStudio.Uwp
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
             pendingActivatedFile = e.Parameter as StorageFile ?? App.TakePendingActivatedFile();
+            pendingSharedDocument = e.Parameter as App.PendingSharedDocument ?? App.TakePendingSharedDocument();
 #if DEBUG
             var launchArguments = e.Parameter as string;
             runDebugFileSelfTestOnReady = !string.IsNullOrWhiteSpace(launchArguments) &&
@@ -122,6 +124,19 @@ namespace MarkdownStudio.Uwp
             if (editorReady)
             {
                 var error = await LoadActivatedFileAsync();
+                if (!string.IsNullOrEmpty(error))
+                {
+                    ShowStatus(error);
+                }
+            }
+        }
+
+        internal async void OpenSharedDocument(App.PendingSharedDocument document)
+        {
+            pendingSharedDocument = document;
+            if (editorReady)
+            {
+                var error = await LoadSharedDocumentAsync();
                 if (!string.IsNullOrEmpty(error))
                 {
                     ShowStatus(error);
@@ -160,6 +175,13 @@ namespace MarkdownStudio.Uwp
             if (!string.IsNullOrEmpty(activationError))
             {
                 ShowStatus(activationError);
+                return;
+            }
+
+            var sharedDocumentError = await LoadSharedDocumentAsync();
+            if (!string.IsNullOrEmpty(sharedDocumentError))
+            {
+                ShowStatus(sharedDocumentError);
                 return;
             }
 
@@ -676,6 +698,40 @@ namespace MarkdownStudio.Uwp
             {
                 pendingActivatedFile = file;
                 return "Failed to open activated file '" + file.Name + "': " + ex.Message;
+            }
+        }
+
+        private async Task<string> LoadSharedDocumentAsync()
+        {
+            var document = pendingSharedDocument;
+            if (document == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                var fileName = string.IsNullOrWhiteSpace(document.FileName) ? "Shared document.md" : document.FileName;
+                var markdown = document.Markdown ?? string.Empty;
+                var script = "window.MarkdownStudioUwp && window.MarkdownStudioUwp.openFromNative(" +
+                    JsonValue.CreateStringValue(fileName).Stringify() + "," +
+                    JsonValue.CreateStringValue(markdown).Stringify() + "," +
+                    JsonValue.CreateStringValue(string.Empty).Stringify() + ");";
+                var openResult = await EditorWebView.InvokeScriptAsync("eval", new[] { script });
+                if (string.Equals(openResult, "false", StringComparison.OrdinalIgnoreCase))
+                {
+                    return "Shared content was canceled because the current document has unsaved changes.";
+                }
+
+                pendingSharedDocument = null;
+                currentMarkdownFile = null;
+                ShowStatus("Opened shared document");
+                return null;
+            }
+            catch (Exception ex)
+            {
+                pendingSharedDocument = document;
+                return "Failed to open shared content: " + ex.Message;
             }
         }
 
