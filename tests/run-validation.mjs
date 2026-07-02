@@ -989,6 +989,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /buildWorkspaceBackup/i, `${configuration}|${platform} packaged workspace backup builder`);
   assertText(appJs, /inspectAutosave/i, `${configuration}|${platform} packaged autosave recovery diagnostics`);
   assertText(appJs, /diagnostics:\s*\{\s*autosave/i, `${configuration}|${platform} packaged backup autosave diagnostics`);
+  assertText(appJs, /saveForSuspension/i, `${configuration}|${platform} packaged UWP suspension autosave flush`);
   assertText(appJs, /applyWorkspaceBackup/i, `${configuration}|${platform} packaged workspace backup importer`);
   assertText(appJs, /resetWorkspace/i, `${configuration}|${platform} packaged workspace reset`);
   assertText(appJs, /saveBackup/i, `${configuration}|${platform} packaged workspace backup save bridge`);
@@ -1367,10 +1368,15 @@ function verifyUwpSourceFeatures() {
   assertText(mainPage, /ApplicationView\.GetForCurrentView\(\)\.Title/i, "UWP native window-title assignment");
   assertText(mainPage, /case "setTitleBarTheme"/i, "UWP title-bar theme bridge action");
   assertText(mainPage, /ApplicationView\.GetForCurrentView\(\)\.TitleBar/i, "UWP native title-bar theme assignment");
+  assertText(mainPage, /PersistEditorStateForSuspensionAsync/i, "UWP suspension autosave flush entrypoint");
+  assertText(mainPage, /EditorSuspendSaveScript/i, "UWP suspension autosave WebView script");
   assertText(mainPage, /currentMarkdownFile\.Path/i, "UWP current file path source");
   assertText(mainPage, /Launcher\.LaunchFolderAsync/i, "UWP reveal current file folder launch");
   assertText(mainPage, /Launcher\.LaunchUriAsync/i, "UWP external link launcher");
   assertText(app, /OnShareTargetActivated/i, "UWP share target activation");
+  assertText(app, /Suspending \+= OnSuspending/i, "UWP suspension event subscription");
+  assertText(app, /GetDeferral\(\)/i, "UWP suspension deferral");
+  assertText(app, /PersistEditorStateForSuspensionAsync/i, "UWP suspension calls editor autosave flush");
   assertText(app, /GetStorageItemsAsync/i, "UWP share target file import");
   assertText(app, /FileIO\.ReadTextAsync/i, "UWP share target file read");
   assertText(app, /GetTextAsync/i, "UWP share target text import");

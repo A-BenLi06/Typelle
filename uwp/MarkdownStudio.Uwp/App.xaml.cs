@@ -36,6 +36,7 @@ namespace MarkdownStudio.Uwp
         public App()
         {
             InitializeComponent();
+            Suspending += OnSuspending;
         }
 
         protected override void OnLaunched(LaunchActivatedEventArgs e)
@@ -134,6 +135,24 @@ namespace MarkdownStudio.Uwp
             }
 
             Window.Current.Activate();
+        }
+
+        private async void OnSuspending(object sender, Windows.ApplicationModel.SuspendingEventArgs e)
+        {
+            var deferral = e.SuspendingOperation.GetDeferral();
+            try
+            {
+                var rootFrame = Window.Current.Content as Frame;
+                var page = rootFrame == null ? null : rootFrame.Content as MainPage;
+                if (page != null)
+                {
+                    await page.PersistEditorStateForSuspensionAsync();
+                }
+            }
+            finally
+            {
+                deferral.Complete();
+            }
         }
 
         private static async Task<PendingSharedDocument> CreateSharedDocumentAsync(DataPackageView data)

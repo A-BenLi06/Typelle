@@ -71,6 +71,13 @@ namespace MarkdownStudio.Uwp
                     error: result.error || ''
                 });
             }())";
+        private const string EditorSuspendSaveScript =
+            @"(function () {
+                if (!window.MarkdownStudioUwp || typeof window.MarkdownStudioUwp.saveForSuspension !== 'function') {
+                    return JSON.stringify({ saved: false, error: 'saveForSuspension is unavailable' });
+                }
+                return window.MarkdownStudioUwp.saveForSuspension();
+            }())";
         private const string EditorPrintScript =
             @"(function () {
                 try {
@@ -145,6 +152,18 @@ namespace MarkdownStudio.Uwp
                     ShowStatus(error);
                 }
             }
+        }
+
+        internal async Task<bool> PersistEditorStateForSuspensionAsync()
+        {
+            if (!editorReady)
+            {
+                return false;
+            }
+
+            var response = await EditorWebView.InvokeScriptAsync("eval", new[] { EditorSuspendSaveScript });
+            JsonObject result;
+            return JsonObject.TryParse(response, out result) && GetBoolean(result, "saved");
         }
 
         private void OnEditorNavigationStarting(WebView sender, WebViewNavigationStartingEventArgs args)

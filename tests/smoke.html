@@ -1267,6 +1267,13 @@
         input(source);
         await new Promise((resolve) => setTimeout(resolve, 320));
         assert(win.__MarkdownStudioTest.isDirty(), "source edit should mark document dirty");
+        source.value = "# Suspend Flush\n\nDraft before autosave timer";
+        input(source);
+        const suspendSave = JSON.parse(win.MarkdownStudioUwp.saveForSuspension());
+        assert(suspendSave.saved, "UWP suspension save should flush pending autosave immediately");
+        const suspendedWorkspace = JSON.parse(localStorage.getItem("typora-markdown-studio:v1"));
+        assert(suspendedWorkspace.markdown.includes("Draft before autosave timer"), "UWP suspension save should persist the latest pending edit");
+        assert(win.__MarkdownStudioTest.isDirty(), "UWP suspension save should preserve native-file dirty state");
 
         step("UWP native bridge");
         const bridgeCalls = [];
@@ -1499,7 +1506,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, native file path copy, native system share, external link launcher, native title bar theme sync, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

@@ -298,6 +298,7 @@
       return applyImportedMarkdown(markdown || "", fileName || "", { token: token || "" });
     },
     bridgeReadyCheck: bridgeReadyCheck,
+    saveForSuspension: saveForSuspension,
   };
 
   window.__MarkdownStudioTest = {
@@ -351,6 +352,7 @@
     visualListEnter: handleVisualListEnter,
     visualListIndent: handleVisualListIndent,
     debugRunFileSelfTest: debugRunFileSelfTest,
+    saveForSuspension: saveForSuspension,
   };
 
   init();
@@ -1642,10 +1644,22 @@
       }
       updateDirtyState();
       saveState.textContent = state.dirty ? "Saved locally" : "Saved";
+      return true;
     } catch (error) {
       state.storageDiagnostic = storageDiagnostic("save-error", "Autosave write failed");
       saveState.textContent = "Storage unavailable";
+      return false;
     }
+  }
+
+  function saveForSuspension() {
+    window.clearTimeout(state.saveTimer);
+    var saved = saveNow();
+    return JSON.stringify({
+      saved: saved,
+      dirty: state.dirty,
+      title: docTitle.value || "",
+    });
   }
 
   function scheduleSave() {
