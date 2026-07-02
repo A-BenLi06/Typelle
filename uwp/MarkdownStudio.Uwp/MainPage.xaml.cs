@@ -306,6 +306,9 @@ namespace MarkdownStudio.Uwp
                             GetString(payload, "text"),
                             GetString(payload, "html"));
                         break;
+                    case "openExternalLink":
+                        responsePayload = await OpenExternalLinkAsync(GetString(payload, "uri"));
+                        break;
                     case "printDocument":
                         responsePayload = await PrintDocumentAsync();
                         break;
@@ -809,6 +812,36 @@ namespace MarkdownStudio.Uwp
             result["fileName"] = JsonValue.CreateStringValue(currentMarkdownFile.Name);
             result["path"] = JsonValue.CreateStringValue(path);
             return result;
+        }
+
+        private static async Task<JsonObject> OpenExternalLinkAsync(string uriText)
+        {
+            var result = new JsonObject();
+            Uri uri;
+            if (!Uri.TryCreate(uriText, UriKind.Absolute, out uri) || !IsSupportedExternalLink(uri))
+            {
+                result["launched"] = JsonValue.CreateBooleanValue(false);
+                result["error"] = JsonValue.CreateStringValue("Only http, https, mailto, and tel links can be opened.");
+                return result;
+            }
+
+            var launched = await Launcher.LaunchUriAsync(uri);
+            result["launched"] = JsonValue.CreateBooleanValue(launched);
+            result["uri"] = JsonValue.CreateStringValue(uri.AbsoluteUri);
+            if (!launched)
+            {
+                result["error"] = JsonValue.CreateStringValue("Windows could not open the link.");
+            }
+
+            return result;
+        }
+
+        private static bool IsSupportedExternalLink(Uri uri)
+        {
+            return string.Equals(uri.Scheme, "http", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(uri.Scheme, "https", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(uri.Scheme, "mailto", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(uri.Scheme, "tel", StringComparison.OrdinalIgnoreCase);
         }
 
         private async Task<JsonObject> SaveTextAsync(string title, string text, string defaultExtension, string label, IEnumerable<string> extensions)

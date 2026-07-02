@@ -973,6 +973,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /handleSearchKeydown/i, `${configuration}|${platform} packaged keyboard search navigation`);
   assertText(appJs, /handleReplaceKeydown/i, `${configuration}|${platform} packaged keyboard replace workflow`);
   assertText(appJs, /printDocument/i, `${configuration}|${platform} packaged print workflow`);
+  assertText(appJs, /openExternalLink/i, `${configuration}|${platform} packaged external link opener`);
   assertText(appJs, /toggleTheme/i, `${configuration}|${platform} packaged theme toggle command`);
   assertText(appJs, /Ctrl\+Shift\+T/i, `${configuration}|${platform} packaged theme shortcut`);
   assertText(appJs, /revealCurrentFileLocation/i, `${configuration}|${platform} packaged reveal current file command`);
@@ -1357,8 +1358,10 @@ function verifyUwpSourceFeatures() {
   assertText(mainPage, /SetHtmlFormat/i, "UWP native HTML share payload");
   assertText(mainPage, /case "revealCurrentFile"/i, "UWP reveal current file bridge action");
   assertText(mainPage, /case "getCurrentFilePath"/i, "UWP current file path bridge action");
+  assertText(mainPage, /case "openExternalLink"/i, "UWP external link bridge action");
   assertText(mainPage, /currentMarkdownFile\.Path/i, "UWP current file path source");
   assertText(mainPage, /Launcher\.LaunchFolderAsync/i, "UWP reveal current file folder launch");
+  assertText(mainPage, /Launcher\.LaunchUriAsync/i, "UWP external link launcher");
   assertText(app, /OnShareTargetActivated/i, "UWP share target activation");
   assertText(app, /GetStorageItemsAsync/i, "UWP share target file import");
   assertText(app, /FileIO\.ReadTextAsync/i, "UWP share target file read");

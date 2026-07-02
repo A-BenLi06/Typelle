@@ -1322,6 +1322,8 @@
               ? { copied: true }
               : request.action === "shareDocument"
               ? { shared: true }
+              : request.action === "openExternalLink"
+              ? { launched: true, uri: request.payload.uri }
               : request.action === "clearCurrentFile"
               ? { cleared: true }
               : { canceled: false, fileName: request.action === "saveHtml" ? "Native file.html" : request.action === "savePlainText" ? "Native file.txt" : "Native file.md", complete: true, token: "token-native" };
@@ -1398,6 +1400,12 @@
         assert(!shareCall.payload.text.includes("# Recent"), "native share plain text should omit Markdown heading markers");
         assert(shareCall.payload.html.includes("<!doctype html>"), "native share should send standalone HTML");
         assert(doc.getElementById("saveState").textContent === "Share opened", "UWP native share should update status");
+        assert(await win.__MarkdownStudioTest.openExternalLink("https://example.com/native?x=1&y=2"), "UWP bridge should open external links");
+        await new Promise((resolve) => setTimeout(resolve, 160));
+        const externalLinkCall = bridgeCalls.find((call) => call.action === "openExternalLink");
+        assert(externalLinkCall, "UWP bridge should receive external link open requests");
+        assert(externalLinkCall.payload.uri === "https://example.com/native?x=1&y=2", "external link bridge should preserve URL query text");
+        assert(doc.getElementById("saveState").textContent === "Opened link", "external link open should update status");
         await win.__MarkdownStudioTest.printDocument();
         await new Promise((resolve) => setTimeout(resolve, 160));
         assert(bridgeCalls.some((call) => call.action === "printDocument"), "UWP bridge should handle native print/PDF requests");
@@ -1462,7 +1470,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, native file path copy, native system share, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, native file path copy, native system share, external link launcher, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

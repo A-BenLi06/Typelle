@@ -325,6 +325,7 @@
     copyHtml: copyHtml,
     copyPlainText: copyPlainText,
     shareDocument: shareDocument,
+    openExternalLink: openExternalLink,
     buildMarkdownToc: buildMarkdownToc,
     insertMarkdownToc: insertMarkdownToc,
     copyMarkdownToc: copyMarkdownToc,
@@ -532,6 +533,7 @@
     preview.addEventListener("mouseup", updateVisualInlineToolbar);
     preview.addEventListener("keyup", updateVisualInlineToolbar);
     preview.addEventListener("click", function (event) {
+      if (handleExternalLinkClick(event)) return;
       if (handlePreviewSourceClick(event)) return;
       if (handleTaskCheckToggle(event)) return;
       if (handleVisualFrontmatterClick(event)) return;
@@ -3323,9 +3325,44 @@
 
   function openVisualLink() {
     var href = visualLinkHref.value.trim() || (state.visualLink && state.visualLink.getAttribute("href"));
-    var safe = sanitizeUrl(href);
-    if (!safe || safe === "#") return;
-    window.open(safe.replace(/&amp;/g, "&"), "_blank", "noopener,noreferrer");
+    openExternalLink(href);
+  }
+
+  function handleExternalLinkClick(event) {
+    var link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+    if (!link || !preview.contains(link)) return false;
+    if (link.getAttribute("data-md-reference-id")) return false;
+    var href = link.getAttribute("href") || "";
+    if (!isExternalLink(href)) return false;
+    if (state.mode === "write") return false;
+    event.preventDefault();
+    event.stopPropagation();
+    openExternalLink(href);
+    return true;
+  }
+
+  function openExternalLink(href) {
+    var safe = sanitizeExternalUrl(href);
+    if (!safe) {
+      saveState.textContent = "Link unavailable";
+      return Promise.resolve(false);
+    }
+    if (hasNativeBridge()) {
+      return callNativeBridge("openExternalLink", { uri: safe }).then(function (result) {
+        if (result && result.launched === false) {
+          saveState.textContent = result.error || "Link unavailable";
+          return false;
+        }
+        saveState.textContent = "Opened link";
+        return true;
+      }).catch(function (error) {
+        saveState.textContent = error.message || "Link unavailable";
+        return false;
+      });
+    }
+    window.open(safe, "_blank", "noopener,noreferrer");
+    saveState.textContent = "Opened link";
+    return Promise.resolve(true);
   }
 
   function handleVisualWikiClick(event) {
@@ -6839,6 +6876,15 @@
     var clean = String(url || "").trim().replace(/&amp;/g, "&");
     if (/^(https?:|mailto:|tel:|#|\/|\.\/|\.\.\/|data:image\/)/i.test(clean)) return escapeAttr(clean);
     return "";
+  }
+
+  function sanitizeExternalUrl(url) {
+    var clean = String(url || "").trim().replace(/&amp;/g, "&");
+    return isExternalLink(clean) ? clean : "";
+  }
+
+  function isExternalLink(url) {
+    return /^(https?:|mailto:|tel:)/i.test(String(url || "").trim().replace(/&amp;/g, "&"));
   }
 
   function stripMarkdown(value) {
