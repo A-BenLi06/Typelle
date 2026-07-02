@@ -951,6 +951,10 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /toggleLinePrefix/i, `${configuration}|${platform} packaged source list shortcut handler`);
   assertText(appJs, /toggleComment/i, `${configuration}|${platform} packaged source comment toggle`);
   assertText(appJs, /Ctrl\+\//i, `${configuration}|${platform} packaged source comment shortcut`);
+  assertText(appJs, /handleBlockOperationShortcut/i, `${configuration}|${platform} packaged block operation shortcut router`);
+  assertText(appJs, /Alt\+Up/i, `${configuration}|${platform} packaged move-block-up shortcut`);
+  assertText(appJs, /Ctrl\+Shift\+D/i, `${configuration}|${platform} packaged duplicate-block shortcut`);
+  assertText(appJs, /Ctrl\+Shift\+Backspace/i, `${configuration}|${platform} packaged delete-block shortcut`);
   assertText(appJs, /handleSearchKeydown/i, `${configuration}|${platform} packaged keyboard search navigation`);
   assertText(appJs, /handleReplaceKeydown/i, `${configuration}|${platform} packaged keyboard replace workflow`);
   assertText(appJs, /printDocument/i, `${configuration}|${platform} packaged print workflow`);

@@ -732,6 +732,7 @@
 
   function handleGlobalKeydown(event) {
     if (!event.defaultPrevented && handleAppShortcut(event)) return;
+    if (!event.defaultPrevented && handleBlockOperationShortcut(event)) return;
     if (!event.defaultPrevented && handleEditorFormattingShortcut(event)) return;
     if (!event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.altKey && event.key === "F3") {
       event.preventDefault();
@@ -850,6 +851,36 @@
     if (event.shiftKey && isShortcutKey(event, "9", "(")) {
       event.preventDefault();
       dispatchCommand("task");
+      return true;
+    }
+    return false;
+  }
+
+  function handleBlockOperationShortcut(event) {
+    var target = event.target;
+    var inSource = target === input;
+    var inPreview = target === preview || (target && preview.contains(target));
+    if (!inSource && !inPreview) return false;
+    var mod = event.ctrlKey || event.metaKey;
+    var key = String(event.key || "").toLowerCase();
+    if (event.altKey && !mod && !event.shiftKey && (event.key === "ArrowUp" || event.key === "Up")) {
+      event.preventDefault();
+      dispatchCommand("moveUp");
+      return true;
+    }
+    if (event.altKey && !mod && !event.shiftKey && (event.key === "ArrowDown" || event.key === "Down")) {
+      event.preventDefault();
+      dispatchCommand("moveDown");
+      return true;
+    }
+    if (mod && event.shiftKey && !event.altKey && key === "d") {
+      event.preventDefault();
+      dispatchCommand("duplicate");
+      return true;
+    }
+    if (mod && event.shiftKey && !event.altKey && event.key === "Backspace") {
+      event.preventDefault();
+      dispatchCommand("deleteBlock");
       return true;
     }
     return false;
@@ -2492,6 +2523,28 @@
     if (id === "quote") return execVisual("formatBlock", "blockquote");
     if (blockMap[id]) return execVisual("formatBlock", blockMap[id]);
     if (id === "code") return execVisual("formatBlock", "pre");
+    if (id === "moveUp" || id === "moveDown" || id === "duplicate" || id === "deleteBlock") {
+      var block = state.visualBlock || getVisualBlockFromSelection();
+      if (block && preview.contains(block)) {
+        runVisualBlockAction({
+          moveUp: "up",
+          moveDown: "down",
+          duplicate: "duplicate",
+          deleteBlock: "delete",
+        }[id], block);
+        return true;
+      }
+      syncMarkdownFromPreview();
+      var blockCommand = commands.find(function (item) { return item.id === id; });
+      if (blockCommand) blockCommand.run();
+      state.mode = "write";
+      applyShellState();
+      state.rendering = true;
+      preview.innerHTML = parseMarkdown(input.value).html;
+      state.rendering = false;
+      syncPreviewEditable();
+      return true;
+    }
     if (id === "link") {
       var url = window.prompt("URL", "https://");
       if (!url) return true;

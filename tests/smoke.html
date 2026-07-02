@@ -71,6 +71,11 @@
         target.dispatchEvent(new view.KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: value, ctrlKey: true, shiftKey: true }));
       }
 
+      function altKey(target, value) {
+        const view = target.ownerDocument && target.ownerDocument.defaultView ? target.ownerDocument.defaultView : window;
+        target.dispatchEvent(new view.KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: value, altKey: true }));
+      }
+
       function input(target) {
         target.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: null }));
       }
@@ -335,6 +340,18 @@
         source.setSelectionRange(commentedStart, commentedStart + "<!-- Comment me -->".length);
         ctrlKey(source, "/");
         assert(source.value.includes("Comment me") && !source.value.includes("<!-- Comment me -->"), "Ctrl+/ should unwrap an existing Markdown comment");
+        source.value = "Alpha\n\nBeta\n\nGamma";
+        input(source);
+        const betaStart = source.value.indexOf("Beta");
+        source.setSelectionRange(betaStart, betaStart);
+        altKey(source, "ArrowUp");
+        assert(source.value.indexOf("Beta\n\nAlpha") === 0, "Alt+Up should move the current source block up");
+        altKey(source, "ArrowDown");
+        assert(source.value.indexOf("Alpha\n\nBeta\n\nGamma") === 0, "Alt+Down should move the current source block down");
+        ctrlShiftKey(source, "D");
+        assert(source.value.includes("Beta\n\nBeta"), "Ctrl+Shift+D should duplicate the current source block");
+        ctrlShiftKey(source, "Backspace");
+        assert(source.value === "Alpha\n\nBeta\n\nGamma", "Ctrl+Shift+Backspace should delete the current source block");
         source.value = "# Smoke\n\n## Details\n\n### Deep Dive\n\nParagraph";
         input(source);
         const toc = win.__MarkdownStudioTest.buildMarkdownToc();
@@ -1411,7 +1428,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source formatting shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, Ctrl+P print/PDF requests, application shortcuts, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();
