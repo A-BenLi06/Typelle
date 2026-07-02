@@ -876,7 +876,10 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(manifest, /<uap:InfoTip>Open with Typora Markdown Studio<\/uap:InfoTip>/i, `${configuration}|${platform} file association infotip`);
   assertText(manifest, /Category="windows\.shareTarget"/i, `${configuration}|${platform} share target extension`);
   assertText(manifest, /<uap:ShareTarget Description="Open shared Markdown or text in Typora Markdown Studio">/i, `${configuration}|${platform} share target description`);
-  ["Text", "Html", "WebLink"].forEach((format) => {
+  [".md", ".markdown", ".txt"].forEach((extension) => {
+    assertText(manifest, new RegExp(`<uap:FileType>${extension.replace(".", "\\.")}</uap:FileType>`, "i"), `${configuration}|${platform} share target ${extension} file type`);
+  });
+  ["StorageItems", "Text", "Html", "WebLink"].forEach((format) => {
     assertText(manifest, new RegExp(`<uap:DataFormat>${format}</uap:DataFormat>`, "i"), `${configuration}|${platform} share target ${format} format`);
   });
   [
@@ -1357,6 +1360,8 @@ function verifyUwpSourceFeatures() {
   assertText(mainPage, /currentMarkdownFile\.Path/i, "UWP current file path source");
   assertText(mainPage, /Launcher\.LaunchFolderAsync/i, "UWP reveal current file folder launch");
   assertText(app, /OnShareTargetActivated/i, "UWP share target activation");
+  assertText(app, /GetStorageItemsAsync/i, "UWP share target file import");
+  assertText(app, /FileIO\.ReadTextAsync/i, "UWP share target file read");
   assertText(app, /GetTextAsync/i, "UWP share target text import");
   assertText(app, /GetHtmlFormatAsync/i, "UWP share target HTML import");
   assertText(app, /GetWebLinkAsync/i, "UWP share target link import");

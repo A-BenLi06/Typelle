@@ -141,6 +141,15 @@ namespace MarkdownStudio.Uwp
             var title = data.Properties.Title;
             var markdown = string.Empty;
 
+            if (data.Contains(StandardDataFormats.StorageItems))
+            {
+                var fileDocument = await CreateSharedFileDocumentAsync(data);
+                if (fileDocument != null)
+                {
+                    return fileDocument;
+                }
+            }
+
             if (data.Contains(StandardDataFormats.Text))
             {
                 markdown = await data.GetTextAsync();
@@ -165,6 +174,41 @@ namespace MarkdownStudio.Uwp
                 FileName = NormalizeSharedDocumentName(title),
                 Markdown = markdown
             };
+        }
+
+        private static async Task<PendingSharedDocument> CreateSharedFileDocumentAsync(DataPackageView data)
+        {
+            var items = await data.GetStorageItemsAsync();
+            foreach (var item in items)
+            {
+                var file = item as StorageFile;
+                if (file == null || !IsSupportedSharedFile(file))
+                {
+                    continue;
+                }
+
+                var markdown = await FileIO.ReadTextAsync(file);
+                if (string.IsNullOrWhiteSpace(markdown))
+                {
+                    markdown = "_Shared file was empty._";
+                }
+
+                return new PendingSharedDocument
+                {
+                    FileName = NormalizeSharedDocumentName(file.Name),
+                    Markdown = markdown
+                };
+            }
+
+            return null;
+        }
+
+        private static bool IsSupportedSharedFile(StorageFile file)
+        {
+            var fileType = file.FileType;
+            return string.Equals(fileType, ".md", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(fileType, ".markdown", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(fileType, ".txt", StringComparison.OrdinalIgnoreCase);
         }
 
         private static PendingSharedDocument CreateShareReadErrorDocument(Exception ex)
