@@ -87,6 +87,10 @@ namespace MarkdownStudio.Uwp
 
         private StorageFile currentMarkdownFile;
         private StorageFile pendingActivatedFile;
+        private string pendingShareTitle;
+        private string pendingShareMarkdown;
+        private string pendingShareText;
+        private string pendingShareHtml;
         private bool editorReady;
 #if DEBUG
         private bool runDebugFileSelfTestOnReady;
@@ -98,6 +102,7 @@ namespace MarkdownStudio.Uwp
             EditorWebView.ScriptNotify += OnEditorScriptNotify;
             EditorWebView.NavigationStarting += OnEditorNavigationStarting;
             EditorWebView.NavigationCompleted += OnEditorNavigationCompleted;
+            DataTransferManager.GetForCurrentView().DataRequested += OnShareDataRequested;
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -268,6 +273,13 @@ namespace MarkdownStudio.Uwp
                         break;
                     case "copyText":
                         responsePayload = CopyTextToClipboard(GetString(payload, "text"));
+                        break;
+                    case "shareDocument":
+                        responsePayload = ShareDocument(
+                            GetString(payload, "title"),
+                            GetString(payload, "markdown"),
+                            GetString(payload, "text"),
+                            GetString(payload, "html"));
                         break;
                     case "printDocument":
                         responsePayload = await PrintDocumentAsync();
@@ -600,6 +612,35 @@ namespace MarkdownStudio.Uwp
             {
                 ["copied"] = JsonValue.CreateBooleanValue(true)
             };
+        }
+
+        private JsonObject ShareDocument(string title, string markdown, string text, string html)
+        {
+            pendingShareTitle = string.IsNullOrWhiteSpace(title) ? "Markdown document" : title;
+            pendingShareMarkdown = markdown ?? string.Empty;
+            pendingShareText = text ?? string.Empty;
+            pendingShareHtml = html ?? string.Empty;
+            DataTransferManager.ShowShareUI();
+            return new JsonObject
+            {
+                ["shared"] = JsonValue.CreateBooleanValue(true)
+            };
+        }
+
+        private void OnShareDataRequested(DataTransferManager sender, DataRequestedEventArgs args)
+        {
+            var request = args.Request;
+            var title = string.IsNullOrWhiteSpace(pendingShareTitle) ? "Markdown document" : pendingShareTitle;
+            var text = string.IsNullOrWhiteSpace(pendingShareMarkdown) ? pendingShareText : pendingShareMarkdown;
+
+            request.Data.Properties.Title = title;
+            request.Data.Properties.Description = "Markdown document from Typora Markdown Studio";
+            request.Data.SetText(text ?? string.Empty);
+
+            if (!string.IsNullOrWhiteSpace(pendingShareHtml))
+            {
+                request.Data.SetHtmlFormat(HtmlFormatHelper.CreateHtmlFormat(pendingShareHtml));
+            }
         }
 
         private async Task<string> LoadActivatedFileAsync()

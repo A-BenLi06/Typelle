@@ -452,7 +452,7 @@ function renderReleaseNotes(configuration, packageEntries, platforms) {
     "## Product Surface",
     "",
     "- Local Markdown editing with write/split/read modes, command palette, compact toolbars, and visual editing surfaces.",
-    "- Markdown import/save/export, clipboard copy, self-contained HTML export, workspace backup import/export, local workspace reset, and Print/PDF requests.",
+    "- Markdown import/save/export, clipboard copy, native system share, self-contained HTML export, workspace backup import/export, local workspace reset, and Print/PDF requests.",
     "- UWP native file pickers, current-file save protection, recent-file token cleanup, and `.md`, `.markdown`, `.txt` file activation.",
     "",
     "## Install And Verify",
@@ -934,6 +934,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /copyMarkdown/i, `${configuration}|${platform} packaged Markdown copy command`);
   assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged HTML copy command`);
   assertText(appJs, /copyPlainText/i, `${configuration}|${platform} packaged plain-text copy command`);
+  assertText(appJs, /shareDocument/i, `${configuration}|${platform} packaged share command`);
   assertText(appJs, /buildMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC builder`);
   assertText(appJs, /insertMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC insert command`);
   assertText(appJs, /copyMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC copy command`);
@@ -1336,10 +1337,13 @@ async function main() {
 function verifyUwpSourceFeatures() {
   const mainPage = fs.readFileSync(path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp", "MainPage.xaml.cs"), "utf8");
   assertText(mainPage, /case "copyText"/i, "UWP native clipboard bridge action");
+  assertText(mainPage, /case "shareDocument"/i, "UWP native share bridge action");
   assertText(mainPage, /case "savePlainText"/i, "UWP native plain-text save bridge action");
   assertText(mainPage, /Plain text document/i, "UWP native plain-text save picker");
   assertText(mainPage, /Clipboard\.SetContent/i, "UWP native clipboard write");
   assertText(mainPage, /DataPackage/i, "UWP native clipboard data package");
+  assertText(mainPage, /DataTransferManager\.ShowShareUI/i, "UWP native share UI");
+  assertText(mainPage, /SetHtmlFormat/i, "UWP native HTML share payload");
   assertText(mainPage, /case "revealCurrentFile"/i, "UWP reveal current file bridge action");
   assertText(mainPage, /Launcher\.LaunchFolderAsync/i, "UWP reveal current file folder launch");
 }

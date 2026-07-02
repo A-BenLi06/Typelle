@@ -237,6 +237,7 @@
     { id: "copyMarkdown", group: "File", label: "Copy Markdown", shortcut: "", run: copyMarkdown },
     { id: "copyHtml", group: "File", label: "Copy HTML", shortcut: "", run: copyHtml },
     { id: "copyPlainText", group: "File", label: "Copy plain text", shortcut: "", run: copyPlainText },
+    { id: "shareDocument", group: "File", label: "Share document", shortcut: "", run: shareDocument },
     { id: "exportWorkspaceBackup", group: "File", label: "Export workspace backup", shortcut: "", run: exportWorkspaceBackup },
     { id: "importWorkspaceBackup", group: "File", label: "Import workspace backup", shortcut: "", run: importWorkspaceBackup },
     { id: "printDocument", group: "File", label: "Print or PDF", shortcut: "Ctrl+P", run: printDocument },
@@ -322,6 +323,7 @@
     copyMarkdown: copyMarkdown,
     copyHtml: copyHtml,
     copyPlainText: copyPlainText,
+    shareDocument: shareDocument,
     buildMarkdownToc: buildMarkdownToc,
     insertMarkdownToc: insertMarkdownToc,
     copyMarkdownToc: copyMarkdownToc,
@@ -6121,6 +6123,46 @@
 
   function copyPlainText(options) {
     return copyTextToClipboard(buildPlainTextExport(), "Copied text", options && options.writeText);
+  }
+
+  function shareDocument(options) {
+    if (state.mode === "write") syncMarkdownFromPreview();
+    var title = docTitle.value || "document";
+    var markdown = input.value;
+    var plainText = buildPlainTextExport();
+    var html = buildStandaloneHtmlExport();
+    if (hasNativeBridge()) {
+      return callNativeBridge("shareDocument", {
+        title: title,
+        markdown: markdown,
+        text: plainText,
+        html: html,
+      }).then(function (result) {
+        if (result && result.shared === false) {
+          saveState.textContent = result.error || "Share unavailable";
+          return false;
+        }
+        saveState.textContent = "Share opened";
+        return true;
+      }).catch(function (error) {
+        saveState.textContent = error.message || "Share failed";
+        return false;
+      });
+    }
+    var shareApi = options && options.share ? options.share : navigator.share;
+    if (typeof shareApi === "function") {
+      return Promise.resolve(shareApi.call(navigator, {
+        title: title,
+        text: markdown || plainText,
+      })).then(function () {
+        saveState.textContent = "Share opened";
+        return true;
+      }).catch(function () {
+        saveState.textContent = "Share canceled";
+        return false;
+      });
+    }
+    return copyTextToClipboard(markdown, "Share unavailable; copied Markdown");
   }
 
   function buildMarkdownToc() {
