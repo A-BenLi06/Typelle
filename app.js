@@ -196,6 +196,7 @@
     lastPersistedSignature: "",
     lastBrowserWindowTitle: "",
     lastNativeWindowTitle: "",
+    lastNativeTitleBarTheme: "",
     dirty: false,
     storageDiagnostic: null,
     recentDocuments: [],
@@ -311,6 +312,7 @@
     getWindowTitle: function () {
       return formatWindowTitle();
     },
+    syncNativeTitleBarTheme: syncNativeTitleBarTheme,
     getSettings: function () {
       return {
         fontSize: state.settings.fontSize,
@@ -1119,6 +1121,7 @@
       input.spellcheck = Boolean(state.settings.spellcheck);
       preview.setAttribute("spellcheck", state.settings.spellcheck ? "true" : "false");
     }
+    syncNativeTitleBarTheme();
     document.querySelectorAll("button[data-mode]").forEach(function (button) {
       button.classList.toggle("active", button.getAttribute("data-mode") === state.mode);
     });
@@ -1378,6 +1381,15 @@
     state.lastNativeWindowTitle = title;
     callNativeBridge("setWindowTitle", { title: title }).catch(function () {
       state.lastNativeWindowTitle = "";
+    });
+  }
+
+  function syncNativeTitleBarTheme() {
+    var theme = state.theme === "dark" ? "dark" : "light";
+    if (!hasNativeBridge() || state.lastNativeTitleBarTheme === theme) return;
+    state.lastNativeTitleBarTheme = theme;
+    callNativeBridge("setTitleBarTheme", { theme: theme }).catch(function () {
+      state.lastNativeTitleBarTheme = "";
     });
   }
 

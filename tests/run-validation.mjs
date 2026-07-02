@@ -976,6 +976,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /openExternalLink/i, `${configuration}|${platform} packaged external link opener`);
   assertText(appJs, /setWindowTitle/i, `${configuration}|${platform} packaged native window-title bridge request`);
   assertText(appJs, /formatWindowTitle/i, `${configuration}|${platform} packaged dirty window-title formatter`);
+  assertText(appJs, /setTitleBarTheme/i, `${configuration}|${platform} packaged native title-bar theme bridge request`);
+  assertText(appJs, /syncNativeTitleBarTheme/i, `${configuration}|${platform} packaged native title-bar theme sync`);
   assertText(appJs, /toggleTheme/i, `${configuration}|${platform} packaged theme toggle command`);
   assertText(appJs, /Ctrl\+Shift\+T/i, `${configuration}|${platform} packaged theme shortcut`);
   assertText(appJs, /revealCurrentFileLocation/i, `${configuration}|${platform} packaged reveal current file command`);
@@ -1363,6 +1365,8 @@ function verifyUwpSourceFeatures() {
   assertText(mainPage, /case "openExternalLink"/i, "UWP external link bridge action");
   assertText(mainPage, /case "setWindowTitle"/i, "UWP window-title bridge action");
   assertText(mainPage, /ApplicationView\.GetForCurrentView\(\)\.Title/i, "UWP native window-title assignment");
+  assertText(mainPage, /case "setTitleBarTheme"/i, "UWP title-bar theme bridge action");
+  assertText(mainPage, /ApplicationView\.GetForCurrentView\(\)\.TitleBar/i, "UWP native title-bar theme assignment");
   assertText(mainPage, /currentMarkdownFile\.Path/i, "UWP current file path source");
   assertText(mainPage, /Launcher\.LaunchFolderAsync/i, "UWP reveal current file folder launch");
   assertText(mainPage, /Launcher\.LaunchUriAsync/i, "UWP external link launcher");

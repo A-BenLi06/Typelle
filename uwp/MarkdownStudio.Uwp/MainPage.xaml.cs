@@ -9,6 +9,7 @@ using Windows.Storage.AccessCache;
 using Windows.Storage.Pickers;
 using Windows.Storage.Provider;
 using Windows.System;
+using Windows.UI;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -252,6 +253,9 @@ namespace MarkdownStudio.Uwp
                         break;
                     case "setWindowTitle":
                         responsePayload = SetWindowTitle(GetString(payload, "title"));
+                        break;
+                    case "setTitleBarTheme":
+                        responsePayload = SetTitleBarTheme(GetString(payload, "theme"));
                         break;
                     case "revealCurrentFile":
                         responsePayload = await RevealCurrentFileAsync();
@@ -529,6 +533,36 @@ namespace MarkdownStudio.Uwp
                 ["updated"] = JsonValue.CreateBooleanValue(true),
                 ["title"] = JsonValue.CreateStringValue(safeTitle)
             };
+        }
+
+        private static JsonObject SetTitleBarTheme(string theme)
+        {
+            var dark = string.Equals(theme, "dark", StringComparison.OrdinalIgnoreCase);
+            var titleBar = ApplicationView.GetForCurrentView().TitleBar;
+
+            titleBar.BackgroundColor = dark ? ColorFromRgb(0x18, 0x1b, 0x1a) : ColorFromRgb(0xf6, 0xf7, 0xf3);
+            titleBar.ForegroundColor = dark ? ColorFromRgb(0xe6, 0xec, 0xe8) : ColorFromRgb(0x23, 0x28, 0x27);
+            titleBar.InactiveBackgroundColor = dark ? ColorFromRgb(0x20, 0x24, 0x22) : ColorFromRgb(0xf0, 0xf3, 0xee);
+            titleBar.InactiveForegroundColor = dark ? ColorFromRgb(0xa5, 0xb0, 0xaa) : ColorFromRgb(0x68, 0x73, 0x6f);
+            titleBar.ButtonBackgroundColor = titleBar.BackgroundColor;
+            titleBar.ButtonForegroundColor = titleBar.ForegroundColor;
+            titleBar.ButtonHoverBackgroundColor = dark ? ColorFromRgb(0x26, 0x2b, 0x28) : ColorFromRgb(0xe9, 0xee, 0xe9);
+            titleBar.ButtonHoverForegroundColor = titleBar.ForegroundColor;
+            titleBar.ButtonPressedBackgroundColor = dark ? ColorFromRgb(0x5e, 0xc3, 0xa5) : ColorFromRgb(0x2f, 0x8f, 0x75);
+            titleBar.ButtonPressedForegroundColor = dark ? ColorFromRgb(0x10, 0x20, 0x1b) : ColorFromRgb(0xff, 0xff, 0xff);
+            titleBar.ButtonInactiveBackgroundColor = titleBar.InactiveBackgroundColor;
+            titleBar.ButtonInactiveForegroundColor = titleBar.InactiveForegroundColor;
+
+            return new JsonObject
+            {
+                ["updated"] = JsonValue.CreateBooleanValue(true),
+                ["theme"] = JsonValue.CreateStringValue(dark ? "dark" : "light")
+            };
+        }
+
+        private static Color ColorFromRgb(byte red, byte green, byte blue)
+        {
+            return Color.FromArgb(0xff, red, green, blue);
         }
 
         private static string NormalizeWindowTitle(string title)
