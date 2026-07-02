@@ -962,6 +962,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /handleSearchKeydown/i, `${configuration}|${platform} packaged keyboard search navigation`);
   assertText(appJs, /handleReplaceKeydown/i, `${configuration}|${platform} packaged keyboard replace workflow`);
   assertText(appJs, /printDocument/i, `${configuration}|${platform} packaged print workflow`);
+  assertText(appJs, /toggleTheme/i, `${configuration}|${platform} packaged theme toggle command`);
+  assertText(appJs, /Ctrl\+Shift\+T/i, `${configuration}|${platform} packaged theme shortcut`);
   assertText(appJs, /revealCurrentFileLocation/i, `${configuration}|${platform} packaged reveal current file command`);
   assertText(appJs, /revealCurrentFile/i, `${configuration}|${platform} packaged reveal current file bridge request`);
   assertText(appJs, /Ctrl\+P/i, `${configuration}|${platform} packaged print shortcut`);

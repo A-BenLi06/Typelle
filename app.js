@@ -280,6 +280,7 @@
     { id: "findPrevious", group: "Search", label: "Find previous", shortcut: "Shift+F3", run: function () { jumpMatch(-1); } },
     { id: "goToLine", group: "Navigation", label: "Go to line", shortcut: "Ctrl+G", run: promptGoToLine },
     { id: "palette", group: "View", label: "Command palette", shortcut: "Ctrl+K", run: openCommandPalette },
+    { id: "toggleTheme", group: "View", label: "Toggle theme", shortcut: "Ctrl+Shift+T", run: toggleTheme },
     { id: "focus", group: "View", label: "Focus mode", shortcut: "Ctrl+Shift+F", run: toggleFocus },
     { id: "settings", group: "View", label: "Settings", shortcut: "Ctrl+,", run: openSettings },
     { id: "about", group: "Help", label: "About", shortcut: "", run: openAbout },
@@ -953,6 +954,11 @@
     if (event.shiftKey && key === "f") {
       event.preventDefault();
       toggleFocus();
+      return true;
+    }
+    if (event.shiftKey && key === "t") {
+      event.preventDefault();
+      toggleTheme();
       return true;
     }
     return false;
