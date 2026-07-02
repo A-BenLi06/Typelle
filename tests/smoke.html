@@ -160,6 +160,8 @@
         assert(source.value.includes("Local-first editing"), "default document should present polished first-run guidance");
         assert(!source.value.includes("SOTA Markdown Draft"), "default document should not expose draft placeholder text");
         assert(!win.__MarkdownStudioTest.isDirty(), "default welcome document should start clean");
+        assert(win.__MarkdownStudioTest.getWindowTitle() === "Welcome - Typora Markdown Studio", "clean welcome document should format the app window title");
+        assert(doc.title === "Welcome - Typora Markdown Studio", "browser document title should mirror the clean document title");
         const welcomeExport = win.__MarkdownStudioTest.buildHtmlExport();
         assert(welcomeExport.includes("<style>"), "HTML export should embed document styles");
         assert(!welcomeExport.includes("href=\"styles.css\""), "HTML export should not depend on an external stylesheet");
@@ -1298,6 +1300,8 @@
             bridgeCalls.push(request);
             const payload = request.action === "bridgeReadyCheck"
               ? { ready: true }
+              : request.action === "setWindowTitle"
+              ? { updated: true, title: request.payload.title }
               : request.action === "debugRunFileSelfTest"
               ? { ok: true, fileName: "SelfTest.md", markdown: "# Self Test\n\nSaved through native bridge self-test.", complete: true, token: "token-self-test" }
               : request.action === "openMarkdown"
@@ -1331,6 +1335,13 @@
           }
         };
         assert(await win.MarkdownStudioUwp.bridgeReadyCheck(), "UWP bridge readiness should round-trip through native notify/receive");
+        const dirtyTitleStart = bridgeCalls.length;
+        assert(win.__MarkdownStudioTest.isDirty(), "dirty document should stay dirty when syncing the window title");
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        const dirtyTitleCall = bridgeCalls.slice(dirtyTitleStart).find((call) => call.action === "setWindowTitle");
+        assert(dirtyTitleCall, "UWP bridge should receive native window title updates");
+        assert(dirtyTitleCall.payload.title === "* Untitled - Typora Markdown Studio", "dirty native window title should include the unsaved marker");
+        assert(doc.title === "* Untitled - Typora Markdown Studio", "browser document title should include the unsaved marker");
 
         doc.getElementById("importBtn").click();
         await new Promise((resolve) => setTimeout(resolve, 160));
@@ -1340,15 +1351,19 @@
         assert(source.value.includes("# Native"), "UWP bridge import should apply returned markdown");
         assert(doc.getElementById("docTitle").value === "Native file", "UWP bridge import should update title from filename");
         assert(!win.__MarkdownStudioTest.isDirty(), "native import should reset dirty state");
+        assert(doc.title === "Native file - Typora Markdown Studio", "native import should clear the window-title dirty marker");
+        assert(bridgeCalls.some((call) => call.action === "setWindowTitle" && call.payload.title === "Native file - Typora Markdown Studio"), "native import should sync the clean UWP window title");
         assert(doc.getElementById("recentPanel").textContent.includes("Native file.md"), "native import should add a recent document");
         source.value = "# Dirty before recent\n\nDraft";
         input(source);
         await new Promise((resolve) => setTimeout(resolve, 320));
+        assert(doc.title === "* Native file - Typora Markdown Studio", "editing a native document should mark the window title dirty");
         doc.querySelector("#recentPanel [data-recent-index]").click();
         await new Promise((resolve) => setTimeout(resolve, 160));
         assert(bridgeCalls.some((call) => call.action === "openRecentMarkdown"), "recent document should reopen through the UWP MRU token");
         assert(source.value.includes("# Recent"), "recent document should load returned markdown");
         assert(doc.getElementById("docTitle").value === "Recent file", "recent document should update the title");
+        assert(doc.title === "Recent file - Typora Markdown Studio", "recent document import should sync the clean window title");
         assert(await win.__MarkdownStudioTest.revealCurrentFileLocation(), "reveal current file should report success when a native file is bound");
         await new Promise((resolve) => setTimeout(resolve, 160));
         assert(bridgeCalls.some((call) => call.action === "revealCurrentFile"), "UWP bridge should reveal the current native file location");

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Data.Json;
@@ -8,6 +9,7 @@ using Windows.Storage.AccessCache;
 using Windows.Storage.Pickers;
 using Windows.Storage.Provider;
 using Windows.System;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Navigation;
@@ -247,6 +249,9 @@ namespace MarkdownStudio.Uwp
                         {
                             ["cleared"] = JsonValue.CreateBooleanValue(true)
                         };
+                        break;
+                    case "setWindowTitle":
+                        responsePayload = SetWindowTitle(GetString(payload, "title"));
                         break;
                     case "revealCurrentFile":
                         responsePayload = await RevealCurrentFileAsync();
@@ -513,6 +518,55 @@ namespace MarkdownStudio.Uwp
             {
                 ["ready"] = JsonValue.CreateBooleanValue(true)
             };
+        }
+
+        private static JsonObject SetWindowTitle(string title)
+        {
+            var safeTitle = NormalizeWindowTitle(title);
+            ApplicationView.GetForCurrentView().Title = safeTitle;
+            return new JsonObject
+            {
+                ["updated"] = JsonValue.CreateBooleanValue(true),
+                ["title"] = JsonValue.CreateStringValue(safeTitle)
+            };
+        }
+
+        private static string NormalizeWindowTitle(string title)
+        {
+            var builder = new StringBuilder();
+            var previousWasWhiteSpace = false;
+
+            foreach (var character in title ?? string.Empty)
+            {
+                var isWhiteSpace = char.IsWhiteSpace(character) || char.IsControl(character);
+                if (isWhiteSpace)
+                {
+                    if (!previousWasWhiteSpace && builder.Length > 0)
+                    {
+                        builder.Append(' ');
+                    }
+                    previousWasWhiteSpace = true;
+                    continue;
+                }
+
+                builder.Append(character);
+                previousWasWhiteSpace = false;
+                if (builder.Length >= 140)
+                {
+                    break;
+                }
+            }
+
+            var safeTitle = builder.ToString().Trim();
+            if (string.IsNullOrWhiteSpace(safeTitle))
+            {
+                safeTitle = "Typora Markdown Studio";
+            }
+            if (safeTitle.Length > 140)
+            {
+                safeTitle = safeTitle.Substring(0, 137) + "...";
+            }
+            return safeTitle;
         }
 
         private async Task<JsonObject> OpenMarkdownAsync()

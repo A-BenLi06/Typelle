@@ -4,6 +4,7 @@
   installWebViewCompatibility();
 
   var STORAGE_KEY = "typora-markdown-studio:v1";
+  var PRODUCT_NAME = "Typora Markdown Studio";
   var PRODUCT_VERSION = "0.1.0.0";
   var PRODUCT_BUILD_DATE = "2026-07-01";
   var PRODUCT_PACKAGE_TARGET = "Windows.Universal 10.0.10240+";
@@ -193,6 +194,8 @@
     currentFileName: "",
     nativeFileBound: false,
     lastPersistedSignature: "",
+    lastBrowserWindowTitle: "",
+    lastNativeWindowTitle: "",
     dirty: false,
     storageDiagnostic: null,
     recentDocuments: [],
@@ -304,6 +307,9 @@
     isDirty: function () {
       updateDirtyState();
       return state.dirty;
+    },
+    getWindowTitle: function () {
+      return formatWindowTitle();
     },
     getSettings: function () {
       return {
@@ -1345,6 +1351,34 @@
     docTitle.classList.toggle("is-dirty", state.dirty);
     saveState.classList.toggle("is-dirty", state.dirty);
     saveState.setAttribute("title", state.dirty ? "Unsaved file changes" : "No unsaved file changes");
+    syncWindowTitle();
+  }
+
+  function normalizeWindowTitleText(value, fallback) {
+    var text = String(value || "").replace(/[\u0000\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!text) text = fallback;
+    if (text.length > 96) text = text.slice(0, 93) + "...";
+    return text;
+  }
+
+  function getDisplayDocumentTitle() {
+    return normalizeWindowTitleText(docTitle.value || state.currentFileName, "Untitled document");
+  }
+
+  function formatWindowTitle() {
+    var marker = state.dirty ? "* " : "";
+    return marker + getDisplayDocumentTitle() + " - " + PRODUCT_NAME;
+  }
+
+  function syncWindowTitle() {
+    var title = formatWindowTitle();
+    if (document.title !== title) document.title = title;
+    if (state.lastBrowserWindowTitle !== title) state.lastBrowserWindowTitle = title;
+    if (!hasNativeBridge() || state.lastNativeWindowTitle === title) return;
+    state.lastNativeWindowTitle = title;
+    callNativeBridge("setWindowTitle", { title: title }).catch(function () {
+      state.lastNativeWindowTitle = "";
+    });
   }
 
   function markDocumentPersisted(fileName, token) {
