@@ -944,6 +944,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /Ctrl\+Shift\+8/i, `${configuration}|${platform} packaged bullet shortcut`);
   assertText(appJs, /toggleQuote/i, `${configuration}|${platform} packaged quote shortcut`);
   assertText(appJs, /toggleLinePrefix/i, `${configuration}|${platform} packaged source list shortcut handler`);
+  assertText(appJs, /toggleComment/i, `${configuration}|${platform} packaged source comment toggle`);
+  assertText(appJs, /Ctrl\+\//i, `${configuration}|${platform} packaged source comment shortcut`);
   assertText(appJs, /handleSearchKeydown/i, `${configuration}|${platform} packaged keyboard search navigation`);
   assertText(appJs, /handleReplaceKeydown/i, `${configuration}|${platform} packaged keyboard replace workflow`);
   assertText(appJs, /printDocument/i, `${configuration}|${platform} packaged print workflow`);

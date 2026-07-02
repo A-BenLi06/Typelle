@@ -82,7 +82,7 @@ The app currently provides:
 - Windows file activation for `.md`, `.markdown`, and `.txt`.
 - Autosave with invalid-data recovery diagnostics, dirty-state prompts, command palette, settings, about panel, outline, block navigator, metadata, references, and status bar.
 - CJK-aware word and reading-time statistics for multilingual Markdown drafts.
-- Source-formatting shortcuts for inline Markdown, lists, tasks, and quotes, plus standard find/replace navigation, `Ctrl+G` go-to-line jumps, case-sensitive and whole-word matching, and keyboard search/replace shortcuts for search-heavy editing.
+- Source-formatting shortcuts for inline Markdown, comment toggling, lists, tasks, and quotes, plus standard find/replace navigation, `Ctrl+G` go-to-line jumps, case-sensitive and whole-word matching, and keyboard search/replace shortcuts for search-heavy editing.
 - Markdown feature coverage aligned with the current custom editor core.
 
 ## Known Limits

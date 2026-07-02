@@ -251,6 +251,7 @@
     { id: "strike", group: "Inline", label: "Strikethrough", shortcut: "", run: function () { wrapSelection("~~", "~~", "text"); } },
     { id: "code", group: "Inline", label: "Inline code", shortcut: "Ctrl+E", run: function () { wrapSelection("`", "`", "code"); } },
     { id: "mark", group: "Inline", label: "Highlight", shortcut: "", run: function () { wrapSelection("==", "==", "text"); } },
+    { id: "comment", group: "Inline", label: "Toggle comment", shortcut: "Ctrl+/", run: toggleComment },
     { id: "link", group: "Inline", label: "Link", shortcut: "Ctrl+L", run: insertLink },
     { id: "image", group: "Block", label: "Image", shortcut: "", run: insertImage },
     { id: "h1", group: "Block", label: "Heading 1", shortcut: "Ctrl+1", run: function () { applyHeading(1); } },
@@ -782,6 +783,11 @@
     if (!event.shiftKey && key === "l") {
       event.preventDefault();
       dispatchCommand("link");
+      return true;
+    }
+    if (!event.shiftKey && isShortcutKey(event, "/", "?")) {
+      event.preventDefault();
+      dispatchCommand("comment");
       return true;
     }
     if (!event.shiftKey && event.key === "1") {
@@ -2450,7 +2456,7 @@
       if (!url) return true;
       return execVisual("createLink", url);
     }
-    if (id === "frontmatter" || id === "table" || id === "codeblock" || id === "callout" || id === "footnote" || id === "image" || id === "mark" || id === "task" || id === "insertToc" || id === "copyToc") {
+    if (id === "frontmatter" || id === "table" || id === "codeblock" || id === "callout" || id === "footnote" || id === "image" || id === "mark" || id === "comment" || id === "task" || id === "insertToc" || id === "copyToc") {
       syncMarkdownFromPreview();
       var command = commands.find(function (item) { return item.id === id; });
       if (command) command.run();
@@ -2488,6 +2494,33 @@
     if (!url) return;
     var value = "[" + selected + "](" + url + ")";
     setInputValue(input.value.slice(0, start) + value + input.value.slice(end), start + 1, start + 1 + selected.length);
+  }
+
+  function toggleComment() {
+    var value = input.value;
+    var start = input.selectionStart;
+    var end = input.selectionEnd;
+    var range = start === end ? getSelectedLineRange() : { start: start, end: end };
+    var selected = value.slice(range.start, range.end);
+    var trimmed = selected.trim();
+    if (/^<!--[\s\S]*-->$/.test(trimmed)) {
+      var leading = selected.indexOf(trimmed);
+      var trailing = selected.length - leading - trimmed.length;
+      var inner = trimmed.slice(4, -3);
+      if (inner.charAt(0) === " " && inner.charAt(inner.length - 1) === " ") {
+        inner = inner.slice(1, -1);
+      } else if (inner.charAt(0) === "\n" && inner.charAt(inner.length - 1) === "\n") {
+        inner = inner.slice(1, -1);
+      }
+      var uncommented = selected.slice(0, leading) + inner + selected.slice(selected.length - trailing);
+      setInputValue(value.slice(0, range.start) + uncommented + value.slice(range.end), range.start + leading, range.start + leading + inner.length);
+      return;
+    }
+    var next = selected.indexOf("\n") === -1
+      ? "<!-- " + (selected || "comment") + " -->"
+      : "<!--\n" + selected + "\n-->";
+    var selectionOffset = selected.indexOf("\n") === -1 ? 5 : 5;
+    setInputValue(value.slice(0, range.start) + next + value.slice(range.end), range.start + selectionOffset, range.start + selectionOffset + (selected || "comment").length);
   }
 
   function insertImage() {
@@ -2937,6 +2970,9 @@
     } else if (mod && event.key.toLowerCase() === "l") {
       event.preventDefault();
       dispatchCommand("link");
+    } else if (mod && isShortcutKey(event, "/", "?")) {
+      event.preventDefault();
+      dispatchCommand("comment");
     } else if (mod && event.key === "1") {
       event.preventDefault();
       applyHeading(1);
@@ -2977,6 +3013,7 @@
   }
 
   function isShortcutKey(event, key, shiftedKey) {
+    if (key === "/" && event.code === "Slash") return true;
     return event.key === key || event.key === shiftedKey || event.code === "Digit" + key;
   }
 
