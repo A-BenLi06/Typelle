@@ -467,6 +467,28 @@ Code \`&amp;\` stays literal.`;
         assert(entityRoundTrip.includes("AT&amp;T &copy; &#169; &#x2713; &lt;tag&gt; &notreal;."), "HTML entities should round-trip in Markdown");
         assert(entityRoundTrip.includes("`&amp;`"), "code-span entity source should round-trip unchanged");
 
+        step("variable backtick code spans");
+        const codeSpanMarkdown = [
+          "# Code Spans",
+          "",
+          "Use `` `literal` `` and ```a `` pair``` plus `simple`.",
+          "Escaped \\`tick\\` stays text.",
+          "Entity `&amp;` stays literal."
+        ].join("\n");
+        await setMarkdown(doc, source, write, split, codeSpanMarkdown);
+        const codeSpanParagraphs = Array.from(preview.querySelectorAll("p"));
+        const codeSpanValues = Array.from(preview.querySelectorAll('p code[data-md-code-span="true"]')).map((code) => code.textContent);
+        assert(codeSpanValues.includes("`literal`"), "double-backtick code span should render literal backticks");
+        assert(codeSpanValues.includes("a `` pair"), "triple-backtick code span should render inner double backticks");
+        assert(codeSpanValues.includes("simple"), "single-backtick code span should still render");
+        assert(codeSpanValues.includes("&amp;"), "entities inside code spans should stay literal");
+        assert(codeSpanParagraphs.some((paragraph) => paragraph.textContent.includes("`tick` stays text")), "escaped backticks should stay text");
+        await syncFromPreview(win);
+        const codeSpanRoundTrip = normalize(source.value);
+        assert(codeSpanRoundTrip.includes("Use `` `literal` `` and ```a `` pair``` plus `simple`."), "variable backtick code spans should round-trip");
+        assert(codeSpanRoundTrip.includes("Escaped \\`tick\\` stays text."), "escaped backticks should round-trip outside code spans");
+        assert(codeSpanRoundTrip.includes("Entity `&amp;` stays literal."), "code-span entity source should round-trip");
+
         step("complex markdown round trip");
         await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
@@ -541,7 +563,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, markdown comments, raw HTML preservation, HTML entity preservation, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

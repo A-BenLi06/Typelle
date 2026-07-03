@@ -2192,9 +2192,7 @@
       return token;
     }
 
-    text = text.replace(/`([^`]+)`/g, function (_, code) {
-      return hold("<code>" + code + "</code>");
-    });
+    text = replaceMarkdownCodeSpanTokens(text, hold);
     text = replaceSafeInlineHtmlTokens(text, hold);
     text = replaceMarkdownHtmlEntityTokens(text, hold);
     text = replaceMarkdownReferenceImageTokens(text, references, hold);
@@ -2259,6 +2257,63 @@
       var name = String(tag || "").toLowerCase();
       return hold("<" + name + " data-md-html-inline=\"" + escapeAttr(name) + "\">" + content + "</" + name + ">");
     });
+  }
+
+  function replaceMarkdownCodeSpanTokens(value, hold) {
+    var text = String(value || "");
+    var output = "";
+    var cursor = 0;
+    while (cursor < text.length) {
+      var start = text.indexOf("`", cursor);
+      if (start === -1) {
+        output += text.slice(cursor);
+        break;
+      }
+      if (isEscapedMarkdownPosition(text, start)) {
+        output += text.slice(cursor, start + 1);
+        cursor = start + 1;
+        continue;
+      }
+      var fenceLength = countMarkdownBacktickRun(text, start);
+      var bodyStart = start + fenceLength;
+      var end = findMarkdownCodeSpanEnd(text, bodyStart, fenceLength);
+      if (end === -1) {
+        output += text.slice(cursor, bodyStart);
+        cursor = bodyStart;
+        continue;
+      }
+      var rawBody = text.slice(bodyStart, end);
+      var normalizedBody = normalizeMarkdownCodeSpanBody(rawBody);
+      output += text.slice(cursor, start) + renderMarkdownCodeSpan(fenceLength, rawBody, normalizedBody, hold);
+      cursor = end + fenceLength;
+    }
+    return output;
+  }
+
+  function findMarkdownCodeSpanEnd(text, start, fenceLength) {
+    for (var index = start; index < text.length; index += 1) {
+      if (text.charAt(index) !== "`") continue;
+      var tickLength = countMarkdownBacktickRun(text, index);
+      if (tickLength === fenceLength) return index;
+      index += tickLength - 1;
+    }
+    return -1;
+  }
+
+  function normalizeMarkdownCodeSpanBody(value) {
+    var text = String(value || "").replace(/\r?\n/g, " ");
+    if (/^ .+ $/.test(text) && /[^ ]/.test(text.slice(1, -1))) {
+      return text.slice(1, -1);
+    }
+    return text;
+  }
+
+  function renderMarkdownCodeSpan(fenceLength, rawBody, normalizedBody, hold) {
+    var raw = decodeHtmlText(rawBody);
+    var normalized = decodeHtmlText(normalizedBody);
+    return hold("<code data-md-code-span=\"true\" data-md-code-fence=\"" + fenceLength +
+      "\" data-md-code-raw=\"" + encodeDataAttr(raw) +
+      "\" data-md-code-text=\"" + encodeDataAttr(normalized) + "\">" + normalizedBody + "</code>");
   }
 
   function replaceMarkdownHtmlEntityTokens(value, hold) {
@@ -6611,7 +6666,16 @@
         var inlineMath = cleanText(node.getAttribute("data-md-inline-math") || content || node.textContent);
         return "$" + normalizeInlineMathSource(inlineMath) + "$";
       }
-      if (tag === "code") return "`" + cleanText(content) + "`";
+      if (tag === "code") {
+        var codeText = String(node.textContent || "").replace(/\u00a0/g, " ");
+        var originalCode = decodeDataAttr(node.getAttribute("data-md-code-raw") || "");
+        var originalCodeText = decodeDataAttr(node.getAttribute("data-md-code-text") || "");
+        var originalFence = Number(node.getAttribute("data-md-code-fence") || 0);
+        if (node.getAttribute("data-md-code-span") === "true" && originalCode && codeText === originalCodeText) {
+          return "`".repeat(Math.max(1, originalFence)) + originalCode + "`".repeat(Math.max(1, originalFence));
+        }
+        return formatMarkdownCodeSpan(codeText);
+      }
       if (tag === "kbd") return "<kbd>" + normalizeKbdText(content || node.textContent) + "</kbd>";
       if (tag === "a") {
         var refId = node.getAttribute("data-md-reference-id") || "";
@@ -7558,6 +7622,12 @@
       .replace(/'/g, "&#39;");
   }
 
+  function decodeHtmlText(value) {
+    var element = document.createElement("textarea");
+    element.innerHTML = String(value || "");
+    return element.value;
+  }
+
   function escapeAttr(value) {
     return escapeHtml(value).replace(/`/g, "&#96;");
   }
@@ -7612,6 +7682,19 @@
     return String(code || "").split("\n").map(function (line) {
       return "    " + line;
     }).join("\n");
+  }
+
+  function formatMarkdownCodeSpan(value) {
+    var text = String(value || "").replace(/\r?\n/g, " ");
+    var longest = 0;
+    var match;
+    var pattern = /`+/g;
+    while ((match = pattern.exec(text))) {
+      longest = Math.max(longest, match[0].length);
+    }
+    var fence = "`".repeat(longest + 1 || 1);
+    var needsPadding = !text || /^ | $|^`|`$/.test(text);
+    return fence + (needsPadding ? " " : "") + text + (needsPadding ? " " : "") + fence;
   }
 
   function normalizeFrontmatterFence(value) {

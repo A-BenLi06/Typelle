@@ -954,6 +954,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /copyMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC copy command`);
   assertText(appJs, /isEscapedMarkdownPipe/i, `${configuration}|${platform} packaged escaped table pipe parser`);
   assertText(appJs, /countMarkdownBacktickRun/i, `${configuration}|${platform} packaged table code-span pipe parser`);
+  assertText(appJs, /replaceMarkdownCodeSpanTokens/i, `${configuration}|${platform} packaged variable backtick code-span parser`);
+  assertText(appJs, /data-md-code-span/i, `${configuration}|${platform} packaged inline code-span metadata`);
+  assertText(appJs, /formatMarkdownCodeSpan/i, `${configuration}|${platform} packaged inline code-span serializer`);
   assertText(appJs, /escapeMarkdownTableCell/i, `${configuration}|${platform} packaged table pipe serializer`);
   assertText(appJs, /replaceMarkdownResourceTokens/i, `${configuration}|${platform} packaged inline resource parser`);
   assertText(appJs, /findMarkdownLinkLabelEnd/i, `${configuration}|${platform} packaged nested inline link label scanner`);
