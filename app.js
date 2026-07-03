@@ -1794,8 +1794,9 @@
         continue;
       }
 
-      if (/^[-*_]{3,}\s*$/.test(trimmed)) {
-        addBlock("rule", "Horizontal rule", startLine, "<hr>");
+      var thematicBreak = parseMarkdownThematicBreak(line);
+      if (thematicBreak) {
+        addBlock("rule", "Horizontal rule", startLine, renderMarkdownThematicBreak(thematicBreak.raw));
         i += 1;
         continue;
       }
@@ -2046,6 +2047,10 @@
   function renderMarkdownComment(raw) {
     return "<section class=\"md-comment\" data-md-comment=\"" + encodeDataAttr(raw) +
       "\" contenteditable=\"false\" hidden></section>";
+  }
+
+  function renderMarkdownThematicBreak(raw) {
+    return "<hr data-md-rule=\"" + encodeDataAttr(raw || "---") + "\">";
   }
 
   function renderMarkdownHtmlBlock(raw) {
@@ -2839,7 +2844,7 @@
       /^>/.test(line) ||
       /^\s*(?:[-+*]|\d+[.)])(?:\s+.*)?$/.test(line) ||
       /^\[\^?[^\]]+]:/.test(line) ||
-      /^[-*_]{3,}\s*$/.test(line.trim()) ||
+      Boolean(parseMarkdownThematicBreak(line)) ||
       isTableStart(lines, index);
   }
 
@@ -2870,6 +2875,16 @@
       closing = true;
     }
     return { level: match[2].length, text: text, closing: closing };
+  }
+
+  function parseMarkdownThematicBreak(line) {
+    var text = String(line || "");
+    var match = /^( {0,3})([-*_])(?:[ \t]*\2){2,}[ \t]*$/.exec(text);
+    if (!match) return null;
+    return {
+      marker: match[2],
+      raw: text.replace(/[ \t]+$/g, ""),
+    };
   }
 
   function parseMarkdownFenceStart(line) {
@@ -6108,7 +6123,7 @@
       next = createVisualBlock("ordered");
     } else if (marker === ">") {
       next = createVisualBlock("quote");
-    } else if (/^[-*_]{3,}$/.test(marker)) {
+    } else if (parseMarkdownThematicBreak(marker)) {
       next = document.createElement("hr");
     } else if (/^- \[[ xX]\]$/.test(marker)) {
       next = createVisualBlock("task");
@@ -6816,7 +6831,10 @@
           return "| " + headers.map(function (_, index) { return row[index] || ""; }).join(" | ") + " |";
         }).join("\n") + "\n\n";
       }
-      if (tag === "hr") return "\n---\n\n";
+      if (tag === "hr") {
+        var rule = decodeDataAttr(node.getAttribute("data-md-rule") || "");
+        return "\n" + (parseMarkdownThematicBreak(rule) ? rule : "---") + "\n\n";
+      }
       if (tag === "p" || tag === "div" || tag === "section") return "\n" + cleanText(content) + "\n\n";
       if (tag === "br" && node.hasAttribute("data-md-hard-break")) return "\\\n";
       if (tag === "br") return "\n";

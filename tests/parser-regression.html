@@ -49,6 +49,14 @@
         return String(value || "").replace(/\r\n?/g, "\n").trim();
       }
 
+      function decodeDataAttr(value) {
+        try {
+          return decodeURIComponent(escape(atob(String(value || ""))));
+        } catch (_) {
+          return "";
+        }
+      }
+
       function count(value, needle) {
         return String(value || "").split(needle).length - 1;
       }
@@ -373,6 +381,32 @@ Keep \\*literal emphasis\\*, \\_literal underscore\\_, \\[brackets\\], and \\@no
         const hardBreakRoundTrip = normalize(source.value);
         assert(hardBreakRoundTrip.includes("First hard\\\nSecond hard\\\nThird line Soft wrap"), "paragraph hard breaks should round-trip as explicit Markdown hard breaks");
 
+        step("thematic breaks");
+        const thematicBreakMarkdown = `
+# Thematic Breaks
+
+Above
+***
+Middle
+  * * *
+Below
+
+    ***
+`;
+        await setMarkdown(doc, source, write, split, thematicBreakMarkdown);
+
+        const thematicBreaks = Array.from(preview.querySelectorAll('hr[data-md-rule]'));
+        assert(thematicBreaks.length === 2, "thematic breaks should render as horizontal rules with source metadata");
+        assert(decodeDataAttr(thematicBreaks[0].getAttribute("data-md-rule")) === "***", "plain thematic break marker should be preserved");
+        assert(decodeDataAttr(thematicBreaks[1].getAttribute("data-md-rule")) === "  * * *", "spaced thematic break marker should preserve indentation and marker spacing");
+        assert(preview.querySelector("pre").textContent.includes("***"), "four-space indented break-looking line should remain code");
+
+        await syncFromPreview(win);
+        const thematicBreakRoundTrip = normalize(source.value);
+        assert(thematicBreakRoundTrip.includes("\n***\n"), "plain thematic break marker should round-trip with original spelling");
+        assert(thematicBreakRoundTrip.includes("\n  * * *\n"), "spaced thematic break marker should round-trip with original spelling");
+        assert(thematicBreakRoundTrip.includes("    ***"), "indented thematic-looking code should round-trip as code");
+
         step("setext headings");
         const setextMarkdown = `
 Setext Primary
@@ -634,7 +668,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, thematic breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
