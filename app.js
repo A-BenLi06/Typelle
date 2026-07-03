@@ -2243,6 +2243,13 @@
         "\" data-md-autolink=\"true\" data-md-autolink-style=\"www\" data-md-autolink-raw=\"" + encodeDataAttr(token.href) +
         "\" target=\"_blank\" rel=\"noopener noreferrer\">" + token.href + "</a>") + token.trailing;
     });
+    text = text.replace(/(^|[\s>])([^\s<>]*@[^\s<>]+)/g, function (_, lead, value) {
+      var token = splitAutolinkToken(value);
+      if (!isMarkdownEmailAutolinkTarget(token.href)) return lead + value;
+      return lead + hold("<a href=\"" + (sanitizeUrl("mailto:" + token.href) || "#") +
+        "\" data-md-autolink=\"true\" data-md-autolink-style=\"email\" data-md-autolink-raw=\"" + encodeDataAttr(token.href) +
+        "\" target=\"_blank\" rel=\"noopener noreferrer\">" + token.href + "</a>") + token.trailing;
+    });
     text = text.replace(/(^|[\s>])@([A-Za-z0-9_-]+)/g, function (_, lead, name) {
       return lead + hold("<span class=\"mention\">@" + name + "</span>");
     });
@@ -2284,7 +2291,7 @@
       var label = target;
       if (/^(https?:\/\/|mailto:)[^\s<>]*$/i.test(target)) {
         href = target;
-      } else if (/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/.test(target)) {
+      } else if (isMarkdownEmailAutolinkTarget(target)) {
         href = "mailto:" + target;
       }
       if (!href) return match;
@@ -2741,6 +2748,10 @@
       href = href.slice(0, -1);
     }
     return { href: href, trailing: trailing };
+  }
+
+  function isMarkdownEmailAutolinkTarget(value) {
+    return /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/.test(String(value || ""));
   }
 
   function hasUnmatchedClosingAutolinkPunctuation(value) {
@@ -6801,6 +6812,10 @@
           var wwwRaw = decodeDataAttr(node.getAttribute("data-md-autolink-raw") || "");
           if (isWwwAutolinkEquivalent(content, href, wwwRaw)) return wwwRaw;
         }
+        if (node.getAttribute("data-md-autolink-style") === "email") {
+          var emailRaw = decodeDataAttr(node.getAttribute("data-md-autolink-raw") || "");
+          if (isEmailAutolinkEquivalent(content, href, emailRaw)) return emailRaw;
+        }
         if (node.getAttribute("data-md-autolink") === "true" && isAutolinkEquivalent(content, href)) {
           return normalizeAutolinkText(href);
         }
@@ -7778,7 +7793,7 @@
     var link = normalizeAutolinkText(href);
     if (!target || text !== target) return false;
     if (/^(https?:\/\/|mailto:)/i.test(target)) return link === target;
-    if (/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/.test(target)) {
+    if (isMarkdownEmailAutolinkTarget(target)) {
       return link === "mailto:" + target;
     }
     return false;
@@ -7789,6 +7804,13 @@
     var target = normalizeAutolinkText(raw);
     var link = normalizeAutolinkText(href);
     return /^www\./i.test(target) && text === target && link === "https://" + target;
+  }
+
+  function isEmailAutolinkEquivalent(label, href, raw) {
+    var text = normalizeAutolinkText(label);
+    var target = normalizeAutolinkText(raw);
+    var link = normalizeAutolinkText(href);
+    return isMarkdownEmailAutolinkTarget(target) && text === target && link === "mailto:" + target;
   }
 
   function normalizeMarkdownDestination(value) {

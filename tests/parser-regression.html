@@ -356,6 +356,30 @@ Visit www.example.com/path, keep www.example.com/a_(draft). and ignore www.local
         const wwwAutolinkRoundTrip = normalize(source.value);
         assert(wwwAutolinkRoundTrip.includes("Visit www.example.com/path, keep www.example.com/a_(draft). and ignore www.local."), "www autolinks should round-trip with source spelling and outside punctuation");
 
+        step("bare email autolinks");
+        const emailAutolinkMarkdown = `
+# Email Autolinks
+
+Contact editor@example.com, copy support.team@example.co.uk. Ignore a@b and path editor@example.com/docs.
+Keep \`editor@example.com\` code.
+`;
+        await setMarkdown(doc, source, write, split, emailAutolinkMarkdown);
+
+        const emailLinks = Array.from(preview.querySelectorAll('a[data-md-autolink-style="email"]'));
+        assert(emailLinks.length === 2, "bare email autolinks should render valid dotted email domains only");
+        assert(emailLinks[0].getAttribute("href") === "mailto:editor@example.com" && emailLinks[0].textContent === "editor@example.com", "bare email autolink should use mailto href while keeping source label");
+        assert(emailLinks[1].getAttribute("href") === "mailto:support.team@example.co.uk" && emailLinks[1].textContent === "support.team@example.co.uk", "bare email autolink should support dotted local and domain parts");
+        assert(preview.textContent.includes("editor@example.com, copy"), "bare email autolink comma should remain visible after the link");
+        assert(preview.textContent.includes("support.team@example.co.uk."), "bare email autolink period should remain visible after the link");
+        assert(preview.textContent.includes("Ignore a@b"), "single-label email domains should stay literal");
+        assert(preview.textContent.includes("path editor@example.com/docs"), "email-like text with path suffix should stay literal");
+        assert(Array.from(preview.querySelectorAll("code")).some((code) => code.textContent === "editor@example.com"), "bare email syntax inside code should stay literal");
+
+        await syncFromPreview(win);
+        const emailAutolinkRoundTrip = normalize(source.value);
+        assert(emailAutolinkRoundTrip.includes("Contact editor@example.com, copy support.team@example.co.uk. Ignore a@b and path editor@example.com/docs."), "bare email autolinks should round-trip with source spelling and outside punctuation");
+        assert(emailAutolinkRoundTrip.includes("Keep `editor@example.com` code."), "code span bare email syntax should round-trip");
+
         step("inline marker variants");
         const inlineMarkerMarkdown = `
 # Inline Marker Variants
@@ -712,7 +736,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

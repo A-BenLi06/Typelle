@@ -988,6 +988,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /isAngleAutolinkEquivalent/i, `${configuration}|${platform} packaged angle autolink serializer guard`);
   assertText(appJs, /data-md-autolink-style=\\?"www\\?"/i, `${configuration}|${platform} packaged www autolink metadata`);
   assertText(appJs, /isWwwAutolinkEquivalent/i, `${configuration}|${platform} packaged www autolink serializer guard`);
+  assertText(appJs, /data-md-autolink-style=\\?"email\\?"/i, `${configuration}|${platform} packaged bare email autolink metadata`);
+  assertText(appJs, /isMarkdownEmailAutolinkTarget/i, `${configuration}|${platform} packaged bare email autolink parser`);
+  assertText(appJs, /isEmailAutolinkEquivalent/i, `${configuration}|${platform} packaged bare email autolink serializer guard`);
   assertText(appJs, /replaceEscapedMarkdownPunctuation/i, `${configuration}|${platform} packaged escaped inline punctuation renderer`);
   assertText(appJs, /data-md-escaped-punctuation/i, `${configuration}|${platform} packaged escaped inline punctuation metadata`);
   assertText(appJs, /renderParagraph\(paragraph/i, `${configuration}|${platform} packaged paragraph hard-break renderer`);
