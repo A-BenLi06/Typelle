@@ -998,6 +998,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /openBackup/i, `${configuration}|${platform} packaged workspace backup open bridge`);
   assertText(appJs, /removeRecentMarkdown/i, `${configuration}|${platform} packaged recent remove bridge`);
   assertText(appJs, /clearRecentMarkdown/i, `${configuration}|${platform} packaged recent clear bridge`);
+  assertText(appJs, /readDroppedFileParts/i, `${configuration}|${platform} packaged ordered dropped-file reader`);
+  assertText(appJs, /createCombinedDroppedFilesMarkdown/i, `${configuration}|${platform} packaged dropped multi-file Markdown merge`);
+  assertText(appJs, /# Dropped files/i, `${configuration}|${platform} packaged dropped multi-file heading`);
   assertText(appJs, /nativeFileBound/i, `${configuration}|${platform} packaged native file binding guard`);
   assertText(appJs, /clearCurrentFile/i, `${configuration}|${platform} packaged native file clear bridge`);
   assertNoText(indexHtml + "\n" + appJs, /SOTA Markdown Draft|marktext|milkdown/i, `${configuration}|${platform} old draft sample text`);

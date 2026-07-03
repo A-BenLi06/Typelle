@@ -351,6 +351,8 @@
     newDocument: createNewDocument,
     visualListEnter: handleVisualListEnter,
     visualListIndent: handleVisualListIndent,
+    applyDroppedFileParts: applyCombinedDroppedFileParts,
+    buildDroppedFilesMarkdown: createCombinedDroppedFilesMarkdown,
     debugRunFileSelfTest: debugRunFileSelfTest,
     saveForSuspension: saveForSuspension,
   };
@@ -5719,23 +5721,92 @@
   function handleDrop(event) {
     var files = Array.prototype.slice.call(event.dataTransfer.files || []);
     if (!files.length) return;
-    var hasMarkdownFile = files.some(function (file) { return /\.(md|markdown|txt)$/i.test(file.name); });
-    if (hasMarkdownFile && !confirmDiscardChanges("opening a dropped document")) return;
+    var markdownFiles = files.filter(isDroppedMarkdownFile);
+    var imageFiles = files.filter(isDroppedImageFile);
+    var supportedFiles = files.filter(function (file) {
+      return isDroppedMarkdownFile(file) || isDroppedImageFile(file);
+    });
+    if (!markdownFiles.length && !imageFiles.length) return;
+    if (markdownFiles.length && !confirmDiscardChanges("opening a dropped document")) return;
     event.preventDefault();
-    files.forEach(function (file) {
-      if (/\.(md|markdown|txt)$/i.test(file.name)) {
+    if (markdownFiles.length === 1 && supportedFiles.length === 1) {
+      readFile(markdownFiles[0], function (text) {
+        applyDroppedMarkdown(text, markdownFiles[0].name);
+      });
+      return;
+    }
+    if (markdownFiles.length) {
+      readDroppedFileParts(supportedFiles, applyCombinedDroppedFileParts);
+      return;
+    }
+    imageFiles.forEach(insertImageFile);
+  }
+
+  function isDroppedMarkdownFile(file) {
+    return /\.(md|markdown|txt)$/i.test(file && file.name);
+  }
+
+  function isDroppedImageFile(file) {
+    return /^image\//.test(file && file.type);
+  }
+
+  function applyDroppedMarkdown(text, fileName) {
+    input.value = String(text || "").replace(/\r\n?/g, "\n");
+    docTitle.value = String(fileName || "Dropped file").replace(/\.(md|markdown|txt)$/i, "");
+    updateAll();
+    markDocumentPersisted(fileName || "", "");
+    clearNativeCurrentFile();
+    flushHistory("drop");
+  }
+
+  function readDroppedFileParts(files, done) {
+    var parts = new Array(files.length);
+    var remaining = files.length;
+    if (!remaining) {
+      done([]);
+      return;
+    }
+    files.forEach(function (file, index) {
+      var complete = function (part) {
+        parts[index] = part;
+        remaining -= 1;
+        if (!remaining) done(parts.filter(Boolean));
+      };
+      if (isDroppedMarkdownFile(file)) {
         readFile(file, function (text) {
-          input.value = text.replace(/\r\n?/g, "\n");
-          docTitle.value = file.name.replace(/\.(md|markdown|txt)$/i, "");
-          updateAll();
-          markDocumentPersisted(file.name, "");
-          clearNativeCurrentFile();
-          flushHistory("drop");
+          complete({ fileName: file.name, markdown: String(text || "").replace(/\r\n?/g, "\n") });
         });
-      } else if (/^image\//.test(file.type)) {
-        insertImageFile(file);
+      } else if (isDroppedImageFile(file)) {
+        readImageFileDataUrl(file, function (url) {
+          complete({ fileName: file.name, markdown: "![" + normalizeMarkdownInlineText(file.name || "image") + "](" + normalizeMarkdownDestination(url) + ")" });
+        });
+      } else {
+        complete(null);
       }
     });
+  }
+
+  function applyCombinedDroppedFileParts(parts) {
+    parts = (parts || []).filter(function (part) { return part && part.fileName; });
+    if (!parts.length) return false;
+    input.value = createCombinedDroppedFilesMarkdown(parts);
+    docTitle.value = "Dropped files";
+    updateAll();
+    markDocumentPersisted("Dropped files.md", "");
+    clearNativeCurrentFile();
+    flushHistory("drop");
+    saveState.textContent = "Merged dropped files";
+    return true;
+  }
+
+  function createCombinedDroppedFilesMarkdown(parts) {
+    var sections = (parts || []).filter(function (part) { return part && part.fileName; }).map(function (part) {
+      var title = normalizeMarkdownInlineText(part.fileName || "Dropped file") || "Dropped file";
+      var markdown = String(part.markdown || "").replace(/\r\n?/g, "\n").trim();
+      if (!markdown) markdown = "_Dropped file was empty._";
+      return "## " + title + "\n\n" + markdown;
+    });
+    return "# Dropped files\n\n" + sections.join("\n\n");
   }
 
   function handleImport() {
@@ -5769,10 +5840,15 @@
   }
 
   function insertImageFile(file) {
+    readImageFileDataUrl(file, function (url) {
+      insertBlock("![" + file.name + "](" + url + ")");
+    });
+  }
+
+  function readImageFileDataUrl(file, done) {
     var reader = new FileReader();
     reader.onload = function () {
-      var url = typeof reader.result === "string" ? reader.result : "";
-      insertBlock("![" + file.name + "](" + url + ")");
+      done(typeof reader.result === "string" ? reader.result : "");
     };
     reader.readAsDataURL(file);
   }

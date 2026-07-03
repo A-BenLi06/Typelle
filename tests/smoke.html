@@ -1262,6 +1262,20 @@
         assert(source.value === "", "confirmed new document should clear markdown");
         assert(doc.getElementById("docTitle").value === "Untitled", "new document should reset the title");
         assert(!win.__MarkdownStudioTest.isDirty(), "new blank document should start clean");
+        assert(win.__MarkdownStudioTest.applyDroppedFileParts([
+          { fileName: "alpha.md", markdown: "# Alpha\n\nFirst dropped file." },
+          { fileName: "notes.txt", markdown: "Plain text note." },
+          { fileName: "diagram.png", markdown: "![diagram.png](data:image/png;base64,AAAA)" }
+        ]), "dropped multi-file merge should apply a combined Markdown draft");
+        assert(source.value.includes("# Dropped files"), "dropped multi-file merge should add a document heading");
+        assert(source.value.includes("## alpha.md"), "dropped multi-file merge should keep the first file section");
+        assert(source.value.includes("## notes.txt"), "dropped multi-file merge should keep the second file section");
+        assert(source.value.includes("![diagram.png](data:image/png;base64,AAAA)"), "dropped multi-file merge should keep dropped images as Markdown");
+        assert(doc.getElementById("docTitle").value === "Dropped files", "dropped multi-file merge should use an unbound draft title");
+        assert(win.__MarkdownStudioTest.getAboutInfo().currentFile === "Dropped files.md", "dropped multi-file merge should expose a draft filename");
+        assert(!win.__MarkdownStudioTest.isDirty(), "dropped multi-file merge should start clean");
+        assert(win.__MarkdownStudioTest.newDocument(), "new document should reset after dropped multi-file merge");
+        assert(doc.getElementById("docTitle").value === "Untitled", "post-drop reset should restore the untitled draft");
         split.click();
         source.value = "# Unsaved\n\nDraft";
         input(source);
@@ -1511,7 +1525,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, native rich HTML clipboard copy, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC, plain-text export/copy, self-contained HTML export, clipboard copy, native rich HTML clipboard copy, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, dropped multi-file merge, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();
