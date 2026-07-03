@@ -17,7 +17,7 @@ Date checked: 2026-07-03
 - The command palette can copy the current Markdown source, a complete self-contained HTML document, or rendered plain text to the clipboard; the UWP host provides native Windows text clipboard support plus rich HTML clipboard payloads with rendered-text fallback.
 - The command palette can copy the current native file path when the UWP host has a bound `StorageFile`.
 - The command palette can share the current document through the Windows share UI with Markdown text, a standalone HTML payload, and a temporary `.md` file attachment when running in the UWP host.
-- The UWP package registers as a Windows share target for shared `.md`, `.markdown`, and `.txt` files, common image files, plus Text, HTML, WebLink, and Bitmap payloads; incoming HTML share payloads are converted into editable Markdown, image shares open as Markdown data images, and multiple shared files are merged into one sectioned unbound document.
+- The UWP package registers as a Windows share target for shared `.md`, `.markdown`, and `.txt` files, common image files, plus Text, HTML, WebLink, and Bitmap payloads; incoming HTML share payloads are converted into editable Markdown, WebLink payloads open as Markdown links, image shares open as Markdown data images, and multiple shared files are merged into one sectioned unbound document.
 - The command palette can export rendered plain text through browser download or a native UWP `.txt` save picker.
 - The command palette can build a Markdown table of contents from the current outline, insert it at the cursor, or copy it as Markdown links.
 - The command palette can reveal the current native Markdown file's folder through the UWP host when the document was opened, activated, reopened from MRU, or saved through a native picker.
@@ -66,7 +66,7 @@ It also verifies UWP title-bar theme sync and checks that the packaged UWP host 
 
 It also verifies UWP suspension autosave flushing and checks that the UWP app takes a suspension deferral before invoking the editor save script.
 
-It also verifies `.md`/`.markdown`/`.txt` plus image share-target file registration, StorageItems/Text/HTML/WebLink/Bitmap share-target registration, HTML-to-Markdown conversion for incoming HTML shares, image-to-Markdown conversion for file and Bitmap shares, multi-file share-target merging, and UWP share-target activation source handling.
+It also verifies `.md`/`.markdown`/`.txt` plus image share-target file registration, StorageItems/Text/HTML/WebLink/Bitmap share-target registration, HTML-to-Markdown conversion for incoming HTML shares, WebLink-to-Markdown conversion for incoming link shares, image-to-Markdown conversion for file and Bitmap shares, multi-file share-target merging, and UWP share-target activation source handling.
 
 The current handoff gate and known release limits are recorded in `docs/release-audit.md`.
 

@@ -1395,6 +1395,8 @@ function verifyUwpSourceFeatures() {
   assertText(app, /ConvertInlineHtmlToMarkdown/i, "UWP share target inline HTML Markdown conversion");
   assertText(app, /GetHtmlAttribute/i, "UWP share target HTML attribute handling");
   assertText(app, /GetWebLinkAsync/i, "UWP share target link import");
+  assertText(app, /CreateSharedWebLinkMarkdown/i, "UWP share target WebLink Markdown conversion");
+  assertText(app, /\[\s*"\s*\+\s*label\s*\+\s*"\]\("\s*\+\s*href\s*\+\s*"\)"/i, "UWP share target WebLink Markdown link output");
   assertText(app, /GetBitmapAsync/i, "UWP share target bitmap import");
   assertText(app, /CreateSharedImageMarkdownAsync/i, "UWP share target image file Markdown conversion");
   assertText(app, /CreateSharedBitmapMarkdownAsync/i, "UWP share target bitmap Markdown conversion");

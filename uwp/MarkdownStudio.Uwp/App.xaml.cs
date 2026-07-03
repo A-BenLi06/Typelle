@@ -191,7 +191,7 @@ namespace MarkdownStudio.Uwp
             else if (data.Contains(StandardDataFormats.WebLink))
             {
                 var link = await data.GetWebLinkAsync();
-                markdown = link == null ? string.Empty : link.AbsoluteUri;
+                markdown = CreateSharedWebLinkMarkdown(link, title);
             }
             else if (data.Contains(StandardDataFormats.Bitmap))
             {
@@ -208,6 +208,30 @@ namespace MarkdownStudio.Uwp
                 FileName = NormalizeSharedDocumentName(title),
                 Markdown = markdown
             };
+        }
+
+        private static string CreateSharedWebLinkMarkdown(Uri link, string title)
+        {
+            if (link == null)
+            {
+                return string.Empty;
+            }
+
+            var href = NormalizeMarkdownUrl(link.IsAbsoluteUri ? link.AbsoluteUri : link.OriginalString);
+            if (string.IsNullOrWhiteSpace(href))
+            {
+                return string.Empty;
+            }
+
+            var label = SanitizeMarkdownLabel(title);
+            if (string.IsNullOrWhiteSpace(label))
+            {
+                label = SanitizeMarkdownLabel(link.IsAbsoluteUri && !string.IsNullOrWhiteSpace(link.Host)
+                    ? link.Host
+                    : href);
+            }
+
+            return "[" + label + "](" + href + ")";
         }
 
         private static async Task<PendingSharedDocument> CreateSharedFileDocumentAsync(DataPackageView data, string title)
