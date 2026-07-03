@@ -1800,12 +1800,13 @@
         continue;
       }
 
-      var heading = line.match(/^(#{1,6})\s+(.+)$/);
+      var heading = parseMarkdownAtxHeading(line);
       if (heading) {
-        var level = heading[1].length;
-        var text = stripMarkdown(heading[2]);
+        var level = heading.level;
+        var text = stripMarkdown(heading.text);
         var slug = slugify(text);
-        addBlock("heading", text, startLine, "<h" + level + " id=\"" + slug + "\">" + renderInline(heading[2], references, footnotes) + "</h" + level + ">");
+        var headingAttrs = heading.closing ? " data-md-heading-closing=\"true\" data-md-heading-raw=\"" + encodeDataAttr(heading.text) + "\"" : "";
+        addBlock("heading", text, startLine, "<h" + level + " id=\"" + slug + "\"" + headingAttrs + ">" + renderInline(heading.text, references, footnotes) + "</h" + level + ">");
         outline.push({ level: level, text: text, slug: slug, line: startLine });
         i += 1;
         continue;
@@ -2809,7 +2810,7 @@
 
   function isBlockStarter(lines, index) {
     var line = lines[index] || "";
-    return /^(#{1,6})\s+/.test(line) ||
+    return Boolean(parseMarkdownAtxHeading(line)) ||
       /^(```|~~~)/.test(line) ||
       isMarkdownCommentStart(line) ||
       isMarkdownHtmlBlockStart(line) ||
@@ -2835,6 +2836,19 @@
 
   function isMarkdownCommentEnd(line) {
     return /-->/.test(String(line || ""));
+  }
+
+  function parseMarkdownAtxHeading(line) {
+    var match = /^( {0,3})(#{1,6})(?:[ \t]+|$)([^\n]*)$/.exec(String(line || ""));
+    if (!match) return null;
+    var text = (match[3] || "").replace(/[ \t]+$/g, "");
+    var closing = false;
+    var closingMatch = /^(.*?)[ \t]+#{1,}[ \t]*$/.exec(text);
+    if (closingMatch) {
+      text = closingMatch[1].replace(/[ \t]+$/g, "");
+      closing = true;
+    }
+    return { level: match[2].length, text: text, closing: closing };
   }
 
   function parseMarkdownFenceStart(line) {
@@ -6678,7 +6692,11 @@
         if (node.getAttribute("data-md-heading-style") === "setext" && headingLevel <= 2) {
           return "\n" + headingText + "\n" + renderSetextHeadingUnderline(headingText, headingLevel) + "\n\n";
         }
-        return "\n" + "#".repeat(headingLevel) + " " + headingText + "\n\n";
+        var headingMarker = "#".repeat(headingLevel);
+        if (node.getAttribute("data-md-heading-closing") === "true") {
+          return "\n" + headingMarker + (headingText ? " " + headingText + " " : " ") + headingMarker + "\n\n";
+        }
+        return "\n" + headingMarker + (headingText ? " " + headingText : "") + "\n\n";
       }
       if (tag === "strong" || tag === "b") return "**" + content + "**";
       if (tag === "em" || tag === "i") return "_" + content + "_";

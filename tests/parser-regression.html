@@ -373,6 +373,26 @@ Not Setext
         assert(/Setext Primary\n=+/.test(setextRoundTrip), "setext H1 should round-trip with equals underline");
         assert(/Setext _Secondary_\n-+/.test(setextRoundTrip), "setext H2 should round-trip with hyphen underline and inline markup");
 
+        step("ATX closing headings");
+        const atxClosingMarkdown = `# ATX Closing
+
+### Closed **ATX** ###
+# Empty-ish #
+
+    ### Indented code ###`;
+        await setMarkdown(doc, source, write, split, atxClosingMarkdown);
+        const closedAtx = preview.querySelector('h3[data-md-heading-closing="true"]');
+        const closedH1 = Array.from(preview.querySelectorAll('h1[data-md-heading-closing="true"]')).find((heading) => heading.textContent === "Empty-ish");
+        assert(closedAtx && closedAtx.textContent === "Closed ATX", "closed ATX heading should omit closing markers from rendered text");
+        assert(closedAtx.querySelector("strong").textContent === "ATX", "closed ATX heading should render inline markup");
+        assert(closedH1, "closed H1 heading should render with closing metadata");
+        assert(preview.querySelector("pre").textContent.includes("### Indented code ###"), "indented closed-looking heading should stay code");
+        await syncFromPreview(win);
+        const atxClosingRoundTrip = normalize(source.value);
+        assert(atxClosingRoundTrip.includes("### Closed **ATX** ###"), "closed ATX heading should round-trip");
+        assert(atxClosingRoundTrip.includes("# Empty-ish #"), "closed H1 heading should round-trip");
+        assert(atxClosingRoundTrip.includes("    ### Indented code ###"), "indented closed-looking heading should round-trip as code");
+
         step("indented code blocks");
         const indentedCodeMarkdown = `
 # Indented Code
@@ -588,7 +608,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
