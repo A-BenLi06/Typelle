@@ -945,7 +945,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /shareDocument/i, `${configuration}|${platform} packaged share command`);
   assertText(appJs, /applyClipboardPaste/i, `${configuration}|${platform} packaged rich HTML paste router`);
   assertText(appJs, /htmlToMarkdown\(html\)/i, `${configuration}|${platform} packaged rich HTML paste conversion`);
-  assertText(appJs, /createMarkdownLink\(content,\s*href\)/i, `${configuration}|${platform} packaged safe rich HTML link paste conversion`);
+  assertText(appJs, /createMarkdownLink\(content,\s*href(?:,|\))/i, `${configuration}|${platform} packaged safe rich HTML link paste conversion`);
   assertText(appJs, /createMarkdownImage\(imageAlt,\s*imageSrc,\s*imageTitle\)/i, `${configuration}|${platform} packaged safe rich HTML image paste conversion`);
   assertText(appJs, /createMarkdownLink/i, `${configuration}|${platform} packaged safe Markdown link formatter`);
   assertText(appJs, /createMarkdownImage/i, `${configuration}|${platform} packaged safe Markdown image formatter`);
@@ -962,9 +962,11 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /renderFencedCodeBlockMarkdown/i, `${configuration}|${platform} packaged fenced code serializer`);
   assertText(appJs, /escapeMarkdownTableCell/i, `${configuration}|${platform} packaged table pipe serializer`);
   assertText(appJs, /replaceMarkdownResourceTokens/i, `${configuration}|${platform} packaged inline resource parser`);
+  assertText(appJs, /renderInlineLabel/i, `${configuration}|${platform} packaged inline-formatted link label renderer`);
   assertText(appJs, /findMarkdownLinkLabelEnd/i, `${configuration}|${platform} packaged nested inline link label scanner`);
   assertText(appJs, /findMarkdownLinkPayloadEnd/i, `${configuration}|${platform} packaged inline URL payload scanner`);
   assertText(appJs, /parseMarkdownLinkPayload/i, `${configuration}|${platform} packaged inline URL payload parser`);
+  assertText(appJs, /createMarkdownLink\(content,\s*href,\s*node\.getAttribute\("title"\)/i, `${configuration}|${platform} packaged inline link title serializer`);
   assertText(appJs, /normalizeMarkdownLinkDestination/i, `${configuration}|${platform} packaged angle-bracket inline destination normalizer`);
   assertText(appJs, /replaceMarkdownReferenceTokens/i, `${configuration}|${platform} packaged reference link variant parser`);
   assertText(appJs, /replaceMarkdownReferenceImageTokens/i, `${configuration}|${platform} packaged reference image variant parser`);

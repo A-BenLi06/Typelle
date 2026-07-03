@@ -188,16 +188,32 @@ $$
 # Nested Resource Labels
 
 [Nested [label] link](https://example.com/nested 'Single title')
+[**Bold** _label_ and \`code\`](https://example.com/formatted "Formatted title")
+[Escaped \\*literal\\* and ==mark==](https://example.com/escaped)
 ![Nested [alt] image](https://example.com/nested-image.png (Paren title))
 `;
         await setMarkdown(doc, source, write, split, nestedResourceMarkdown);
 
         const nestedLink = Array.from(preview.querySelectorAll("a")).find((link) => link.textContent === "Nested [label] link");
+        const formattedLink = Array.from(preview.querySelectorAll("a")).find((link) => link.textContent === "Bold label and code");
+        const escapedLabelLink = Array.from(preview.querySelectorAll("a")).find((link) => link.textContent === "Escaped *literal* and mark");
         const nestedImage = Array.from(preview.querySelectorAll(".md-image")).find((image) => image.getAttribute("alt") === "Nested [alt] image");
         assert(nestedLink && nestedLink.getAttribute("href") === "https://example.com/nested", "nested inline link label should render as one link");
         assert(nestedLink.getAttribute("title") === "Single title", "single-quoted inline link title should render");
+        assert(formattedLink && formattedLink.querySelector("strong").textContent === "Bold", "inline link label should render strong markup");
+        assert(formattedLink.querySelector("em").textContent === "label", "inline link label should render emphasis markup");
+        assert(formattedLink.querySelector("code").textContent === "code", "inline link label should render code spans");
+        assert(formattedLink.getAttribute("title") === "Formatted title", "inline link title should render with formatted labels");
+        assert(escapedLabelLink && escapedLabelLink.textContent.includes("*literal*"), "inline link label should render escaped punctuation literally");
+        assert(escapedLabelLink.querySelector("mark").textContent === "mark", "inline link label should render highlight markup");
         assert(nestedImage && nestedImage.getAttribute("src") === "https://example.com/nested-image.png", "nested inline image alt should render as one image");
         assert(nestedImage.getAttribute("title") === "Paren title", "parenthesized inline image title should render");
+
+        await syncFromPreview(win);
+        const nestedResourceRoundTrip = normalize(source.value);
+        assert(nestedResourceRoundTrip.includes("[Nested label link](https://example.com/nested \"Single title\")"), "nested inline link label should round-trip as a safe flat label with title");
+        assert(nestedResourceRoundTrip.includes("[**Bold** _label_ and `code`](https://example.com/formatted \"Formatted title\")"), "formatted inline link label should round-trip with title");
+        assert(nestedResourceRoundTrip.includes("[Escaped \\*literal\\* and ==mark==](https://example.com/escaped)"), "escaped and marked inline link label should round-trip");
 
         step("angle-bracket inline destinations");
         const angleDestinationMarkdown = `
@@ -217,14 +233,14 @@ $$
 
         await syncFromPreview(win);
         const angleDestinationRoundTrip = normalize(source.value);
-        assert(angleDestinationRoundTrip.includes("[Angle link](https://example.com/a%20path)"), "angle-bracket inline link destination should round-trip as a safe Markdown URL");
+        assert(angleDestinationRoundTrip.includes("[Angle link](https://example.com/a%20path \"Angle title\")"), "angle-bracket inline link destination should round-trip as a safe Markdown URL with title");
         assert(angleDestinationRoundTrip.includes("![Angle image](https://example.com/image%20file.png \"Image title\")"), "angle-bracket inline image destination should round-trip as a safe Markdown image URL");
 
         step("reference link variants");
         const referenceVariantMarkdown = `
 # Reference Variants
 
-[Full][docs], [Collapsed][], [Shortcut], and [Angle Ref][angle].
+[Full][docs], [**Rich** _Full_ \`Ref\`][docs], [Collapsed][], [Shortcut], and [Angle Ref][angle].
 Keep [Missing][unknown] literal.
 
 [docs]: https://example.com/docs "Docs"
@@ -238,7 +254,11 @@ Keep [Missing][unknown] literal.
         const collapsedRef = preview.querySelector('a[data-md-reference-style="collapsed"]');
         const shortcutRef = preview.querySelector('a[data-md-reference-style="shortcut"]');
         const angleRef = preview.querySelector('a[data-md-reference-id="angle"]');
+        const richFullRef = Array.from(preview.querySelectorAll('a[data-md-reference-id="docs"]')).find((link) => link.textContent === "Rich Full Ref");
         assert(fullRef && fullRef.textContent === "Full", "full reference link should render");
+        assert(richFullRef && richFullRef.querySelector("strong").textContent === "Rich", "full reference link label should render strong markup");
+        assert(richFullRef.querySelector("em").textContent === "Full", "full reference link label should render emphasis markup");
+        assert(richFullRef.querySelector("code").textContent === "Ref", "full reference link label should render code spans");
         assert(collapsedRef && collapsedRef.textContent === "Collapsed" && collapsedRef.getAttribute("title") === "Collapsed title", "collapsed reference link should render with single-quoted title");
         assert(shortcutRef && shortcutRef.textContent === "Shortcut" && shortcutRef.getAttribute("href") === "https://example.com/shortcut", "shortcut reference link should render");
         assert(angleRef, "angle-bracket reference definition should render as a reference link");
@@ -249,6 +269,7 @@ Keep [Missing][unknown] literal.
         await syncFromPreview(win);
         const referenceVariantRoundTrip = normalize(source.value);
         assert(referenceVariantRoundTrip.includes("[Full][docs]"), "full reference link should round-trip");
+        assert(referenceVariantRoundTrip.includes("[**Rich** _Full_ `Ref`][docs]"), "rich full reference link label should round-trip");
         assert(referenceVariantRoundTrip.includes("[Collapsed][]"), "collapsed reference link should round-trip");
         assert(referenceVariantRoundTrip.includes("[Shortcut]"), "shortcut reference link should round-trip");
         assert(referenceVariantRoundTrip.includes("[Angle Ref][angle]"), "angle reference use should round-trip");
@@ -811,7 +832,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

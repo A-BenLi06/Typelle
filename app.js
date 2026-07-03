@@ -2317,6 +2317,25 @@
       stash.push(html);
       return token;
     }
+    function resolveHeldTokens(value) {
+      return String(value || "").replace(/\u0000(\d+)\u0000/g, function (_, index) {
+        return stash[Number(index)] || "";
+      });
+    }
+    function renderInlineLabel(label) {
+      var content = String(label || "");
+      content = replaceEscapedMarkdownPunctuation(content, hold);
+      content = content.replace(/\$([^$\n]+)\$/g, function (_, math) {
+        return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\">" + math + "</code>");
+      });
+      content = content.replace(/\*\*([^*]+)\*\*/g, "<strong data-md-strong-marker=\"**\">$1</strong>");
+      content = replaceMarkdownUnderscoreStrongTokens(content);
+      content = content.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em data-md-em-marker=\"*\">$2</em>");
+      content = replaceMarkdownUnderscoreEmphasisTokens(content);
+      content = content.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+      content = content.replace(/==([^=]+)==/g, "<mark>$1</mark>");
+      return resolveHeldTokens(content);
+    }
 
     text = replaceMarkdownCodeSpanTokens(text, hold);
     text = replaceSafeInlineHtmlTokens(text, hold);
@@ -2333,10 +2352,10 @@
     text = replaceMarkdownResourceTokens(text, "[", function (label, payload) {
       var parsed = parseMarkdownLinkPayload(payload);
       var safe = sanitizeUrl(parsed.destination) || "#";
-      return hold("<a href=\"" + safe + "\" title=\"" + escapeAttr(parsed.title || "") + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + unescapeMarkdownPunctuation(label) + "</a>");
+      return hold("<a href=\"" + safe + "\" title=\"" + escapeAttr(parsed.title || "") + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + renderInlineLabel(label) + "</a>");
     });
     text = replaceEscapedMarkdownPunctuation(text, hold);
-    text = replaceMarkdownReferenceTokens(text, references, hold);
+    text = replaceMarkdownReferenceTokens(text, references, hold, renderInlineLabel);
     text = text.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, function (_, target, alias) {
       var display = alias || target;
       return hold("<span class=\"wiki-link\" data-md-wiki-target=\"" + escapeAttr(target) +
@@ -2384,9 +2403,7 @@
       return hold("<kbd>" + normalizeKbdText(key) + "</kbd>");
     });
 
-    return text.replace(/\u0000(\d+)\u0000/g, function (_, index) {
-      return stash[Number(index)] || "";
-    });
+    return resolveHeldTokens(text);
   }
 
   function replaceSafeInlineHtmlTokens(value, hold) {
@@ -2563,7 +2580,7 @@
     return output;
   }
 
-  function replaceMarkdownReferenceTokens(value, references, hold) {
+  function replaceMarkdownReferenceTokens(value, references, hold, renderLabel) {
     var text = String(value || "");
     var output = "";
     var cursor = 0;
@@ -2604,7 +2621,7 @@
           var refKey = normalizeMarkdownReferenceKey(explicitId || label);
           var explicitRef = references[refKey];
           if (explicitRef) {
-            output += text.slice(cursor, start) + renderMarkdownReferenceLink(label, explicitId || label, explicitRef, explicitId ? "full" : "collapsed", hold);
+            output += text.slice(cursor, start) + renderMarkdownReferenceLink(label, explicitId || label, explicitRef, explicitId ? "full" : "collapsed", hold, renderLabel);
             cursor = refEnd + 1;
             continue;
           }
@@ -2619,7 +2636,7 @@
       var key = normalizeMarkdownReferenceKey(label);
       var shortcutRef = references[key];
       if (shortcutRef) {
-        output += text.slice(cursor, start) + renderMarkdownReferenceLink(label, label, shortcutRef, "shortcut", hold);
+        output += text.slice(cursor, start) + renderMarkdownReferenceLink(label, label, shortcutRef, "shortcut", hold, renderLabel);
         cursor = labelEnd + 1;
         continue;
       }
@@ -2703,14 +2720,15 @@
       "\" data-md-reference-style=\"" + escapeAttr(style || "full") + "\">");
   }
 
-  function renderMarkdownReferenceLink(label, id, ref, style, hold) {
+  function renderMarkdownReferenceLink(label, id, ref, style, hold, renderLabel) {
+    var labelHtml = typeof renderLabel === "function" ? renderLabel(label) : unescapeMarkdownPunctuation(label);
     return hold("<a href=\"" + (sanitizeUrl(ref.href) || "#") +
       "\" title=\"" + escapeAttr(ref.title) +
       "\" data-md-reference-id=\"" + escapeAttr(id) +
       "\" data-md-reference-href=\"" + escapeAttr(ref.href) +
       "\" data-md-reference-title=\"" + escapeAttr(ref.title) +
       "\" data-md-reference-style=\"" + escapeAttr(style || "full") +
-      "\" target=\"_blank\" rel=\"noopener noreferrer\">" + unescapeMarkdownPunctuation(label) + "</a>");
+      "\" target=\"_blank\" rel=\"noopener noreferrer\">" + labelHtml + "</a>");
   }
 
   function findMarkdownReferenceLabelEnd(text, start) {
@@ -3550,10 +3568,14 @@
     setInputValue(input.value.slice(0, start) + before + selected + after + input.value.slice(end), start + before.length, start + before.length + selected.length);
   }
 
-  function createMarkdownLink(label, url) {
+  function createMarkdownLink(label, url, title) {
     var text = normalizeMarkdownInlineText(label || "link") || "link";
     var href = normalizeMarkdownDestination(url || "");
-    return href ? "[" + text + "](" + href + ")" : text;
+    if (!href) return text;
+    var cleanTitle = normalizeMarkdownTitle(title || "");
+    return cleanTitle
+      ? "[" + text + "](" + href + " \"" + cleanTitle + "\")"
+      : "[" + text + "](" + href + ")";
   }
 
   function createMarkdownImage(alt, url, title) {
@@ -6940,7 +6962,7 @@
         if (node.getAttribute("data-md-autolink") === "true" && isAutolinkEquivalent(content, href)) {
           return normalizeAutolinkText(href);
         }
-        return createMarkdownLink(content, href);
+        return createMarkdownLink(content, href, node.getAttribute("title") || "");
       }
       if (tag === "img") {
         var imageAlt = node.getAttribute("alt") || "image";
