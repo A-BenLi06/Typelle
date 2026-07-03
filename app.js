@@ -5987,13 +5987,13 @@
         if (node.getAttribute("data-md-autolink") === "true" && isAutolinkEquivalent(content, href)) {
           return normalizeAutolinkText(href);
         }
-        return "[" + content + "](" + href + ")";
+        return createMarkdownLink(content, href);
       }
       if (tag === "img") {
-        var imageAlt = normalizeMarkdownInlineText(node.getAttribute("alt") || "image") || "image";
-        var imageSrc = normalizeMarkdownDestination(node.getAttribute("src") || "");
-        var imageTitle = normalizeMarkdownTitle(node.getAttribute("title") || "");
-        return "![" + imageAlt + "](" + imageSrc + (imageTitle ? " \"" + imageTitle + "\"" : "") + ")";
+        var imageAlt = node.getAttribute("alt") || "image";
+        var imageSrc = node.getAttribute("src") || "";
+        var imageTitle = node.getAttribute("title") || "";
+        return createMarkdownImage(imageAlt, imageSrc, imageTitle);
       }
       if (tag === "pre") {
         var lang = node.getAttribute("data-lang") || "text";
