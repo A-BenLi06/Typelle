@@ -977,6 +977,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /data-md-html-entity/i, `${configuration}|${platform} packaged HTML entity metadata`);
   assertText(appJs, /data-md-strong-marker/i, `${configuration}|${platform} packaged strong marker metadata`);
   assertText(appJs, /data-md-em-marker/i, `${configuration}|${platform} packaged emphasis marker metadata`);
+  assertText(appJs, /replaceMarkdownUnderscoreStrongTokens/i, `${configuration}|${platform} packaged intraword underscore strong guard`);
+  assertText(appJs, /replaceMarkdownUnderscoreEmphasisTokens/i, `${configuration}|${platform} packaged intraword underscore emphasis guard`);
   assertText(appJs, /parseMarkdownReferenceDefinition/i, `${configuration}|${platform} packaged reference definition parser`);
   assertText(appJs, /parseMarkdownReferencePayload/i, `${configuration}|${platform} packaged angle-bracket reference definition parser`);
   assertText(appJs, /data-md-reference-style/i, `${configuration}|${platform} packaged reference link style metadata`);

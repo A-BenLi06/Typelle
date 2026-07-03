@@ -2244,9 +2244,9 @@
     });
 
     text = text.replace(/\*\*([^*]+)\*\*/g, "<strong data-md-strong-marker=\"**\">$1</strong>");
-    text = text.replace(/__([^_]+)__/g, "<strong data-md-strong-marker=\"__\">$1</strong>");
+    text = replaceMarkdownUnderscoreStrongTokens(text);
     text = text.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em data-md-em-marker=\"*\">$2</em>");
-    text = text.replace(/(^|[^_])_([^_]+)_/g, "$1<em data-md-em-marker=\"_\">$2</em>");
+    text = replaceMarkdownUnderscoreEmphasisTokens(text);
     text = text.replace(/~~([^~]+)~~/g, "<del>$1</del>");
     text = text.replace(/==([^=]+)==/g, "<mark>$1</mark>");
     text = text.replace(/&lt;kbd&gt;([\s\S]+?)&lt;\/kbd&gt;/g, function (_, key) {
@@ -2287,6 +2287,16 @@
         "\" data-md-autolink=\"true\" data-md-autolink-style=\"angle\" data-md-autolink-raw=\"" + encodeDataAttr(rawSource) +
         "\" target=\"_blank\" rel=\"noopener noreferrer\">" + escapeHtml(label) + "</a>");
     });
+  }
+
+  function replaceMarkdownUnderscoreStrongTokens(value) {
+    return String(value || "").replace(/(^|[^A-Za-z0-9_])__([^_\n]+)__(?=$|[^A-Za-z0-9_])/g,
+      "$1<strong data-md-strong-marker=\"__\">$2</strong>");
+  }
+
+  function replaceMarkdownUnderscoreEmphasisTokens(value) {
+    return String(value || "").replace(/(^|[^A-Za-z0-9_])_([^_\n]+)_(?=$|[^A-Za-z0-9_])/g,
+      "$1<em data-md-em-marker=\"_\">$2</em>");
   }
 
   function replaceMarkdownCodeSpanTokens(value, hold) {

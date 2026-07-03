@@ -341,6 +341,7 @@ Keep <not a link> literal and \`<https://example.com/code>\` code.
 # Inline Marker Variants
 
 Keep __double underscore strong__, **asterisk strong**, *star emphasis*, and _underscore emphasis_.
+Keep snake_case, foo_bar_baz, and alpha__beta__gamma literal.
 `;
         await setMarkdown(doc, source, write, split, inlineMarkerMarkdown);
 
@@ -348,6 +349,8 @@ Keep __double underscore strong__, **asterisk strong**, *star emphasis*, and _un
         const emMarkers = Array.from(preview.querySelectorAll("em")).map((node) => node.getAttribute("data-md-em-marker"));
         assert(strongMarkers.includes("__") && strongMarkers.includes("**"), "strong inline markers should retain source marker metadata");
         assert(emMarkers.includes("*") && emMarkers.includes("_"), "emphasis inline markers should retain source marker metadata");
+        assert(preview.textContent.includes("snake_case, foo_bar_baz, and alpha__beta__gamma literal"), "intraword underscores should stay literal");
+        assert(!Array.from(preview.querySelectorAll("em, strong")).some((node) => /snake|bar|beta/.test(node.textContent)), "intraword underscores should not create emphasis nodes");
 
         await syncFromPreview(win);
         const inlineMarkerRoundTrip = normalize(source.value);
@@ -355,6 +358,7 @@ Keep __double underscore strong__, **asterisk strong**, *star emphasis*, and _un
         assert(inlineMarkerRoundTrip.includes("**asterisk strong**"), "asterisk strong marker should round-trip");
         assert(inlineMarkerRoundTrip.includes("*star emphasis*"), "star emphasis marker should round-trip");
         assert(inlineMarkerRoundTrip.includes("_underscore emphasis_"), "underscore emphasis marker should round-trip");
+        assert(inlineMarkerRoundTrip.includes("snake_case, foo_bar_baz, and alpha__beta__gamma literal"), "intraword underscores should round-trip as literal text");
 
         step("escaped inline punctuation");
         const escapedInlineMarkdown = `
