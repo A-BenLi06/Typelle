@@ -972,6 +972,10 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /getSetextHeadingLevel/i, `${configuration}|${platform} packaged setext heading parser`);
   assertText(appJs, /data-md-heading-style=\\?"setext\\?"/i, `${configuration}|${platform} packaged setext heading metadata`);
   assertText(appJs, /renderSetextHeadingUnderline/i, `${configuration}|${platform} packaged setext heading serializer`);
+  assertText(appJs, /isIndentedCodeLine/i, `${configuration}|${platform} packaged indented code parser`);
+  assertText(appJs, /data-md-code-style/i, `${configuration}|${platform} packaged indented code metadata`);
+  assertText(appJs, /renderCodeBlock\(indentedCode\.join/i, `${configuration}|${platform} packaged indented code renderer`);
+  assertText(appJs, /renderIndentedCodeBlockMarkdown/i, `${configuration}|${platform} packaged indented code serializer`);
   assertText(appJs, /copyText/i, `${configuration}|${platform} packaged native clipboard bridge request`);
   assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged native rich HTML clipboard bridge request`);
   assertText(appJs, /focusSearch/i, `${configuration}|${platform} packaged standard find shortcut`);

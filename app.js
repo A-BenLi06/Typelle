@@ -1743,6 +1743,17 @@
         continue;
       }
 
+      if (isIndentedCodeLine(line)) {
+        var indentedCode = [];
+        while (i < lines.length && (isIndentedCodeLine(lines[i]) || (lines[i] || "").trim() === "")) {
+          indentedCode.push((lines[i] || "").trim() === "" ? "" : stripIndentedCodePrefix(lines[i]));
+          i += 1;
+        }
+        while (indentedCode.length && indentedCode[indentedCode.length - 1] === "") indentedCode.pop();
+        addBlock("code", "Indented code", startLine, renderCodeBlock(indentedCode.join("\n"), "", "indented"));
+        continue;
+      }
+
       if (trimmed === "$$") {
         var math = [];
         i += 1;
@@ -1974,12 +1985,14 @@
     }).join("") + "</section>";
   }
 
-  function renderCodeBlock(code, lang) {
+  function renderCodeBlock(code, lang, style) {
     var rows = code.split("\n").map(function (line, index) {
       return "<span class=\"code-row\"><span class=\"code-line-no\">" + (index + 1) +
         "</span><span class=\"code-line\">" + escapeHtml(line || " ") + "</span></span>";
     }).join("");
-    return "<pre data-lang=\"" + escapeHtml(lang) + "\"><code>" + rows + "</code></pre>";
+    var attrs = " data-lang=\"" + escapeHtml(lang) + "\"";
+    if (style) attrs += " data-md-code-style=\"" + escapeAttr(style) + "\"";
+    return "<pre" + attrs + "><code>" + rows + "</code></pre>";
   }
 
   function renderDiagram(lang, code) {
@@ -2572,6 +2585,14 @@
       /^\[\^?[^\]]+]:/.test(line) ||
       /^[-*_]{3,}\s*$/.test(line.trim()) ||
       isTableStart(lines, index);
+  }
+
+  function isIndentedCodeLine(line) {
+    return /^( {4}|\t)/.test(String(line || ""));
+  }
+
+  function stripIndentedCodePrefix(line) {
+    return String(line || "").replace(/^(?: {4}|\t)/, "");
   }
 
   function getSetextHeadingLevel(line) {
@@ -5127,6 +5148,7 @@
     if (!pre || !preview.contains(pre)) return;
     var lang = normalizeCodeLanguage(visualCodeLang.value);
     pre.setAttribute("data-lang", lang);
+    pre.removeAttribute("data-md-code-style");
     syncMarkdownFromPreview();
     updateAll({ preservePreview: true });
     positionVisualCodeToolbar(pre);
@@ -6391,6 +6413,9 @@
         return createMarkdownImage(imageAlt, imageSrc, imageTitle);
       }
       if (tag === "pre") {
+        if (node.getAttribute("data-md-code-style") === "indented") {
+          return "\n" + renderIndentedCodeBlockMarkdown(collectVisualCode(node)) + "\n\n";
+        }
         var lang = node.getAttribute("data-lang") || "text";
         return "\n```" + lang + "\n" + collectVisualCode(node) + "\n```\n\n";
       }
@@ -7342,6 +7367,12 @@
     var marker = Number(level) === 1 ? "=" : "-";
     var width = String(text || "").replace(/\s+/g, " ").trim().length;
     return marker.repeat(Math.max(3, width));
+  }
+
+  function renderIndentedCodeBlockMarkdown(code) {
+    return String(code || "").split("\n").map(function (line) {
+      return "    " + line;
+    }).join("\n");
   }
 
   function normalizeFrontmatterFence(value) {

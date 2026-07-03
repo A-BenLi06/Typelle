@@ -337,6 +337,25 @@ Not Setext
         assert(/Setext Primary\n=+/.test(setextRoundTrip), "setext H1 should round-trip with equals underline");
         assert(/Setext _Secondary_\n-+/.test(setextRoundTrip), "setext H2 should round-trip with hyphen underline and inline markup");
 
+        step("indented code blocks");
+        const indentedCodeMarkdown = `
+# Indented Code
+
+    const value = "[notref]: still code";
+    console.log(value);
+`;
+        await setMarkdown(doc, source, write, split, indentedCodeMarkdown);
+
+        const indentedPre = preview.querySelector('pre[data-md-code-style="indented"]');
+        assert(indentedPre && indentedPre.textContent.includes('const value = "[notref]: still code";'), "indented code block should render as code");
+        assert(indentedPre.textContent.includes("console.log(value);"), "indented code block should keep subsequent lines");
+        assert(!doc.getElementById("referencePanel").textContent.includes("notref"), "indented code should not create reference definitions");
+
+        await syncFromPreview(win);
+        const indentedCodeRoundTrip = normalize(source.value);
+        assert(indentedCodeRoundTrip.includes('    const value = "[notref]: still code";\n    console.log(value);'), "indented code block should round-trip with four-space indentation");
+        assert(!indentedCodeRoundTrip.includes("```text"), "unmodified indented code block should not round-trip as a fenced block");
+
         step("complex markdown round trip");
         await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
@@ -411,7 +430,7 @@ Not Setext
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
