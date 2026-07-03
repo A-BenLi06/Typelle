@@ -2093,14 +2093,16 @@
     text = replaceMarkdownResourceTokens(text, "![", function (alt, payload) {
       var parsed = parseMarkdownLinkPayload(payload);
       var safe = sanitizeUrl(parsed.destination);
-      if (!safe) return hold("<span class=\"image-fallback\">" + alt + "</span>");
-      return hold("<img class=\"md-image\" src=\"" + safe + "\" alt=\"" + escapeAttr(alt) + "\" title=\"" + escapeAttr(parsed.title || "") + "\">");
+      var altText = unescapeMarkdownPunctuation(alt);
+      if (!safe) return hold("<span class=\"image-fallback\">" + altText + "</span>");
+      return hold("<img class=\"md-image\" src=\"" + safe + "\" alt=\"" + escapeAttr(altText) + "\" title=\"" + escapeAttr(parsed.title || "") + "\">");
     });
     text = replaceMarkdownResourceTokens(text, "[", function (label, payload) {
       var parsed = parseMarkdownLinkPayload(payload);
       var safe = sanitizeUrl(parsed.destination) || "#";
-      return hold("<a href=\"" + safe + "\" title=\"" + escapeAttr(parsed.title || "") + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + label + "</a>");
+      return hold("<a href=\"" + safe + "\" title=\"" + escapeAttr(parsed.title || "") + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + unescapeMarkdownPunctuation(label) + "</a>");
     });
+    text = replaceEscapedMarkdownPunctuation(text, hold);
     text = text.replace(/\[([^\]]+)\]\[([^\]]+)\]/g, function (_, label, id) {
       var ref = references[id.toLowerCase()];
       if (!ref) return "[" + label + "][" + id + "]";
@@ -2159,6 +2161,11 @@
         output += text.slice(cursor);
         break;
       }
+      if (isEscapedMarkdownPosition(text, start)) {
+        output += text.slice(cursor, start + marker.length);
+        cursor = start + marker.length;
+        continue;
+      }
       var labelStart = start + marker.length;
       var labelEnd = findMarkdownLinkLabelEnd(text, labelStart);
       if (labelEnd === -1 || text.charAt(labelEnd + 1) !== "(") {
@@ -2193,6 +2200,38 @@
       }
     }
     return -1;
+  }
+
+  function replaceEscapedMarkdownPunctuation(value, hold) {
+    return String(value || "").replace(/\\(&lt;|&gt;|&amp;|&quot;|&#39;|[!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/g, function (_, character) {
+      var display = decodeEscapedMarkdownPunctuation(character);
+      return hold("<span data-md-escaped-punctuation=\"" + escapeAttr(display) + "\">" + escapeHtml(display) + "</span>");
+    });
+  }
+
+  function unescapeMarkdownPunctuation(value) {
+    return String(value || "").replace(/\\(&lt;|&gt;|&amp;|&quot;|&#39;|[!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/g, function (_, character) {
+      return escapeHtml(decodeEscapedMarkdownPunctuation(character));
+    });
+  }
+
+  function decodeEscapedMarkdownPunctuation(character) {
+    var entities = {
+      "&lt;": "<",
+      "&gt;": ">",
+      "&amp;": "&",
+      "&quot;": "\"",
+      "&#39;": "'",
+    };
+    return entities[character] || character;
+  }
+
+  function isEscapedMarkdownPosition(text, index) {
+    var slashes = 0;
+    for (var cursor = index - 1; cursor >= 0 && text.charAt(cursor) === "\\"; cursor -= 1) {
+      slashes += 1;
+    }
+    return slashes % 2 === 1;
   }
 
   function findMarkdownLinkLabelEnd(text, start) {
@@ -6069,6 +6108,9 @@
       var tag = node.tagName.toLowerCase();
       var className = node.className || "";
       if (/trailing-paragraph/.test(className) && !cleanText(node.textContent)) return "";
+      if (node.hasAttribute("data-md-escaped-punctuation")) {
+        return "\\" + (node.getAttribute("data-md-escaped-punctuation") || "");
+      }
 
       if (/md-frontmatter/.test(className)) {
         var rows = Array.prototype.map.call(node.querySelectorAll(".frontmatter-row"), function (row) {

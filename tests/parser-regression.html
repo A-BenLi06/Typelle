@@ -231,6 +231,28 @@ Visit https://example.com/path, then mailto:editor@example.com. Keep https://exa
         const autolinkPunctuationRoundTrip = normalize(source.value);
         assert(autolinkPunctuationRoundTrip.includes("Visit https://example.com/path, then mailto:editor@example.com. Keep https://example.com/a_(draft)."), "autolink punctuation should round-trip outside bare links");
 
+        step("escaped inline punctuation");
+        const escapedInlineMarkdown = `
+# Escaped Inline
+
+Keep \\*literal emphasis\\*, \\_literal underscore\\_, \\[brackets\\], and \\@not-a-mention.
+`;
+        await setMarkdown(doc, source, write, split, escapedInlineMarkdown);
+
+        const escapedParagraph = Array.from(preview.querySelectorAll("p")).find((node) => node.textContent.indexOf("literal emphasis") !== -1);
+        assert(escapedParagraph && escapedParagraph.textContent.includes("*literal emphasis*"), "escaped asterisks should render as literal text");
+        assert(escapedParagraph.textContent.includes("_literal underscore_"), "escaped underscores should render as literal text");
+        assert(escapedParagraph.textContent.includes("[brackets]"), "escaped brackets should render as literal text");
+        assert(escapedParagraph.textContent.includes("@not-a-mention"), "escaped at-sign should render as literal text");
+        assert(!escapedParagraph.querySelector("em, a, sup, .mention"), "escaped punctuation should not create inline formatting or links");
+
+        await syncFromPreview(win);
+        const escapedInlineRoundTrip = normalize(source.value);
+        assert(escapedInlineRoundTrip.includes("\\*literal emphasis\\*"), "escaped asterisks should round-trip as escaped Markdown");
+        assert(escapedInlineRoundTrip.includes("\\_literal underscore\\_"), "escaped underscores should round-trip as escaped Markdown");
+        assert(escapedInlineRoundTrip.includes("\\[brackets\\]"), "escaped brackets should round-trip as escaped Markdown");
+        assert(escapedInlineRoundTrip.includes("\\@not-a-mention"), "escaped at-sign should round-trip as escaped Markdown");
+
         step("complex markdown round trip");
         await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
@@ -305,7 +327,7 @@ Visit https://example.com/path, then mailto:editor@example.com. Keep https://exa
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
