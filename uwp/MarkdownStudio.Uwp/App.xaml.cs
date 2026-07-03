@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.Activation;
 using Windows.ApplicationModel.DataTransfer;
@@ -175,7 +177,7 @@ namespace MarkdownStudio.Uwp
             }
             else if (data.Contains(StandardDataFormats.Html))
             {
-                markdown = HtmlFormatHelper.GetStaticFragment(await data.GetHtmlFormatAsync());
+                markdown = ConvertSharedHtmlToMarkdown(await data.GetHtmlFormatAsync());
             }
             else if (data.Contains(StandardDataFormats.WebLink))
             {
@@ -220,6 +222,244 @@ namespace MarkdownStudio.Uwp
             }
 
             return null;
+        }
+
+        private static string ConvertSharedHtmlToMarkdown(string htmlFormat)
+        {
+            var fragment = HtmlFormatHelper.GetStaticFragment(htmlFormat ?? string.Empty);
+            if (string.IsNullOrWhiteSpace(fragment))
+            {
+                return string.Empty;
+            }
+
+            var markdown = fragment.Replace("\r\n", "\n").Replace("\r", "\n");
+            markdown = Regex.Replace(markdown, @"(?is)<!--.*?-->", string.Empty);
+            markdown = Regex.Replace(markdown, @"(?is)<(script|style|head|meta|link)\b[^>]*>.*?</\1>", string.Empty);
+
+            var protectedBlocks = new List<string>();
+            markdown = Regex.Replace(markdown, @"(?is)<pre\b[^>]*>(.*?)</pre>", match =>
+            {
+                var language = GetCodeLanguage(match.Groups[1].Value);
+                var code = StripHtmlForCode(match.Groups[1].Value);
+                var fence = string.IsNullOrWhiteSpace(language) ? "```" : "```" + language;
+                return ProtectMarkdownBlock(protectedBlocks, "\n\n" + fence + "\n" + code + "\n```\n\n");
+            });
+
+            for (var level = 1; level <= 6; level += 1)
+            {
+                var headingLevel = level;
+                markdown = Regex.Replace(
+                    markdown,
+                    @"(?is)<h" + headingLevel + @"\b[^>]*>(.*?)</h" + headingLevel + @">",
+                    match => "\n\n" + new string('#', headingLevel) + " " + ConvertInlineHtmlToMarkdown(match.Groups[1].Value) + "\n\n");
+            }
+
+            markdown = Regex.Replace(markdown, @"(?is)<blockquote\b[^>]*>(.*?)</blockquote>", match =>
+            {
+                var quote = NormalizeMarkdownText(ConvertHtmlBlockToMarkdown(match.Groups[1].Value));
+                if (string.IsNullOrWhiteSpace(quote))
+                {
+                    return "\n\n";
+                }
+
+                return "\n\n" + PrefixMarkdownQuote(quote) + "\n\n";
+            });
+
+            markdown = Regex.Replace(markdown, @"(?is)<li\b[^>]*>(.*?)</li>", match =>
+                "\n- " + ConvertInlineHtmlToMarkdown(match.Groups[1].Value));
+            markdown = Regex.Replace(markdown, @"(?is)</?(ul|ol)\b[^>]*>", "\n");
+
+            markdown = ConvertHtmlBlockToMarkdown(markdown);
+
+            for (var index = 0; index < protectedBlocks.Count; index += 1)
+            {
+                markdown = markdown.Replace(CreateMarkdownBlockToken(index), protectedBlocks[index]);
+            }
+
+            return NormalizeMarkdownText(markdown);
+        }
+
+        private static string ConvertHtmlBlockToMarkdown(string html)
+        {
+            var markdown = html ?? string.Empty;
+            markdown = Regex.Replace(markdown, @"(?is)<br\s*/?>", "\n");
+            markdown = Regex.Replace(markdown, @"(?is)</(p|div|section|article|header|footer|main|aside|figure|figcaption|tr)\s*>", "\n\n");
+            markdown = Regex.Replace(markdown, @"(?is)<(p|div|section|article|header|footer|main|aside|figure|figcaption|tr)\b[^>]*>", "\n\n");
+            markdown = Regex.Replace(markdown, @"(?is)<(td|th)\b[^>]*>", " | ");
+            markdown = Regex.Replace(markdown, @"(?is)</(td|th)>", " ");
+            markdown = ConvertInlineHtmlPreservingWhitespace(markdown);
+            markdown = Regex.Replace(markdown, @"(?is)<[^>]+>", " ");
+            return DecodeHtml(markdown);
+        }
+
+        private static string ConvertInlineHtmlPreservingWhitespace(string html)
+        {
+            var markdown = html ?? string.Empty;
+            markdown = Regex.Replace(markdown, @"(?is)<img\b([^>]*)>", match => CreateMarkdownImage(match.Groups[1].Value));
+            markdown = Regex.Replace(markdown, @"(?is)<a\b([^>]*)>(.*?)</a>", match =>
+                CreateMarkdownLink(match.Groups[1].Value, ConvertInlineHtmlToMarkdown(match.Groups[2].Value)));
+            markdown = Regex.Replace(markdown, @"(?is)<code\b[^>]*>(.*?)</code>", match =>
+                "`" + EscapeMarkdownCode(StripHtmlForInline(match.Groups[1].Value)) + "`");
+            markdown = Regex.Replace(markdown, @"(?is)<(strong|b)\b[^>]*>(.*?)</\1>", match =>
+                "**" + ConvertInlineHtmlToMarkdown(match.Groups[2].Value) + "**");
+            markdown = Regex.Replace(markdown, @"(?is)<(em|i)\b[^>]*>(.*?)</\1>", match =>
+                "*" + ConvertInlineHtmlToMarkdown(match.Groups[2].Value) + "*");
+            markdown = Regex.Replace(markdown, @"(?is)<(del|s)\b[^>]*>(.*?)</\1>", match =>
+                "~~" + ConvertInlineHtmlToMarkdown(match.Groups[2].Value) + "~~");
+            markdown = Regex.Replace(markdown, @"(?is)<mark\b[^>]*>(.*?)</mark>", match =>
+                "==" + ConvertInlineHtmlToMarkdown(match.Groups[1].Value) + "==");
+            return markdown;
+        }
+
+        private static string ConvertInlineHtmlToMarkdown(string html)
+        {
+            var markdown = ConvertInlineHtmlPreservingWhitespace(html);
+            markdown = Regex.Replace(markdown, @"(?is)<br\s*/?>", " ");
+            markdown = Regex.Replace(markdown, @"(?is)<[^>]+>", " ");
+            markdown = DecodeHtml(markdown);
+            return Regex.Replace(markdown, @"\s+", " ").Trim();
+        }
+
+        private static string CreateMarkdownImage(string attributes)
+        {
+            var source = NormalizeMarkdownUrl(GetHtmlAttribute(attributes, "src"));
+            if (string.IsNullOrWhiteSpace(source))
+            {
+                return string.Empty;
+            }
+
+            var alt = SanitizeMarkdownLabel(GetHtmlAttribute(attributes, "alt"));
+            var title = SanitizeMarkdownTitle(GetHtmlAttribute(attributes, "title"));
+            return string.IsNullOrWhiteSpace(title)
+                ? "![" + alt + "](" + source + ")"
+                : "![" + alt + "](" + source + " \"" + title + "\")";
+        }
+
+        private static string CreateMarkdownLink(string attributes, string label)
+        {
+            var href = NormalizeMarkdownUrl(GetHtmlAttribute(attributes, "href"));
+            var text = string.IsNullOrWhiteSpace(label) ? href : SanitizeMarkdownLabel(label);
+            if (string.IsNullOrWhiteSpace(href))
+            {
+                return text;
+            }
+
+            var title = SanitizeMarkdownTitle(GetHtmlAttribute(attributes, "title"));
+            return string.IsNullOrWhiteSpace(title)
+                ? "[" + text + "](" + href + ")"
+                : "[" + text + "](" + href + " \"" + title + "\")";
+        }
+
+        private static string GetHtmlAttribute(string attributes, string name)
+        {
+            var match = Regex.Match(
+                attributes ?? string.Empty,
+                name + @"\s*=\s*(?:""([^""]*)""|'([^']*)'|([^\s>]+))",
+                RegexOptions.IgnoreCase);
+            if (!match.Success)
+            {
+                return string.Empty;
+            }
+
+            for (var index = 1; index <= 3; index += 1)
+            {
+                if (match.Groups[index].Success)
+                {
+                    return DecodeHtml(match.Groups[index].Value).Trim();
+                }
+            }
+
+            return string.Empty;
+        }
+
+        private static string GetCodeLanguage(string html)
+        {
+            var codeMatch = Regex.Match(html ?? string.Empty, @"(?is)<code\b([^>]*)>");
+            if (!codeMatch.Success)
+            {
+                return string.Empty;
+            }
+
+            var className = GetHtmlAttribute(codeMatch.Groups[1].Value, "class");
+            var languageMatch = Regex.Match(className, @"(?:^|\s)(?:language-|lang-)([A-Za-z0-9_#+.-]+)", RegexOptions.IgnoreCase);
+            return languageMatch.Success ? languageMatch.Groups[1].Value : string.Empty;
+        }
+
+        private static string StripHtmlForInline(string html)
+        {
+            var text = Regex.Replace(html ?? string.Empty, @"(?is)<br\s*/?>", " ");
+            text = Regex.Replace(text, @"(?is)<[^>]+>", " ");
+            text = DecodeHtml(text);
+            return Regex.Replace(text, @"\s+", " ").Trim();
+        }
+
+        private static string StripHtmlForCode(string html)
+        {
+            var text = Regex.Replace(html ?? string.Empty, @"(?is)<br\s*/?>", "\n");
+            text = Regex.Replace(text, @"(?is)</(p|div|li|tr)\s*>", "\n");
+            text = Regex.Replace(text, @"(?is)<[^>]+>", string.Empty);
+            text = DecodeHtml(text).Replace("\r\n", "\n").Replace("\r", "\n");
+            return text.Trim('\n');
+        }
+
+        private static string ProtectMarkdownBlock(IList<string> blocks, string value)
+        {
+            var token = CreateMarkdownBlockToken(blocks.Count);
+            blocks.Add(value);
+            return token;
+        }
+
+        private static string CreateMarkdownBlockToken(int index)
+        {
+            return "\uE000MD_BLOCK_" + index + "\uE001";
+        }
+
+        private static string PrefixMarkdownQuote(string markdown)
+        {
+            var lines = markdown.Replace("\r\n", "\n").Replace("\r", "\n").Split('\n');
+            for (var index = 0; index < lines.Length; index += 1)
+            {
+                lines[index] = string.IsNullOrWhiteSpace(lines[index]) ? ">" : "> " + lines[index].TrimEnd();
+            }
+
+            return string.Join("\n", lines);
+        }
+
+        private static string NormalizeMarkdownText(string markdown)
+        {
+            var text = DecodeHtml(markdown ?? string.Empty).Replace("\r\n", "\n").Replace("\r", "\n");
+            text = Regex.Replace(text, @"[ \t]+\n", "\n");
+            text = Regex.Replace(text, @"\n[ \t]+", "\n");
+            text = Regex.Replace(text, @"\n{3,}", "\n\n");
+            return text.Trim();
+        }
+
+        private static string NormalizeMarkdownUrl(string value)
+        {
+            return (value ?? string.Empty).Trim()
+                .Replace(" ", "%20")
+                .Replace(")", "%29")
+                .Replace("(", "%28");
+        }
+
+        private static string SanitizeMarkdownLabel(string value)
+        {
+            return (value ?? string.Empty).Replace("[", "\\[").Replace("]", "\\]").Trim();
+        }
+
+        private static string SanitizeMarkdownTitle(string value)
+        {
+            return (value ?? string.Empty).Replace("\"", "'").Replace("\r", " ").Replace("\n", " ").Trim();
+        }
+
+        private static string EscapeMarkdownCode(string value)
+        {
+            return (value ?? string.Empty).Replace("`", "\\`");
+        }
+
+        private static string DecodeHtml(string value)
+        {
+            return System.Net.WebUtility.HtmlDecode(value ?? string.Empty) ?? string.Empty;
         }
 
         private static bool IsSupportedSharedFile(StorageFile file)

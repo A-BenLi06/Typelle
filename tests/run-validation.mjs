@@ -1388,6 +1388,9 @@ function verifyUwpSourceFeatures() {
   assertText(app, /FileIO\.ReadTextAsync/i, "UWP share target file read");
   assertText(app, /GetTextAsync/i, "UWP share target text import");
   assertText(app, /GetHtmlFormatAsync/i, "UWP share target HTML import");
+  assertText(app, /ConvertSharedHtmlToMarkdown/i, "UWP share target HTML-to-Markdown conversion");
+  assertText(app, /ConvertInlineHtmlToMarkdown/i, "UWP share target inline HTML Markdown conversion");
+  assertText(app, /GetHtmlAttribute/i, "UWP share target HTML attribute handling");
   assertText(app, /GetWebLinkAsync/i, "UWP share target link import");
 }
 
