@@ -392,6 +392,31 @@ Not Setext
         assert(indentedCodeRoundTrip.includes('    const value = "[notref]: still code";\n    console.log(value);'), "indented code block should round-trip with four-space indentation");
         assert(!indentedCodeRoundTrip.includes("```text"), "unmodified indented code block should not round-trip as a fenced block");
 
+        step("fenced code info strings");
+        const fencedInfoMarkdown = [
+          "# Fence Info",
+          "",
+          "````js title=\"Demo\" {1}",
+          "const fence = \"```\";",
+          "````",
+          "",
+          "~~~mermaid title=\"Flow\"",
+          "graph TD",
+          "  A --> B",
+          "~~~"
+        ].join("\n");
+        await setMarkdown(doc, source, write, split, fencedInfoMarkdown);
+        const infoPre = preview.querySelector('pre[data-lang="js"]');
+        const infoDiagram = preview.querySelector(".md-diagram");
+        assert(infoPre && infoPre.textContent.includes('const fence = "```";'), "fenced code with info string should render");
+        assert(infoPre.getAttribute("data-md-code-info"), "fenced code info string should keep metadata");
+        assert(infoDiagram && infoDiagram.getAttribute("data-md-diagram-info"), "diagram fence info string should keep metadata");
+        assert(infoDiagram.querySelector(".diagram-title").textContent === "mermaid", "diagram info string should still use first token as diagram language");
+        await syncFromPreview(win);
+        const fencedInfoRoundTrip = normalize(source.value);
+        assert(fencedInfoRoundTrip.includes('````js title="Demo" {1}\nconst fence = "```";\n````'), "fenced code info string should round-trip with a long enough fence");
+        assert(fencedInfoRoundTrip.includes('```mermaid title="Flow"\ngraph TD\n  A --> B\n```'), "diagram fence info string should round-trip");
+
         step("markdown comments");
         const commentMarkdown = `
 # Markdown Comments
@@ -563,7 +588,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

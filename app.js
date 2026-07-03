@@ -1736,20 +1736,21 @@
         continue;
       }
 
-      var fence = line.match(/^(```|~~~)\s*([A-Za-z0-9_-]*)\s*$/);
+      var fence = parseMarkdownFenceStart(line);
       if (fence) {
         var code = [];
-        var lang = fence[2] || "";
+        var fenceInfo = normalizeMarkdownFenceInfo(fence.info || "", fence.marker);
+        var lang = getMarkdownFenceLanguage(fenceInfo);
         i += 1;
-        while (i < lines.length && !new RegExp("^" + fence[1]).test(lines[i])) {
+        while (i < lines.length && !isMarkdownFenceClose(lines[i], fence.marker)) {
           code.push(lines[i]);
           i += 1;
         }
         if (i < lines.length) i += 1;
         if (/^(mermaid|plantuml|vega|vega-lite)$/i.test(lang)) {
-          addBlock("diagram", lang || "diagram", startLine, renderDiagram(lang, code.join("\n")));
+          addBlock("diagram", lang || "diagram", startLine, renderDiagram(lang, code.join("\n"), fenceInfo));
         } else {
-          addBlock("code", lang || "code", startLine, renderCodeBlock(code.join("\n"), lang));
+          addBlock("code", lang || "code", startLine, renderCodeBlock(code.join("\n"), lang, "", fenceInfo));
         }
         continue;
       }
@@ -1901,14 +1902,14 @@
     var fence = "";
     while (index < lines.length) {
       var line = lines[index];
-      var fenceStart = line.match(/^(```|~~~)/);
+      var fenceStart = parseMarkdownFenceStart(line);
       if (fence) {
-        if (line.indexOf(fence) === 0) fence = "";
+        if (isMarkdownFenceClose(line, fence)) fence = "";
         index += 1;
         continue;
       }
       if (fenceStart) {
-        fence = fenceStart[1];
+        fence = fenceStart.marker;
         index += 1;
         continue;
       }
@@ -2019,18 +2020,20 @@
     }).join("") + "</section>";
   }
 
-  function renderCodeBlock(code, lang, style) {
+  function renderCodeBlock(code, lang, style, info) {
     var rows = code.split("\n").map(function (line, index) {
       return "<span class=\"code-row\"><span class=\"code-line-no\">" + (index + 1) +
         "</span><span class=\"code-line\">" + escapeHtml(line || " ") + "</span></span>";
     }).join("");
-    var attrs = " data-lang=\"" + escapeHtml(lang) + "\"";
+    var attrs = " data-lang=\"" + escapeAttr(lang) + "\"";
+    if (info && !style) attrs += " data-md-code-info=\"" + encodeDataAttr(info) + "\"";
     if (style) attrs += " data-md-code-style=\"" + escapeAttr(style) + "\"";
     return "<pre" + attrs + "><code>" + rows + "</code></pre>";
   }
 
-  function renderDiagram(lang, code) {
-    return "<section class=\"md-diagram\"><div class=\"diagram-title\">" + escapeHtml(lang || "diagram") +
+  function renderDiagram(lang, code, info) {
+    var attrs = info ? " data-md-diagram-info=\"" + encodeDataAttr(info) + "\"" : "";
+    return "<section class=\"md-diagram\"" + attrs + "><div class=\"diagram-title\">" + escapeHtml(lang || "diagram") +
       "</div><pre><code>" + escapeHtml(code) + "</code></pre></section>";
   }
 
@@ -2832,6 +2835,24 @@
 
   function isMarkdownCommentEnd(line) {
     return /-->/.test(String(line || ""));
+  }
+
+  function parseMarkdownFenceStart(line) {
+    var match = /^( {0,3})(`{3,}|~{3,})[ \t]*([^\n]*)$/.exec(String(line || ""));
+    if (!match) return null;
+    var marker = match[2];
+    var info = match[3] || "";
+    if (marker.charAt(0) === "`" && /`/.test(info)) return null;
+    return { marker: marker, info: info };
+  }
+
+  function isMarkdownFenceClose(line, marker) {
+    var value = String(line || "");
+    var character = String(marker || "").charAt(0);
+    var length = String(marker || "").length;
+    if (!character || length < 3) return false;
+    var pattern = new RegExp("^ {0,3}" + (character === "`" ? "`" : "~") + "{" + length + ",}[ \t]*$");
+    return pattern.test(value);
   }
 
   function isMarkdownHtmlBlockStart(line) {
@@ -5119,6 +5140,7 @@
     if (!diagram || !preview.contains(diagram)) return;
     var lang = normalizeCodeLanguage(visualDiagramLang.value || "mermaid");
     var source = cleanVisualText(visualDiagramSource.value) || "graph TD\n  A[Start] --> B[End]";
+    diagram.removeAttribute("data-md-diagram-info");
     diagram.innerHTML = "<div class=\"diagram-title\">" + escapeHtml(lang) + "</div><pre><code>" + escapeHtml(source) + "</code></pre>";
     syncMarkdownFromPreview();
     updateAll({ preservePreview: true });
@@ -5411,6 +5433,7 @@
     var lang = normalizeCodeLanguage(visualCodeLang.value);
     pre.setAttribute("data-lang", lang);
     pre.removeAttribute("data-md-code-style");
+    pre.removeAttribute("data-md-code-info");
     syncMarkdownFromPreview();
     updateAll({ preservePreview: true });
     positionVisualCodeToolbar(pre);
@@ -6611,7 +6634,8 @@
       if (/md-diagram/.test(className)) {
         var diagramTitle = node.querySelector(".diagram-title");
         var diagramCode = node.querySelector("pre");
-        return "```" + cleanText(diagramTitle && diagramTitle.textContent) + "\n" + cleanText(diagramCode && diagramCode.textContent) + "\n```\n\n";
+        var diagramInfo = decodeDataAttr(node.getAttribute("data-md-diagram-info") || "") || cleanText(diagramTitle && diagramTitle.textContent);
+        return renderFencedCodeBlockMarkdown(diagramInfo, cleanText(diagramCode && diagramCode.textContent)) + "\n\n";
       }
 
       if (/md-math/.test(className)) {
@@ -6716,8 +6740,8 @@
         if (node.getAttribute("data-md-code-style") === "indented") {
           return "\n" + renderIndentedCodeBlockMarkdown(collectVisualCode(node)) + "\n\n";
         }
-        var lang = node.getAttribute("data-lang") || "text";
-        return "\n```" + lang + "\n" + collectVisualCode(node) + "\n```\n\n";
+        var info = decodeDataAttr(node.getAttribute("data-md-code-info") || "") || node.getAttribute("data-lang") || "text";
+        return "\n" + renderFencedCodeBlockMarkdown(info, collectVisualCode(node)) + "\n\n";
       }
       if (tag === "blockquote") {
         return "\n" + cleanText(content).split("\n").map(function (line) { return "> " + line; }).join("\n") + "\n\n";
@@ -7684,6 +7708,30 @@
     }).join("\n");
   }
 
+  function renderFencedCodeBlockMarkdown(info, code) {
+    var body = String(code || "");
+    var longest = 0;
+    var match;
+    var pattern = /`+/g;
+    while ((match = pattern.exec(body))) {
+      longest = Math.max(longest, match[0].length);
+    }
+    var fence = "`".repeat(Math.max(3, longest + 1));
+    var cleanInfo = normalizeMarkdownFenceInfo(info || "text", fence);
+    return fence + (cleanInfo ? cleanInfo : "text") + "\n" + body + "\n" + fence;
+  }
+
+  function normalizeMarkdownFenceInfo(value, fence) {
+    var text = String(value || "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+    if (String(fence || "").charAt(0) === "`") text = text.replace(/`+/g, "");
+    return text;
+  }
+
+  function getMarkdownFenceLanguage(info) {
+    var match = String(info || "").match(/^([A-Za-z0-9_-]+)/);
+    return match ? match[1] : "";
+  }
+
   function formatMarkdownCodeSpan(value) {
     var text = String(value || "").replace(/\r?\n/g, " ");
     var longest = 0;
@@ -7794,13 +7842,13 @@
     var uses = {};
     var fence = "";
     String(markdown || "").split("\n").forEach(function (line) {
-      var fenceStart = line.match(/^(```|~~~)/);
+      var fenceStart = parseMarkdownFenceStart(line);
       if (fence) {
-        if (line.indexOf(fence) === 0) fence = "";
+        if (isMarkdownFenceClose(line, fence)) fence = "";
         return;
       }
       if (fenceStart) {
-        fence = fenceStart[1];
+        fence = fenceStart.marker;
         return;
       }
       if (parseMarkdownReferenceDefinition(line) || /^\[\^[^\]]+]:/.test(line)) return;
