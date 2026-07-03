@@ -302,6 +302,32 @@ Visit https://example.com/path, then mailto:editor@example.com. Keep https://exa
         const autolinkPunctuationRoundTrip = normalize(source.value);
         assert(autolinkPunctuationRoundTrip.includes("Visit https://example.com/path, then mailto:editor@example.com. Keep https://example.com/a_(draft)."), "autolink punctuation should round-trip outside bare links");
 
+        step("angle autolinks");
+        const angleAutolinkMarkdown = `
+# Angle Autolinks
+
+Visit <https://example.com/a?x=1&amp;y=2> and <mailto:editor@example.com>.
+Contact <editor@example.com>.
+Keep <not a link> literal and \`<https://example.com/code>\` code.
+`;
+        await setMarkdown(doc, source, write, split, angleAutolinkMarkdown);
+
+        const angleLinks = Array.from(preview.querySelectorAll('a[data-md-autolink-style="angle"]'));
+        assert(angleLinks.length === 3, "angle autolinks should render URL, mailto, and bare email targets");
+        assert(angleLinks[0].getAttribute("href") === "https://example.com/a?x=1&y=2" && angleLinks[0].textContent === "https://example.com/a?x=1&y=2", "angle URL autolink should decode entity references for the href and label");
+        assert(angleLinks[1].getAttribute("href") === "mailto:editor@example.com" && angleLinks[1].textContent === "mailto:editor@example.com", "angle mailto autolink should preserve mailto target");
+        assert(angleLinks[2].getAttribute("href") === "mailto:editor@example.com" && angleLinks[2].textContent === "editor@example.com", "angle email autolink should create a mailto href with email label");
+        assert(preview.textContent.includes("Keep <not a link> literal"), "non-autolink angle text should remain literal");
+        assert(Array.from(preview.querySelectorAll("code")).some((code) => code.textContent === "<https://example.com/code>"), "angle autolink syntax inside code should stay literal");
+
+        await syncFromPreview(win);
+        const angleAutolinkRoundTrip = normalize(source.value);
+        assert(angleAutolinkRoundTrip.includes("<https://example.com/a?x=1&amp;y=2>"), "angle URL autolink should round-trip with original entity spelling");
+        assert(angleAutolinkRoundTrip.includes("<mailto:editor@example.com>"), "angle mailto autolink should round-trip");
+        assert(angleAutolinkRoundTrip.includes("<editor@example.com>"), "angle email autolink should round-trip");
+        assert(angleAutolinkRoundTrip.includes("<not a link>"), "literal angle text should round-trip");
+        assert(angleAutolinkRoundTrip.includes("`<https://example.com/code>`"), "code span angle autolink syntax should round-trip");
+
         step("escaped inline punctuation");
         const escapedInlineMarkdown = `
 # Escaped Inline
@@ -608,7 +634,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

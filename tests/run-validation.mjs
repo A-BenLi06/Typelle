@@ -979,6 +979,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /parseMarkdownReferencePayload/i, `${configuration}|${platform} packaged angle-bracket reference definition parser`);
   assertText(appJs, /data-md-reference-style/i, `${configuration}|${platform} packaged reference link style metadata`);
   assertText(appJs, /splitAutolinkToken/i, `${configuration}|${platform} packaged autolink trailing punctuation splitter`);
+  assertText(appJs, /replaceMarkdownAngleAutolinkTokens/i, `${configuration}|${platform} packaged angle autolink parser`);
+  assertText(appJs, /data-md-autolink-style/i, `${configuration}|${platform} packaged angle autolink metadata`);
+  assertText(appJs, /isAngleAutolinkEquivalent/i, `${configuration}|${platform} packaged angle autolink serializer guard`);
   assertText(appJs, /replaceEscapedMarkdownPunctuation/i, `${configuration}|${platform} packaged escaped inline punctuation renderer`);
   assertText(appJs, /data-md-escaped-punctuation/i, `${configuration}|${platform} packaged escaped inline punctuation metadata`);
   assertText(appJs, /renderParagraph\(paragraph/i, `${configuration}|${platform} packaged paragraph hard-break renderer`);
