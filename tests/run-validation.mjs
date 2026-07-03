@@ -1364,6 +1364,10 @@ function verifyUwpSourceFeatures() {
   assertText(mainPage, /CopyHtmlToClipboard/i, "UWP native rich HTML clipboard writer");
   assertText(mainPage, /DataTransferManager\.ShowShareUI/i, "UWP native share UI");
   assertText(mainPage, /SetHtmlFormat/i, "UWP native HTML share payload");
+  assertText(mainPage, /SetStorageItems/i, "UWP native share Markdown file payload");
+  assertText(mainPage, /CreateShareMarkdownFileAsync/i, "UWP native share Markdown file writer");
+  assertText(mainPage, /TemporaryFolder\.CreateFileAsync/i, "UWP native share temporary Markdown file");
+  assertText(mainPage, /request\.GetDeferral\(\)/i, "UWP native share data request deferral");
   assertText(mainPage, /case "revealCurrentFile"/i, "UWP reveal current file bridge action");
   assertText(mainPage, /case "getCurrentFilePath"/i, "UWP current file path bridge action");
   assertText(mainPage, /case "openExternalLink"/i, "UWP external link bridge action");

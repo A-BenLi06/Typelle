@@ -781,20 +781,69 @@ namespace MarkdownStudio.Uwp
             };
         }
 
-        private void OnShareDataRequested(DataTransferManager sender, DataRequestedEventArgs args)
+        private async void OnShareDataRequested(DataTransferManager sender, DataRequestedEventArgs args)
         {
             var request = args.Request;
+            var deferral = request.GetDeferral();
             var title = string.IsNullOrWhiteSpace(pendingShareTitle) ? "Markdown document" : pendingShareTitle;
             var text = string.IsNullOrWhiteSpace(pendingShareMarkdown) ? pendingShareText : pendingShareMarkdown;
 
-            request.Data.Properties.Title = title;
-            request.Data.Properties.Description = "Markdown document from Typora Markdown Studio";
-            request.Data.SetText(text ?? string.Empty);
-
-            if (!string.IsNullOrWhiteSpace(pendingShareHtml))
+            try
             {
-                request.Data.SetHtmlFormat(HtmlFormatHelper.CreateHtmlFormat(pendingShareHtml));
+                request.Data.Properties.Title = title;
+                request.Data.Properties.Description = "Markdown document from Typora Markdown Studio";
+                request.Data.SetText(text ?? string.Empty);
+
+                if (!string.IsNullOrWhiteSpace(pendingShareHtml))
+                {
+                    request.Data.SetHtmlFormat(HtmlFormatHelper.CreateHtmlFormat(pendingShareHtml));
+                }
+
+                try
+                {
+                    var markdownFile = await CreateShareMarkdownFileAsync(title, text);
+                    request.Data.SetStorageItems(new[] { markdownFile });
+                }
+                catch
+                {
+                    request.Data.Properties.Description = "Markdown document from Typora Markdown Studio";
+                }
             }
+            finally
+            {
+                deferral.Complete();
+            }
+        }
+
+        private static async Task<StorageFile> CreateShareMarkdownFileAsync(string title, string markdown)
+        {
+            var fileName = NormalizeMarkdownShareFileName(title);
+            var file = await ApplicationData.Current.TemporaryFolder.CreateFileAsync(
+                fileName,
+                CreationCollisionOption.ReplaceExisting);
+            await FileIO.WriteTextAsync(file, markdown ?? string.Empty);
+            return file;
+        }
+
+        private static string NormalizeMarkdownShareFileName(string title)
+        {
+            var name = string.IsNullOrWhiteSpace(title) ? "Markdown document" : title.Trim();
+            foreach (var invalid in System.IO.Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(invalid, '-');
+            }
+
+            name = name.Trim();
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                name = "Markdown document";
+            }
+
+            return name.EndsWith(".md", StringComparison.OrdinalIgnoreCase) ||
+                name.EndsWith(".markdown", StringComparison.OrdinalIgnoreCase) ||
+                name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)
+                ? name
+                : name + ".md";
         }
 
         private async Task<string> LoadActivatedFileAsync()
