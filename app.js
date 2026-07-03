@@ -2131,6 +2131,16 @@
         html.push(renderMathBlock(math.join("\n")));
         continue;
       }
+      if (isIndentedCodeLine(line)) {
+        var indentedCode = [];
+        while (i < lines.length && (isIndentedCodeLine(lines[i]) || (lines[i] || "").trim() === "")) {
+          indentedCode.push((lines[i] || "").trim() === "" ? "" : stripIndentedCodePrefix(lines[i]));
+          i += 1;
+        }
+        while (indentedCode.length && indentedCode[indentedCode.length - 1] === "") indentedCode.pop();
+        html.push(renderCodeBlock(indentedCode.join("\n"), "", "indented"));
+        continue;
+      }
       var heading = parseMarkdownAtxHeading(line);
       if (heading) {
         html.push("<h" + heading.level + ">" + renderInline(heading.text, references, footnotes) + "</h" + heading.level + ">");
@@ -2172,9 +2182,16 @@
         continue;
       }
       var paragraph = [];
-      while (i < lines.length && lines[i].trim() && !isQuoteBlockStarter(lines, i)) {
+      while (i < lines.length && lines[i].trim() && !(paragraph.length && getSetextHeadingLevel(lines[i])) && !isQuoteBlockStarter(lines, i)) {
         paragraph.push(lines[i]);
         i += 1;
+      }
+      var setextLevel = getSetextHeadingLevel(lines[i]);
+      if (paragraph.length && setextLevel) {
+        var setextText = paragraph.join(" ").trim();
+        html.push("<h" + setextLevel + " data-md-heading-style=\"setext\">" + renderInline(setextText, references, footnotes) + "</h" + setextLevel + ">");
+        i += 1;
+        continue;
       }
       if (paragraph.length) html.push(renderParagraph(paragraph, references, footnotes));
     }
@@ -2186,6 +2203,7 @@
     return Boolean(parseMarkdownAtxHeading(line)) ||
       Boolean(parseMarkdownFenceStart(line)) ||
       line.trim() === "$$" ||
+      isIndentedCodeLine(line) ||
       /^>/.test(line) ||
       isMarkdownListLine(line) ||
       Boolean(parseMarkdownThematicBreak(line)) ||

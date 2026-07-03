@@ -465,6 +465,14 @@ Keep \\*literal emphasis\\*, \\_literal underscore\\_, \\[brackets\\], and \\@no
           "> | --- | ---: |",
           "> | A | 1 |",
           ">",
+          "> Quoted H1",
+          "> =========",
+          ">",
+          "> Quoted Setext",
+          "> -------------",
+          ">",
+          ">     const indented = true;",
+          ">",
           "> ```js title=\"Quote\"",
           "> const quoted = \"code\";",
           "> ```",
@@ -490,6 +498,12 @@ Keep \\*literal emphasis\\*, \\_literal underscore\\_, \\[brackets\\], and \\@no
         assert(nestedQuote.querySelector("ul li").textContent.includes("Nested bullet"), "nested blockquote list should render as a list");
         const quoteTable = quoteBlock.querySelector("table");
         assert(quoteTable && quoteTable.querySelector("tbody td:last-child").style.textAlign === "right", "blockquote table should render with alignment");
+        const quoteSetextH1 = Array.from(quoteBlock.querySelectorAll("h1")).find((node) => node.textContent === "Quoted H1");
+        assert(quoteSetextH1 && quoteSetextH1.getAttribute("data-md-heading-style") === "setext", "blockquote setext H1 should render with source style metadata");
+        const quoteSetext = Array.from(quoteBlock.querySelectorAll("h2")).find((node) => node.textContent === "Quoted Setext");
+        assert(quoteSetext && quoteSetext.getAttribute("data-md-heading-style") === "setext", "blockquote setext heading should render with source style metadata");
+        const quoteIndentedCode = quoteBlock.querySelector('pre[data-md-code-style="indented"]');
+        assert(quoteIndentedCode && quoteIndentedCode.textContent.includes("const indented = true;"), "blockquote indented code should render as code");
         const quoteCode = quoteBlock.querySelector('pre[data-lang="js"]');
         assert(quoteCode && quoteCode.textContent.includes('const quoted = "code";') && quoteCode.getAttribute("data-md-code-info"), "blockquote fenced code should render with info metadata");
         const quoteDiagram = quoteBlock.querySelector(".md-diagram");
@@ -503,6 +517,9 @@ Keep \\*literal emphasis\\*, \\_literal underscore\\_, \\[brackets\\], and \\@no
         assert(blockquoteNestedRoundTrip.includes("> - [ ] Quote task\n> - [x] Done task"), "blockquote task list should round-trip with quote markers");
         assert(blockquoteNestedRoundTrip.includes("> > Nested quote") && blockquoteNestedRoundTrip.includes("> > - Nested bullet"), "nested blockquote list should round-trip");
         assert(blockquoteNestedRoundTrip.includes("> | Key | Value |\n> | --- | ---: |\n> | A | 1 |"), "blockquote table should round-trip with alignment");
+        assert(blockquoteNestedRoundTrip.includes("> Quoted H1\n> ========="), "blockquote setext H1 should round-trip with equals underline");
+        assert(blockquoteNestedRoundTrip.includes("> Quoted Setext\n> -------------"), "blockquote setext heading should round-trip with setext underline");
+        assert(blockquoteNestedRoundTrip.includes(">     const indented = true;"), "blockquote indented code should round-trip with quote and code indentation");
         assert(blockquoteNestedRoundTrip.includes("> ```js title=\"Quote\"\n> const quoted = \"code\";\n> ```"), "blockquote fenced code should round-trip with info string");
         assert(blockquoteNestedRoundTrip.includes("> ```mermaid title=\"Flow\"\n> graph TD\n>   A --> B\n> ```"), "blockquote diagram fence should round-trip with info string");
         assert(blockquoteNestedRoundTrip.includes("> $$\n> x^2 + y^2 = z^2\n> $$"), "blockquote display math should round-trip");
