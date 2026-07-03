@@ -1386,6 +1386,9 @@ function verifyUwpSourceFeatures() {
   assertText(app, /PersistEditorStateForSuspensionAsync/i, "UWP suspension calls editor autosave flush");
   assertText(app, /GetStorageItemsAsync/i, "UWP share target file import");
   assertText(app, /FileIO\.ReadTextAsync/i, "UWP share target file read");
+  assertText(app, /SharedFilePart/i, "UWP share target multi-file part collection");
+  assertText(app, /CreateCombinedSharedFileDocument/i, "UWP share target multi-file Markdown document");
+  assertText(app, /# Shared files/i, "UWP share target multi-file document heading");
   assertText(app, /GetTextAsync/i, "UWP share target text import");
   assertText(app, /GetHtmlFormatAsync/i, "UWP share target HTML import");
   assertText(app, /ConvertSharedHtmlToMarkdown/i, "UWP share target HTML-to-Markdown conversion");

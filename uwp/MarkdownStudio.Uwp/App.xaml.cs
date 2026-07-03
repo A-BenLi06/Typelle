@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.Activation;
@@ -18,6 +19,12 @@ namespace MarkdownStudio.Uwp
         private static PendingSharedDocument pendingSharedDocument;
 
         internal sealed class PendingSharedDocument
+        {
+            public string FileName { get; set; }
+            public string Markdown { get; set; }
+        }
+
+        private sealed class SharedFilePart
         {
             public string FileName { get; set; }
             public string Markdown { get; set; }
@@ -166,7 +173,7 @@ namespace MarkdownStudio.Uwp
 
             if (data.Contains(StandardDataFormats.StorageItems))
             {
-                var fileDocument = await CreateSharedFileDocumentAsync(data);
+                var fileDocument = await CreateSharedFileDocumentAsync(data, title);
                 if (fileDocument != null)
                 {
                     return fileDocument;
@@ -203,52 +210,88 @@ namespace MarkdownStudio.Uwp
             };
         }
 
-        private static async Task<PendingSharedDocument> CreateSharedFileDocumentAsync(DataPackageView data)
+        private static async Task<PendingSharedDocument> CreateSharedFileDocumentAsync(DataPackageView data, string title)
         {
             var items = await data.GetStorageItemsAsync();
+            var parts = new List<SharedFilePart>();
             foreach (var item in items)
             {
                 var file = item as StorageFile;
-                if (file == null || !IsSupportedSharedTextFile(file))
+                if (file == null)
                 {
                     continue;
                 }
 
-                var markdown = await FileIO.ReadTextAsync(file);
-                if (string.IsNullOrWhiteSpace(markdown))
+                if (IsSupportedSharedTextFile(file))
                 {
-                    markdown = "_Shared file was empty._";
-                }
+                    var markdown = await FileIO.ReadTextAsync(file);
+                    if (string.IsNullOrWhiteSpace(markdown))
+                    {
+                        markdown = "_Shared file was empty._";
+                    }
 
-                return new PendingSharedDocument
-                {
-                    FileName = NormalizeSharedDocumentName(file.Name),
-                    Markdown = markdown
-                };
-            }
-
-            foreach (var item in items)
-            {
-                var file = item as StorageFile;
-                if (file == null || !IsSupportedSharedImageFile(file))
-                {
+                    parts.Add(new SharedFilePart
+                    {
+                        FileName = file.Name,
+                        Markdown = markdown
+                    });
                     continue;
                 }
 
-                var markdown = await CreateSharedImageMarkdownAsync(file);
-                if (string.IsNullOrWhiteSpace(markdown))
+                if (IsSupportedSharedImageFile(file))
                 {
-                    markdown = "_Shared image was empty or unsupported._";
-                }
+                    var markdown = await CreateSharedImageMarkdownAsync(file);
+                    if (string.IsNullOrWhiteSpace(markdown))
+                    {
+                        markdown = "_Shared image was empty or unsupported._";
+                    }
 
+                    parts.Add(new SharedFilePart
+                    {
+                        FileName = file.Name,
+                        Markdown = markdown
+                    });
+                    continue;
+                }
+            }
+
+            if (parts.Count == 0)
+            {
+                return null;
+            }
+
+            if (parts.Count == 1)
+            {
+                var part = parts[0];
                 return new PendingSharedDocument
                 {
-                    FileName = NormalizeSharedDocumentName(file.DisplayName),
-                    Markdown = markdown
+                    FileName = NormalizeSharedDocumentName(part.FileName),
+                    Markdown = part.Markdown
                 };
             }
 
-            return null;
+            return CreateCombinedSharedFileDocument(title, parts);
+        }
+
+        private static PendingSharedDocument CreateCombinedSharedFileDocument(string title, IList<SharedFilePart> parts)
+        {
+            var builder = new StringBuilder();
+            builder.AppendLine("# Shared files");
+
+            foreach (var part in parts)
+            {
+                builder.AppendLine();
+                builder.Append("## ");
+                builder.AppendLine(SanitizeMarkdownHeading(part.FileName));
+                builder.AppendLine();
+                builder.AppendLine((part.Markdown ?? string.Empty).Trim());
+            }
+
+            return new PendingSharedDocument
+            {
+                FileName = NormalizeSharedDocumentName(string.IsNullOrWhiteSpace(title) ? "Shared files.md" : title),
+                Markdown = builder.ToString().Trim()
+            };
         }
 
         private static async Task<string> CreateSharedImageMarkdownAsync(StorageFile file)
@@ -592,6 +635,16 @@ namespace MarkdownStudio.Uwp
                 .Replace("]", "\\]")
                 .Replace("\r", " ")
                 .Replace("\n", " ");
+        }
+
+        private static string SanitizeMarkdownHeading(string value)
+        {
+            var text = string.IsNullOrWhiteSpace(value) ? "Shared item" : value.Trim();
+            text = text.Replace("\r", " ")
+                .Replace("\n", " ")
+                .TrimStart('#')
+                .Trim();
+            return string.IsNullOrWhiteSpace(text) ? "Shared item" : text;
         }
 
         private static PendingSharedDocument CreateShareReadErrorDocument(Exception ex)
