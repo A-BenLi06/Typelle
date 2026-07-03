@@ -336,6 +336,26 @@ Keep <not a link> literal and \`<https://example.com/code>\` code.
         assert(angleAutolinkRoundTrip.includes("<not a link>"), "literal angle text should round-trip");
         assert(angleAutolinkRoundTrip.includes("`<https://example.com/code>`"), "code span angle autolink syntax should round-trip");
 
+        step("www autolinks");
+        const wwwAutolinkMarkdown = `
+# WWW Autolinks
+
+Visit www.example.com/path, keep www.example.com/a_(draft). and ignore www.local.
+`;
+        await setMarkdown(doc, source, write, split, wwwAutolinkMarkdown);
+
+        const wwwLinks = Array.from(preview.querySelectorAll('a[data-md-autolink-style="www"]'));
+        assert(wwwLinks.length === 2, "www autolinks should render valid dotted hosts only");
+        assert(wwwLinks[0].getAttribute("href") === "https://www.example.com/path" && wwwLinks[0].textContent === "www.example.com/path", "www autolink should use https href while keeping source label");
+        assert(wwwLinks[1].getAttribute("href") === "https://www.example.com/a_(draft)" && wwwLinks[1].textContent === "www.example.com/a_(draft)", "www autolink should keep balanced parentheses and exclude sentence period");
+        assert(preview.textContent.includes("www.example.com/path, keep"), "www autolink comma should remain visible after the link");
+        assert(preview.textContent.includes("www.example.com/a_(draft)."), "www autolink period should remain visible after the link");
+        assert(preview.textContent.includes("ignore www.local."), "single-label www text should stay literal");
+
+        await syncFromPreview(win);
+        const wwwAutolinkRoundTrip = normalize(source.value);
+        assert(wwwAutolinkRoundTrip.includes("Visit www.example.com/path, keep www.example.com/a_(draft). and ignore www.local."), "www autolinks should round-trip with source spelling and outside punctuation");
+
         step("inline marker variants");
         const inlineMarkerMarkdown = `
 # Inline Marker Variants
@@ -692,7 +712,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

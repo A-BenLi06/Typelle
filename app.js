@@ -2236,6 +2236,13 @@
       return lead + hold("<a href=\"" + (sanitizeUrl(token.href) || "#") +
         "\" data-md-autolink=\"true\" target=\"_blank\" rel=\"noopener noreferrer\">" + token.href + "</a>") + token.trailing;
     });
+    text = text.replace(/(^|[\s>])((?:www\.)[^\s<]+)/g, function (_, lead, value) {
+      var token = splitAutolinkToken(value);
+      if (!/^www\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?:[/?#][^\s<]*)?$/i.test(token.href)) return lead + value;
+      return lead + hold("<a href=\"" + (sanitizeUrl("https://" + token.href) || "#") +
+        "\" data-md-autolink=\"true\" data-md-autolink-style=\"www\" data-md-autolink-raw=\"" + encodeDataAttr(token.href) +
+        "\" target=\"_blank\" rel=\"noopener noreferrer\">" + token.href + "</a>") + token.trailing;
+    });
     text = text.replace(/(^|[\s>])@([A-Za-z0-9_-]+)/g, function (_, lead, name) {
       return lead + hold("<span class=\"mention\">@" + name + "</span>");
     });
@@ -6790,6 +6797,10 @@
           var angleRaw = decodeDataAttr(node.getAttribute("data-md-autolink-raw") || "");
           if (isAngleAutolinkEquivalent(content, href, angleRaw)) return "<" + angleRaw + ">";
         }
+        if (node.getAttribute("data-md-autolink-style") === "www") {
+          var wwwRaw = decodeDataAttr(node.getAttribute("data-md-autolink-raw") || "");
+          if (isWwwAutolinkEquivalent(content, href, wwwRaw)) return wwwRaw;
+        }
         if (node.getAttribute("data-md-autolink") === "true" && isAutolinkEquivalent(content, href)) {
           return normalizeAutolinkText(href);
         }
@@ -7771,6 +7782,13 @@
       return link === "mailto:" + target;
     }
     return false;
+  }
+
+  function isWwwAutolinkEquivalent(label, href, raw) {
+    var text = normalizeAutolinkText(label);
+    var target = normalizeAutolinkText(raw);
+    var link = normalizeAutolinkText(href);
+    return /^www\./i.test(target) && text === target && link === "https://" + target;
   }
 
   function normalizeMarkdownDestination(value) {

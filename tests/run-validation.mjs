@@ -986,6 +986,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /replaceMarkdownAngleAutolinkTokens/i, `${configuration}|${platform} packaged angle autolink parser`);
   assertText(appJs, /data-md-autolink-style/i, `${configuration}|${platform} packaged angle autolink metadata`);
   assertText(appJs, /isAngleAutolinkEquivalent/i, `${configuration}|${platform} packaged angle autolink serializer guard`);
+  assertText(appJs, /data-md-autolink-style=\\?"www\\?"/i, `${configuration}|${platform} packaged www autolink metadata`);
+  assertText(appJs, /isWwwAutolinkEquivalent/i, `${configuration}|${platform} packaged www autolink serializer guard`);
   assertText(appJs, /replaceEscapedMarkdownPunctuation/i, `${configuration}|${platform} packaged escaped inline punctuation renderer`);
   assertText(appJs, /data-md-escaped-punctuation/i, `${configuration}|${platform} packaged escaped inline punctuation metadata`);
   assertText(appJs, /renderParagraph\(paragraph/i, `${configuration}|${platform} packaged paragraph hard-break renderer`);
