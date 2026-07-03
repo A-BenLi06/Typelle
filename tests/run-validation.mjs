@@ -452,7 +452,7 @@ function renderReleaseNotes(configuration, packageEntries, platforms) {
     "## Product Surface",
     "",
     "- Local Markdown editing with write/split/read modes, command palette, compact toolbars, and visual editing surfaces.",
-    "- Markdown import/save/export, clipboard copy, native system share, self-contained HTML export, workspace backup import/export, local workspace reset, and Print/PDF requests.",
+    "- Markdown import/save/export, clipboard copy, native system share, Windows share-target receive for Markdown/text/images, self-contained HTML export, workspace backup import/export, local workspace reset, and Print/PDF requests.",
     "- UWP native file pickers, current-file save protection, recent-file token cleanup, and `.md`, `.markdown`, `.txt` file activation.",
     "",
     "## Install And Verify",
@@ -875,11 +875,11 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(manifest, /<uap:Logo>Assets\\Square44x44Logo\.png<\/uap:Logo>/i, `${configuration}|${platform} file association logo`);
   assertText(manifest, /<uap:InfoTip>Open with Typora Markdown Studio<\/uap:InfoTip>/i, `${configuration}|${platform} file association infotip`);
   assertText(manifest, /Category="windows\.shareTarget"/i, `${configuration}|${platform} share target extension`);
-  assertText(manifest, /<uap:ShareTarget Description="Open shared Markdown or text in Typora Markdown Studio">/i, `${configuration}|${platform} share target description`);
-  [".md", ".markdown", ".txt"].forEach((extension) => {
+  assertText(manifest, /<uap:ShareTarget Description="Open shared Markdown, text, or images in Typora Markdown Studio">/i, `${configuration}|${platform} share target description`);
+  [".md", ".markdown", ".txt", ".png", ".jpg", ".jpeg", ".gif", ".bmp"].forEach((extension) => {
     assertText(manifest, new RegExp(`<uap:FileType>${extension.replace(".", "\\.")}</uap:FileType>`, "i"), `${configuration}|${platform} share target ${extension} file type`);
   });
-  ["StorageItems", "Text", "Html", "WebLink"].forEach((format) => {
+  ["StorageItems", "Text", "Html", "WebLink", "Bitmap"].forEach((format) => {
     assertText(manifest, new RegExp(`<uap:DataFormat>${format}</uap:DataFormat>`, "i"), `${configuration}|${platform} share target ${format} format`);
   });
   [
@@ -1392,6 +1392,11 @@ function verifyUwpSourceFeatures() {
   assertText(app, /ConvertInlineHtmlToMarkdown/i, "UWP share target inline HTML Markdown conversion");
   assertText(app, /GetHtmlAttribute/i, "UWP share target HTML attribute handling");
   assertText(app, /GetWebLinkAsync/i, "UWP share target link import");
+  assertText(app, /GetBitmapAsync/i, "UWP share target bitmap import");
+  assertText(app, /CreateSharedImageMarkdownAsync/i, "UWP share target image file Markdown conversion");
+  assertText(app, /CreateSharedBitmapMarkdownAsync/i, "UWP share target bitmap Markdown conversion");
+  assertText(app, /CryptographicBuffer\.EncodeToBase64String/i, "UWP share target image data URI encoding");
+  assertText(app, /data:/i, "UWP share target image data URI Markdown");
 }
 
 main().catch((error) => {

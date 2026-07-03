@@ -4,7 +4,9 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.Activation;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Security.Cryptography;
 using Windows.Storage;
+using Windows.Storage.Streams;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
@@ -184,6 +186,10 @@ namespace MarkdownStudio.Uwp
                 var link = await data.GetWebLinkAsync();
                 markdown = link == null ? string.Empty : link.AbsoluteUri;
             }
+            else if (data.Contains(StandardDataFormats.Bitmap))
+            {
+                markdown = await CreateSharedBitmapMarkdownAsync(await data.GetBitmapAsync(), title);
+            }
 
             if (string.IsNullOrWhiteSpace(markdown))
             {
@@ -203,7 +209,7 @@ namespace MarkdownStudio.Uwp
             foreach (var item in items)
             {
                 var file = item as StorageFile;
-                if (file == null || !IsSupportedSharedFile(file))
+                if (file == null || !IsSupportedSharedTextFile(file))
                 {
                     continue;
                 }
@@ -221,7 +227,73 @@ namespace MarkdownStudio.Uwp
                 };
             }
 
+            foreach (var item in items)
+            {
+                var file = item as StorageFile;
+                if (file == null || !IsSupportedSharedImageFile(file))
+                {
+                    continue;
+                }
+
+                var markdown = await CreateSharedImageMarkdownAsync(file);
+                if (string.IsNullOrWhiteSpace(markdown))
+                {
+                    markdown = "_Shared image was empty or unsupported._";
+                }
+
+                return new PendingSharedDocument
+                {
+                    FileName = NormalizeSharedDocumentName(file.DisplayName),
+                    Markdown = markdown
+                };
+            }
+
             return null;
+        }
+
+        private static async Task<string> CreateSharedImageMarkdownAsync(StorageFile file)
+        {
+            var buffer = await FileIO.ReadBufferAsync(file);
+            if (buffer == null || buffer.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            var mimeType = GetImageMimeType(file.FileType);
+            var altText = SanitizeMarkdownImageAlt(file.DisplayName);
+            return CreateMarkdownImageDataUri(altText, mimeType, CryptographicBuffer.EncodeToBase64String(buffer));
+        }
+
+        private static async Task<string> CreateSharedBitmapMarkdownAsync(RandomAccessStreamReference imageReference, string title)
+        {
+            if (imageReference == null)
+            {
+                return string.Empty;
+            }
+
+            using (var stream = await imageReference.OpenReadAsync())
+            {
+                if (stream == null || stream.Size == 0 || stream.Size > uint.MaxValue)
+                {
+                    return string.Empty;
+                }
+
+                var buffer = new Windows.Storage.Streams.Buffer((uint)stream.Size);
+                await stream.ReadAsync(buffer, buffer.Capacity, InputStreamOptions.None);
+                var contentType = string.IsNullOrWhiteSpace(stream.ContentType) ? "image/png" : stream.ContentType;
+                var altText = SanitizeMarkdownImageAlt(title);
+                return CreateMarkdownImageDataUri(altText, NormalizeImageContentType(contentType), CryptographicBuffer.EncodeToBase64String(buffer));
+            }
+        }
+
+        private static string CreateMarkdownImageDataUri(string altText, string mimeType, string base64)
+        {
+            if (string.IsNullOrWhiteSpace(base64))
+            {
+                return string.Empty;
+            }
+
+            return "![" + SanitizeMarkdownImageAlt(altText) + "](data:" + NormalizeImageContentType(mimeType) + ";base64," + base64 + ")";
         }
 
         private static string ConvertSharedHtmlToMarkdown(string htmlFormat)
@@ -462,12 +534,64 @@ namespace MarkdownStudio.Uwp
             return System.Net.WebUtility.HtmlDecode(value ?? string.Empty) ?? string.Empty;
         }
 
-        private static bool IsSupportedSharedFile(StorageFile file)
+        private static bool IsSupportedSharedTextFile(StorageFile file)
         {
             var fileType = file.FileType;
             return string.Equals(fileType, ".md", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(fileType, ".markdown", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(fileType, ".txt", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsSupportedSharedImageFile(StorageFile file)
+        {
+            var fileType = file.FileType;
+            return string.Equals(fileType, ".png", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(fileType, ".jpg", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(fileType, ".jpeg", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(fileType, ".gif", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(fileType, ".bmp", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string GetImageMimeType(string fileType)
+        {
+            if (string.Equals(fileType, ".jpg", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(fileType, ".jpeg", StringComparison.OrdinalIgnoreCase))
+            {
+                return "image/jpeg";
+            }
+
+            if (string.Equals(fileType, ".gif", StringComparison.OrdinalIgnoreCase))
+            {
+                return "image/gif";
+            }
+
+            if (string.Equals(fileType, ".bmp", StringComparison.OrdinalIgnoreCase))
+            {
+                return "image/bmp";
+            }
+
+            return "image/png";
+        }
+
+        private static string NormalizeImageContentType(string contentType)
+        {
+            var value = (contentType ?? string.Empty).Trim().ToLowerInvariant();
+            var separator = value.IndexOf(';');
+            if (separator >= 0)
+            {
+                value = value.Substring(0, separator).Trim();
+            }
+
+            return value.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ? value : "image/png";
+        }
+
+        private static string SanitizeMarkdownImageAlt(string value)
+        {
+            var text = string.IsNullOrWhiteSpace(value) ? "shared image" : value.Trim();
+            return text.Replace("[", "\\[")
+                .Replace("]", "\\]")
+                .Replace("\r", " ")
+                .Replace("\n", " ");
         }
 
         private static PendingSharedDocument CreateShareReadErrorDocument(Exception ex)
