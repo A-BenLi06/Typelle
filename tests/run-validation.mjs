@@ -959,6 +959,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /findMarkdownLinkLabelEnd/i, `${configuration}|${platform} packaged nested inline link label scanner`);
   assertText(appJs, /findMarkdownLinkPayloadEnd/i, `${configuration}|${platform} packaged inline URL payload scanner`);
   assertText(appJs, /parseMarkdownLinkPayload/i, `${configuration}|${platform} packaged inline URL payload parser`);
+  assertText(appJs, /normalizeMarkdownLinkDestination/i, `${configuration}|${platform} packaged angle-bracket inline destination normalizer`);
   assertText(appJs, /copyText/i, `${configuration}|${platform} packaged native clipboard bridge request`);
   assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged native rich HTML clipboard bridge request`);
   assertText(appJs, /focusSearch/i, `${configuration}|${platform} packaged standard find shortcut`);

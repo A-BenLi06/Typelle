@@ -2218,9 +2218,19 @@
       title = titleMatch[2] || titleMatch[3] || titleMatch[4] || "";
     }
     return {
-      destination: text.replace(/\\([()])/g, "$1"),
+      destination: normalizeMarkdownLinkDestination(text),
       title: title,
     };
+  }
+
+  function normalizeMarkdownLinkDestination(value) {
+    var text = String(value || "").trim();
+    if (text.slice(0, 4) === "&lt;" && text.slice(-4) === "&gt;") {
+      text = text.slice(4, -4).trim();
+    } else if (text.charAt(0) === "<" && text.charAt(text.length - 1) === ">") {
+      text = text.slice(1, -1).trim();
+    }
+    return text.replace(/\\([()<>])/g, "$1");
   }
 
   function isTableStart(lines, index) {

@@ -191,6 +191,27 @@ $$
         assert(nestedImage && nestedImage.getAttribute("src") === "https://example.com/nested-image.png", "nested inline image alt should render as one image");
         assert(nestedImage.getAttribute("title") === "Paren title", "parenthesized inline image title should render");
 
+        step("angle-bracket inline destinations");
+        const angleDestinationMarkdown = `
+# Angle Destinations
+
+[Angle link](<https://example.com/a path> "Angle title")
+![Angle image](<https://example.com/image file.png> 'Image title')
+`;
+        await setMarkdown(doc, source, write, split, angleDestinationMarkdown);
+
+        const angleLink = Array.from(preview.querySelectorAll("a")).find((link) => link.textContent === "Angle link");
+        const angleImage = preview.querySelector('.md-image[alt="Angle image"]');
+        assert(angleLink && angleLink.getAttribute("href") === "https://example.com/a path", "angle-bracket inline link destination should render without wrappers");
+        assert(angleLink.getAttribute("title") === "Angle title", "angle-bracket inline link title should render");
+        assert(angleImage && angleImage.getAttribute("src") === "https://example.com/image file.png", "angle-bracket inline image destination should render without wrappers");
+        assert(angleImage.getAttribute("title") === "Image title", "angle-bracket inline image title should render");
+
+        await syncFromPreview(win);
+        const angleDestinationRoundTrip = normalize(source.value);
+        assert(angleDestinationRoundTrip.includes("[Angle link](https://example.com/a%20path)"), "angle-bracket inline link destination should round-trip as a safe Markdown URL");
+        assert(angleDestinationRoundTrip.includes("![Angle image](https://example.com/image%20file.png \"Image title\")"), "angle-bracket inline image destination should round-trip as a safe Markdown image URL");
+
         step("complex markdown round trip");
         await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
@@ -265,7 +286,7 @@ $$
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
