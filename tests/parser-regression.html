@@ -416,6 +416,37 @@ Visible paragraph.
         assert(commentRoundTrip.includes("<!--\n[ghost]: https://example.com/commented\nHidden note\n-->"), "markdown comments should round-trip from write mode");
         assert(commentRoundTrip.includes("Visible paragraph."), "content after markdown comments should round-trip");
 
+        step("raw HTML preservation");
+        const rawHtmlMarkdown = `# HTML
+
+Inline H<sub>2</sub>O and E=mc<sup>2</sup> with <small>fine print</small><br>next.
+
+<div class="note">
+  <span>Raw block</span>
+</div>
+After HTML block.
+
+<script>alert("x")<\/script>`;
+        await setMarkdown(doc, source, write, split, rawHtmlMarkdown);
+        assert(preview.querySelector('sub[data-md-html-inline="sub"]').textContent === "2", "inline sub HTML should render safely");
+        assert(preview.querySelector('sup[data-md-html-inline="sup"]').textContent === "2", "inline sup HTML should render safely");
+        assert(preview.querySelector('small[data-md-html-inline="small"]').textContent === "fine print", "inline small HTML should render safely");
+        assert(preview.querySelector('br[data-md-html-inline="br"]'), "inline br HTML should render with metadata");
+        const htmlBlocks = preview.querySelectorAll(".md-html-block");
+        assert(htmlBlocks.length === 2, "HTML blocks should render as protected source blocks");
+        assert(htmlBlocks[0].textContent.includes('<span>Raw block</span>'), "HTML block source should stay visible");
+        assert(!htmlBlocks[0].textContent.includes("After HTML block."), "HTML block should stop at its closing tag");
+        assert(preview.textContent.includes("After HTML block."), "paragraph after HTML block should render separately");
+        assert(!preview.querySelector("script"), "script HTML should not be inserted into the live DOM");
+        await syncFromPreview(win);
+        const rawHtmlRoundTrip = normalize(source.value);
+        assert(rawHtmlRoundTrip.includes("H<sub>2</sub>O"), "inline sub HTML should round-trip");
+        assert(rawHtmlRoundTrip.includes("E=mc<sup>2</sup>"), "inline sup HTML should round-trip");
+        assert(rawHtmlRoundTrip.includes("<small>fine print</small><br>next."), "inline small and br HTML should round-trip");
+        assert(rawHtmlRoundTrip.includes('<div class="note">\n  <span>Raw block</span>\n</div>'), "HTML block source should round-trip");
+        assert(rawHtmlRoundTrip.includes("After HTML block."), "paragraph after HTML block should round-trip");
+        assert(rawHtmlRoundTrip.includes('<script>alert("x")<\/script>'), "script source should round-trip as protected text");
+
         step("complex markdown round trip");
         await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
@@ -490,7 +521,7 @@ Visible paragraph.
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, markdown comments, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, markdown comments, raw HTML preservation, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

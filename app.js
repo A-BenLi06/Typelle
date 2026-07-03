@@ -1777,6 +1777,22 @@
         continue;
       }
 
+      if (isMarkdownHtmlBlockStart(line)) {
+        var htmlBlock = [line];
+        var htmlTag = getMarkdownHtmlBlockTag(line);
+        i += 1;
+        while (i < lines.length && lines[i].trim() && !isSingleLineMarkdownHtmlBlock(htmlBlock[htmlBlock.length - 1], htmlTag)) {
+          htmlBlock.push(lines[i]);
+          if (isMarkdownHtmlBlockClosingLine(lines[i], htmlTag)) {
+            i += 1;
+            break;
+          }
+          i += 1;
+        }
+        addBlock("html", "HTML block", startLine, renderMarkdownHtmlBlock(htmlBlock.join("\n")));
+        continue;
+      }
+
       if (/^[-*_]{3,}\s*$/.test(trimmed)) {
         addBlock("rule", "Horizontal rule", startLine, "<hr>");
         i += 1;
@@ -2028,6 +2044,12 @@
       "\" contenteditable=\"false\" hidden></section>";
   }
 
+  function renderMarkdownHtmlBlock(raw) {
+    return "<section class=\"md-html-block\" data-md-raw-html=\"" + encodeDataAttr(raw) +
+      "\" contenteditable=\"false\"><div class=\"html-title\">HTML</div><pre><code>" +
+      escapeHtml(raw) + "</code></pre></section>";
+  }
+
   function renderCallout(lines, references, footnotes) {
     var bodyLines = lines.slice();
     var first = bodyLines.shift() || "[!NOTE]";
@@ -2173,6 +2195,7 @@
     text = text.replace(/`([^`]+)`/g, function (_, code) {
       return hold("<code>" + code + "</code>");
     });
+    text = replaceSafeInlineHtmlTokens(text, hold);
     text = replaceMarkdownReferenceImageTokens(text, references, hold);
     text = replaceMarkdownResourceTokens(text, "![", function (alt, payload) {
       var parsed = parseMarkdownLinkPayload(payload);
@@ -2223,6 +2246,17 @@
 
     return text.replace(/\u0000(\d+)\u0000/g, function (_, index) {
       return stash[Number(index)] || "";
+    });
+  }
+
+  function replaceSafeInlineHtmlTokens(value, hold) {
+    var text = String(value || "");
+    text = text.replace(/&lt;br\s*\/?&gt;/gi, function () {
+      return hold("<br data-md-html-inline=\"br\">");
+    });
+    return text.replace(/&lt;(kbd|sup|sub|small|mark|ins|del|s|u)(?:\s+[\s\S]*?)?&gt;([\s\S]*?)&lt;\/\1&gt;/gi, function (_, tag, content) {
+      var name = String(tag || "").toLowerCase();
+      return hold("<" + name + " data-md-html-inline=\"" + escapeAttr(name) + "\">" + content + "</" + name + ">");
     });
   }
 
@@ -2678,6 +2712,7 @@
     return /^(#{1,6})\s+/.test(line) ||
       /^(```|~~~)/.test(line) ||
       isMarkdownCommentStart(line) ||
+      isMarkdownHtmlBlockStart(line) ||
       /^\$\$\s*$/.test(line.trim()) ||
       /^>/.test(line) ||
       /^\s*(?:[-+*]|\d+[.)])(?:\s+.*)?$/.test(line) ||
@@ -2700,6 +2735,29 @@
 
   function isMarkdownCommentEnd(line) {
     return /-->/.test(String(line || ""));
+  }
+
+  function isMarkdownHtmlBlockStart(line) {
+    return Boolean(getMarkdownHtmlBlockTag(line));
+  }
+
+  function getMarkdownHtmlBlockTag(line) {
+    var match = /^ {0,3}<\/?([A-Za-z][A-Za-z0-9-]*)(?:\s|>|\/>)/.exec(String(line || ""));
+    if (!match) return "";
+    return /^(address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|pre|script|section|source|style|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)$/i.test(match[1]) ? match[1].toLowerCase() : "";
+  }
+
+  function isSingleLineMarkdownHtmlBlock(line, tag) {
+    var text = String(line || "");
+    if (!tag) return true;
+    if (/\/>\s*$/.test(text)) return true;
+    if (/^(base|col|hr|link|param|source|track)$/i.test(tag)) return true;
+    return isMarkdownHtmlBlockClosingLine(text, tag);
+  }
+
+  function isMarkdownHtmlBlockClosingLine(line, tag) {
+    if (!tag) return false;
+    return new RegExp("<\\/" + tag + "\\s*>", "i").test(String(line || ""));
   }
 
   function getSetextHeadingLevel(line) {
@@ -6421,6 +6479,11 @@
         return comment ? comment + "\n\n" : "";
       }
 
+      if (/md-html-block/.test(className)) {
+        var rawHtml = decodeDataAttr(node.getAttribute("data-md-raw-html") || "");
+        return rawHtml ? rawHtml + "\n\n" : cleanText(node.textContent) + "\n\n";
+      }
+
       if (/md-frontmatter/.test(className)) {
         var rows = Array.prototype.map.call(node.querySelectorAll(".frontmatter-row"), function (row) {
           var key = row.querySelector(".frontmatter-key");
@@ -6470,6 +6533,11 @@
       }
 
       var content = renderChildren(node);
+      if (node.getAttribute("data-md-html-inline")) {
+        var htmlTag = String(node.getAttribute("data-md-html-inline") || tag).toLowerCase();
+        if (htmlTag === "br") return "<br>";
+        return "<" + htmlTag + ">" + content + "</" + htmlTag + ">";
+      }
       if (tag === "sup" && node.getAttribute("data-md-footnote-ref")) {
         return "[^" + normalizeMarkdownLabel(node.getAttribute("data-md-footnote-ref")) + "]";
       }
@@ -7385,7 +7453,7 @@
       "th { background: var(--panel-alt); }",
       "hr { border: 0; height: 1px; background: var(--line); margin: 2em 0; }",
       ".task-check { width: 16px; height: 16px; margin-right: 7px; vertical-align: -2px; accent-color: var(--accent); }",
-      ".md-frontmatter, .md-callout, .md-diagram, .md-math, .md-footnotes {",
+      ".md-frontmatter, .md-callout, .md-diagram, .md-math, .md-html-block, .md-footnotes {",
       "  border: 1px solid var(--line);",
       "  border-radius: 8px;",
       "  background: var(--panel-alt);",
@@ -7395,12 +7463,12 @@
       "}",
       ".md-frontmatter { display: grid; gap: 8px; }",
       ".frontmatter-row { display: grid; grid-template-columns: 120px 1fr; gap: 10px; font-size: 13px; }",
-      ".frontmatter-key, .callout-title, .diagram-title, .math-title { color: var(--muted); font-weight: 800; }",
+      ".frontmatter-key, .callout-title, .diagram-title, .math-title, .html-title { color: var(--muted); font-weight: 800; }",
       ".md-callout { border-left: 4px solid var(--gold); }",
       ".md-callout.tip { border-left-color: var(--ok); }",
       ".md-callout.warn { border-left-color: var(--warn); }",
       ".md-callout.danger { border-left-color: var(--danger); }",
-      ".md-diagram pre, .md-math pre { margin: 8px 0 0; padding: 10px; }",
+      ".md-diagram pre, .md-math pre, .md-html-block pre { margin: 8px 0 0; padding: 10px; }",
       ".inline-math { border-bottom: 1px dotted var(--accent); color: var(--accent); }",
       ".md-footnotes { font-size: 14px; }",
       ".md-footnotes ol { margin-bottom: 0; }",

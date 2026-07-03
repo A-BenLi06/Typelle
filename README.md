@@ -39,7 +39,7 @@ Then visit `http://127.0.0.1:4173/`.
 - Write-mode compact visual code toolbar for changing fenced-code language, copying code, and converting code to text.
 - Write-mode visual math popover for editing LaTeX-style inline `$...$` and display `$$` formulas while keeping math Markdown in sync.
 - Write-mode visual diagram popover for editing diagram fenced-code language/source while keeping fenced Markdown in sync.
-- Live rendering for ATX and Setext headings, paragraphs with hard breaks, tables, lists, task lists, blockquotes, callouts, fenced and indented code blocks with line numbers, math, diagrams, frontmatter, Markdown comments, wiki links, footnotes, reference links/images, and escaped inline punctuation.
+- Live rendering for ATX and Setext headings, paragraphs with hard breaks, tables, lists, task lists, blockquotes, callouts, fenced and indented code blocks with line numbers, math, diagrams, frontmatter, Markdown comments, protected raw HTML blocks, safe inline HTML tags, wiki links, footnotes, reference links/images, and escaped inline punctuation.
 - Outline, block navigator, metadata panel, click-to-source reference panel, CJK-aware word/char/read-time/cursor and selected-text status.
 - Preview blocks, appended footnote definitions, and reference inspector rows carry source-line metadata in split/read modes; clicking rendered or inspected content moves the source cursor to the matching Markdown line, and moving the source cursor highlights the matching preview block and navigator row.
 - Command palette actions can generate a Markdown table of contents from the current outline, insert it at the cursor, or copy it as Markdown links.
@@ -123,7 +123,7 @@ It also verifies selected-text word/character status and the return to cursor li
 It also verifies `Ctrl+G` go-to-line navigation from an application-level shortcut.
 It also verifies source-formatting shortcuts for inline Markdown, strikethrough/highlight, paragraph/heading levels, comment toggling, lists, tasks, quotes, and block move/duplicate/delete operations.
 
-The parser regression matrix verifies complex Markdown rendering and write-mode round trips for frontmatter, Setext headings, indented code blocks, Markdown comments, paragraph hard breaks, inline formatting, escaped inline punctuation, autolinks, autolink trailing punctuation, parenthesized inline URLs, nested inline resource labels, angle-bracket inline destinations, full/collapsed/shortcut reference links and images, angle-bracket reference definitions, inline link/image title variants, callouts, mixed list markers, aligned tables, escaped table pipes, code-span table pipes, wiki links, footnotes, data images, diagrams, display math, fenced-definition safety, and unsafe URL neutralization.
+The parser regression matrix verifies complex Markdown rendering and write-mode round trips for frontmatter, Setext headings, indented code blocks, Markdown comments, protected raw HTML blocks, safe inline HTML tags, paragraph hard breaks, inline formatting, escaped inline punctuation, autolinks, autolink trailing punctuation, parenthesized inline URLs, nested inline resource labels, angle-bracket inline destinations, full/collapsed/shortcut reference links and images, angle-bracket reference definitions, inline link/image title variants, callouts, mixed list markers, aligned tables, escaped table pipes, code-span table pipes, wiki links, footnotes, data images, diagrams, display math, fenced-definition safety, and unsafe URL neutralization.
 
 ## Current Validation
 

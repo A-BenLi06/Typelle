@@ -1467,6 +1467,7 @@ textarea:focus-visible {
 .md-callout,
 .md-diagram,
 .md-math,
+.md-html-block,
 .md-footnotes {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1491,7 +1492,8 @@ textarea:focus-visible {
 .frontmatter-key,
 .callout-title,
 .diagram-title,
-.math-title {
+.math-title,
+.html-title {
   color: var(--muted);
   font-weight: 800;
 }
@@ -1513,7 +1515,8 @@ textarea:focus-visible {
 }
 
 .md-diagram pre,
-.md-math pre {
+.md-math pre,
+.md-html-block pre {
   margin: 8px 0 0;
   padding: 10px;
 }
