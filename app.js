@@ -1829,7 +1829,7 @@
           quote.push(lines[i].replace(/^>\s?/, ""));
           i += 1;
         }
-        addBlock("quote", stripMarkdown(quote[0] || "Quote"), startLine, "<blockquote>" + renderParagraphs(quote, references, footnotes) + "</blockquote>");
+        addBlock("quote", stripMarkdown(quote[0] || "Quote"), startLine, "<blockquote>" + renderQuoteBlocks(quote, references, footnotes) + "</blockquote>");
         continue;
       }
 
@@ -1844,9 +1844,9 @@
         continue;
       }
 
-      if (/^\s*(?:[-+*]|\d+[.)])(?:\s+.*)?$/.test(line)) {
+      if (isMarkdownListLine(line)) {
         var listLines = [];
-        while (i < lines.length && /^\s*(?:[-+*]|\d+[.)])(?:\s+.*)?$/.test(lines[i])) {
+        while (i < lines.length && isMarkdownListLine(lines[i])) {
           listLines.push(lines[i]);
           i += 1;
         }
@@ -2091,6 +2091,74 @@
     return lines.join("\n").split(/\n{2,}/).filter(Boolean).map(function (part) {
       return "<p>" + renderInline(part.replace(/\n/g, " "), references, footnotes) + "</p>";
     }).join("");
+  }
+
+  function renderQuoteBlocks(lines, references, footnotes) {
+    var html = [];
+    var i = 0;
+    while (i < lines.length) {
+      var line = lines[i] || "";
+      if (!line.trim()) {
+        i += 1;
+        continue;
+      }
+      var heading = parseMarkdownAtxHeading(line);
+      if (heading) {
+        html.push("<h" + heading.level + ">" + renderInline(heading.text, references, footnotes) + "</h" + heading.level + ">");
+        i += 1;
+        continue;
+      }
+      var thematicBreak = parseMarkdownThematicBreak(line);
+      if (thematicBreak) {
+        html.push(renderMarkdownThematicBreak(thematicBreak.raw));
+        i += 1;
+        continue;
+      }
+      if (/^>/.test(line)) {
+        var nestedQuote = [];
+        while (i < lines.length && /^>/.test(lines[i])) {
+          nestedQuote.push(lines[i].replace(/^>\s?/, ""));
+          i += 1;
+        }
+        html.push("<blockquote>" + renderQuoteBlocks(nestedQuote, references, footnotes) + "</blockquote>");
+        continue;
+      }
+      if (isTableStart(lines, i)) {
+        var tableLines = [lines[i], lines[i + 1]];
+        i += 2;
+        while (i < lines.length && /\|/.test(lines[i]) && lines[i].trim()) {
+          tableLines.push(lines[i]);
+          i += 1;
+        }
+        html.push(renderTable(tableLines, references, footnotes));
+        continue;
+      }
+      if (isMarkdownListLine(line)) {
+        var listLines = [];
+        while (i < lines.length && isMarkdownListLine(lines[i])) {
+          listLines.push(lines[i]);
+          i += 1;
+        }
+        html.push(renderList(listLines, references, footnotes));
+        continue;
+      }
+      var paragraph = [];
+      while (i < lines.length && lines[i].trim() && !isQuoteBlockStarter(lines, i)) {
+        paragraph.push(lines[i]);
+        i += 1;
+      }
+      if (paragraph.length) html.push(renderParagraph(paragraph, references, footnotes));
+    }
+    return html.join("");
+  }
+
+  function isQuoteBlockStarter(lines, index) {
+    var line = lines[index] || "";
+    return Boolean(parseMarkdownAtxHeading(line)) ||
+      /^>/.test(line) ||
+      isMarkdownListLine(line) ||
+      Boolean(parseMarkdownThematicBreak(line)) ||
+      isTableStart(lines, index);
   }
 
   function renderParagraph(lines, references, footnotes) {
@@ -2870,10 +2938,14 @@
       isMarkdownHtmlBlockStart(line) ||
       /^\$\$\s*$/.test(line.trim()) ||
       /^>/.test(line) ||
-      /^\s*(?:[-+*]|\d+[.)])(?:\s+.*)?$/.test(line) ||
+      isMarkdownListLine(line) ||
       /^\[\^?[^\]]+]:/.test(line) ||
       Boolean(parseMarkdownThematicBreak(line)) ||
       isTableStart(lines, index);
+  }
+
+  function isMarkdownListLine(line) {
+    return /^\s*(?:[-+*]|\d+[.)])(?:\s+.*)?$/.test(String(line || ""));
   }
 
   function isIndentedCodeLine(line) {

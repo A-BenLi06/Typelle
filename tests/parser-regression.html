@@ -449,6 +449,42 @@ Keep \\*literal emphasis\\*, \\_literal underscore\\_, \\[brackets\\], and \\@no
         const hardBreakRoundTrip = normalize(source.value);
         assert(hardBreakRoundTrip.includes("First hard\\\nSecond hard\\\nThird line Soft wrap"), "paragraph hard breaks should round-trip as explicit Markdown hard breaks");
 
+        step("blockquote nested blocks");
+        const blockquoteNestedMarkdown = `
+# Quote Blocks
+
+> Intro **quote**
+>
+> - [ ] Quote task
+> - [x] Done task
+>
+> > Nested quote
+> > - Nested bullet
+>
+> | Key | Value |
+> | --- | ---: |
+> | A | 1 |
+`;
+        await setMarkdown(doc, source, write, split, blockquoteNestedMarkdown);
+
+        const quoteBlock = preview.querySelector("blockquote");
+        assert(quoteBlock && quoteBlock.querySelector("p strong").textContent === "quote", "blockquote paragraph should render inline markdown");
+        const quoteTasks = Array.from(quoteBlock.querySelectorAll("ul > li.task-item"));
+        assert(quoteTasks.length === 2, "blockquote task list should render as list items");
+        assert(!quoteTasks[0].querySelector('input[type="checkbox"]').checked && quoteTasks[1].querySelector('input[type="checkbox"]').checked, "blockquote task checks should preserve checked state");
+        const nestedQuote = quoteBlock.querySelector("blockquote");
+        assert(nestedQuote && nestedQuote.textContent.includes("Nested quote"), "nested blockquote should render inside the parent quote");
+        assert(nestedQuote.querySelector("ul li").textContent.includes("Nested bullet"), "nested blockquote list should render as a list");
+        const quoteTable = quoteBlock.querySelector("table");
+        assert(quoteTable && quoteTable.querySelector("tbody td:last-child").style.textAlign === "right", "blockquote table should render with alignment");
+
+        await syncFromPreview(win);
+        const blockquoteNestedRoundTrip = normalize(source.value);
+        assert(blockquoteNestedRoundTrip.includes("> Intro **quote**"), "blockquote paragraph should round-trip");
+        assert(blockquoteNestedRoundTrip.includes("> - [ ] Quote task\n> - [x] Done task"), "blockquote task list should round-trip with quote markers");
+        assert(blockquoteNestedRoundTrip.includes("> > Nested quote") && blockquoteNestedRoundTrip.includes("> > - Nested bullet"), "nested blockquote list should round-trip");
+        assert(blockquoteNestedRoundTrip.includes("> | Key | Value |\n> | --- | ---: |\n> | A | 1 |"), "blockquote table should round-trip with alignment");
+
         step("thematic breaks");
         const thematicBreakMarkdown = `
 # Thematic Breaks
@@ -736,7 +772,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

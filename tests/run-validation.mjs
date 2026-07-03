@@ -995,6 +995,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /data-md-escaped-punctuation/i, `${configuration}|${platform} packaged escaped inline punctuation metadata`);
   assertText(appJs, /renderParagraph\(paragraph/i, `${configuration}|${platform} packaged paragraph hard-break renderer`);
   assertText(appJs, /data-md-hard-break/i, `${configuration}|${platform} packaged paragraph hard-break metadata`);
+  assertText(appJs, /renderQuoteBlocks/i, `${configuration}|${platform} packaged blockquote nested block renderer`);
+  assertText(appJs, /isQuoteBlockStarter/i, `${configuration}|${platform} packaged blockquote nested block scanner`);
+  assertText(appJs, /isMarkdownListLine/i, `${configuration}|${platform} packaged shared list-line parser`);
   assertText(appJs, /parseMarkdownThematicBreak/i, `${configuration}|${platform} packaged thematic break parser`);
   assertText(appJs, /renderMarkdownThematicBreak/i, `${configuration}|${platform} packaged thematic break renderer`);
   assertText(appJs, /data-md-rule/i, `${configuration}|${platform} packaged thematic break source metadata`);
