@@ -943,6 +943,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged HTML copy command`);
   assertText(appJs, /copyPlainText/i, `${configuration}|${platform} packaged plain-text copy command`);
   assertText(appJs, /shareDocument/i, `${configuration}|${platform} packaged share command`);
+  assertText(appJs, /createMarkdownLink/i, `${configuration}|${platform} packaged safe Markdown link formatter`);
+  assertText(appJs, /createMarkdownImage/i, `${configuration}|${platform} packaged safe Markdown image formatter`);
   assertText(appJs, /buildMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC builder`);
   assertText(appJs, /insertMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC insert command`);
   assertText(appJs, /copyMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC copy command`);

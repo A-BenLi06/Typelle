@@ -353,6 +353,8 @@
     visualListIndent: handleVisualListIndent,
     applyDroppedFileParts: applyCombinedDroppedFileParts,
     buildDroppedFilesMarkdown: createCombinedDroppedFilesMarkdown,
+    formatMarkdownLink: createMarkdownLink,
+    formatMarkdownImage: createMarkdownImage,
     debugRunFileSelfTest: debugRunFileSelfTest,
     saveForSuspension: saveForSuspension,
   };
@@ -2664,13 +2666,29 @@
     setInputValue(input.value.slice(0, start) + before + selected + after + input.value.slice(end), start + before.length, start + before.length + selected.length);
   }
 
+  function createMarkdownLink(label, url) {
+    var text = normalizeMarkdownInlineText(label || "link") || "link";
+    var href = normalizeMarkdownDestination(url || "");
+    return href ? "[" + text + "](" + href + ")" : text;
+  }
+
+  function createMarkdownImage(alt, url, title) {
+    var text = normalizeMarkdownInlineText(alt || "image") || "image";
+    var href = normalizeMarkdownDestination(url || "");
+    if (!href) return "![" + text + "]()";
+    var cleanTitle = normalizeMarkdownTitle(title || "");
+    return cleanTitle
+      ? "![" + text + "](" + href + " \"" + cleanTitle + "\")"
+      : "![" + text + "](" + href + ")";
+  }
+
   function insertLink() {
     var start = input.selectionStart;
     var end = input.selectionEnd;
-    var selected = input.value.slice(start, end) || "link";
+    var selected = normalizeMarkdownInlineText(input.value.slice(start, end) || "link") || "link";
     var url = window.prompt("URL", "https://");
     if (!url) return;
-    var value = "[" + selected + "](" + url + ")";
+    var value = createMarkdownLink(selected, url);
     setInputValue(input.value.slice(0, start) + value + input.value.slice(end), start + 1, start + 1 + selected.length);
   }
 
@@ -2705,7 +2723,7 @@
     var alt = window.prompt("Alt text", "image") || "image";
     var url = window.prompt("Image URL", "https://");
     if (!url) return;
-    insertBlock("![" + alt + "](" + url + ")");
+    insertBlock(createMarkdownImage(alt, url));
   }
 
   function applyHeading(level) {
@@ -3213,10 +3231,11 @@
     var text = clipboard.getData("text/plain");
     var html = clipboard.getData("text/html");
     var selected = input.value.slice(input.selectionStart, input.selectionEnd);
-    if (selected && /^https?:\/\/\S+$/i.test(text.trim())) {
+    if (selected && /^(https?:\/\/|mailto:)\S+$/i.test(text.trim())) {
       event.preventDefault();
-      var link = "[" + selected + "](" + text.trim() + ")";
-      setInputValue(input.value.slice(0, input.selectionStart) + link + input.value.slice(input.selectionEnd), input.selectionStart + 1, input.selectionStart + 1 + selected.length);
+      var label = normalizeMarkdownInlineText(selected) || "link";
+      var link = createMarkdownLink(label, text);
+      setInputValue(input.value.slice(0, input.selectionStart) + link + input.value.slice(input.selectionEnd), input.selectionStart + 1, input.selectionStart + 1 + label.length);
       return;
     }
     if (html && !text.trim()) {
@@ -5778,7 +5797,7 @@
         });
       } else if (isDroppedImageFile(file)) {
         readImageFileDataUrl(file, function (url) {
-          complete({ fileName: file.name, markdown: "![" + normalizeMarkdownInlineText(file.name || "image") + "](" + normalizeMarkdownDestination(url) + ")" });
+          complete({ fileName: file.name, markdown: createMarkdownImage(file.name || "image", url) });
         });
       } else {
         complete(null);
@@ -5841,7 +5860,7 @@
 
   function insertImageFile(file) {
     readImageFileDataUrl(file, function (url) {
-      insertBlock("![" + file.name + "](" + url + ")");
+      insertBlock(createMarkdownImage(file.name || "image", url));
     });
   }
 
