@@ -2196,6 +2196,7 @@
       return hold("<code>" + code + "</code>");
     });
     text = replaceSafeInlineHtmlTokens(text, hold);
+    text = replaceMarkdownHtmlEntityTokens(text, hold);
     text = replaceMarkdownReferenceImageTokens(text, references, hold);
     text = replaceMarkdownResourceTokens(text, "![", function (alt, payload) {
       var parsed = parseMarkdownLinkPayload(payload);
@@ -2258,6 +2259,47 @@
       var name = String(tag || "").toLowerCase();
       return hold("<" + name + " data-md-html-inline=\"" + escapeAttr(name) + "\">" + content + "</" + name + ">");
     });
+  }
+
+  function replaceMarkdownHtmlEntityTokens(value, hold) {
+    return String(value || "").replace(/&amp;(#\d+|#x[0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]+);/g, function (match, body) {
+      var raw = "&" + body + ";";
+      var decoded = decodeMarkdownHtmlEntity(body);
+      if (!decoded) return match;
+      return hold("<span data-md-html-entity=\"" + encodeDataAttr(raw) + "\">" + escapeHtml(decoded) + "</span>");
+    });
+  }
+
+  function decodeMarkdownHtmlEntity(body) {
+    var value = String(body || "");
+    var named = {
+      amp: "&",
+      lt: "<",
+      gt: ">",
+      quot: "\"",
+      apos: "'",
+      nbsp: "\u00a0",
+      copy: "\u00a9",
+      reg: "\u00ae",
+      trade: "\u2122",
+      ndash: "\u2013",
+      mdash: "\u2014",
+      hellip: "\u2026",
+    };
+    var lower = value.toLowerCase();
+    var code = 0;
+    if (Object.prototype.hasOwnProperty.call(named, lower)) return named[lower];
+    if (/^#x[0-9a-f]+$/i.test(value)) {
+      code = parseInt(value.slice(2), 16);
+    } else if (/^#\d+$/.test(value)) {
+      code = parseInt(value.slice(1), 10);
+    } else {
+      return "";
+    }
+    if (!isFinite(code) || code <= 0 || code > 0x10FFFF || code >= 0xD800 && code <= 0xDFFF) return "";
+    if (code <= 0xFFFF) return String.fromCharCode(code);
+    code -= 0x10000;
+    return String.fromCharCode(0xD800 + (code >> 10), 0xDC00 + (code & 0x3FF));
   }
 
   function replaceMarkdownResourceTokens(value, marker, render) {
@@ -6472,6 +6514,9 @@
       if (/trailing-paragraph/.test(className) && !cleanText(node.textContent)) return "";
       if (node.hasAttribute("data-md-escaped-punctuation")) {
         return "\\" + (node.getAttribute("data-md-escaped-punctuation") || "");
+      }
+      if (node.hasAttribute("data-md-html-entity")) {
+        return decodeDataAttr(node.getAttribute("data-md-html-entity") || "");
       }
 
       if (/md-comment/.test(className)) {

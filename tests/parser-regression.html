@@ -447,6 +447,26 @@ After HTML block.
         assert(rawHtmlRoundTrip.includes("After HTML block."), "paragraph after HTML block should round-trip");
         assert(rawHtmlRoundTrip.includes('<script>alert("x")<\/script>'), "script source should round-trip as protected text");
 
+        step("HTML entity preservation");
+        const entityMarkdown = `# Entities
+
+AT&amp;T &copy; &#169; &#x2713; &lt;tag&gt; &notreal;.
+Code \`&amp;\` stays literal.`;
+        await setMarkdown(doc, source, write, split, entityMarkdown);
+        const entityParagraph = Array.from(preview.querySelectorAll("p")).find((paragraph) => paragraph.textContent.includes("AT&T"));
+        assert(entityParagraph, "entity paragraph should render");
+        assert(entityParagraph.textContent.includes("AT&T"), "amp entity should render as ampersand");
+        assert(entityParagraph.textContent.includes(String.fromCharCode(0x00a9)), "named copyright entity should render");
+        assert(entityParagraph.textContent.includes(String.fromCharCode(0x2713)), "hex numeric entity should render");
+        assert(entityParagraph.textContent.includes("<tag>"), "lt/gt entities should render as literal angle brackets");
+        assert(entityParagraph.textContent.includes("&notreal;"), "unknown entity should stay literal");
+        assert(entityParagraph.querySelectorAll("[data-md-html-entity]").length >= 6, "known entities should keep round-trip metadata");
+        assert(preview.querySelector("code").textContent === "&amp;", "entities inside code spans should stay literal");
+        await syncFromPreview(win);
+        const entityRoundTrip = normalize(source.value);
+        assert(entityRoundTrip.includes("AT&amp;T &copy; &#169; &#x2713; &lt;tag&gt; &notreal;."), "HTML entities should round-trip in Markdown");
+        assert(entityRoundTrip.includes("`&amp;`"), "code-span entity source should round-trip unchanged");
+
         step("complex markdown round trip");
         await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
@@ -521,7 +541,7 @@ After HTML block.
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, markdown comments, raw HTML preservation, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, markdown comments, raw HTML preservation, HTML entity preservation, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
