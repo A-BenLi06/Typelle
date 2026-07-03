@@ -1725,6 +1725,17 @@
         continue;
       }
 
+      if (isMarkdownCommentStart(line)) {
+        var commentLines = [line];
+        i += 1;
+        while (i < lines.length && !isMarkdownCommentEnd(commentLines[commentLines.length - 1])) {
+          commentLines.push(lines[i]);
+          i += 1;
+        }
+        addBlock("comment", "Comment", startLine, renderMarkdownComment(commentLines.join("\n")));
+        continue;
+      }
+
       var fence = line.match(/^(```|~~~)\s*([A-Za-z0-9_-]*)\s*$/);
       if (fence) {
         var code = [];
@@ -1885,6 +1896,13 @@
         index += 1;
         continue;
       }
+      if (isMarkdownCommentStart(line)) {
+        index += 1;
+        while (index < lines.length && !isMarkdownCommentEnd(lines[index - 1])) {
+          index += 1;
+        }
+        continue;
+      }
 
       var foot = line.match(/^\[\^([^\]]+)]:\s*(.*)$/);
       if (foot) {
@@ -2003,6 +2021,11 @@
   function renderMathBlock(code) {
     return "<section class=\"md-math\"><div class=\"math-title\">Math</div><pre><code>" + escapeHtml(code) +
       "</code></pre></section>";
+  }
+
+  function renderMarkdownComment(raw) {
+    return "<section class=\"md-comment\" data-md-comment=\"" + encodeDataAttr(raw) +
+      "\" contenteditable=\"false\" hidden></section>";
   }
 
   function renderCallout(lines, references, footnotes) {
@@ -2579,6 +2602,7 @@
     var line = lines[index] || "";
     return /^(#{1,6})\s+/.test(line) ||
       /^(```|~~~)/.test(line) ||
+      isMarkdownCommentStart(line) ||
       /^\$\$\s*$/.test(line.trim()) ||
       /^>/.test(line) ||
       /^\s*(?:[-+*]|\d+[.)])(?:\s+.*)?$/.test(line) ||
@@ -2593,6 +2617,14 @@
 
   function stripIndentedCodePrefix(line) {
     return String(line || "").replace(/^(?: {4}|\t)/, "");
+  }
+
+  function isMarkdownCommentStart(line) {
+    return /^ {0,3}<!--/.test(String(line || ""));
+  }
+
+  function isMarkdownCommentEnd(line) {
+    return /-->/.test(String(line || ""));
   }
 
   function getSetextHeadingLevel(line) {
@@ -6309,6 +6341,11 @@
         return "\\" + (node.getAttribute("data-md-escaped-punctuation") || "");
       }
 
+      if (/md-comment/.test(className)) {
+        var comment = decodeDataAttr(node.getAttribute("data-md-comment") || "");
+        return comment ? comment + "\n\n" : "";
+      }
+
       if (/md-frontmatter/.test(className)) {
         var rows = Array.prototype.map.call(node.querySelectorAll(".frontmatter-row"), function (row) {
           var key = row.querySelector(".frontmatter-key");
@@ -7161,6 +7198,9 @@
       }
     });
     clone.querySelectorAll(".trailing-paragraph").forEach(function (node) {
+      node.remove();
+    });
+    clone.querySelectorAll(".md-comment").forEach(function (node) {
       node.remove();
     });
     clone.querySelectorAll("*").forEach(function (node) {

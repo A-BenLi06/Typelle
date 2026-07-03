@@ -356,6 +356,30 @@ Not Setext
         assert(indentedCodeRoundTrip.includes('    const value = "[notref]: still code";\n    console.log(value);'), "indented code block should round-trip with four-space indentation");
         assert(!indentedCodeRoundTrip.includes("```text"), "unmodified indented code block should not round-trip as a fenced block");
 
+        step("markdown comments");
+        const commentMarkdown = `
+# Markdown Comments
+
+<!--
+[ghost]: https://example.com/commented
+Hidden note
+-->
+
+Visible paragraph.
+`;
+        await setMarkdown(doc, source, write, split, commentMarkdown);
+
+        const commentBlock = preview.querySelector(".md-comment[hidden]");
+        assert(commentBlock && commentBlock.getAttribute("data-md-comment"), "markdown comment should render as hidden metadata");
+        assert(!preview.textContent.includes("Hidden note"), "markdown comment body should stay hidden from preview text");
+        assert(!doc.getElementById("referencePanel").textContent.includes("ghost"), "markdown comments should not create reference definitions");
+        assert(!win.__MarkdownStudioTest.buildHtmlExport().includes("Hidden note"), "standalone HTML export should omit markdown comments");
+
+        await syncFromPreview(win);
+        const commentRoundTrip = normalize(source.value);
+        assert(commentRoundTrip.includes("<!--\n[ghost]: https://example.com/commented\nHidden note\n-->"), "markdown comments should round-trip from write mode");
+        assert(commentRoundTrip.includes("Visible paragraph."), "content after markdown comments should round-trip");
+
         step("complex markdown round trip");
         await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
@@ -430,7 +454,7 @@ Not Setext
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, markdown comments, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
