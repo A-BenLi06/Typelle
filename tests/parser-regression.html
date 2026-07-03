@@ -212,6 +212,25 @@ $$
         assert(angleDestinationRoundTrip.includes("[Angle link](https://example.com/a%20path)"), "angle-bracket inline link destination should round-trip as a safe Markdown URL");
         assert(angleDestinationRoundTrip.includes("![Angle image](https://example.com/image%20file.png \"Image title\")"), "angle-bracket inline image destination should round-trip as a safe Markdown image URL");
 
+        step("autolink trailing punctuation");
+        const autolinkPunctuationMarkdown = `
+# Autolink Punctuation
+
+Visit https://example.com/path, then mailto:editor@example.com. Keep https://example.com/a_(draft).
+`;
+        await setMarkdown(doc, source, write, split, autolinkPunctuationMarkdown);
+
+        const autoLinks = Array.from(preview.querySelectorAll('a[data-md-autolink="true"]'));
+        assert(autoLinks.some((link) => link.getAttribute("href") === "https://example.com/path" && link.textContent === "https://example.com/path"), "autolink should exclude trailing comma");
+        assert(autoLinks.some((link) => link.getAttribute("href") === "mailto:editor@example.com" && link.textContent === "mailto:editor@example.com"), "mailto autolink should exclude trailing period");
+        assert(autoLinks.some((link) => link.getAttribute("href") === "https://example.com/a_(draft)" && link.textContent === "https://example.com/a_(draft)"), "autolink should keep balanced URL parentheses and exclude sentence period");
+        assert(preview.textContent.includes("path, then"), "autolink comma should remain visible after the link");
+        assert(preview.textContent.includes("example.com."), "mailto period should remain visible after the link");
+
+        await syncFromPreview(win);
+        const autolinkPunctuationRoundTrip = normalize(source.value);
+        assert(autolinkPunctuationRoundTrip.includes("Visit https://example.com/path, then mailto:editor@example.com. Keep https://example.com/a_(draft)."), "autolink punctuation should round-trip outside bare links");
+
         step("complex markdown round trip");
         await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
@@ -286,7 +305,7 @@ $$
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

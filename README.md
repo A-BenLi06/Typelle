@@ -27,7 +27,7 @@ Then visit `http://127.0.0.1:4173/`.
 - Write-mode list editing with Enter for same-level items, empty-item Enter to exit lists, and Tab/Shift+Tab for list indentation.
 - Write-mode visual frontmatter popover for editing raw YAML/TOML metadata and switching frontmatter fence style.
 - Write-mode visual link popover for editing link text/URL, opening links, and unlinking.
-- Bare URL and `mailto:` autolinks render as clickable links while visual sync preserves the original bare-link Markdown unless the label is edited.
+- Bare URL and `mailto:` autolinks render as clickable links, keep sentence punctuation outside the link target, and visual sync preserves the original bare-link Markdown unless the label is edited.
 - Write-mode visual wiki-link popover for editing `[[target]]` and `[[target|alias]]` links while preserving wiki Markdown through visual sync.
 - Write-mode visual keyboard-key popover for editing `<kbd>Key</kbd>` inline HTML while preserving keyboard shortcut markup through visual sync.
 - Write-mode visual footnote popover for editing footnote labels and definitions from rendered `[^id]` references.
@@ -123,7 +123,7 @@ It also verifies selected-text word/character status and the return to cursor li
 It also verifies `Ctrl+G` go-to-line navigation from an application-level shortcut.
 It also verifies source-formatting shortcuts for inline Markdown, strikethrough/highlight, paragraph/heading levels, comment toggling, lists, tasks, quotes, and block move/duplicate/delete operations.
 
-The parser regression matrix verifies complex Markdown rendering and write-mode round trips for frontmatter, inline formatting, autolinks, parenthesized inline URLs, nested inline resource labels, angle-bracket inline destinations, inline link/image title variants, callouts, mixed list markers, aligned tables, escaped table pipes, code-span table pipes, reference links, wiki links, footnotes, data images, diagrams, display math, fenced-definition safety, and unsafe URL neutralization.
+The parser regression matrix verifies complex Markdown rendering and write-mode round trips for frontmatter, inline formatting, autolinks, autolink trailing punctuation, parenthesized inline URLs, nested inline resource labels, angle-bracket inline destinations, inline link/image title variants, callouts, mixed list markers, aligned tables, escaped table pipes, code-span table pipes, reference links, wiki links, footnotes, data images, diagrams, display math, fenced-definition safety, and unsafe URL neutralization.
 
 ## Current Validation
 

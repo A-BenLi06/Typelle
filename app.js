@@ -2122,9 +2122,10 @@
         "\" data-md-footnote-ref=\"" + escapeAttr(id) +
         "\"><a href=\"#fn-" + escapeAttr(id) + "\">" + escapeHtml(label) + "</a></sup>");
     });
-    text = text.replace(/(^|[\s>])((?:https?:\/\/|mailto:)[^\s<]+)/g, function (_, lead, href) {
-      return lead + hold("<a href=\"" + (sanitizeUrl(href) || "#") +
-        "\" data-md-autolink=\"true\" target=\"_blank\" rel=\"noopener noreferrer\">" + href + "</a>");
+    text = text.replace(/(^|[\s>])((?:https?:\/\/|mailto:)[^\s<]+)/g, function (_, lead, value) {
+      var token = splitAutolinkToken(value);
+      return lead + hold("<a href=\"" + (sanitizeUrl(token.href) || "#") +
+        "\" data-md-autolink=\"true\" target=\"_blank\" rel=\"noopener noreferrer\">" + token.href + "</a>") + token.trailing;
     });
     text = text.replace(/(^|[\s>])@([A-Za-z0-9_-]+)/g, function (_, lead, name) {
       return lead + hold("<span class=\"mention\">@" + name + "</span>");
@@ -2231,6 +2232,35 @@
       text = text.slice(1, -1).trim();
     }
     return text.replace(/\\([()<>])/g, "$1");
+  }
+
+  function splitAutolinkToken(value) {
+    var href = String(value || "");
+    var trailing = "";
+    while (/[.,!?;:]$/.test(href)) {
+      trailing = href.charAt(href.length - 1) + trailing;
+      href = href.slice(0, -1);
+    }
+    while (/[)\]}]$/.test(href) && hasUnmatchedClosingAutolinkPunctuation(href)) {
+      trailing = href.charAt(href.length - 1) + trailing;
+      href = href.slice(0, -1);
+    }
+    return { href: href, trailing: trailing };
+  }
+
+  function hasUnmatchedClosingAutolinkPunctuation(value) {
+    var pairs = { ")": "(", "]": "[", "}": "{" };
+    var close = String(value || "").slice(-1);
+    var open = pairs[close];
+    if (!open) return false;
+    var opens = 0;
+    var closes = 0;
+    for (var index = 0; index < value.length; index += 1) {
+      var character = value.charAt(index);
+      if (character === open) opens += 1;
+      if (character === close) closes += 1;
+    }
+    return closes > opens;
   }
 
   function isTableStart(lines, index) {
