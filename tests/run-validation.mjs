@@ -965,6 +965,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /data-md-escaped-punctuation/i, `${configuration}|${platform} packaged escaped inline punctuation metadata`);
   assertText(appJs, /renderParagraph\(paragraph/i, `${configuration}|${platform} packaged paragraph hard-break renderer`);
   assertText(appJs, /data-md-hard-break/i, `${configuration}|${platform} packaged paragraph hard-break metadata`);
+  assertText(appJs, /getSetextHeadingLevel/i, `${configuration}|${platform} packaged setext heading parser`);
+  assertText(appJs, /data-md-heading-style=\\?"setext\\?"/i, `${configuration}|${platform} packaged setext heading metadata`);
+  assertText(appJs, /renderSetextHeadingUnderline/i, `${configuration}|${platform} packaged setext heading serializer`);
   assertText(appJs, /copyText/i, `${configuration}|${platform} packaged native clipboard bridge request`);
   assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged native rich HTML clipboard bridge request`);
   assertText(appJs, /focusSearch/i, `${configuration}|${platform} packaged standard find shortcut`);

@@ -1814,9 +1814,20 @@
       }
 
       var paragraph = [];
-      while (i < lines.length && lines[i].trim() && !isBlockStarter(lines, i)) {
+      while (i < lines.length && lines[i].trim() && !(paragraph.length && getSetextHeadingLevel(lines[i])) && !isBlockStarter(lines, i)) {
         paragraph.push(lines[i]);
         i += 1;
+      }
+      var setextLevel = getSetextHeadingLevel(lines[i]);
+      if (paragraph.length && setextLevel) {
+        var setextText = paragraph.join(" ").trim();
+        var setextPlain = stripMarkdown(setextText);
+        var setextSlug = slugify(setextPlain);
+        addBlock("heading", setextPlain, startLine, "<h" + setextLevel + " id=\"" + setextSlug +
+          "\" data-md-heading-style=\"setext\">" + renderInline(setextText, references, footnotes) + "</h" + setextLevel + ">");
+        outline.push({ level: setextLevel, text: setextPlain, slug: setextSlug, line: startLine });
+        i += 1;
+        continue;
       }
       addBlock("paragraph", stripMarkdown(paragraph.join(" ")), startLine, renderParagraph(paragraph, references, footnotes));
     }
@@ -2441,6 +2452,14 @@
       /^\[\^?[^\]]+]:/.test(line) ||
       /^[-*_]{3,}\s*$/.test(line.trim()) ||
       isTableStart(lines, index);
+  }
+
+  function getSetextHeadingLevel(line) {
+    var match = /^( {0,3})(=+|-+)\s*$/.exec(String(line || ""));
+    if (!match) return 0;
+    if (match[2].charAt(0) === "=") return 1;
+    if (match[2].charAt(0) === "-") return 2;
+    return 0;
   }
 
   function renderOutline(items) {
@@ -6207,7 +6226,14 @@
         if (wikiAlias && wikiAlias !== wikiTarget) return "[[" + wikiTarget + "|" + wikiAlias + "]]";
         return "[[" + wikiTarget + "]]";
       }
-      if (/^h[1-6]$/.test(tag)) return "\n" + "#".repeat(Number(tag[1])) + " " + cleanText(content) + "\n\n";
+      if (/^h[1-6]$/.test(tag)) {
+        var headingLevel = Number(tag[1]);
+        var headingText = cleanText(content);
+        if (node.getAttribute("data-md-heading-style") === "setext" && headingLevel <= 2) {
+          return "\n" + headingText + "\n" + renderSetextHeadingUnderline(headingText, headingLevel) + "\n\n";
+        }
+        return "\n" + "#".repeat(headingLevel) + " " + headingText + "\n\n";
+      }
       if (tag === "strong" || tag === "b") return "**" + content + "**";
       if (tag === "em" || tag === "i") return "_" + content + "_";
       if (tag === "del" || tag === "s") return "~~" + content + "~~";
@@ -7185,6 +7211,12 @@
 
   function normalizeMarkdownLabel(value) {
     return String(value || "").replace(/[\r\n\[\]]+/g, " ").replace(/\s+/g, " ").trim() || "note";
+  }
+
+  function renderSetextHeadingUnderline(text, level) {
+    var marker = Number(level) === 1 ? "=" : "-";
+    var width = String(text || "").replace(/\s+/g, " ").trim().length;
+    return marker.repeat(Math.max(3, width));
   }
 
   function normalizeFrontmatterFence(value) {
