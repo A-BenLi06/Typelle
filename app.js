@@ -2173,6 +2173,7 @@
     text = text.replace(/`([^`]+)`/g, function (_, code) {
       return hold("<code>" + code + "</code>");
     });
+    text = replaceMarkdownReferenceImageTokens(text, references, hold);
     text = replaceMarkdownResourceTokens(text, "![", function (alt, payload) {
       var parsed = parseMarkdownLinkPayload(payload);
       var safe = sanitizeUrl(parsed.destination);
@@ -2324,6 +2325,80 @@
       cursor = start + 1;
     }
     return output;
+  }
+
+  function replaceMarkdownReferenceImageTokens(value, references, hold) {
+    var text = String(value || "");
+    var output = "";
+    var cursor = 0;
+    while (cursor < text.length) {
+      var start = text.indexOf("![", cursor);
+      if (start === -1) {
+        output += text.slice(cursor);
+        break;
+      }
+      if (isEscapedMarkdownPosition(text, start)) {
+        output += text.slice(cursor, start + 2);
+        cursor = start + 2;
+        continue;
+      }
+      var labelStart = start + 2;
+      var labelEnd = findMarkdownLinkLabelEnd(text, labelStart);
+      if (labelEnd === -1 || text.charAt(labelEnd + 1) === "]") {
+        output += text.slice(cursor, start + 2);
+        cursor = start + 2;
+        continue;
+      }
+      var alt = text.slice(labelStart, labelEnd);
+      if (text.charAt(labelEnd + 1) === "(") {
+        output += text.slice(cursor, labelEnd + 1);
+        cursor = labelEnd + 1;
+        continue;
+      }
+      if (text.charAt(labelEnd + 1) === "[") {
+        var refEnd = findMarkdownReferenceLabelEnd(text, labelEnd + 2);
+        if (refEnd !== -1) {
+          var explicitId = text.slice(labelEnd + 2, refEnd);
+          var refKey = normalizeMarkdownReferenceKey(explicitId || alt);
+          var explicitRef = references[refKey];
+          if (explicitRef) {
+            output += text.slice(cursor, start) + renderMarkdownReferenceImage(alt, explicitId || alt, explicitRef, explicitId ? "full" : "collapsed", hold);
+            cursor = refEnd + 1;
+            continue;
+          }
+          output += text.slice(cursor, refEnd + 1);
+          cursor = refEnd + 1;
+          continue;
+        }
+        output += text.slice(cursor, labelEnd + 1);
+        cursor = labelEnd + 1;
+        continue;
+      }
+      var key = normalizeMarkdownReferenceKey(alt);
+      var shortcutRef = references[key];
+      if (shortcutRef) {
+        output += text.slice(cursor, start) + renderMarkdownReferenceImage(alt, alt, shortcutRef, "shortcut", hold);
+        cursor = labelEnd + 1;
+        continue;
+      }
+      output += text.slice(cursor, start + 2);
+      cursor = start + 2;
+    }
+    return output;
+  }
+
+  function renderMarkdownReferenceImage(alt, id, ref, style, hold) {
+    var safe = sanitizeUrl(ref.href);
+    var altText = unescapeMarkdownPunctuation(alt);
+    if (!safe) return hold("<span class=\"image-fallback\">" + altText + "</span>");
+    return hold("<img class=\"md-image\" src=\"" + safe +
+      "\" alt=\"" + escapeAttr(altText) +
+      "\" title=\"" + escapeAttr(ref.title || "") +
+      "\" data-md-reference-kind=\"image" +
+      "\" data-md-reference-id=\"" + escapeAttr(id) +
+      "\" data-md-reference-href=\"" + escapeAttr(ref.href) +
+      "\" data-md-reference-title=\"" + escapeAttr(ref.title || "") +
+      "\" data-md-reference-style=\"" + escapeAttr(style || "full") + "\">");
   }
 
   function renderMarkdownReferenceLink(label, id, ref, style, hold) {
@@ -6447,6 +6522,17 @@
         var imageAlt = node.getAttribute("alt") || "image";
         var imageSrc = node.getAttribute("src") || "";
         var imageTitle = node.getAttribute("title") || "";
+        var imageRefId = node.getAttribute("data-md-reference-id") || "";
+        var imageRefHref = node.getAttribute("data-md-reference-href") || "";
+        var imageRefTitle = node.getAttribute("data-md-reference-title") || "";
+        if (node.getAttribute("data-md-reference-kind") === "image" && imageRefId && imageSrc === imageRefHref && imageTitle === imageRefTitle) {
+          var imageRefStyle = node.getAttribute("data-md-reference-style") || "full";
+          var altKey = normalizeMarkdownReferenceKey(imageAlt);
+          var imageRefKey = normalizeMarkdownReferenceKey(imageRefId);
+          if (altKey === imageRefKey && imageRefStyle === "collapsed") return "![" + normalizeMarkdownInlineText(imageAlt) + "][]";
+          if (altKey === imageRefKey && imageRefStyle === "shortcut") return "![" + normalizeMarkdownInlineText(imageAlt) + "]";
+          return "![" + normalizeMarkdownInlineText(imageAlt) + "][" + normalizeMarkdownLabel(imageRefId) + "]";
+        }
         return createMarkdownImage(imageAlt, imageSrc, imageTitle);
       }
       if (tag === "pre") {
@@ -7534,6 +7620,13 @@
       var start = text.indexOf("[", cursor);
       if (start === -1) return;
       if (text.charAt(start - 1) === "!" || text.charAt(start - 1) === "[" || isEscapedMarkdownPosition(text, start)) {
+        if (text.charAt(start - 1) === "!" && !isEscapedMarkdownPosition(text, start - 1)) {
+          var imageUseEnd = collectMarkdownReferenceImageUse(text, start - 1, uses);
+          if (imageUseEnd > start) {
+            cursor = imageUseEnd;
+            continue;
+          }
+        }
         cursor = start + 1;
         continue;
       }
@@ -7560,6 +7653,24 @@
       }
       cursor = labelEnd + 1;
     }
+  }
+
+  function collectMarkdownReferenceImageUse(text, start, uses) {
+    if (String(text || "").slice(start, start + 2) !== "![") return -1;
+    var labelEnd = findMarkdownLinkLabelEnd(text, start + 2);
+    if (labelEnd === -1 || text.charAt(labelEnd + 1) === "]") return -1;
+    var alt = text.slice(start + 2, labelEnd);
+    if (text.charAt(labelEnd + 1) === "(") return -1;
+    if (text.charAt(labelEnd + 1) === "[") {
+      var refEnd = findMarkdownReferenceLabelEnd(text, labelEnd + 2);
+      if (refEnd !== -1) {
+        uses[normalizeMarkdownReferenceKey(text.slice(labelEnd + 2, refEnd) || alt)] = true;
+        return refEnd + 1;
+      }
+      return -1;
+    }
+    uses[normalizeMarkdownReferenceKey(alt)] = true;
+    return labelEnd + 1;
   }
 
   function normalizeMarkdownReferenceKey(value) {

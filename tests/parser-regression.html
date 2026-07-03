@@ -247,6 +247,42 @@ Keep [Missing][unknown] literal.
         assert(referenceVariantRoundTrip.includes("[angle]: <https://example.com/a path> \"Angle title\""), "angle-bracket reference definition should be preserved");
         assert(referenceVariantRoundTrip.includes("Keep [Missing][unknown] literal."), "undefined full reference should round-trip as literal text");
 
+        step("reference image variants");
+        const referenceImageMarkdown = `
+# Reference Images
+
+![Full image][logo]
+![Collapsed image][]
+![Shortcut image]
+![Angle image][angle-img]
+Keep ![Missing image][ghost] literal.
+
+[logo]: data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw== "Logo title"
+[Collapsed image]: https://example.com/collapsed.png 'Collapsed title'
+[Shortcut image]: https://example.com/shortcut.png
+[angle-img]: <https://example.com/angle image.png> "Angle image"
+`;
+        await setMarkdown(doc, source, write, split, referenceImageMarkdown);
+
+        const fullImageRef = preview.querySelector('img[data-md-reference-kind="image"][data-md-reference-id="logo"]');
+        const collapsedImageRef = preview.querySelector('img[data-md-reference-kind="image"][data-md-reference-style="collapsed"]');
+        const shortcutImageRef = preview.querySelector('img[data-md-reference-kind="image"][data-md-reference-style="shortcut"]');
+        const angleImageRef = preview.querySelector('img[data-md-reference-kind="image"][data-md-reference-id="angle-img"]');
+        assert(fullImageRef && fullImageRef.getAttribute("alt") === "Full image" && fullImageRef.getAttribute("title") === "Logo title", "full reference image should render with metadata");
+        assert(collapsedImageRef && collapsedImageRef.getAttribute("alt") === "Collapsed image" && collapsedImageRef.getAttribute("title") === "Collapsed title", "collapsed reference image should render with single-quoted title");
+        assert(shortcutImageRef && shortcutImageRef.getAttribute("alt") === "Shortcut image" && shortcutImageRef.getAttribute("src") === "https://example.com/shortcut.png", "shortcut reference image should render");
+        assert(angleImageRef && /^https:\/\/example\.com\/angle(?:%20| )image\.png$/.test(angleImageRef.getAttribute("src") || ""), "angle-bracket reference image should render");
+        assert(!Array.from(preview.querySelectorAll("img")).some((image) => image.getAttribute("alt") === "Missing image"), "undefined reference image should stay literal");
+
+        await syncFromPreview(win);
+        const referenceImageRoundTrip = normalize(source.value);
+        assert(referenceImageRoundTrip.includes("![Full image][logo]"), "full reference image should round-trip");
+        assert(referenceImageRoundTrip.includes("![Collapsed image][]"), "collapsed reference image should round-trip");
+        assert(referenceImageRoundTrip.includes("![Shortcut image]"), "shortcut reference image should round-trip");
+        assert(referenceImageRoundTrip.includes("![Angle image][angle-img]"), "angle reference image use should round-trip");
+        assert(referenceImageRoundTrip.includes("[angle-img]: <https://example.com/angle image.png> \"Angle image\""), "angle-bracket image reference definition should be preserved");
+        assert(referenceImageRoundTrip.includes("Keep ![Missing image][ghost] literal."), "undefined reference image should round-trip as literal text");
+
         step("autolink trailing punctuation");
         const autolinkPunctuationMarkdown = `
 # Autolink Punctuation
@@ -454,7 +490,7 @@ Visible paragraph.
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, markdown comments, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, indented code blocks, markdown comments, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

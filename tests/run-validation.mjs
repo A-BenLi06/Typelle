@@ -961,6 +961,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /parseMarkdownLinkPayload/i, `${configuration}|${platform} packaged inline URL payload parser`);
   assertText(appJs, /normalizeMarkdownLinkDestination/i, `${configuration}|${platform} packaged angle-bracket inline destination normalizer`);
   assertText(appJs, /replaceMarkdownReferenceTokens/i, `${configuration}|${platform} packaged reference link variant parser`);
+  assertText(appJs, /replaceMarkdownReferenceImageTokens/i, `${configuration}|${platform} packaged reference image variant parser`);
+  assertText(appJs, /renderMarkdownReferenceImage/i, `${configuration}|${platform} packaged reference image renderer`);
+  assertText(appJs, /data-md-reference-kind/i, `${configuration}|${platform} packaged reference image metadata`);
   assertText(appJs, /parseMarkdownReferenceDefinition/i, `${configuration}|${platform} packaged reference definition parser`);
   assertText(appJs, /parseMarkdownReferencePayload/i, `${configuration}|${platform} packaged angle-bracket reference definition parser`);
   assertText(appJs, /data-md-reference-style/i, `${configuration}|${platform} packaged reference link style metadata`);
