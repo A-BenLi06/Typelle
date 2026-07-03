@@ -355,6 +355,7 @@
     buildDroppedFilesMarkdown: createCombinedDroppedFilesMarkdown,
     formatMarkdownLink: createMarkdownLink,
     formatMarkdownImage: createMarkdownImage,
+    pasteClipboard: applyClipboardPaste,
     debugRunFileSelfTest: debugRunFileSelfTest,
     saveForSuspension: saveForSuspension,
   };
@@ -3230,25 +3231,38 @@
     if (!clipboard) return;
     var text = clipboard.getData("text/plain");
     var html = clipboard.getData("text/html");
+    if (applyClipboardPaste(text, html, clipboard.files || [])) {
+      event.preventDefault();
+    }
+  }
+
+  function applyClipboardPaste(text, html, files) {
+    text = String(text || "");
+    html = String(html || "");
     var selected = input.value.slice(input.selectionStart, input.selectionEnd);
     if (selected && /^(https?:\/\/|mailto:)\S+$/i.test(text.trim())) {
-      event.preventDefault();
       var label = normalizeMarkdownInlineText(selected) || "link";
       var link = createMarkdownLink(label, text);
       setInputValue(input.value.slice(0, input.selectionStart) + link + input.value.slice(input.selectionEnd), input.selectionStart + 1, input.selectionStart + 1 + label.length);
-      return;
+      return true;
     }
-    if (html && !text.trim()) {
-      event.preventDefault();
-      insertAtCursor(htmlToMarkdown(html));
-      return;
+
+    if (html) {
+      var markdown = htmlToMarkdown(html);
+      if (markdown.trim()) {
+        insertAtCursor(markdown);
+        return true;
+      }
     }
-    Array.prototype.forEach.call(clipboard.files || [], function (file) {
+
+    var insertedImage = false;
+    Array.prototype.forEach.call(files || [], function (file) {
       if (/^image\//.test(file.type)) {
-        event.preventDefault();
         insertImageFile(file);
+        insertedImage = true;
       }
     });
+    return insertedImage;
   }
 
   function handleVisualInput() {
