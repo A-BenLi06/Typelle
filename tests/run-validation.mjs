@@ -955,6 +955,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /isEscapedMarkdownPipe/i, `${configuration}|${platform} packaged escaped table pipe parser`);
   assertText(appJs, /countMarkdownBacktickRun/i, `${configuration}|${platform} packaged table code-span pipe parser`);
   assertText(appJs, /escapeMarkdownTableCell/i, `${configuration}|${platform} packaged table pipe serializer`);
+  assertText(appJs, /replaceMarkdownResourceTokens/i, `${configuration}|${platform} packaged parenthesized inline URL parser`);
+  assertText(appJs, /findMarkdownLinkPayloadEnd/i, `${configuration}|${platform} packaged inline URL payload scanner`);
+  assertText(appJs, /parseMarkdownLinkPayload/i, `${configuration}|${platform} packaged inline URL payload parser`);
   assertText(appJs, /copyText/i, `${configuration}|${platform} packaged native clipboard bridge request`);
   assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged native rich HTML clipboard bridge request`);
   assertText(appJs, /focusSearch/i, `${configuration}|${platform} packaged standard find shortcut`);

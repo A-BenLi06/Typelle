@@ -2090,14 +2090,16 @@
     text = text.replace(/`([^`]+)`/g, function (_, code) {
       return hold("<code>" + code + "</code>");
     });
-    text = text.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/g, function (_, alt, src, title) {
-      var safe = sanitizeUrl(src);
+    text = replaceMarkdownResourceTokens(text, "![", function (alt, payload) {
+      var parsed = parseMarkdownLinkPayload(payload);
+      var safe = sanitizeUrl(parsed.destination);
       if (!safe) return hold("<span class=\"image-fallback\">" + alt + "</span>");
-      return hold("<img class=\"md-image\" src=\"" + safe + "\" alt=\"" + escapeAttr(alt) + "\" title=\"" + escapeAttr(title || "") + "\">");
+      return hold("<img class=\"md-image\" src=\"" + safe + "\" alt=\"" + escapeAttr(alt) + "\" title=\"" + escapeAttr(parsed.title || "") + "\">");
     });
-    text = text.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/g, function (_, label, href, title) {
-      var safe = sanitizeUrl(href) || "#";
-      return hold("<a href=\"" + safe + "\" title=\"" + escapeAttr(title || "") + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + label + "</a>");
+    text = replaceMarkdownResourceTokens(text, "[", function (label, payload) {
+      var parsed = parseMarkdownLinkPayload(payload);
+      var safe = sanitizeUrl(parsed.destination) || "#";
+      return hold("<a href=\"" + safe + "\" title=\"" + escapeAttr(parsed.title || "") + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + label + "</a>");
     });
     text = text.replace(/\[([^\]]+)\]\[([^\]]+)\]/g, function (_, label, id) {
       var ref = references[id.toLowerCase()];
@@ -2144,6 +2146,77 @@
     return text.replace(/\u0000(\d+)\u0000/g, function (_, index) {
       return stash[Number(index)] || "";
     });
+  }
+
+  function replaceMarkdownResourceTokens(value, marker, render) {
+    var text = String(value || "");
+    var output = "";
+    var cursor = 0;
+    while (cursor < text.length) {
+      var start = text.indexOf(marker, cursor);
+      if (start === -1) {
+        output += text.slice(cursor);
+        break;
+      }
+      var labelStart = start + marker.length;
+      var labelEnd = findUnescapedMarkdownChar(text, "]", labelStart);
+      if (labelEnd === -1 || text.charAt(labelEnd + 1) !== "(") {
+        output += text.slice(cursor, start + marker.length);
+        cursor = start + marker.length;
+        continue;
+      }
+      var payloadStart = labelEnd + 2;
+      var payloadEnd = findMarkdownLinkPayloadEnd(text, payloadStart);
+      if (payloadEnd === -1) {
+        output += text.slice(cursor, start + marker.length);
+        cursor = start + marker.length;
+        continue;
+      }
+      output += text.slice(cursor, start) + render(text.slice(labelStart, labelEnd), text.slice(payloadStart, payloadEnd));
+      cursor = payloadEnd + 1;
+    }
+    return output;
+  }
+
+  function findMarkdownLinkPayloadEnd(text, start) {
+    var depth = 0;
+    for (var index = start; index < text.length; index += 1) {
+      var character = text.charAt(index);
+      if (character === "\\" && index + 1 < text.length) {
+        index += 1;
+      } else if (character === "(") {
+        depth += 1;
+      } else if (character === ")") {
+        if (!depth) return index;
+        depth -= 1;
+      }
+    }
+    return -1;
+  }
+
+  function findUnescapedMarkdownChar(text, character, start) {
+    for (var index = start; index < text.length; index += 1) {
+      if (text.charAt(index) === "\\" && index + 1 < text.length) {
+        index += 1;
+      } else if (text.charAt(index) === character) {
+        return index;
+      }
+    }
+    return -1;
+  }
+
+  function parseMarkdownLinkPayload(payload) {
+    var text = String(payload || "").trim();
+    var title = "";
+    var titleMatch = text.match(/^(.*?)\s+&quot;([^&]*)&quot;\s*$/);
+    if (titleMatch) {
+      text = titleMatch[1].trim();
+      title = titleMatch[2];
+    }
+    return {
+      destination: text.replace(/\\([()])/g, "$1"),
+      title: title,
+    };
   }
 
   function isTableStart(lines, index) {

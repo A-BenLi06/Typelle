@@ -155,7 +155,28 @@ $$
         assert(preview.querySelector(".md-diagram .diagram-title").textContent === "mermaid", "diagram fence should render as a diagram block");
         assert(preview.querySelector(".md-math").textContent.includes("E = mc^2"), "display math should render as a math block");
 
+        step("parenthesized inline URL handling");
+        const parenthesizedUrlMarkdown = `
+# Parenthesized URLs
+
+[Paren link](https://example.com/a_(draft))
+![Paren image](https://example.com/image_(copy).png "Copy")
+`;
+        await setMarkdown(doc, source, write, split, parenthesizedUrlMarkdown);
+
+        const parenLink = Array.from(preview.querySelectorAll("a")).find((link) => link.textContent === "Paren link");
+        const parenImage = preview.querySelector('.md-image[alt="Paren image"]');
+        assert(parenLink && parenLink.getAttribute("href") === "https://example.com/a_(draft)", "parenthesized inline link URL should render intact");
+        assert(parenImage && parenImage.getAttribute("src") === "https://example.com/image_(copy).png", "parenthesized inline image URL should render intact");
+        assert(parenImage.getAttribute("title") === "Copy", "parenthesized inline image title should render");
+
+        await syncFromPreview(win);
+        const parenthesizedRoundTrip = normalize(source.value);
+        assert(parenthesizedRoundTrip.includes("[Paren link](https://example.com/a_%28draft%29)"), "parenthesized inline link URL should round-trip as a safe Markdown URL");
+        assert(parenthesizedRoundTrip.includes("![Paren image](https://example.com/image_%28copy%29.png \"Copy\")"), "parenthesized inline image URL should round-trip as a safe Markdown image URL");
+
         step("complex markdown round trip");
+        await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
         const complexRoundTrip = normalize(source.value);
         [
@@ -228,7 +249,7 @@ $$
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, escaped table and code-span pipes, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, escaped table and code-span pipes, parenthesized inline URL handling, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
