@@ -2243,10 +2243,10 @@
       return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\">" + math + "</code>");
     });
 
-    text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    text = text.replace(/__([^_]+)__/g, "<strong>$1</strong>");
-    text = text.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>");
-    text = text.replace(/(^|[^_])_([^_]+)_/g, "$1<em>$2</em>");
+    text = text.replace(/\*\*([^*]+)\*\*/g, "<strong data-md-strong-marker=\"**\">$1</strong>");
+    text = text.replace(/__([^_]+)__/g, "<strong data-md-strong-marker=\"__\">$1</strong>");
+    text = text.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em data-md-em-marker=\"*\">$2</em>");
+    text = text.replace(/(^|[^_])_([^_]+)_/g, "$1<em data-md-em-marker=\"_\">$2</em>");
     text = text.replace(/~~([^~]+)~~/g, "<del>$1</del>");
     text = text.replace(/==([^=]+)==/g, "<mark>$1</mark>");
     text = text.replace(/&lt;kbd&gt;([\s\S]+?)&lt;\/kbd&gt;/g, function (_, key) {
@@ -6734,8 +6734,16 @@
         }
         return "\n" + headingMarker + (headingText ? " " + headingText : "") + "\n\n";
       }
-      if (tag === "strong" || tag === "b") return "**" + content + "**";
-      if (tag === "em" || tag === "i") return "_" + content + "_";
+      if (tag === "strong" || tag === "b") {
+        var strongMarker = node.getAttribute("data-md-strong-marker") || "**";
+        if (strongMarker !== "__") strongMarker = "**";
+        return strongMarker + content + strongMarker;
+      }
+      if (tag === "em" || tag === "i") {
+        var emMarker = node.getAttribute("data-md-em-marker") || "_";
+        if (emMarker !== "*") emMarker = "_";
+        return emMarker + content + emMarker;
+      }
       if (tag === "del" || tag === "s") return "~~" + content + "~~";
       if (tag === "mark" && /\bsearch-hit\b/.test(className)) return content;
       if (tag === "mark") return "==" + content + "==";

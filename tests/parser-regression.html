@@ -336,6 +336,26 @@ Keep <not a link> literal and \`<https://example.com/code>\` code.
         assert(angleAutolinkRoundTrip.includes("<not a link>"), "literal angle text should round-trip");
         assert(angleAutolinkRoundTrip.includes("`<https://example.com/code>`"), "code span angle autolink syntax should round-trip");
 
+        step("inline marker variants");
+        const inlineMarkerMarkdown = `
+# Inline Marker Variants
+
+Keep __double underscore strong__, **asterisk strong**, *star emphasis*, and _underscore emphasis_.
+`;
+        await setMarkdown(doc, source, write, split, inlineMarkerMarkdown);
+
+        const strongMarkers = Array.from(preview.querySelectorAll("strong")).map((node) => node.getAttribute("data-md-strong-marker"));
+        const emMarkers = Array.from(preview.querySelectorAll("em")).map((node) => node.getAttribute("data-md-em-marker"));
+        assert(strongMarkers.includes("__") && strongMarkers.includes("**"), "strong inline markers should retain source marker metadata");
+        assert(emMarkers.includes("*") && emMarkers.includes("_"), "emphasis inline markers should retain source marker metadata");
+
+        await syncFromPreview(win);
+        const inlineMarkerRoundTrip = normalize(source.value);
+        assert(inlineMarkerRoundTrip.includes("__double underscore strong__"), "double underscore strong marker should round-trip");
+        assert(inlineMarkerRoundTrip.includes("**asterisk strong**"), "asterisk strong marker should round-trip");
+        assert(inlineMarkerRoundTrip.includes("*star emphasis*"), "star emphasis marker should round-trip");
+        assert(inlineMarkerRoundTrip.includes("_underscore emphasis_"), "underscore emphasis marker should round-trip");
+
         step("escaped inline punctuation");
         const escapedInlineMarkdown = `
 # Escaped Inline
@@ -668,7 +688,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, thematic breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
