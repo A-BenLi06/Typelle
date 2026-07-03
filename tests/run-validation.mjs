@@ -963,6 +963,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /splitAutolinkToken/i, `${configuration}|${platform} packaged autolink trailing punctuation splitter`);
   assertText(appJs, /replaceEscapedMarkdownPunctuation/i, `${configuration}|${platform} packaged escaped inline punctuation renderer`);
   assertText(appJs, /data-md-escaped-punctuation/i, `${configuration}|${platform} packaged escaped inline punctuation metadata`);
+  assertText(appJs, /renderParagraph\(paragraph/i, `${configuration}|${platform} packaged paragraph hard-break renderer`);
+  assertText(appJs, /data-md-hard-break/i, `${configuration}|${platform} packaged paragraph hard-break metadata`);
   assertText(appJs, /copyText/i, `${configuration}|${platform} packaged native clipboard bridge request`);
   assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged native rich HTML clipboard bridge request`);
   assertText(appJs, /focusSearch/i, `${configuration}|${platform} packaged standard find shortcut`);

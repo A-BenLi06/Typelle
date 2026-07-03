@@ -1818,7 +1818,7 @@
         paragraph.push(lines[i]);
         i += 1;
       }
-      addBlock("paragraph", stripMarkdown(paragraph.join(" ")), startLine, "<p>" + renderInline(paragraph.join(" "), references, footnotes) + "</p>");
+      addBlock("paragraph", stripMarkdown(paragraph.join(" ")), startLine, renderParagraph(paragraph, references, footnotes));
     }
 
     if (Object.keys(footnotes).length) {
@@ -2013,6 +2013,42 @@
     return lines.join("\n").split(/\n{2,}/).filter(Boolean).map(function (part) {
       return "<p>" + renderInline(part.replace(/\n/g, " "), references, footnotes) + "</p>";
     }).join("");
+  }
+
+  function renderParagraph(lines, references, footnotes) {
+    var parts = [];
+    (lines || []).forEach(function (line, index) {
+      var hardBreak = index < lines.length - 1 ? getMarkdownHardBreakKind(line) : "";
+      var text = hardBreak ? stripMarkdownHardBreak(line, hardBreak) : line;
+      parts.push(renderInline(text, references, footnotes));
+      if (index < lines.length - 1) {
+        parts.push(hardBreak ? "<br data-md-hard-break=\"" + hardBreak + "\">" : " ");
+      }
+    });
+    return "<p>" + parts.join("") + "</p>";
+  }
+
+  function getMarkdownHardBreakKind(line) {
+    var text = String(line || "");
+    if (/[ \t]{2,}$/.test(text)) return "spaces";
+    if (/\\$/.test(text) && hasOddTrailingBackslashes(text)) return "backslash";
+    return "";
+  }
+
+  function stripMarkdownHardBreak(line, kind) {
+    var text = String(line || "");
+    if (kind === "spaces") return text.replace(/[ \t]+$/, "");
+    if (kind === "backslash") return text.slice(0, -1);
+    return text;
+  }
+
+  function hasOddTrailingBackslashes(value) {
+    var text = String(value || "");
+    var count = 0;
+    for (var index = text.length - 1; index >= 0 && text.charAt(index) === "\\"; index -= 1) {
+      count += 1;
+    }
+    return count % 2 === 1;
   }
 
   function renderTable(lines, references, footnotes) {
@@ -6239,6 +6275,7 @@
       }
       if (tag === "hr") return "\n---\n\n";
       if (tag === "p" || tag === "div" || tag === "section") return "\n" + cleanText(content) + "\n\n";
+      if (tag === "br" && node.hasAttribute("data-md-hard-break")) return "\\\n";
       if (tag === "br") return "\n";
       return content;
     }

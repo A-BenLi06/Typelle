@@ -253,6 +253,29 @@ Keep \\*literal emphasis\\*, \\_literal underscore\\_, \\[brackets\\], and \\@no
         assert(escapedInlineRoundTrip.includes("\\[brackets\\]"), "escaped brackets should round-trip as escaped Markdown");
         assert(escapedInlineRoundTrip.includes("\\@not-a-mention"), "escaped at-sign should round-trip as escaped Markdown");
 
+        step("paragraph hard breaks");
+        const hardBreakMarkdown = [
+          "# Hard Breaks",
+          "",
+          "First hard  ",
+          "Second hard\\",
+          "Third line",
+          "Soft",
+          "wrap"
+        ].join("\n");
+        await setMarkdown(doc, source, write, split, hardBreakMarkdown);
+
+        const hardBreakParagraph = Array.from(preview.querySelectorAll("p")).find((node) => node.textContent.indexOf("First hard") !== -1);
+        const hardBreaks = hardBreakParagraph ? Array.from(hardBreakParagraph.querySelectorAll('br[data-md-hard-break]')) : [];
+        assert(hardBreakParagraph && hardBreaks.length === 2, "paragraph hard breaks should render as explicit line breaks");
+        assert(hardBreaks[0].getAttribute("data-md-hard-break") === "spaces", "two-space hard break should keep metadata");
+        assert(hardBreaks[1].getAttribute("data-md-hard-break") === "backslash", "backslash hard break should keep metadata");
+        assert(hardBreakParagraph.textContent.includes("Third line Soft wrap"), "soft paragraph breaks should still render as spaces");
+
+        await syncFromPreview(win);
+        const hardBreakRoundTrip = normalize(source.value);
+        assert(hardBreakRoundTrip.includes("First hard\\\nSecond hard\\\nThird line Soft wrap"), "paragraph hard breaks should round-trip as explicit Markdown hard breaks");
+
         step("complex markdown round trip");
         await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
@@ -327,7 +350,7 @@ Keep \\*literal emphasis\\*, \\_literal underscore\\_, \\[brackets\\], and \\@no
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
