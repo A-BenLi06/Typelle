@@ -19,7 +19,7 @@ Then visit `http://127.0.0.1:4173/`.
 - Editable rendered document in write mode, including click-to-toggle task list checkboxes that sync back to Markdown.
 - Typora-style Markdown shortcuts in write mode for headings, lists, quotes, rules, tasks, and code blocks.
 - List round-trip preserves source markers such as `*`, `+`, `-`, `1.`, and `2)` instead of normalizing everything.
-- Visual/source sync preserves raw frontmatter fences, reference-link definitions, footnote references, and multiline footnote definitions.
+- Visual/source sync preserves raw frontmatter fences, full/collapsed/shortcut reference-link definitions, footnote references, and multiline footnote definitions.
 - Compact icon Markdown toolbar, command palette, undo/redo history, source slash menu, visual slash block menu, and table picker, with tooltip titles and `aria-label` names on tool buttons.
 - Application-level shortcuts for common file/view/search commands stay active from non-editor controls such as the title, search, and settings surfaces, including `Ctrl+S` save, `Ctrl+Shift+S` Markdown Save As, and `Ctrl+Shift+T` theme switching.
 - Write-mode compact visual inline toolbar for formatting the current rendered selection.
@@ -31,7 +31,7 @@ Then visit `http://127.0.0.1:4173/`.
 - Write-mode visual wiki-link popover for editing `[[target]]` and `[[target|alias]]` links while preserving wiki Markdown through visual sync.
 - Write-mode visual keyboard-key popover for editing `<kbd>Key</kbd>` inline HTML while preserving keyboard shortcut markup through visual sync.
 - Write-mode visual footnote popover for editing footnote labels and definitions from rendered `[^id]` references.
-- Write-mode visual reference-link popover for editing `[text][id]` labels, ids, URLs, and titles while keeping reference definitions in sync.
+- Write-mode visual reference-link popover for editing `[text][id]` labels, ids, URLs, and titles while keeping full, collapsed, and shortcut reference definitions in sync.
 - Write-mode visual callout popover for editing callout kind, title, and body while keeping `> [!TYPE] Title` Markdown in sync.
 - Write-mode visual image popover for editing image alt/source/title and removing images.
 - Write-mode compact visual block toolbar for converting paragraphs through H1-H6 headings, quotes, lists, code blocks, and callouts, plus inserting, moving, duplicating, and deleting rendered blocks.
@@ -123,7 +123,7 @@ It also verifies selected-text word/character status and the return to cursor li
 It also verifies `Ctrl+G` go-to-line navigation from an application-level shortcut.
 It also verifies source-formatting shortcuts for inline Markdown, strikethrough/highlight, paragraph/heading levels, comment toggling, lists, tasks, quotes, and block move/duplicate/delete operations.
 
-The parser regression matrix verifies complex Markdown rendering and write-mode round trips for frontmatter, Setext headings, paragraph hard breaks, inline formatting, escaped inline punctuation, autolinks, autolink trailing punctuation, parenthesized inline URLs, nested inline resource labels, angle-bracket inline destinations, inline link/image title variants, callouts, mixed list markers, aligned tables, escaped table pipes, code-span table pipes, reference links, wiki links, footnotes, data images, diagrams, display math, fenced-definition safety, and unsafe URL neutralization.
+The parser regression matrix verifies complex Markdown rendering and write-mode round trips for frontmatter, Setext headings, paragraph hard breaks, inline formatting, escaped inline punctuation, autolinks, autolink trailing punctuation, parenthesized inline URLs, nested inline resource labels, angle-bracket inline destinations, full/collapsed/shortcut reference links, angle-bracket reference definitions, inline link/image title variants, callouts, mixed list markers, aligned tables, escaped table pipes, code-span table pipes, wiki links, footnotes, data images, diagrams, display math, fenced-definition safety, and unsafe URL neutralization.
 
 ## Current Validation
 

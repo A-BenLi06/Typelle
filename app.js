@@ -1911,13 +1911,13 @@
         continue;
       }
 
-      var ref = line.match(/^\[([^\]]+)]:\s*(\S+)(?:\s+["']([^"']+)["'])?\s*$/);
-      if (ref && ref[1].charAt(0) !== "^") {
+      var ref = parseMarkdownReferenceDefinition(line);
+      if (ref) {
         var definition = {
-          id: ref[1],
-          key: ref[1].toLowerCase(),
-          href: ref[2],
-          title: ref[3] || "",
+          id: ref.id,
+          key: ref.key,
+          href: ref.href,
+          title: ref.title || "",
           raw: line,
           start: index,
           end: index,
@@ -2150,16 +2150,7 @@
       return hold("<a href=\"" + safe + "\" title=\"" + escapeAttr(parsed.title || "") + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + unescapeMarkdownPunctuation(label) + "</a>");
     });
     text = replaceEscapedMarkdownPunctuation(text, hold);
-    text = text.replace(/\[([^\]]+)\]\[([^\]]+)\]/g, function (_, label, id) {
-      var ref = references[id.toLowerCase()];
-      if (!ref) return "[" + label + "][" + id + "]";
-      return hold("<a href=\"" + (sanitizeUrl(ref.href) || "#") +
-        "\" title=\"" + escapeAttr(ref.title) +
-        "\" data-md-reference-id=\"" + escapeAttr(id) +
-        "\" data-md-reference-href=\"" + escapeAttr(ref.href) +
-        "\" data-md-reference-title=\"" + escapeAttr(ref.title) +
-        "\" target=\"_blank\" rel=\"noopener noreferrer\">" + label + "</a>");
-    });
+    text = replaceMarkdownReferenceTokens(text, references, hold);
     text = text.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, function (_, target, alias) {
       var display = alias || target;
       return hold("<span class=\"wiki-link\" data-md-wiki-target=\"" + escapeAttr(target) +
@@ -2231,6 +2222,93 @@
       cursor = payloadEnd + 1;
     }
     return output;
+  }
+
+  function replaceMarkdownReferenceTokens(value, references, hold) {
+    var text = String(value || "");
+    var output = "";
+    var cursor = 0;
+    while (cursor < text.length) {
+      var start = text.indexOf("[", cursor);
+      if (start === -1) {
+        output += text.slice(cursor);
+        break;
+      }
+      if (text.charAt(start - 1) === "!" || text.charAt(start - 1) === "[" || isEscapedMarkdownPosition(text, start)) {
+        output += text.slice(cursor, start + 1);
+        cursor = start + 1;
+        continue;
+      }
+      var labelStart = start + 1;
+      var labelEnd = findMarkdownLinkLabelEnd(text, labelStart);
+      if (labelEnd === -1 || text.charAt(labelEnd + 1) === "]") {
+        output += text.slice(cursor, start + 1);
+        cursor = start + 1;
+        continue;
+      }
+      var label = text.slice(labelStart, labelEnd);
+      if (!label || label.charAt(0) === "^") {
+        output += text.slice(cursor, labelEnd + 1);
+        cursor = labelEnd + 1;
+        continue;
+      }
+      var next = text.charAt(labelEnd + 1);
+      if (next === "(") {
+        output += text.slice(cursor, labelEnd + 1);
+        cursor = labelEnd + 1;
+        continue;
+      }
+      if (next === "[") {
+        var refEnd = findMarkdownReferenceLabelEnd(text, labelEnd + 2);
+        if (refEnd !== -1) {
+          var explicitId = text.slice(labelEnd + 2, refEnd);
+          var refKey = normalizeMarkdownReferenceKey(explicitId || label);
+          var explicitRef = references[refKey];
+          if (explicitRef) {
+            output += text.slice(cursor, start) + renderMarkdownReferenceLink(label, explicitId || label, explicitRef, explicitId ? "full" : "collapsed", hold);
+            cursor = refEnd + 1;
+            continue;
+          }
+          output += text.slice(cursor, refEnd + 1);
+          cursor = refEnd + 1;
+          continue;
+        }
+        output += text.slice(cursor, labelEnd + 1);
+        cursor = labelEnd + 1;
+        continue;
+      }
+      var key = normalizeMarkdownReferenceKey(label);
+      var shortcutRef = references[key];
+      if (shortcutRef) {
+        output += text.slice(cursor, start) + renderMarkdownReferenceLink(label, label, shortcutRef, "shortcut", hold);
+        cursor = labelEnd + 1;
+        continue;
+      }
+      output += text.slice(cursor, start + 1);
+      cursor = start + 1;
+    }
+    return output;
+  }
+
+  function renderMarkdownReferenceLink(label, id, ref, style, hold) {
+    return hold("<a href=\"" + (sanitizeUrl(ref.href) || "#") +
+      "\" title=\"" + escapeAttr(ref.title) +
+      "\" data-md-reference-id=\"" + escapeAttr(id) +
+      "\" data-md-reference-href=\"" + escapeAttr(ref.href) +
+      "\" data-md-reference-title=\"" + escapeAttr(ref.title) +
+      "\" data-md-reference-style=\"" + escapeAttr(style || "full") +
+      "\" target=\"_blank\" rel=\"noopener noreferrer\">" + unescapeMarkdownPunctuation(label) + "</a>");
+  }
+
+  function findMarkdownReferenceLabelEnd(text, start) {
+    for (var index = start; index < text.length; index += 1) {
+      if (text.charAt(index) === "\\" && index + 1 < text.length) {
+        index += 1;
+      } else if (text.charAt(index) === "]") {
+        return index;
+      }
+    }
+    return -1;
   }
 
   function findMarkdownLinkPayloadEnd(text, start) {
@@ -2308,6 +2386,48 @@
       destination: normalizeMarkdownLinkDestination(text),
       title: title,
     };
+  }
+
+  function parseMarkdownReferenceDefinition(line) {
+    var match = String(line || "").match(/^ {0,3}\[([^\]\n]+)\]:[ \t]*(.*?)\s*$/);
+    if (!match || match[1].charAt(0) === "^") return null;
+    var payload = parseMarkdownReferencePayload(match[2]);
+    if (!payload.destination) return null;
+    return {
+      id: normalizeMarkdownLabel(match[1]),
+      key: normalizeMarkdownReferenceKey(match[1]),
+      href: normalizeMarkdownLinkDestination(payload.destination),
+      title: payload.title || "",
+    };
+  }
+
+  function parseMarkdownReferencePayload(payload) {
+    var text = String(payload || "").trim();
+    if (!text) return { destination: "", title: "" };
+    var destination = "";
+    var rest = "";
+    var angle = text.match(/^<([^>\n]*)>\s*(.*)$/);
+    if (angle) {
+      destination = angle[1].trim();
+      rest = angle[2] || "";
+    } else {
+      var bare = text.match(/^(\S+)(?:\s+([\s\S]*))?$/);
+      if (!bare) return { destination: "", title: "" };
+      destination = bare[1];
+      rest = bare[2] || "";
+    }
+    return {
+      destination: destination,
+      title: parseMarkdownReferenceTitle(rest),
+    };
+  }
+
+  function parseMarkdownReferenceTitle(value) {
+    var text = String(value || "").trim();
+    if (!text) return "";
+    var title = text.match(/^(?:"([\s\S]*)"|'([\s\S]*)'|\(([^()]*)\))\s*$/);
+    if (!title) return "";
+    return title[1] || title[2] || title[3] || "";
   }
 
   function normalizeMarkdownLinkDestination(value) {
@@ -6252,6 +6372,11 @@
         var refTitle = node.getAttribute("data-md-reference-title") || "";
         var href = node.getAttribute("href") || "";
         if (refId && href === refHref && (node.getAttribute("title") || "") === refTitle) {
+          var refStyle = node.getAttribute("data-md-reference-style") || "full";
+          var contentLabel = normalizeMarkdownReferenceKey(content);
+          var refKey = normalizeMarkdownReferenceKey(refId);
+          if (contentLabel === refKey && refStyle === "collapsed") return "[" + content + "][]";
+          if (contentLabel === refKey && refStyle === "shortcut") return "[" + content + "]";
           return "[" + content + "][" + normalizeMarkdownLabel(refId) + "]";
         }
         if (node.getAttribute("data-md-autolink") === "true" && isAutolinkEquivalent(content, href)) {
@@ -7325,13 +7450,49 @@
         fence = fenceStart[1];
         return;
       }
-      if (/^\[[^\]]+]:/.test(line) || /^\[\^[^\]]+]:/.test(line)) return;
-      line.replace(/\[[^\]\n]+\]\[([^\]\n]+)\]/g, function (_, id) {
-        uses[normalizeMarkdownLabel(id).toLowerCase()] = true;
-        return _;
-      });
+      if (parseMarkdownReferenceDefinition(line) || /^\[\^[^\]]+]:/.test(line)) return;
+      collectMarkdownReferenceUsesFromLine(line, uses);
     });
     return uses;
+  }
+
+  function collectMarkdownReferenceUsesFromLine(line, uses) {
+    var text = String(line || "");
+    var cursor = 0;
+    while (cursor < text.length) {
+      var start = text.indexOf("[", cursor);
+      if (start === -1) return;
+      if (text.charAt(start - 1) === "!" || text.charAt(start - 1) === "[" || isEscapedMarkdownPosition(text, start)) {
+        cursor = start + 1;
+        continue;
+      }
+      var labelEnd = findMarkdownLinkLabelEnd(text, start + 1);
+      if (labelEnd === -1 || text.charAt(labelEnd + 1) === "]") {
+        cursor = start + 1;
+        continue;
+      }
+      var label = text.slice(start + 1, labelEnd);
+      if (!label || label.charAt(0) === "^" || text.charAt(labelEnd + 1) === "(") {
+        cursor = labelEnd + 1;
+        continue;
+      }
+      if (text.charAt(labelEnd + 1) === "[") {
+        var refEnd = findMarkdownReferenceLabelEnd(text, labelEnd + 2);
+        if (refEnd !== -1) {
+          var id = text.slice(labelEnd + 2, refEnd) || label;
+          uses[normalizeMarkdownReferenceKey(id)] = true;
+          cursor = refEnd + 1;
+          continue;
+        }
+      } else {
+        uses[normalizeMarkdownReferenceKey(label)] = true;
+      }
+      cursor = labelEnd + 1;
+    }
+  }
+
+  function normalizeMarkdownReferenceKey(value) {
+    return normalizeMarkdownLabel(value).toLowerCase();
   }
 
   function sanitizeUrl(url) {

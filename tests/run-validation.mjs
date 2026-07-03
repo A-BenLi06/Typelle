@@ -960,6 +960,10 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /findMarkdownLinkPayloadEnd/i, `${configuration}|${platform} packaged inline URL payload scanner`);
   assertText(appJs, /parseMarkdownLinkPayload/i, `${configuration}|${platform} packaged inline URL payload parser`);
   assertText(appJs, /normalizeMarkdownLinkDestination/i, `${configuration}|${platform} packaged angle-bracket inline destination normalizer`);
+  assertText(appJs, /replaceMarkdownReferenceTokens/i, `${configuration}|${platform} packaged reference link variant parser`);
+  assertText(appJs, /parseMarkdownReferenceDefinition/i, `${configuration}|${platform} packaged reference definition parser`);
+  assertText(appJs, /parseMarkdownReferencePayload/i, `${configuration}|${platform} packaged angle-bracket reference definition parser`);
+  assertText(appJs, /data-md-reference-style/i, `${configuration}|${platform} packaged reference link style metadata`);
   assertText(appJs, /splitAutolinkToken/i, `${configuration}|${platform} packaged autolink trailing punctuation splitter`);
   assertText(appJs, /replaceEscapedMarkdownPunctuation/i, `${configuration}|${platform} packaged escaped inline punctuation renderer`);
   assertText(appJs, /data-md-escaped-punctuation/i, `${configuration}|${platform} packaged escaped inline punctuation metadata`);

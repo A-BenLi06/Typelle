@@ -212,6 +212,41 @@ $$
         assert(angleDestinationRoundTrip.includes("[Angle link](https://example.com/a%20path)"), "angle-bracket inline link destination should round-trip as a safe Markdown URL");
         assert(angleDestinationRoundTrip.includes("![Angle image](https://example.com/image%20file.png \"Image title\")"), "angle-bracket inline image destination should round-trip as a safe Markdown image URL");
 
+        step("reference link variants");
+        const referenceVariantMarkdown = `
+# Reference Variants
+
+[Full][docs], [Collapsed][], [Shortcut], and [Angle Ref][angle].
+Keep [Missing][unknown] literal.
+
+[docs]: https://example.com/docs "Docs"
+[Collapsed]: https://example.com/collapsed 'Collapsed title'
+[Shortcut]: https://example.com/shortcut
+[angle]: <https://example.com/a path> "Angle title"
+`;
+        await setMarkdown(doc, source, write, split, referenceVariantMarkdown);
+
+        const fullRef = preview.querySelector('a[data-md-reference-id="docs"]');
+        const collapsedRef = preview.querySelector('a[data-md-reference-style="collapsed"]');
+        const shortcutRef = preview.querySelector('a[data-md-reference-style="shortcut"]');
+        const angleRef = preview.querySelector('a[data-md-reference-id="angle"]');
+        assert(fullRef && fullRef.textContent === "Full", "full reference link should render");
+        assert(collapsedRef && collapsedRef.textContent === "Collapsed" && collapsedRef.getAttribute("title") === "Collapsed title", "collapsed reference link should render with single-quoted title");
+        assert(shortcutRef && shortcutRef.textContent === "Shortcut" && shortcutRef.getAttribute("href") === "https://example.com/shortcut", "shortcut reference link should render");
+        assert(angleRef, "angle-bracket reference definition should render as a reference link");
+        assert(/^https:\/\/example\.com\/a(?:%20| )path$/.test(angleRef.getAttribute("href") || ""), "angle-bracket reference definition should preserve href, got: " + angleRef.getAttribute("href"));
+        assert(angleRef.getAttribute("title") === "Angle title", "angle-bracket reference definition should preserve title, got: " + angleRef.getAttribute("title"));
+        assert(!Array.from(preview.querySelectorAll("a")).some((link) => link.textContent === "Missing"), "undefined full reference should stay literal");
+
+        await syncFromPreview(win);
+        const referenceVariantRoundTrip = normalize(source.value);
+        assert(referenceVariantRoundTrip.includes("[Full][docs]"), "full reference link should round-trip");
+        assert(referenceVariantRoundTrip.includes("[Collapsed][]"), "collapsed reference link should round-trip");
+        assert(referenceVariantRoundTrip.includes("[Shortcut]"), "shortcut reference link should round-trip");
+        assert(referenceVariantRoundTrip.includes("[Angle Ref][angle]"), "angle reference use should round-trip");
+        assert(referenceVariantRoundTrip.includes("[angle]: <https://example.com/a path> \"Angle title\""), "angle-bracket reference definition should be preserved");
+        assert(referenceVariantRoundTrip.includes("Keep [Missing][unknown] literal."), "undefined full reference should round-trip as literal text");
+
         step("autolink trailing punctuation");
         const autolinkPunctuationMarkdown = `
 # Autolink Punctuation
@@ -376,7 +411,7 @@ Not Setext
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, paragraph hard breaks, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, angle-bracket inline destinations, reference link variants, autolink trailing punctuation, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
