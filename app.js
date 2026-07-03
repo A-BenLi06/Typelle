@@ -2151,9 +2151,42 @@
   }
 
   function splitTableRow(row) {
-    return row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (cell) {
-      return cell.trim();
+    var text = String(row || "").trim();
+    if (text.charAt(0) === "|") text = text.slice(1);
+    if (text.charAt(text.length - 1) === "|" && !isEscapedMarkdownPipe(text, text.length - 1)) text = text.slice(0, -1);
+    var cells = [];
+    var current = "";
+    for (var index = 0; index < text.length; index += 1) {
+      var character = text.charAt(index);
+      if (character === "|" && !isEscapedMarkdownPipe(text, index)) {
+        cells.push(current);
+        current = "";
+      } else {
+        current += character;
+      }
+    }
+    cells.push(current);
+    return cells.map(function (cell) {
+      return decodeMarkdownTableCell(cell.trim());
     });
+  }
+
+  function isEscapedMarkdownPipe(text, index) {
+    var count = 0;
+    var cursor = index - 1;
+    while (cursor >= 0 && text.charAt(cursor) === "\\") {
+      count += 1;
+      cursor -= 1;
+    }
+    return count % 2 === 1;
+  }
+
+  function decodeMarkdownTableCell(value) {
+    return String(value || "").replace(/\\\|/g, "|");
+  }
+
+  function escapeMarkdownTableCell(value) {
+    return String(value || "").replace(/\r\n?/g, "\n").replace(/\n+/g, " ").replace(/\|/g, "\\|").trim();
   }
 
   function normalizeTableAlign(value) {
@@ -5892,7 +5925,7 @@
       return String(value || "").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").trim();
     }
     function tableCellText(node) {
-      return cleanText(Array.prototype.map.call(node.childNodes, walk).join(" ").replace(/\n+/g, " "));
+      return escapeMarkdownTableCell(cleanText(Array.prototype.map.call(node.childNodes, walk).join(" ").replace(/\n+/g, " ")));
     }
     function renderChildren(node) {
       return Array.prototype.map.call(node.childNodes, walk).join("");

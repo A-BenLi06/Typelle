@@ -107,9 +107,9 @@ Visit https://example.com/raw and mailto:editor@example.com.
   + Plus child
 2) Ordered paren
 
-| Name | Count | Right |
+| Name \\| Label | Count | Right |
 | --- | :---: | ---: |
-| Alpha | 2 | 9 |
+| Alpha \\| Beta | 2 | 9 |
 
 [Docs][docs] and [[Vault/Page|alias]] and note[^n].
 
@@ -142,6 +142,8 @@ $$
         assert(preview.querySelector('li[data-md-marker="*"]'), "asterisk list marker should be retained");
         assert(preview.querySelector('li[data-md-marker="+"]'), "plus child list marker should be retained");
         assert(preview.querySelector('li[data-md-marker="2)"]'), "ordered paren marker should be retained");
+        assert(preview.querySelectorAll("table th")[0].textContent === "Name | Label", "escaped table header pipes should render as literal pipes");
+        assert(preview.querySelectorAll("table td")[0].textContent === "Alpha | Beta", "escaped table body pipes should render as literal pipes");
         assert(preview.querySelectorAll("table th")[1].getAttribute("data-md-align") === "center", "center table alignment should render");
         assert(preview.querySelectorAll("table td")[2].getAttribute("data-md-align") === "right", "right table alignment should render");
         assert(preview.querySelector('a[data-md-reference-id="docs"]').getAttribute("data-md-reference-title") === "Docs", "reference link should render with definition metadata");
@@ -162,7 +164,9 @@ $$
           "* Asterisk item",
           "  + Plus child",
           "2) Ordered paren",
+          "| Name \\| Label | Count | Right |",
           "| --- | :---: | ---: |",
+          "| Alpha \\| Beta | 2 | 9 |",
           "[Docs][docs]",
           "[[Vault/Page|alias]]",
           "[docs]: https://example.com/docs \"Docs\"",
@@ -223,7 +227,7 @@ $$
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, escaped table pipes, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
