@@ -988,6 +988,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /revealCurrentFile/i, `${configuration}|${platform} packaged reveal current file bridge request`);
   assertText(appJs, /getCurrentFilePath/i, `${configuration}|${platform} packaged current file path bridge request`);
   assertText(appJs, /Ctrl\+P/i, `${configuration}|${platform} packaged print shortcut`);
+  assertText(appJs, /Ctrl\+S/i, `${configuration}|${platform} packaged save shortcut`);
+  assertText(appJs, /Ctrl\+Shift\+S/i, `${configuration}|${platform} packaged save-as shortcut`);
   assertText(appJs, /handleAppShortcut/i, `${configuration}|${platform} packaged app shortcut router`);
   assertText(appJs, /buildWorkspaceBackup/i, `${configuration}|${platform} packaged workspace backup builder`);
   assertText(appJs, /inspectAutosave/i, `${configuration}|${platform} packaged autosave recovery diagnostics`);
