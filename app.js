@@ -2159,7 +2159,7 @@
         break;
       }
       var labelStart = start + marker.length;
-      var labelEnd = findUnescapedMarkdownChar(text, "]", labelStart);
+      var labelEnd = findMarkdownLinkLabelEnd(text, labelStart);
       if (labelEnd === -1 || text.charAt(labelEnd + 1) !== "(") {
         output += text.slice(cursor, start + marker.length);
         cursor = start + marker.length;
@@ -2194,12 +2194,16 @@
     return -1;
   }
 
-  function findUnescapedMarkdownChar(text, character, start) {
+  function findMarkdownLinkLabelEnd(text, start) {
+    var depth = 0;
     for (var index = start; index < text.length; index += 1) {
       if (text.charAt(index) === "\\" && index + 1 < text.length) {
         index += 1;
-      } else if (text.charAt(index) === character) {
-        return index;
+      } else if (text.charAt(index) === "[") {
+        depth += 1;
+      } else if (text.charAt(index) === "]") {
+        if (!depth) return index;
+        depth -= 1;
       }
     }
     return -1;
@@ -2208,10 +2212,10 @@
   function parseMarkdownLinkPayload(payload) {
     var text = String(payload || "").trim();
     var title = "";
-    var titleMatch = text.match(/^(.*?)\s+&quot;([^&]*)&quot;\s*$/);
+    var titleMatch = text.match(/^(.*?)\s+(?:&quot;([\s\S]*)&quot;|&#39;([\s\S]*)&#39;|\(([^()]*)\))\s*$/);
     if (titleMatch) {
       text = titleMatch[1].trim();
-      title = titleMatch[2];
+      title = titleMatch[2] || titleMatch[3] || titleMatch[4] || "";
     }
     return {
       destination: text.replace(/\\([()])/g, "$1"),

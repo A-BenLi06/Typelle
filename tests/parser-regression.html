@@ -175,6 +175,22 @@ $$
         assert(parenthesizedRoundTrip.includes("[Paren link](https://example.com/a_%28draft%29)"), "parenthesized inline link URL should round-trip as a safe Markdown URL");
         assert(parenthesizedRoundTrip.includes("![Paren image](https://example.com/image_%28copy%29.png \"Copy\")"), "parenthesized inline image URL should round-trip as a safe Markdown image URL");
 
+        step("nested inline resource labels");
+        const nestedResourceMarkdown = `
+# Nested Resource Labels
+
+[Nested [label] link](https://example.com/nested 'Single title')
+![Nested [alt] image](https://example.com/nested-image.png (Paren title))
+`;
+        await setMarkdown(doc, source, write, split, nestedResourceMarkdown);
+
+        const nestedLink = Array.from(preview.querySelectorAll("a")).find((link) => link.textContent === "Nested [label] link");
+        const nestedImage = Array.from(preview.querySelectorAll(".md-image")).find((image) => image.getAttribute("alt") === "Nested [alt] image");
+        assert(nestedLink && nestedLink.getAttribute("href") === "https://example.com/nested", "nested inline link label should render as one link");
+        assert(nestedLink.getAttribute("title") === "Single title", "single-quoted inline link title should render");
+        assert(nestedImage && nestedImage.getAttribute("src") === "https://example.com/nested-image.png", "nested inline image alt should render as one image");
+        assert(nestedImage.getAttribute("title") === "Paren title", "parenthesized inline image title should render");
+
         step("complex markdown round trip");
         await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
@@ -249,7 +265,7 @@ $$
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, escaped table and code-span pipes, parenthesized inline URL handling, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, escaped table and code-span pipes, parenthesized inline URL handling, nested inline resource labels, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

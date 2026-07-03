@@ -123,7 +123,7 @@ It also verifies selected-text word/character status and the return to cursor li
 It also verifies `Ctrl+G` go-to-line navigation from an application-level shortcut.
 It also verifies source-formatting shortcuts for inline Markdown, strikethrough/highlight, paragraph/heading levels, comment toggling, lists, tasks, quotes, and block move/duplicate/delete operations.
 
-The parser regression matrix verifies complex Markdown rendering and write-mode round trips for frontmatter, inline formatting, autolinks, parenthesized inline URLs, callouts, mixed list markers, aligned tables, escaped table pipes, code-span table pipes, reference links, wiki links, footnotes, data images, diagrams, display math, fenced-definition safety, and unsafe URL neutralization.
+The parser regression matrix verifies complex Markdown rendering and write-mode round trips for frontmatter, inline formatting, autolinks, parenthesized inline URLs, nested inline resource labels, inline link/image title variants, callouts, mixed list markers, aligned tables, escaped table pipes, code-span table pipes, reference links, wiki links, footnotes, data images, diagrams, display math, fenced-definition safety, and unsafe URL neutralization.
 
 ## Current Validation
 
