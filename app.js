@@ -2156,9 +2156,19 @@
     if (text.charAt(text.length - 1) === "|" && !isEscapedMarkdownPipe(text, text.length - 1)) text = text.slice(0, -1);
     var cells = [];
     var current = "";
+    var codeFenceLength = 0;
     for (var index = 0; index < text.length; index += 1) {
       var character = text.charAt(index);
-      if (character === "|" && !isEscapedMarkdownPipe(text, index)) {
+      if (character === "`" && !isEscapedMarkdownPipe(text, index)) {
+        var tickLength = countMarkdownBacktickRun(text, index);
+        if (!codeFenceLength) {
+          codeFenceLength = tickLength;
+        } else if (tickLength === codeFenceLength) {
+          codeFenceLength = 0;
+        }
+        current += text.slice(index, index + tickLength);
+        index += tickLength - 1;
+      } else if (character === "|" && !codeFenceLength && !isEscapedMarkdownPipe(text, index)) {
         cells.push(current);
         current = "";
       } else {
@@ -2179,6 +2189,12 @@
       cursor -= 1;
     }
     return count % 2 === 1;
+  }
+
+  function countMarkdownBacktickRun(text, index) {
+    var cursor = index;
+    while (cursor < text.length && text.charAt(cursor) === "`") cursor += 1;
+    return cursor - index;
   }
 
   function decodeMarkdownTableCell(value) {
