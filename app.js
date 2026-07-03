@@ -2102,6 +2102,35 @@
         i += 1;
         continue;
       }
+      var fence = parseMarkdownFenceStart(line);
+      if (fence) {
+        var code = [];
+        var fenceInfo = normalizeMarkdownFenceInfo(fence.info || "", fence.marker);
+        var lang = getMarkdownFenceLanguage(fenceInfo);
+        i += 1;
+        while (i < lines.length && !isMarkdownFenceClose(lines[i], fence.marker)) {
+          code.push(lines[i]);
+          i += 1;
+        }
+        if (i < lines.length) i += 1;
+        if (/^(mermaid|plantuml|vega|vega-lite)$/i.test(lang)) {
+          html.push(renderDiagram(lang, code.join("\n"), fenceInfo));
+        } else {
+          html.push(renderCodeBlock(code.join("\n"), lang, "", fenceInfo));
+        }
+        continue;
+      }
+      if (line.trim() === "$$") {
+        var math = [];
+        i += 1;
+        while (i < lines.length && lines[i].trim() !== "$$") {
+          math.push(lines[i]);
+          i += 1;
+        }
+        if (i < lines.length) i += 1;
+        html.push(renderMathBlock(math.join("\n")));
+        continue;
+      }
       var heading = parseMarkdownAtxHeading(line);
       if (heading) {
         html.push("<h" + heading.level + ">" + renderInline(heading.text, references, footnotes) + "</h" + heading.level + ">");
@@ -2155,6 +2184,8 @@
   function isQuoteBlockStarter(lines, index) {
     var line = lines[index] || "";
     return Boolean(parseMarkdownAtxHeading(line)) ||
+      Boolean(parseMarkdownFenceStart(line)) ||
+      line.trim() === "$$" ||
       /^>/.test(line) ||
       isMarkdownListLine(line) ||
       Boolean(parseMarkdownThematicBreak(line)) ||

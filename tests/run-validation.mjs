@@ -998,6 +998,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /renderQuoteBlocks/i, `${configuration}|${platform} packaged blockquote nested block renderer`);
   assertText(appJs, /isQuoteBlockStarter/i, `${configuration}|${platform} packaged blockquote nested block scanner`);
   assertText(appJs, /isMarkdownListLine/i, `${configuration}|${platform} packaged shared list-line parser`);
+  assertText(appJs, /renderDiagram/i, `${configuration}|${platform} packaged blockquote diagram renderer`);
+  assertText(appJs, /renderMathBlock/i, `${configuration}|${platform} packaged blockquote display math renderer`);
   assertText(appJs, /parseMarkdownThematicBreak/i, `${configuration}|${platform} packaged thematic break parser`);
   assertText(appJs, /renderMarkdownThematicBreak/i, `${configuration}|${platform} packaged thematic break renderer`);
   assertText(appJs, /data-md-rule/i, `${configuration}|${platform} packaged thematic break source metadata`);
