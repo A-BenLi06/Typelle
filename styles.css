@@ -1598,6 +1598,14 @@ textarea:focus-visible {
   margin-bottom: 0;
 }
 
+.footnote-body > :first-child {
+  margin-top: 0;
+}
+
+.footnote-body > :last-child {
+  margin-bottom: 0;
+}
+
 .md-image {
   max-width: 100%;
   border-radius: 8px;

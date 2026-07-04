@@ -2335,10 +2335,15 @@
       }
       attrs += " data-md-raw=\"" + encodeDataAttr(raw) +
         "\" data-md-signature=\"" + encodeDataAttr(normalizeDefinitionBody(footnotes[id])) + "\"";
-      return "<li" + attrs + ">" + renderInline(footnotes[id], references, footnotes) +
-        " <a href=\"#fnref-" + escapeAttr(id) + "\">back</a></li>";
+      return "<li" + attrs + "><div class=\"footnote-body\">" +
+        renderFootnoteBody(footnotes[id], references, footnotes) +
+        "</div> <a href=\"#fnref-" + escapeAttr(id) + "\">back</a></li>";
     }).join("");
     return "<section class=\"md-footnotes\"><strong>Footnotes</strong><ol>" + items + "</ol></section>";
+  }
+
+  function renderFootnoteBody(text, references, footnotes) {
+    return renderQuoteBlocks(normalizeDefinitionBody(text).split("\n"), references, footnotes, { preserveSoftBreaks: true });
   }
 
   function renderInline(source, references, footnotes) {
@@ -5191,9 +5196,7 @@
   function getVisualFootnoteDefinitionText(id) {
     var definition = getVisualFootnoteDefinition(id);
     if (!definition) return "";
-    var clone = definition.cloneNode(true);
-    Array.prototype.forEach.call(clone.querySelectorAll("a[href^=\"#fnref-\"]"), function (link) { link.remove(); });
-    return normalizeDefinitionBody(clone.textContent);
+    return getRenderedFootnoteBodyMarkdown(definition);
   }
 
   function createVisualFootnoteDefinition(id) {
@@ -5217,8 +5220,9 @@
     item.setAttribute("data-md-footnote-id", id);
     item.setAttribute("data-md-raw", encodeDataAttr(formatFootnoteDefinition(id, body)));
     item.setAttribute("data-md-signature", encodeDataAttr(normalizeDefinitionBody(body)));
-    item.innerHTML = renderInline(body, state.lastParse.references || {}, state.lastParse.footnotes || {}) +
-      " <a href=\"#fnref-" + escapeAttr(id) + "\">back</a>";
+    item.innerHTML = "<div class=\"footnote-body\">" +
+      renderFootnoteBody(body, state.lastParse.references || {}, state.lastParse.footnotes || {}) +
+      "</div> <a href=\"#fnref-" + escapeAttr(id) + "\">back</a>";
   }
 
   function handleVisualImageClick(event) {
@@ -6972,9 +6976,7 @@
       if (/md-footnotes/.test(className)) {
         return Array.prototype.map.call(node.querySelectorAll("li"), function (item) {
           var id = item.getAttribute("data-md-footnote-id") || (item.id || "").replace(/^fn-/, "") || "note";
-          var clone = item.cloneNode(true);
-          Array.prototype.forEach.call(clone.querySelectorAll("a[href^=\"#fnref-\"]"), function (link) { link.remove(); });
-          var text = cleanText(clone.textContent);
+          var text = getRenderedFootnoteBodyMarkdown(item, walk);
           var raw = decodeDataAttr(item.getAttribute("data-md-raw") || "");
           var signature = decodeDataAttr(item.getAttribute("data-md-signature") || "");
           if (raw && signature === normalizeDefinitionBody(text)) return raw;
@@ -7999,6 +8001,8 @@
       ".inline-math { border-bottom: 1px dotted var(--accent); color: var(--accent); }",
       ".md-footnotes { font-size: 14px; }",
       ".md-footnotes ol { margin-bottom: 0; }",
+      ".footnote-body > :first-child { margin-top: 0; }",
+      ".footnote-body > :last-child { margin-bottom: 0; }",
       ".md-image { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); }",
       ".image-fallback { display: inline-block; border: 1px dashed var(--line); border-radius: 7px; padding: 8px 10px; color: var(--muted); font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; }",
       ".wiki-link { border-bottom: 1px dashed var(--accent); color: var(--accent); }",
@@ -8253,6 +8257,24 @@
   }
 
   function renderCalloutMarkdownChildren(node, walk) {
+    return Array.prototype.map.call(node.childNodes, walk).join("").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  function getRenderedFootnoteBodyMarkdown(item, walk) {
+    var body = item && item.querySelector ? item.querySelector(".footnote-body") : null;
+    if (body && typeof walk === "function") {
+      return renderFootnoteMarkdownChildren(body, walk);
+    }
+    if (body) {
+      return normalizeDefinitionBody(htmlToMarkdown(body.innerHTML));
+    }
+    var clone = item && item.cloneNode ? item.cloneNode(true) : null;
+    if (!clone) return "";
+    Array.prototype.forEach.call(clone.querySelectorAll("a[href^=\"#fnref-\"]"), function (link) { link.remove(); });
+    return normalizeDefinitionBody(clone.textContent);
+  }
+
+  function renderFootnoteMarkdownChildren(node, walk) {
     return Array.prototype.map.call(node.childNodes, walk).join("").replace(/\n{3,}/g, "\n\n").trim();
   }
 

@@ -150,6 +150,12 @@ $$
 [docs]: https://example.com/docs "Docs"
 [^n]: First line
   second line
+
+  - [x] Foot task
+
+  | Foot | Value |
+  | --- | --- |
+  | State | **Done** |
 `;
         await setMarkdown(doc, source, write, split, complexMarkdown);
 
@@ -187,7 +193,10 @@ $$
         assert(preview.querySelector('.wiki-embed[data-md-wiki-target="Vault/Diagram"][data-md-wiki-alias="diagram card"]'), "wiki embed should render with target and alias metadata");
         assert(preview.querySelector('.wiki-embed-image[data-md-wiki-target="https://example.com/diagram.png"] img.md-image[alt="Diagram"]'), "wiki image embed should render a safe image preview");
         assert(preview.querySelector('sup[data-md-footnote-ref="n"]'), "footnote reference should render");
-        assert(preview.querySelector(".md-footnotes").textContent.includes("second line"), "multiline footnote definition should render");
+        const structuredFootnote = preview.querySelector('.md-footnotes li[data-md-footnote-id="n"]');
+        assert(structuredFootnote && structuredFootnote.textContent.includes("second line"), "multiline footnote definition should render");
+        assert(structuredFootnote.querySelector(".footnote-body ul .task-check:checked"), "structured footnote body should render nested tasks");
+        assert(structuredFootnote.querySelector(".footnote-body table td strong").textContent === "Done", "structured footnote body should render nested tables");
         assert(preview.querySelector('.md-image[title="Tiny"]'), "data image should render with title");
         assert(preview.querySelector(".md-diagram .diagram-title").textContent === "mermaid", "diagram fence should render as a diagram block");
         assert(preview.querySelector(".md-math").textContent.includes("E = mc^2"), "display math should render as a math block");
@@ -831,7 +840,7 @@ Code \`&amp;\` stays literal.`;
           "![[Vault/Diagram|diagram card]]",
           "![[https://example.com/diagram.png|Diagram]]",
           "[docs]: https://example.com/docs \"Docs\"",
-          "[^n]: First line\n  second line",
+          "[^n]: First line\n  second line\n\n  - [x] Foot task\n\n  | Foot | Value |\n  | --- | --- |\n  | State | **Done** |",
           "```mermaid\ngraph TD\n  A --> B\n```",
           "$$\nE = mc^2\n$$"
         ].forEach((snippet) => {
@@ -888,7 +897,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings and line highlights, collapsible, aliased, and structured callouts, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings and line highlights, collapsible, aliased, and structured callouts, structured footnotes, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

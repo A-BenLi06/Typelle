@@ -1005,6 +1005,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /replaceMarkdownReferenceImageTokens/i, `${configuration}|${platform} packaged reference image variant parser`);
   assertText(appJs, /renderMarkdownReferenceImage/i, `${configuration}|${platform} packaged reference image renderer`);
   assertText(appJs, /data-md-reference-kind/i, `${configuration}|${platform} packaged reference image metadata`);
+  assertText(appJs, /renderFootnoteBody/i, `${configuration}|${platform} packaged structured footnote body renderer`);
+  assertText(appJs, /footnote-body/i, `${configuration}|${platform} packaged structured footnote body wrapper`);
+  assertText(appJs, /renderFootnoteMarkdownChildren/i, `${configuration}|${platform} packaged structured footnote body serializer`);
   assertText(appJs, /renderMarkdownHtmlBlock/i, `${configuration}|${platform} packaged raw HTML block preservation`);
   assertText(appJs, /replaceSafeInlineHtmlTokens/i, `${configuration}|${platform} packaged safe inline HTML preservation`);
   assertText(appJs, /data-md-html-inline/i, `${configuration}|${platform} packaged inline HTML metadata`);
@@ -1121,6 +1124,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(styles, /\.callout-fold/i, `${configuration}|${platform} packaged collapsible callout marker styles`);
   assertText(styles, /\.md-callout\.is-collapsed \.callout-body/i, `${configuration}|${platform} packaged collapsed callout body styles`);
   assertText(styles, /\.md-callout\.question/i, `${configuration}|${platform} packaged aliased callout tone styles`);
+  assertText(styles, /\.footnote-body/i, `${configuration}|${platform} packaged structured footnote body styles`);
 }
 
 function assertText(text, pattern, label) {
