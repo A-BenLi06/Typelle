@@ -1031,6 +1031,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /footnote-backrefs/i, `${configuration}|${platform} packaged footnote backlink wrapper`);
   assertText(appJs, /renderMarkdownHtmlBlock/i, `${configuration}|${platform} packaged raw HTML block preservation`);
   assertText(appJs, /replaceSafeInlineHtmlTokens/i, `${configuration}|${platform} packaged safe inline HTML preservation`);
+  assertText(appJs, /isSafeInlineHtmlTag/i, `${configuration}|${platform} packaged safe inline HTML tag allowlist`);
   assertText(appJs, /data-md-html-inline/i, `${configuration}|${platform} packaged inline HTML metadata`);
   assertText(appJs, /replaceMarkdownHtmlEntityTokens/i, `${configuration}|${platform} packaged HTML entity preservation`);
   assertText(appJs, /data-md-html-entity/i, `${configuration}|${platform} packaged HTML entity metadata`);

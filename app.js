@@ -2663,8 +2663,13 @@
     });
     return text.replace(/&lt;(kbd|sup|sub|small|mark|ins|del|s|u)(?:\s+[\s\S]*?)?&gt;([\s\S]*?)&lt;\/\1&gt;/gi, function (_, tag, content) {
       var name = String(tag || "").toLowerCase();
+      if (!isSafeInlineHtmlTag(name)) return "";
       return hold("<" + name + " data-md-html-inline=\"" + escapeAttr(name) + "\">" + content + "</" + name + ">");
     });
+  }
+
+  function isSafeInlineHtmlTag(tag) {
+    return /^(?:br|kbd|sup|sub|small|mark|ins|del|s|u)$/.test(String(tag || "").toLowerCase());
   }
 
   function replaceMarkdownAngleAutolinkTokens(value, hold) {
@@ -7381,6 +7386,7 @@
       var content = renderChildren(node);
       if (node.getAttribute("data-md-html-inline")) {
         var htmlTag = String(node.getAttribute("data-md-html-inline") || tag).toLowerCase();
+        if (!isSafeInlineHtmlTag(htmlTag)) return content;
         if (htmlTag === "br") return "<br>";
         return "<" + htmlTag + ">" + content + "</" + htmlTag + ">";
       }

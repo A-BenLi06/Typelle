@@ -785,7 +785,7 @@ Visible paragraph.
         step("raw HTML preservation");
         const rawHtmlMarkdown = `# HTML
 
-Inline H<sub>2</sub>O and E=mc<sup>2</sup> with <small>fine print</small><br>next.
+Inline H<sub>2</sub>O and E=mc<sup>2</sup> with <small>fine print</small>, <ins>inserted</ins>, <u>underlined</u>, <s>old</s>, <del>removed</del>, and <mark>html mark</mark><br>next.
 
 <div class="note">
   <span>Raw block</span>
@@ -797,6 +797,11 @@ After HTML block.
         assert(preview.querySelector('sub[data-md-html-inline="sub"]').textContent === "2", "inline sub HTML should render safely");
         assert(preview.querySelector('sup[data-md-html-inline="sup"]').textContent === "2", "inline sup HTML should render safely");
         assert(preview.querySelector('small[data-md-html-inline="small"]').textContent === "fine print", "inline small HTML should render safely");
+        assert(preview.querySelector('ins[data-md-html-inline="ins"]').textContent === "inserted", "inline ins HTML should render safely");
+        assert(preview.querySelector('u[data-md-html-inline="u"]').textContent === "underlined", "inline underline HTML should render safely");
+        assert(preview.querySelector('s[data-md-html-inline="s"]').textContent === "old", "inline s HTML should render safely");
+        assert(preview.querySelector('del[data-md-html-inline="del"]').textContent === "removed", "inline del HTML should render safely");
+        assert(preview.querySelector('mark[data-md-html-inline="mark"]').textContent === "html mark", "inline mark HTML should render safely");
         assert(preview.querySelector('br[data-md-html-inline="br"]'), "inline br HTML should render with metadata");
         const htmlBlocks = preview.querySelectorAll(".md-html-block");
         assert(htmlBlocks.length === 2, "HTML blocks should render as protected source blocks");
@@ -808,10 +813,20 @@ After HTML block.
         const rawHtmlRoundTrip = normalize(source.value);
         assert(rawHtmlRoundTrip.includes("H<sub>2</sub>O"), "inline sub HTML should round-trip");
         assert(rawHtmlRoundTrip.includes("E=mc<sup>2</sup>"), "inline sup HTML should round-trip");
-        assert(rawHtmlRoundTrip.includes("<small>fine print</small><br>next."), "inline small and br HTML should round-trip");
+        assert(rawHtmlRoundTrip.includes("<small>fine print</small>, <ins>inserted</ins>, <u>underlined</u>, <s>old</s>, <del>removed</del>, and <mark>html mark</mark><br>next."), "safe inline HTML tags should round-trip");
         assert(rawHtmlRoundTrip.includes('<div class="note">\n  <span>Raw block</span>\n</div>'), "HTML block source should round-trip");
         assert(rawHtmlRoundTrip.includes("After HTML block."), "paragraph after HTML block should round-trip");
         assert(rawHtmlRoundTrip.includes('<script>alert("x")<\/script>'), "script source should round-trip as protected text");
+        const htmlParagraph = Array.from(preview.querySelectorAll("p")).find((paragraph) => paragraph.textContent.includes("fine print"));
+        const forgedInline = doc.createElement("span");
+        forgedInline.setAttribute("data-md-html-inline", "script");
+        forgedInline.textContent = "forged inline";
+        htmlParagraph.appendChild(doc.createTextNode(" "));
+        htmlParagraph.appendChild(forgedInline);
+        await syncFromPreview(win);
+        const forgedInlineRoundTrip = normalize(source.value);
+        assert(forgedInlineRoundTrip.includes("forged inline"), "forged inline HTML metadata should keep visible text");
+        assert(!forgedInlineRoundTrip.includes("<script>forged inline<\/script>"), "forged unsafe inline HTML metadata should not round-trip as a script tag");
 
         step("HTML entity preservation");
         const entityMarkdown = `# Entities
@@ -1013,7 +1028,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings, tilde fences, and line highlights, collapsible, aliased, and structured callouts, structured footnotes, semantic nested lists with continuation blocks and ordered starts, footnote backrefs, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, table cell breaks, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, multiline and bracketed reference definitions, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings, tilde fences, and line highlights, collapsible, aliased, and structured callouts, structured footnotes, semantic nested lists with continuation blocks and ordered starts, footnote backrefs, markdown comments, raw HTML preservation, safe inline HTML metadata hardening, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, table cell breaks, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, multiline and bracketed reference definitions, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
