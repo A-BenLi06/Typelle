@@ -24,7 +24,7 @@ Then visit `http://127.0.0.1:4173/`.
 - Application-level shortcuts for common file/view/search commands stay active from non-editor controls such as the title, search, and settings surfaces, including `Ctrl+S` save, `Ctrl+Shift+S` Markdown Save As, and `Ctrl+Shift+T` theme switching.
 - Write-mode compact visual inline toolbar for formatting the current rendered selection.
 - Write-mode trailing paragraph and empty-document placeholder for a stable cursor landing point.
-- Write-mode list editing with Enter for same-level items, empty-item Enter to exit lists, and Tab/Shift+Tab for list indentation.
+- Write-mode list editing with Enter for same-level items, automatic ordered-list marker continuation, empty-item Enter to exit lists, and Tab/Shift+Tab for list indentation.
 - Write-mode visual frontmatter popover for editing raw YAML/TOML metadata and switching frontmatter fence style.
 - Write-mode visual link popover for editing link text/URL, opening links, and unlinking.
 - Bare URL, bare email, `www.`, `mailto:`, and angle-bracket URL/email autolinks render as clickable links, keep sentence punctuation outside the link target, and visual sync preserves the original autolink Markdown unless the label is edited.

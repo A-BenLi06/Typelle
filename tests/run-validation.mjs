@@ -990,6 +990,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /parseMarkdownListContinuation/i, `${configuration}|${platform} packaged list continuation parser`);
   assertText(appJs, /renderListGroups/i, `${configuration}|${platform} packaged semantic nested list renderer`);
   assertText(appJs, /getMarkdownOrderedListStart/i, `${configuration}|${platform} packaged ordered list start parser`);
+  assertText(appJs, /getNextMarkdownOrderedListMarker/i, `${configuration}|${platform} packaged ordered list continuation marker`);
+  assertText(appJs, /setVisualOrderedListStart/i, `${configuration}|${platform} packaged ordered visual shortcut start metadata`);
   assertText(appJs, /data-md-list-continuation/i, `${configuration}|${platform} packaged list continuation metadata`);
   assertText(appJs, /md-list-block/i, `${configuration}|${platform} packaged semantic nested list wrapper`);
   assertText(appJs, /renderListItemMarkdown/i, `${configuration}|${platform} packaged semantic nested list serializer`);

@@ -1018,6 +1018,31 @@
         assert(!doc.body.contains(emptyListItem), "enter on empty visual list item should exit the list");
         assert(Array.from(doc.querySelectorAll("#preview p")).some((node) => !node.textContent.trim()), "exiting a visual list should create an empty paragraph");
 
+        step("ordered shortcut marker");
+        const orderedShortcutMarker = doc.createElement("p");
+        orderedShortcutMarker.textContent = "3)";
+        preview.appendChild(orderedShortcutMarker);
+        selectEnd(win, doc, orderedShortcutMarker);
+        key(preview, " ");
+        const orderedShortcutList = Array.from(doc.querySelectorAll("#preview ol")).find((list) => list.getAttribute("start") === "3");
+        const orderedShortcutItem = orderedShortcutList ? Array.from(orderedShortcutList.children).find((node) => node.tagName.toLowerCase() === "li" && node.getAttribute("data-md-marker") === "3)" && !node.textContent.trim()) : null;
+        assert(orderedShortcutItem, "ordered markdown shortcut should preserve the typed start marker");
+        orderedShortcutItem.textContent = "Ordered shortcut";
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        assert(source.value.includes("3) Ordered shortcut"), "ordered shortcut should sync the typed start marker");
+        step("visual ordered list enter");
+        selectEnd(win, doc, orderedShortcutItem);
+        assert(win.__MarkdownStudioTest.visualListEnter(), "visual ordered list enter command should run");
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        const orderedVisualItems = Array.from(orderedShortcutItem.parentElement.children).filter((node) => node.tagName.toLowerCase() === "li");
+        const continuedOrderedItem = orderedVisualItems[orderedVisualItems.indexOf(orderedShortcutItem) + 1];
+        assert(continuedOrderedItem && continuedOrderedItem.getAttribute("data-md-marker") === "4)", "enter in ordered visual list should continue the source marker");
+        continuedOrderedItem.textContent = "Continued ordered";
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        assert(source.value.includes("3) Ordered shortcut\n4) Continued ordered"), "continued ordered visual list item should sync the next marker");
+
         const shortcutQuoteMarker = doc.createElement("p");
         shortcutQuoteMarker.textContent = ">";
         preview.appendChild(shortcutQuoteMarker);
@@ -1615,7 +1640,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC duplicate and Unicode anchors, plain-text export/copy, self-contained HTML export, clipboard copy, native rich HTML clipboard copy, safe rich HTML paste conversion, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+S/Ctrl+Shift+S save shortcuts, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, safe Markdown link/image formatting, dropped multi-file merge, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki/embed editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual collapsible callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, code line highlights, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC duplicate and Unicode anchors, plain-text export/copy, self-contained HTML export, clipboard copy, native rich HTML clipboard copy, safe rich HTML paste conversion, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+S/Ctrl+Shift+S save shortcuts, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, safe Markdown link/image formatting, dropped multi-file merge, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki/embed editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual collapsible callout editing, visual list editing, visual ordered list continuation, visual display math editing, visual diagram editing, visual image editing, visual code tools, code line highlights, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

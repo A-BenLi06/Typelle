@@ -60,7 +60,7 @@ Parser regression and package-content checks now also cover structured callout b
 
 Parser regression and package-content checks now also cover structured footnote definitions with task lists and tables while preserving raw Markdown serialization when the rendered body is unchanged.
 
-Parser regression and package-content checks now also cover semantic nested list rendering and Markdown serialization, including mixed child list types, nested tasks, ordered task markers and start numbers, list item continuation blocks with indented code, fenced code, and diagram fences, plus list source-line wrappers.
+Parser regression, smoke, and package-content checks now also cover semantic nested list rendering and Markdown serialization, including mixed child list types, nested tasks, ordered task markers and start numbers, visual ordered-list continuation, list item continuation blocks with indented code, fenced code, and diagram fences, plus list source-line wrappers.
 
 Parser regression and package-content checks now also cover repeated footnote references with unique reference anchors, indexed metadata, accessible per-reference backlinks, and Markdown round trips.
 

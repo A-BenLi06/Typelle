@@ -2416,10 +2416,23 @@
   }
 
   function getMarkdownOrderedListStart(marker) {
-    var match = String(marker || "").match(/^(\d+)[.)]$/);
-    if (!match) return 1;
+    var info = getMarkdownOrderedListMarkerInfo(marker);
+    return info ? info.start : 1;
+  }
+
+  function getMarkdownOrderedListMarkerInfo(marker) {
+    var match = String(marker || "").match(/^(\d+)([.)])$/);
+    if (!match) return null;
     var value = Number(match[1]);
-    return isFinite(value) && value > 0 ? value : 1;
+    return {
+      start: isFinite(value) && value > 0 ? value : 1,
+      delimiter: match[2]
+    };
+  }
+
+  function getNextMarkdownOrderedListMarker(marker) {
+    var info = getMarkdownOrderedListMarkerInfo(marker);
+    return info ? (info.start + 1) + info.delimiter : "";
   }
 
   function renderListBlocks(blocks, references, footnotes, renderContext) {
@@ -6667,6 +6680,9 @@
       next = createVisualBlock("bullet");
     } else if (/^\d+[.)]$/.test(marker)) {
       next = createVisualBlock("ordered");
+      setVisualOrderedListStart(next, marker);
+      var firstOrderedItem = next.querySelector("li");
+      if (firstOrderedItem) firstOrderedItem.setAttribute("data-md-marker", marker);
     } else if (marker === ">") {
       next = createVisualBlock("quote");
     } else if (parseMarkdownThematicBreak(marker)) {
@@ -6762,7 +6778,7 @@
   function createVisualListItemLike(item) {
     var next = document.createElement("li");
     setVisualListIndent(next, getVisualListIndent(item));
-    next.setAttribute("data-md-marker", item.getAttribute("data-md-marker") || getFallbackListMarker(item));
+    next.setAttribute("data-md-marker", getNextVisualListMarker(item));
     if (item.classList.contains("task-item") || getDirectTaskCheckbox(item)) {
       next.className = "task-item";
       var checkbox = document.createElement("input");
@@ -6774,6 +6790,21 @@
       next.appendChild(document.createTextNode(""));
     }
     return next;
+  }
+
+  function getNextVisualListMarker(item) {
+    var marker = normalizeListMarker(item && item.getAttribute("data-md-marker") || "") || getFallbackListMarker(item);
+    return getNextMarkdownOrderedListMarker(marker) || marker;
+  }
+
+  function setVisualOrderedListStart(list, marker) {
+    if (!list || !list.tagName || list.tagName.toLowerCase() !== "ol") return;
+    var start = getMarkdownOrderedListStart(marker);
+    if (start > 1) {
+      list.setAttribute("start", String(start));
+    } else {
+      list.removeAttribute("start");
+    }
   }
 
   function getFallbackListMarker(item) {
