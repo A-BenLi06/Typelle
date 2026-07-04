@@ -111,6 +111,12 @@ Visit https://example.com/raw and mailto:editor@example.com.
 > Keep **format**.
 > Second line.
 
+> [!faq]- Need help
+> Hidden **answer**.
+
+> [!example]+ Open sample
+> Keep visible.
+
 * Asterisk item
   + Plus child
 2) Ordered paren
@@ -147,6 +153,13 @@ $$
         assert(preview.querySelector("kbd").textContent === "Ctrl+S", "keyboard markup should render");
         assert(preview.querySelector(".inline-math").getAttribute("data-md-inline-math") === "a_b + c", "inline math should render with formula metadata");
         assert(preview.querySelector(".md-callout.warn").getAttribute("data-md-callout-kind") === "WARNING", "warning callout should render with normalized metadata");
+        const collapsedCallout = preview.querySelector('.md-callout.question.is-foldable.is-collapsed[data-md-callout-kind="FAQ"]');
+        assert(collapsedCallout && collapsedCallout.getAttribute("data-md-callout-fold") === "-", "collapsed FAQ callout should keep fold metadata");
+        assert(collapsedCallout.getAttribute("aria-expanded") === "false", "collapsed FAQ callout should expose collapsed state");
+        assert(collapsedCallout.querySelector(".callout-title-text").textContent === "Need help", "collapsed callout title should exclude fold marker");
+        const openCallout = preview.querySelector('.md-callout.example.is-foldable[data-md-callout-kind="EXAMPLE"]');
+        assert(openCallout && !openCallout.classList.contains("is-collapsed"), "open example callout should render expanded");
+        assert(openCallout.getAttribute("data-md-callout-fold") === "+" && openCallout.getAttribute("aria-expanded") === "true", "open example callout should keep open fold metadata");
         assert(preview.querySelector('li[data-md-marker="*"]'), "asterisk list marker should be retained");
         assert(preview.querySelector('li[data-md-marker="+"]'), "plus child list marker should be retained");
         assert(preview.querySelector('li[data-md-marker="2)"]'), "ordered paren marker should be retained");
@@ -788,6 +801,8 @@ Code \`&amp;\` stays literal.`;
           "---\ntitle: Regression Matrix\ntags: parser, uwp\n---",
           "Visit https://example.com/raw and mailto:editor@example.com.",
           "> [!WARNING] Risk title",
+          "> [!FAQ]- Need help\n> Hidden **answer**.",
+          "> [!EXAMPLE]+ Open sample\n> Keep visible.",
           "* Asterisk item",
           "  + Plus child",
           "2) Ordered paren",
@@ -856,7 +871,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings and line highlights, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings and line highlights, collapsible and aliased callouts, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

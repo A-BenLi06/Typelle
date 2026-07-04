@@ -712,6 +712,7 @@ textarea:focus-visible {
 .visual-footnote-popover input,
 .visual-footnote-popover textarea,
 .visual-callout-popover input,
+.visual-callout-popover select,
 .visual-callout-popover textarea,
 .visual-image-popover input,
 .visual-code-toolbar input,
@@ -733,6 +734,7 @@ textarea:focus-visible {
 .visual-frontmatter-popover input,
 .visual-footnote-popover input,
 .visual-callout-popover input,
+.visual-callout-popover select,
 .visual-image-popover input,
 .visual-code-toolbar input,
 .visual-diagram-popover input {
@@ -1507,12 +1509,46 @@ textarea:focus-visible {
   font-weight: 800;
 }
 
+.callout-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.callout-fold {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1;
+}
+
 .md-callout {
   border-left: 4px solid var(--gold);
 }
 
+.md-callout.is-foldable .callout-title {
+  cursor: pointer;
+}
+
+.md-callout.is-collapsed .callout-body {
+  display: none;
+}
+
+.md-callout.info {
+  border-left-color: var(--accent);
+}
+
 .md-callout.tip {
   border-left-color: var(--ok);
+}
+
+.md-callout.question {
+  border-left-color: var(--gold);
 }
 
 .md-callout.warn {
@@ -1521,6 +1557,14 @@ textarea:focus-visible {
 
 .md-callout.danger {
   border-left-color: var(--danger);
+}
+
+.md-callout.example {
+  border-left-color: var(--accent);
+}
+
+.md-callout.quote {
+  border-left-color: var(--muted);
 }
 
 .md-diagram pre,

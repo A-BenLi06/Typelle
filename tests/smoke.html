@@ -820,16 +820,29 @@
 
         step("visual callout");
         split.click();
-        source.value = "# Callout Roundtrip\n\n> [!warning] Risk title\n> First line\n> Second **line**";
+        source.value = "# Callout Roundtrip\n\n> [!warning]- Risk title\n> First line\n> Second **line**";
+        input(source);
+        const splitCallout = doc.querySelector("#preview .md-callout.warn.is-foldable.is-collapsed");
+        assert(splitCallout && splitCallout.getAttribute("data-md-callout-fold") === "-", "collapsed callout should render with fold metadata");
+        const calloutExport = win.__MarkdownStudioTest.buildHtmlExport();
+        assert(calloutExport.includes("is-foldable") && calloutExport.includes("is-collapsed"), "HTML export should preserve collapsible callout classes");
+        assert(calloutExport.includes("callout.classList.toggle('is-collapsed'"), "HTML export should include the callout fold toggle script");
+        assert(!calloutExport.includes("data-md-callout-fold"), "HTML export should omit callout fold internals");
+        assert(win.__MarkdownStudioTest.buildPlainTextExport().includes("Second line"), "plain-text export should include collapsed callout body text");
+        splitCallout.querySelector(".callout-title").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        assert(!splitCallout.classList.contains("is-collapsed"), "collapsed callout title click should reveal the body in split mode");
+        assert(splitCallout.getAttribute("aria-expanded") === "true", "callout title click should update expanded state");
+        assert(splitCallout.querySelector(".callout-fold").textContent === "+", "callout title click should update the fold marker");
         input(source);
         write.click();
-        const callout = doc.querySelector("#preview .md-callout.warn");
+        const callout = doc.querySelector("#preview .md-callout.warn.is-collapsed");
         assert(callout, "callout should render with warning tone");
         assert(callout.getAttribute("data-md-callout-kind") === "WARNING", "callout kind should normalize while keeping metadata");
         assert(callout.getAttribute("data-md-callout-title") === "Risk title", "callout title should render as metadata");
+        assert(callout.getAttribute("data-md-callout-fold") === "-", "callout fold marker should persist into write mode");
         syncPreview(win, preview);
         await new Promise((resolve) => setTimeout(resolve, 160));
-        assert(source.value.includes("> [!WARNING] Risk title"), "callout round-trip should preserve explicit title");
+        assert(source.value.includes("> [!WARNING]- Risk title"), "callout round-trip should preserve collapsed marker and explicit title");
         assert(source.value.includes("> First line\n> Second **line**"), "callout round-trip should preserve body lines and inline markdown");
         callout.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         const calloutPopover = doc.getElementById("visualCalloutPopover");
@@ -837,17 +850,21 @@
         assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "callout click should not open link popover");
         const calloutKind = doc.getElementById("visualCalloutKind");
         const calloutTitle = doc.getElementById("visualCalloutTitle");
+        const calloutFold = doc.getElementById("visualCalloutFold");
         const calloutBody = doc.getElementById("visualCalloutBody");
+        assert(calloutFold.value === "-", "visual callout popover should expose the folded state");
         calloutKind.value = "tip";
         input(calloutKind);
         calloutTitle.value = "Better title";
         input(calloutTitle);
+        calloutFold.value = "+";
+        input(calloutFold);
         calloutBody.value = "New first\nNew **second**";
         input(calloutBody);
         calloutPopover.querySelector('[data-callout-action="apply"]').click();
         await new Promise((resolve) => setTimeout(resolve, 160));
         assert(callout.classList.contains("tip"), "visual callout edit should update tone");
-        assert(source.value.includes("> [!TIP] Better title\n> New first\n> New **second**"), "visual callout edit should sync markdown kind, title, and body");
+        assert(source.value.includes("> [!TIP]+ Better title\n> New first\n> New **second**"), "visual callout edit should sync markdown kind, fold, title, and body");
         split.click();
         source.value = "# Smoke\n\n- [x] Toggle me\n\n[Old link](https://example.com/old)\n\n![Old image](data:image/gif;base64,R0lGODlhAQABAAAAACw= \"Old title\")\n\nParagraph";
         input(source);
@@ -1598,7 +1615,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC duplicate and Unicode anchors, plain-text export/copy, self-contained HTML export, clipboard copy, native rich HTML clipboard copy, safe rich HTML paste conversion, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+S/Ctrl+Shift+S save shortcuts, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, safe Markdown link/image formatting, dropped multi-file merge, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki/embed editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, code line highlights, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC duplicate and Unicode anchors, plain-text export/copy, self-contained HTML export, clipboard copy, native rich HTML clipboard copy, safe rich HTML paste conversion, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+S/Ctrl+Shift+S save shortcuts, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, safe Markdown link/image formatting, dropped multi-file merge, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki/embed editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual collapsible callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, code line highlights, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

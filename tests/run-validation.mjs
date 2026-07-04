@@ -948,6 +948,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(indexHtml, /data-command="mark"/i, `${configuration}|${platform} packaged source highlight toolbar button`);
   assertText(indexHtml, /data-block-transform="h6"/i, `${configuration}|${platform} packaged visual heading toolbar range`);
   assertText(indexHtml, /class="table-icon"/i, `${configuration}|${platform} packaged compact table icon`);
+  assertText(indexHtml, /id="visualCalloutFold"/i, `${configuration}|${platform} packaged visual callout fold control`);
   assertText(appJs, /window\.MarkdownStudioUwp/i, `${configuration}|${platform} packaged UWP bridge`);
   assertText(appJs, /PRODUCT_VERSION = "0\.1\.0\.0"/i, `${configuration}|${platform} packaged version`);
   assertText(appJs, /DEFAULT_TITLE = "Welcome"/i, `${configuration}|${platform} packaged default title constant`);
@@ -985,6 +986,11 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /parseMarkdownCodeLineHighlights/i, `${configuration}|${platform} packaged fenced code line highlight parser`);
   assertText(appJs, /data-md-code-highlight/i, `${configuration}|${platform} packaged fenced code line highlight metadata`);
   assertText(appJs, /renderFencedCodeBlockMarkdown/i, `${configuration}|${platform} packaged fenced code serializer`);
+  assertText(appJs, /parseMarkdownCalloutHeader/i, `${configuration}|${platform} packaged collapsible callout parser`);
+  assertText(appJs, /data-md-callout-fold/i, `${configuration}|${platform} packaged collapsible callout metadata`);
+  assertText(appJs, /handleCalloutFoldToggle/i, `${configuration}|${platform} packaged collapsible callout preview toggle`);
+  assertText(appJs, /getExportScript/i, `${configuration}|${platform} packaged HTML export callout script`);
+  assertText(appJs, /md-callout\.is-collapsed/i, `${configuration}|${platform} packaged plain-text collapsed callout export guard`);
   assertText(appJs, /escapeMarkdownTableCell/i, `${configuration}|${platform} packaged table pipe serializer`);
   assertText(appJs, /replaceMarkdownResourceTokens/i, `${configuration}|${platform} packaged inline resource parser`);
   assertText(appJs, /renderInlineLabel/i, `${configuration}|${platform} packaged inline-formatted link label renderer`);
@@ -1110,6 +1116,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(styles, /\.markdown-body h5/i, `${configuration}|${platform} packaged lower heading styles`);
   assertText(styles, /\.wiki-embed/i, `${configuration}|${platform} packaged wiki embed styles`);
   assertText(styles, /\.code-row\.is-highlighted/i, `${configuration}|${platform} packaged code line highlight styles`);
+  assertText(styles, /\.callout-fold/i, `${configuration}|${platform} packaged collapsible callout marker styles`);
+  assertText(styles, /\.md-callout\.is-collapsed \.callout-body/i, `${configuration}|${platform} packaged collapsed callout body styles`);
+  assertText(styles, /\.md-callout\.question/i, `${configuration}|${platform} packaged aliased callout tone styles`);
 }
 
 function assertText(text, pattern, label) {

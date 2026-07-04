@@ -118,6 +118,7 @@
   var visualCalloutPopover = document.getElementById("visualCalloutPopover");
   var visualCalloutKind = document.getElementById("visualCalloutKind");
   var visualCalloutTitle = document.getElementById("visualCalloutTitle");
+  var visualCalloutFold = document.getElementById("visualCalloutFold");
   var visualCalloutBody = document.getElementById("visualCalloutBody");
   var visualImagePopover = document.getElementById("visualImagePopover");
   var visualImageAlt = document.getElementById("visualImageAlt");
@@ -549,6 +550,7 @@
     preview.addEventListener("keyup", updateVisualInlineToolbar);
     preview.addEventListener("click", function (event) {
       if (handleExternalLinkClick(event)) return;
+      if (handleCalloutFoldToggle(event)) return;
       if (handlePreviewSourceClick(event)) return;
       if (handleTaskCheckToggle(event)) return;
       if (handleVisualFrontmatterClick(event)) return;
@@ -645,6 +647,7 @@
     visualCalloutPopover.addEventListener("click", handleVisualCalloutAction);
     visualCalloutKind.addEventListener("keydown", handleVisualCalloutKeydown);
     visualCalloutTitle.addEventListener("keydown", handleVisualCalloutKeydown);
+    visualCalloutFold.addEventListener("keydown", handleVisualCalloutKeydown);
     visualCalloutBody.addEventListener("keydown", handleVisualCalloutKeydown);
     visualImagePopover.addEventListener("mousedown", function (event) {
       event.stopPropagation();
@@ -2068,20 +2071,29 @@
   function renderCallout(lines, references, footnotes) {
     var bodyLines = lines.slice();
     var first = bodyLines.shift() || "[!NOTE]";
-    var match = first.match(/^\[!([A-Za-z0-9_-]+)\]\s*(.*)$/);
-    var kind = normalizeCalloutKind(match ? match[1] : "NOTE");
-    var title = normalizeCalloutTitle(match ? match[2] : "", kind);
+    var header = parseMarkdownCalloutHeader(first);
+    var kind = header.kind;
+    var title = normalizeCalloutTitle(header.title, kind);
+    var fold = normalizeCalloutFold(header.fold);
     var tone = getCalloutTone(kind);
+    var classes = "md-callout" + (tone ? " " + tone : "") + (fold ? " is-foldable" : "") + (fold === "-" ? " is-collapsed" : "");
     var attrs = " data-md-callout-kind=\"" + escapeAttr(kind) + "\" data-md-callout-title=\"" + escapeAttr(title) + "\"";
-    return "<section class=\"md-callout" + (tone ? " " + tone : "") + "\"" + attrs + "><div class=\"callout-title\">" + escapeHtml(title) +
-      "</div>" + renderCalloutBody(bodyLines, references, footnotes) + "</section>";
+    if (fold) attrs += " data-md-callout-fold=\"" + escapeAttr(fold) + "\" aria-expanded=\"" + (fold === "-" ? "false" : "true") + "\"";
+    var foldHtml = fold ? "<span class=\"callout-fold\" aria-hidden=\"true\">" + escapeHtml(fold) + "</span>" : "";
+    return "<section class=\"" + classes + "\"" + attrs + "><div class=\"callout-title\">" + foldHtml +
+      "<span class=\"callout-title-text\">" + escapeHtml(title) + "</span></div><div class=\"callout-body\">" +
+      renderCalloutBody(bodyLines, references, footnotes) + "</div></section>";
   }
 
   function getCalloutTone(kind) {
     var value = String(kind || "").toUpperCase();
-    if (/^(TIP|HINT|SUCCESS|CHECK|DONE)$/.test(value)) return "tip";
+    if (/^(INFO|TODO|ABSTRACT|SUMMARY|TLDR)$/.test(value)) return "info";
+    if (/^(TIP|HINT|IMPORTANT|SUCCESS|CHECK|DONE)$/.test(value)) return "tip";
+    if (/^(QUESTION|HELP|FAQ)$/.test(value)) return "question";
     if (/^(WARN|WARNING|CAUTION|ATTENTION)$/.test(value)) return "warn";
-    if (/^(DANGER|ERROR|FAIL|FAILURE|BUG)$/.test(value)) return "danger";
+    if (/^(DANGER|ERROR|FAIL|FAILURE|MISSING|BUG)$/.test(value)) return "danger";
+    if (/^(EXAMPLE)$/.test(value)) return "example";
+    if (/^(QUOTE|CITE)$/.test(value)) return "quote";
     return "";
   }
 
@@ -4213,6 +4225,23 @@
     if (state.mode === "write") syncMarkdownFromPreview();
   }
 
+  function handleCalloutFoldToggle(event) {
+    if (state.mode === "write") return false;
+    var title = event.target && event.target.closest ? event.target.closest(".md-callout.is-foldable .callout-title") : null;
+    if (!title || !preview.contains(title)) return false;
+    var callout = title.closest(".md-callout");
+    if (!callout) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    var collapsed = !callout.classList.contains("is-collapsed");
+    callout.classList.toggle("is-collapsed", collapsed);
+    callout.setAttribute("data-md-callout-fold", collapsed ? "-" : "+");
+    callout.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    var marker = callout.querySelector(".callout-fold");
+    if (marker) marker.textContent = collapsed ? "-" : "+";
+    return true;
+  }
+
   function handlePreviewSourceClick(event) {
     if (state.mode === "write") return false;
     var target = event.target;
@@ -4910,6 +4939,7 @@
     var kind = normalizeCalloutKind(callout.getAttribute("data-md-callout-kind") || "NOTE");
     visualCalloutKind.value = kind;
     visualCalloutTitle.value = normalizeCalloutTitle(callout.getAttribute("data-md-callout-title") || "", kind);
+    visualCalloutFold.value = normalizeCalloutFold(callout.getAttribute("data-md-callout-fold") || "");
     visualCalloutBody.value = getVisualCalloutBody(callout);
     positionVisualCalloutPopover(callout);
     visualCalloutPopover.classList.remove("hidden");
@@ -4959,8 +4989,9 @@
     if (!callout || !preview.contains(callout)) return;
     var kind = normalizeCalloutKind(visualCalloutKind.value);
     var title = normalizeCalloutTitle(visualCalloutTitle.value, kind);
+    var fold = normalizeCalloutFold(visualCalloutFold.value);
     var body = normalizeDefinitionBody(visualCalloutBody.value || "");
-    updateVisualCallout(callout, kind, title, body);
+    updateVisualCallout(callout, kind, title, fold, body);
     syncMarkdownFromPreview();
     updateAll({ preservePreview: true });
     positionVisualCalloutPopover(callout);
@@ -4987,14 +5018,26 @@
     flushHistory("visual-callout-quote");
   }
 
-  function updateVisualCallout(callout, kind, title, body) {
+  function updateVisualCallout(callout, kind, title, fold, body) {
     callout.setAttribute("data-md-callout-kind", kind);
     callout.setAttribute("data-md-callout-title", title);
-    callout.classList.remove("tip", "warn", "danger");
+    callout.classList.remove("info", "tip", "question", "warn", "danger", "example", "quote", "is-foldable", "is-collapsed");
     var tone = getCalloutTone(kind);
     if (tone) callout.classList.add(tone);
-    callout.innerHTML = "<div class=\"callout-title\">" + escapeHtml(title) + "</div>" +
-      renderCalloutBody((body || "").split("\n"), (state.lastParse && state.lastParse.references) || {}, (state.lastParse && state.lastParse.footnotes) || {});
+    if (fold) {
+      callout.setAttribute("data-md-callout-fold", fold);
+      callout.setAttribute("aria-expanded", fold === "-" ? "false" : "true");
+      callout.classList.add("is-foldable");
+      if (fold === "-") callout.classList.add("is-collapsed");
+    } else {
+      callout.removeAttribute("data-md-callout-fold");
+      callout.removeAttribute("aria-expanded");
+    }
+    var foldHtml = fold ? "<span class=\"callout-fold\" aria-hidden=\"true\">" + escapeHtml(fold) + "</span>" : "";
+    callout.innerHTML = "<div class=\"callout-title\">" + foldHtml + "<span class=\"callout-title-text\">" + escapeHtml(title) +
+      "</span></div><div class=\"callout-body\">" +
+      renderCalloutBody((body || "").split("\n"), (state.lastParse && state.lastParse.references) || {}, (state.lastParse && state.lastParse.footnotes) || {}) +
+      "</div>";
   }
 
   function getVisualCalloutBody(callout) {
@@ -6070,7 +6113,10 @@
       title.className = "callout-title";
       title.textContent = "NOTE";
       callout.appendChild(title);
-      callout.appendChild(makeVisualElement("p", text || ""));
+      var body = document.createElement("div");
+      body.className = "callout-body";
+      body.appendChild(makeVisualElement("p", text || ""));
+      callout.appendChild(body);
       return callout;
     }
     return null;
@@ -6887,10 +6933,12 @@
 
       if (/md-callout/.test(className)) {
         var kind = normalizeCalloutKind(node.getAttribute("data-md-callout-kind") || "NOTE");
-        var fallbackTitle = node.querySelector(".callout-title");
+        var fallbackFold = node.classList.contains("is-foldable") ? (node.classList.contains("is-collapsed") ? "-" : "+") : "";
+        var fold = normalizeCalloutFold(node.getAttribute("data-md-callout-fold") || fallbackFold || cleanText(node.querySelector(".callout-fold") && node.querySelector(".callout-fold").textContent));
+        var fallbackTitle = node.querySelector(".callout-title-text") || node.querySelector(".callout-title");
         var title = normalizeCalloutTitle(node.getAttribute("data-md-callout-title") || cleanText(fallbackTitle && fallbackTitle.textContent), kind);
         var body = getCalloutBodyMarkdown(node, walk).split("\n");
-        return "> [!" + kind + "]" + (title && title !== kind ? " " + title : "") + "\n" + body.map(function (line) {
+        return "> [!" + kind + "]" + fold + (title && title !== kind ? " " + title : "") + "\n" + body.map(function (line) {
           return line ? "> " + line : ">";
         }).join("\n") + "\n\n";
       }
@@ -7740,6 +7788,9 @@
       "<main class=\"markdown-body\">",
       getExportBodyHtml(),
       "</main>",
+      "<script>",
+      getExportScript(),
+      "</script>",
       "</body>",
       "</html>",
     ].join("\n");
@@ -7747,6 +7798,24 @@
 
   function getExportBodyHtml() {
     return createExportPreviewClone({ disableChecks: true }).innerHTML;
+  }
+
+  function getExportScript() {
+    return [
+      "(function () {",
+      "  document.addEventListener('click', function (event) {",
+      "    var target = event.target && event.target.closest ? event.target.closest('.md-callout.is-foldable .callout-title') : null;",
+      "    if (!target) return;",
+      "    var callout = target.closest('.md-callout');",
+      "    if (!callout) return;",
+      "    var collapsed = !callout.classList.contains('is-collapsed');",
+      "    callout.classList.toggle('is-collapsed', collapsed);",
+      "    callout.setAttribute('aria-expanded', collapsed ? 'false' : 'true');",
+      "    var marker = callout.querySelector('.callout-fold');",
+      "    if (marker) marker.textContent = collapsed ? '-' : '+';",
+      "  });",
+      "}());",
+    ].join("\n");
   }
 
   function buildPlainTextExport() {
@@ -7786,6 +7855,11 @@
     clone.querySelectorAll(".md-comment").forEach(function (node) {
       node.remove();
     });
+    if (options.plainTextChecks) {
+      clone.querySelectorAll(".md-callout.is-collapsed").forEach(function (node) {
+        node.classList.remove("is-collapsed");
+      });
+    }
     clone.querySelectorAll("*").forEach(function (node) {
       var remove = [];
       Array.prototype.forEach.call(node.attributes || [], function (attribute) {
@@ -7895,10 +7969,18 @@
       ".md-frontmatter { display: grid; gap: 8px; }",
       ".frontmatter-row { display: grid; grid-template-columns: 120px 1fr; gap: 10px; font-size: 13px; }",
       ".frontmatter-key, .callout-title, .diagram-title, .math-title, .html-title { color: var(--muted); font-weight: 800; }",
+      ".callout-title { display: flex; align-items: center; gap: 6px; }",
+      ".callout-fold { display: inline-grid; width: 18px; height: 18px; place-items: center; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font-size: 12px; line-height: 1; }",
       ".md-callout { border-left: 4px solid var(--gold); }",
+      ".md-callout.is-foldable .callout-title { cursor: pointer; }",
+      ".md-callout.is-collapsed .callout-body { display: none; }",
+      ".md-callout.info { border-left-color: var(--accent); }",
       ".md-callout.tip { border-left-color: var(--ok); }",
+      ".md-callout.question { border-left-color: var(--gold); }",
       ".md-callout.warn { border-left-color: var(--warn); }",
       ".md-callout.danger { border-left-color: var(--danger); }",
+      ".md-callout.example { border-left-color: var(--accent); }",
+      ".md-callout.quote { border-left-color: var(--muted); }",
       ".md-diagram pre, .md-math pre, .md-html-block pre { margin: 8px 0 0; padding: 10px; }",
       ".inline-math { border-bottom: 1px dotted var(--accent); color: var(--accent); }",
       ".md-footnotes { font-size: 14px; }",
@@ -8124,6 +8206,19 @@
 
   function normalizeCalloutKind(value) {
     return String(value || "NOTE").replace(/[^A-Za-z0-9_-]+/g, "").toUpperCase() || "NOTE";
+  }
+
+  function normalizeCalloutFold(value) {
+    return String(value || "").trim().charAt(0) === "-" ? "-" : (String(value || "").trim().charAt(0) === "+" ? "+" : "");
+  }
+
+  function parseMarkdownCalloutHeader(value) {
+    var match = String(value || "").match(/^\[!([A-Za-z0-9_-]+)\]([+-])?\s*(.*)$/);
+    return {
+      kind: normalizeCalloutKind(match ? match[1] : "NOTE"),
+      fold: normalizeCalloutFold(match ? match[2] : ""),
+      title: match ? match[3] : "",
+    };
   }
 
   function normalizeCalloutTitle(value, kind) {
