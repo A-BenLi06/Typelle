@@ -2471,8 +2471,8 @@
       var safe = sanitizeUrl(parsed.destination) || "#";
       return hold("<a href=\"" + safe + "\" title=\"" + escapeAttr(parsed.title || "") + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + renderInlineLabel(label) + "</a>");
     });
-    text = replaceEscapedMarkdownPunctuation(text, hold);
     text = replaceMarkdownReferenceTokens(text, references, hold, renderInlineLabel);
+    text = replaceEscapedMarkdownPunctuation(text, hold);
     text = text.replace(/!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, function (_, target, alias) {
       return hold(renderWikiEmbedHtml(target, alias));
     });
@@ -2963,15 +2963,30 @@
   }
 
   function parseMarkdownReferenceDefinition(line) {
-    var match = String(line || "").match(/^ {0,3}\[([^\]\n]+)\]:[ \t]*(.*?)\s*$/);
-    if (!match || match[1].charAt(0) === "^") return null;
-    var payload = parseMarkdownReferencePayload(match[2]);
+    var definition = parseMarkdownReferenceDefinitionLabel(line);
+    if (!definition || definition.label.charAt(0) === "^") return null;
+    var payload = parseMarkdownReferencePayload(definition.payload);
     if (!payload.destination) return null;
     return {
-      id: normalizeMarkdownLabel(match[1]),
-      key: normalizeMarkdownReferenceKey(match[1]),
+      id: normalizeMarkdownLabel(definition.label),
+      key: normalizeMarkdownReferenceKey(definition.label),
       href: normalizeMarkdownLinkDestination(payload.destination),
       title: payload.title || "",
+    };
+  }
+
+  function parseMarkdownReferenceDefinitionLabel(line) {
+    var text = String(line || "");
+    var start = text.match(/^ {0,3}\[/);
+    if (!start) return null;
+    var labelStart = start[0].length;
+    var labelEnd = findMarkdownLinkLabelEnd(text, labelStart);
+    if (labelEnd === -1 || text.charAt(labelEnd + 1) !== ":") return null;
+    var label = text.slice(labelStart, labelEnd);
+    if (!label) return null;
+    return {
+      label: label,
+      payload: text.slice(labelEnd + 2),
     };
   }
 

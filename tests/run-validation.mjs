@@ -1028,6 +1028,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /replaceMarkdownUnderscoreStrongTokens/i, `${configuration}|${platform} packaged intraword underscore strong guard`);
   assertText(appJs, /replaceMarkdownUnderscoreEmphasisTokens/i, `${configuration}|${platform} packaged intraword underscore emphasis guard`);
   assertText(appJs, /parseMarkdownReferenceDefinition/i, `${configuration}|${platform} packaged reference definition parser`);
+  assertText(appJs, /parseMarkdownReferenceDefinitionLabel/i, `${configuration}|${platform} packaged bracketed reference definition label parser`);
   assertText(appJs, /parseMarkdownReferencePayload/i, `${configuration}|${platform} packaged angle-bracket reference definition parser`);
   assertText(appJs, /parseMarkdownReferenceTitleLine/i, `${configuration}|${platform} packaged multiline reference title parser`);
   assertText(appJs, /data-md-reference-style/i, `${configuration}|${platform} packaged reference link style metadata`);
