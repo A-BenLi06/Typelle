@@ -1598,6 +1598,18 @@ textarea:focus-visible {
   margin-bottom: 0;
 }
 
+.footnote-backrefs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 6px;
+  font-size: 12px;
+}
+
+.footnote-backref {
+  color: var(--muted);
+}
+
 .md-list-block > :first-child {
   margin-top: 0;
 }

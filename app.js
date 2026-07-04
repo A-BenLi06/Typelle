@@ -1690,6 +1690,7 @@
     var footnoteDefinitions = {};
     var frontmatter = null;
     var slugCounts = Object.create(null);
+    var renderContext = createMarkdownRenderContext();
     var i = 0;
     function addBlock(type, text, lineNumber, rendered) {
       html.push(withSourceLine(rendered, lineNumber, type));
@@ -1811,7 +1812,7 @@
         var text = stripMarkdown(heading.text);
         var slug = createUniqueSlug(text, slugCounts);
         var headingAttrs = heading.closing ? " data-md-heading-closing=\"true\" data-md-heading-raw=\"" + encodeDataAttr(heading.text) + "\"" : "";
-        addBlock("heading", text, startLine, "<h" + level + " id=\"" + slug + "\"" + headingAttrs + ">" + renderInline(heading.text, references, footnotes) + "</h" + level + ">");
+        addBlock("heading", text, startLine, "<h" + level + " id=\"" + slug + "\"" + headingAttrs + ">" + renderInline(heading.text, references, footnotes, renderContext) + "</h" + level + ">");
         outline.push({ level: level, text: text, slug: slug, line: startLine });
         i += 1;
         continue;
@@ -1823,7 +1824,7 @@
           callout.push(lines[i].replace(/^>\s?/, ""));
           i += 1;
         }
-        addBlock("callout", callout[0] || "Callout", startLine, renderCallout(callout, references, footnotes));
+        addBlock("callout", callout[0] || "Callout", startLine, renderCallout(callout, references, footnotes, renderContext));
         continue;
       }
 
@@ -1833,7 +1834,7 @@
           quote.push(lines[i].replace(/^>\s?/, ""));
           i += 1;
         }
-        addBlock("quote", stripMarkdown(quote[0] || "Quote"), startLine, "<blockquote>" + renderQuoteBlocks(quote, references, footnotes) + "</blockquote>");
+        addBlock("quote", stripMarkdown(quote[0] || "Quote"), startLine, "<blockquote>" + renderQuoteBlocks(quote, references, footnotes, {}, renderContext) + "</blockquote>");
         continue;
       }
 
@@ -1844,7 +1845,7 @@
           tableLines.push(lines[i]);
           i += 1;
         }
-        addBlock("table", "Table", startLine, renderTable(tableLines, references, footnotes));
+        addBlock("table", "Table", startLine, renderTable(tableLines, references, footnotes, renderContext));
         continue;
       }
 
@@ -1854,7 +1855,7 @@
           listLines.push(lines[i]);
           i += 1;
         }
-        addBlock("list", stripMarkdown(listLines[0] || "List"), startLine, renderList(listLines, references, footnotes));
+        addBlock("list", stripMarkdown(listLines[0] || "List"), startLine, renderList(listLines, references, footnotes, renderContext));
         continue;
       }
 
@@ -1869,16 +1870,16 @@
         var setextPlain = stripMarkdown(setextText);
         var setextSlug = createUniqueSlug(setextPlain, slugCounts);
         addBlock("heading", setextPlain, startLine, "<h" + setextLevel + " id=\"" + setextSlug +
-          "\" data-md-heading-style=\"setext\">" + renderInline(setextText, references, footnotes) + "</h" + setextLevel + ">");
+          "\" data-md-heading-style=\"setext\">" + renderInline(setextText, references, footnotes, renderContext) + "</h" + setextLevel + ">");
         outline.push({ level: setextLevel, text: setextPlain, slug: setextSlug, line: startLine });
         i += 1;
         continue;
       }
-      addBlock("paragraph", stripMarkdown(paragraph.join(" ")), startLine, renderParagraph(paragraph, references, footnotes));
+      addBlock("paragraph", stripMarkdown(paragraph.join(" ")), startLine, renderParagraph(paragraph, references, footnotes, renderContext));
     }
 
     if (Object.keys(footnotes).length) {
-      html.push(renderFootnotes(footnotes, references, footnoteDefinitions));
+      html.push(renderFootnotes(footnotes, references, footnoteDefinitions, renderContext));
       Object.keys(footnotes).forEach(function (id) {
         var definition = footnoteDefinitions[id];
         if (!definition || typeof definition.start !== "number") return;
@@ -2068,7 +2069,14 @@
       escapeHtml(raw) + "</code></pre></section>";
   }
 
-  function renderCallout(lines, references, footnotes) {
+  function createMarkdownRenderContext() {
+    return {
+      footnoteRefCounts: Object.create(null),
+      footnoteBackrefs: Object.create(null),
+    };
+  }
+
+  function renderCallout(lines, references, footnotes, renderContext) {
     var bodyLines = lines.slice();
     var first = bodyLines.shift() || "[!NOTE]";
     var header = parseMarkdownCalloutHeader(first);
@@ -2082,7 +2090,7 @@
     var foldHtml = fold ? "<span class=\"callout-fold\" aria-hidden=\"true\">" + escapeHtml(fold) + "</span>" : "";
     return "<section class=\"" + classes + "\"" + attrs + "><div class=\"callout-title\">" + foldHtml +
       "<span class=\"callout-title-text\">" + escapeHtml(title) + "</span></div><div class=\"callout-body\">" +
-      renderCalloutBody(bodyLines, references, footnotes) + "</div></section>";
+      renderCalloutBody(bodyLines, references, footnotes, renderContext) + "</div></section>";
   }
 
   function getCalloutTone(kind) {
@@ -2097,23 +2105,23 @@
     return "";
   }
 
-  function renderCalloutBody(lines, references, footnotes) {
-    return renderQuoteBlocks(lines, references, footnotes, { preserveSoftBreaks: true });
+  function renderCalloutBody(lines, references, footnotes, renderContext) {
+    return renderQuoteBlocks(lines, references, footnotes, { preserveSoftBreaks: true }, renderContext);
   }
 
-  function renderParagraphs(lines, references, footnotes) {
+  function renderParagraphs(lines, references, footnotes, renderContext) {
     return lines.join("\n").split(/\n{2,}/).filter(Boolean).map(function (part) {
-      return "<p>" + renderInline(part.replace(/\n/g, " "), references, footnotes) + "</p>";
+      return "<p>" + renderInline(part.replace(/\n/g, " "), references, footnotes, renderContext) + "</p>";
     }).join("");
   }
 
-  function renderCalloutParagraph(lines, references, footnotes) {
+  function renderCalloutParagraph(lines, references, footnotes, renderContext) {
     return "<p>" + (lines || []).map(function (line) {
-      return renderInline(line, references, footnotes);
+      return renderInline(line, references, footnotes, renderContext);
     }).join("<br>") + "</p>";
   }
 
-  function renderQuoteBlocks(lines, references, footnotes, options) {
+  function renderQuoteBlocks(lines, references, footnotes, options, renderContext) {
     options = options || {};
     var html = [];
     var i = 0;
@@ -2164,7 +2172,7 @@
       }
       var heading = parseMarkdownAtxHeading(line);
       if (heading) {
-        html.push("<h" + heading.level + ">" + renderInline(heading.text, references, footnotes) + "</h" + heading.level + ">");
+        html.push("<h" + heading.level + ">" + renderInline(heading.text, references, footnotes, renderContext) + "</h" + heading.level + ">");
         i += 1;
         continue;
       }
@@ -2180,7 +2188,7 @@
           nestedCallout.push(lines[i].replace(/^>\s?/, ""));
           i += 1;
         }
-        html.push(renderCallout(nestedCallout, references, footnotes));
+        html.push(renderCallout(nestedCallout, references, footnotes, renderContext));
         continue;
       }
       if (/^>/.test(line)) {
@@ -2189,7 +2197,7 @@
           nestedQuote.push(lines[i].replace(/^>\s?/, ""));
           i += 1;
         }
-        html.push("<blockquote>" + renderQuoteBlocks(nestedQuote, references, footnotes, options) + "</blockquote>");
+        html.push("<blockquote>" + renderQuoteBlocks(nestedQuote, references, footnotes, options, renderContext) + "</blockquote>");
         continue;
       }
       if (isTableStart(lines, i)) {
@@ -2199,7 +2207,7 @@
           tableLines.push(lines[i]);
           i += 1;
         }
-        html.push(renderTable(tableLines, references, footnotes));
+        html.push(renderTable(tableLines, references, footnotes, renderContext));
         continue;
       }
       if (isMarkdownListLine(line)) {
@@ -2208,7 +2216,7 @@
           listLines.push(lines[i]);
           i += 1;
         }
-        html.push(renderList(listLines, references, footnotes));
+        html.push(renderList(listLines, references, footnotes, renderContext));
         continue;
       }
       var paragraph = [];
@@ -2219,12 +2227,12 @@
       var setextLevel = getSetextHeadingLevel(lines[i]);
       if (paragraph.length && setextLevel) {
         var setextText = paragraph.join(" ").trim();
-        html.push("<h" + setextLevel + " data-md-heading-style=\"setext\">" + renderInline(setextText, references, footnotes) + "</h" + setextLevel + ">");
+        html.push("<h" + setextLevel + " data-md-heading-style=\"setext\">" + renderInline(setextText, references, footnotes, renderContext) + "</h" + setextLevel + ">");
         i += 1;
         continue;
       }
       if (paragraph.length) {
-        html.push(options.preserveSoftBreaks ? renderCalloutParagraph(paragraph, references, footnotes) : renderParagraph(paragraph, references, footnotes));
+        html.push(options.preserveSoftBreaks ? renderCalloutParagraph(paragraph, references, footnotes, renderContext) : renderParagraph(paragraph, references, footnotes, renderContext));
       }
     }
     return html.join("");
@@ -2242,12 +2250,12 @@
       isTableStart(lines, index);
   }
 
-  function renderParagraph(lines, references, footnotes) {
+  function renderParagraph(lines, references, footnotes, renderContext) {
     var parts = [];
     (lines || []).forEach(function (line, index) {
       var hardBreak = index < lines.length - 1 ? getMarkdownHardBreakKind(line) : "";
       var text = hardBreak ? stripMarkdownHardBreak(line, hardBreak) : line;
-      parts.push(renderInline(text, references, footnotes));
+      parts.push(renderInline(text, references, footnotes, renderContext));
       if (index < lines.length - 1) {
         parts.push(hardBreak ? "<br data-md-hard-break=\"" + hardBreak + "\">" : " ");
       }
@@ -2278,7 +2286,7 @@
     return count % 2 === 1;
   }
 
-  function renderTable(lines, references, footnotes) {
+  function renderTable(lines, references, footnotes, renderContext) {
     var headers = splitTableRow(lines[0]);
     var aligns = splitTableRow(lines[1]).map(function (cell) {
       if (/^:-+:$/.test(cell)) return "center";
@@ -2289,19 +2297,19 @@
     var headHtml = headers.map(function (cell, index) {
       var align = normalizeTableAlign(aligns[index]);
       return "<th data-md-align=\"" + align + "\" style=\"text-align:" + align + "\">" +
-        renderInline(cell, references, footnotes) + "</th>";
+        renderInline(cell, references, footnotes, renderContext) + "</th>";
     }).join("");
     var bodyHtml = body.map(function (row) {
       return "<tr>" + headers.map(function (_, index) {
         var align = normalizeTableAlign(aligns[index]);
         return "<td data-md-align=\"" + align + "\" style=\"text-align:" + align + "\">" +
-          renderInline(row[index] || "", references, footnotes) + "</td>";
+          renderInline(row[index] || "", references, footnotes, renderContext) + "</td>";
       }).join("") + "</tr>";
     }).join("");
     return "<table><thead><tr>" + headHtml + "</tr></thead><tbody>" + bodyHtml + "</tbody></table>";
   }
 
-  function renderList(lines, references, footnotes) {
+  function renderList(lines, references, footnotes, renderContext) {
     var root = { indent: -1, children: [] };
     var stack = [{ indent: -1, item: root }];
     lines.forEach(function (line) {
@@ -2310,7 +2318,7 @@
       stack[stack.length - 1].item.children.push(item);
       stack.push({ indent: item.indent, item: item });
     });
-    return "<div class=\"md-list-block\">" + renderListGroups(root.children, references, footnotes) + "</div>";
+    return "<div class=\"md-list-block\">" + renderListGroups(root.children, references, footnotes, renderContext) + "</div>";
   }
 
   function parseMarkdownListItem(line) {
@@ -2330,7 +2338,7 @@
     };
   }
 
-  function renderListGroups(items, references, footnotes) {
+  function renderListGroups(items, references, footnotes, renderContext) {
     var html = [];
     var index = 0;
     while (index < items.length) {
@@ -2342,13 +2350,13 @@
         index += 1;
       }
       html.push("<" + tag + ">" + group.map(function (item) {
-        return renderListItem(item, references, footnotes);
+        return renderListItem(item, references, footnotes, renderContext);
       }).join("") + "</" + tag + ">");
     }
     return html.join("");
   }
 
-  function renderListItem(item, references, footnotes) {
+  function renderListItem(item, references, footnotes, renderContext) {
     var taskHtml = "";
     if (item.isTask) {
       taskHtml = "<input class=\"task-check\" type=\"checkbox\"" + (state.mode === "write" ? "" : " disabled") +
@@ -2357,11 +2365,33 @@
     return "<li" + (item.isTask ? " class=\"task-item\"" : "") +
       " data-md-indent=\"" + item.indent +
       "\" data-md-marker=\"" + escapeAttr(item.marker) + "\">" +
-      taskHtml + renderInline(item.text, references, footnotes) +
-      renderListGroups(item.children, references, footnotes) + "</li>";
+      taskHtml + renderInline(item.text, references, footnotes, renderContext) +
+      renderListGroups(item.children, references, footnotes, renderContext) + "</li>";
   }
 
-  function renderFootnotes(footnotes, references, footnoteDefinitions) {
+  function registerFootnoteReference(id, renderContext) {
+    var context = renderContext || createMarkdownRenderContext();
+    var key = String(id || "");
+    var index = (context.footnoteRefCounts[key] || 0) + 1;
+    var anchor = index === 1 ? "fnref-" + key : "fnref-" + key + "-" + index;
+    context.footnoteRefCounts[key] = index;
+    if (!context.footnoteBackrefs[key]) context.footnoteBackrefs[key] = [];
+    context.footnoteBackrefs[key].push({ index: index, anchor: anchor });
+    return { index: index, anchor: anchor };
+  }
+
+  function renderFootnoteBackrefs(id, renderContext) {
+    var refs = renderContext && renderContext.footnoteBackrefs && renderContext.footnoteBackrefs[id] || [];
+    if (!refs.length) return "";
+    var links = refs.map(function (ref) {
+      var label = refs.length > 1 ? "back " + ref.index : "back";
+      return "<a class=\"footnote-backref\" href=\"#" + escapeAttr(ref.anchor) +
+        "\" aria-label=\"Back to footnote reference " + ref.index + "\">" + label + "</a>";
+    }).join(" ");
+    return " <span class=\"footnote-backrefs\" contenteditable=\"false\">" + links + "</span>";
+  }
+
+  function renderFootnotes(footnotes, references, footnoteDefinitions, renderContext) {
     var items = Object.keys(footnotes).map(function (id) {
       var definition = footnoteDefinitions && footnoteDefinitions[id];
       var raw = definition && definition.raw ? definition.raw : formatFootnoteDefinition(id, footnotes[id]);
@@ -2375,7 +2405,7 @@
         "\" data-md-signature=\"" + encodeDataAttr(normalizeDefinitionBody(footnotes[id])) + "\"";
       return "<li" + attrs + "><div class=\"footnote-body\">" +
         renderFootnoteBody(footnotes[id], references, footnotes) +
-        "</div> <a href=\"#fnref-" + escapeAttr(id) + "\">back</a></li>";
+        "</div>" + renderFootnoteBackrefs(id, renderContext) + "</li>";
     }).join("");
     return "<section class=\"md-footnotes\"><strong>Footnotes</strong><ol>" + items + "</ol></section>";
   }
@@ -2384,7 +2414,7 @@
     return renderQuoteBlocks(normalizeDefinitionBody(text).split("\n"), references, footnotes, { preserveSoftBreaks: true });
   }
 
-  function renderInline(source, references, footnotes) {
+  function renderInline(source, references, footnotes, renderContext) {
     var stash = [];
     var text = escapeHtml(source);
     function hold(html) {
@@ -2441,8 +2471,10 @@
     });
     text = text.replace(/\[\^([^\]]+)\]/g, function (_, id) {
       var label = footnotes[id] ? id : id + "?";
-      return hold("<sup id=\"fnref-" + escapeAttr(id) +
+      var ref = registerFootnoteReference(id, renderContext);
+      return hold("<sup id=\"" + escapeAttr(ref.anchor) +
         "\" data-md-footnote-ref=\"" + escapeAttr(id) +
+        "\" data-md-footnote-index=\"" + ref.index +
         "\"><a href=\"#fn-" + escapeAttr(id) + "\">" + escapeHtml(label) + "</a></sup>");
     });
     text = text.replace(/(^|[\s>])((?:https?:\/\/|mailto:)[^\s<]+)/g, function (_, lead, value) {
@@ -5184,6 +5216,7 @@
     var text = normalizeDefinitionBody(visualFootnoteText.value || "");
     ref.setAttribute("data-md-footnote-ref", nextId);
     ref.id = "fnref-" + nextId;
+    ref.setAttribute("data-md-footnote-index", "1");
     ref.innerHTML = "<a href=\"#fn-" + escapeAttr(nextId) + "\">" + escapeHtml(nextId) + "</a>";
     var definition = getVisualFootnoteDefinition(oldId) || getVisualFootnoteDefinition(nextId);
     if (!definition) {
@@ -5260,7 +5293,19 @@
     item.setAttribute("data-md-signature", encodeDataAttr(normalizeDefinitionBody(body)));
     item.innerHTML = "<div class=\"footnote-body\">" +
       renderFootnoteBody(body, state.lastParse.references || {}, state.lastParse.footnotes || {}) +
-      "</div> <a href=\"#fnref-" + escapeAttr(id) + "\">back</a>";
+      "</div>" + renderVisualFootnoteBackrefs(id);
+  }
+
+  function renderVisualFootnoteBackrefs(id) {
+    var refs = Array.prototype.map.call(preview.querySelectorAll("[data-md-footnote-ref=\"" + cssEscape(id) + "\"]"), function (ref, index) {
+      var anchor = ref.id || (index === 0 ? "fnref-" + id : "fnref-" + id + "-" + (index + 1));
+      return { index: index + 1, anchor: anchor };
+    });
+    return renderFootnoteBackrefs(id, { footnoteBackrefs: (function () {
+      var map = {};
+      map[id] = refs;
+      return map;
+    }()) });
   }
 
   function handleVisualImageClick(event) {
@@ -8089,6 +8134,8 @@
       ".inline-math { border-bottom: 1px dotted var(--accent); color: var(--accent); }",
       ".md-footnotes { font-size: 14px; }",
       ".md-footnotes ol { margin-bottom: 0; }",
+      ".footnote-backrefs { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 6px; font-size: 12px; }",
+      ".footnote-backref { color: var(--muted); }",
       ".md-list-block > :first-child { margin-top: 0; }",
       ".md-list-block > :last-child { margin-bottom: 0; }",
       ".footnote-body > :first-child { margin-top: 0; }",

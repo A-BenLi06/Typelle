@@ -852,6 +852,31 @@ Code \`&amp;\` stays literal.`;
         assert(nestedListRoundTrip.includes("- Parent **bold**\n  - [x] Done child\n    1) Ordered grandchild\n  2) [ ] Ordered task child\n- Sibling"), "semantic nested unordered list should round-trip with child markers");
         assert(nestedListRoundTrip.includes("1. Ordered parent\n  + Mixed child"), "semantic nested ordered list should round-trip with mixed child marker");
 
+        step("footnote backrefs");
+        const repeatedFootnoteMarkdown = [
+          "# Footnote Backrefs",
+          "",
+          "First note[^repeat] and second note[^repeat].",
+          "",
+          "[^repeat]: Shared body"
+        ].join("\n");
+        await setMarkdown(doc, source, write, split, repeatedFootnoteMarkdown);
+
+        const repeatedRefs = Array.from(preview.querySelectorAll('sup[data-md-footnote-ref="repeat"]'));
+        assert(repeatedRefs.length === 2, "repeated footnote references should both render");
+        assert(repeatedRefs[0].id === "fnref-repeat" && repeatedRefs[1].id === "fnref-repeat-2", "repeated footnote references should get unique anchors");
+        assert(repeatedRefs[0].getAttribute("data-md-footnote-index") === "1" && repeatedRefs[1].getAttribute("data-md-footnote-index") === "2", "repeated footnote references should expose reference indexes");
+        const repeatedDefinition = preview.querySelector('.md-footnotes li[data-md-footnote-id="repeat"]');
+        const backrefs = repeatedDefinition ? Array.from(repeatedDefinition.querySelectorAll(".footnote-backref")) : [];
+        assert(backrefs.length === 2, "footnote definition should render one backlink per reference");
+        assert(backrefs[0].getAttribute("href") === "#fnref-repeat" && backrefs[1].getAttribute("href") === "#fnref-repeat-2", "footnote backlinks should target unique reference anchors");
+        assert(backrefs[1].getAttribute("aria-label") === "Back to footnote reference 2", "footnote backlinks should expose accessible labels");
+
+        await syncFromPreview(win);
+        const repeatedFootnoteRoundTrip = normalize(source.value);
+        assert(repeatedFootnoteRoundTrip.includes("First note[^repeat] and second note[^repeat]."), "repeated footnote references should round-trip");
+        assert(repeatedFootnoteRoundTrip.includes("[^repeat]: Shared body"), "repeated footnote definition should round-trip");
+
         step("complex markdown round trip");
         await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
@@ -933,7 +958,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings and line highlights, collapsible, aliased, and structured callouts, structured footnotes, semantic nested lists, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings and line highlights, collapsible, aliased, and structured callouts, structured footnotes, semantic nested lists, footnote backrefs, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

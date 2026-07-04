@@ -1013,6 +1013,11 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /renderFootnoteBody/i, `${configuration}|${platform} packaged structured footnote body renderer`);
   assertText(appJs, /footnote-body/i, `${configuration}|${platform} packaged structured footnote body wrapper`);
   assertText(appJs, /renderFootnoteMarkdownChildren/i, `${configuration}|${platform} packaged structured footnote body serializer`);
+  assertText(appJs, /createMarkdownRenderContext/i, `${configuration}|${platform} packaged Markdown render context`);
+  assertText(appJs, /registerFootnoteReference/i, `${configuration}|${platform} packaged unique footnote reference anchors`);
+  assertText(appJs, /renderFootnoteBackrefs/i, `${configuration}|${platform} packaged footnote backlink renderer`);
+  assertText(appJs, /data-md-footnote-index/i, `${configuration}|${platform} packaged footnote reference index metadata`);
+  assertText(appJs, /footnote-backrefs/i, `${configuration}|${platform} packaged footnote backlink wrapper`);
   assertText(appJs, /renderMarkdownHtmlBlock/i, `${configuration}|${platform} packaged raw HTML block preservation`);
   assertText(appJs, /replaceSafeInlineHtmlTokens/i, `${configuration}|${platform} packaged safe inline HTML preservation`);
   assertText(appJs, /data-md-html-inline/i, `${configuration}|${platform} packaged inline HTML metadata`);
@@ -1131,6 +1136,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(styles, /\.md-callout\.question/i, `${configuration}|${platform} packaged aliased callout tone styles`);
   assertText(styles, /\.md-list-block/i, `${configuration}|${platform} packaged semantic nested list wrapper styles`);
   assertText(styles, /\.footnote-body/i, `${configuration}|${platform} packaged structured footnote body styles`);
+  assertText(styles, /\.footnote-backrefs/i, `${configuration}|${platform} packaged footnote backlink styles`);
 }
 
 function assertText(text, pattern, label) {
