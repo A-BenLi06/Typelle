@@ -1753,9 +1753,9 @@
         }
         if (i < lines.length) i += 1;
         if (/^(mermaid|plantuml|vega|vega-lite)$/i.test(lang)) {
-          addBlock("diagram", lang || "diagram", startLine, renderDiagram(lang, code.join("\n"), fenceInfo));
+          addBlock("diagram", lang || "diagram", startLine, renderDiagram(lang, code.join("\n"), fenceInfo, fence.marker));
         } else {
-          addBlock("code", lang || "code", startLine, renderCodeBlock(code.join("\n"), lang, "", fenceInfo));
+          addBlock("code", lang || "code", startLine, renderCodeBlock(code.join("\n"), lang, "", fenceInfo, fence.marker));
         }
         continue;
       }
@@ -2036,7 +2036,7 @@
     }).join("") + "</section>";
   }
 
-  function renderCodeBlock(code, lang, style, info) {
+  function renderCodeBlock(code, lang, style, info, fenceMarker) {
     var highlights = parseMarkdownCodeLineHighlights(info || "");
     var rows = code.split("\n").map(function (line, index) {
       var lineNumber = index + 1;
@@ -2046,14 +2046,18 @@
     }).join("");
     var attrs = " data-lang=\"" + escapeAttr(lang) + "\"";
     if (info && !style) attrs += " data-md-code-info=\"" + encodeDataAttr(info) + "\"";
+    if (fenceMarker && !style) attrs += " data-md-code-fence=\"" + encodeDataAttr(fenceMarker) +
+      "\" data-md-code-info-source=\"" + encodeDataAttr(info || "") + "\"";
     var highlight = formatMarkdownCodeLineHighlights(highlights);
     if (highlight && !style) attrs += " data-md-code-highlight=\"" + escapeAttr(highlight) + "\"";
     if (style) attrs += " data-md-code-style=\"" + escapeAttr(style) + "\"";
     return "<pre" + attrs + "><code>" + rows + "</code></pre>";
   }
 
-  function renderDiagram(lang, code, info) {
+  function renderDiagram(lang, code, info, fenceMarker) {
     var attrs = info ? " data-md-diagram-info=\"" + encodeDataAttr(info) + "\"" : "";
+    if (fenceMarker) attrs += " data-md-diagram-fence=\"" + encodeDataAttr(fenceMarker) +
+      "\" data-md-diagram-info-source=\"" + encodeDataAttr(info || "") + "\"";
     return "<section class=\"md-diagram\"" + attrs + "><div class=\"diagram-title\">" + escapeHtml(lang || "diagram") +
       "</div><pre><code>" + escapeHtml(code) + "</code></pre></section>";
   }
@@ -2152,9 +2156,9 @@
         }
         if (i < lines.length) i += 1;
         if (/^(mermaid|plantuml|vega|vega-lite)$/i.test(lang)) {
-          html.push(renderDiagram(lang, code.join("\n"), fenceInfo));
+          html.push(renderDiagram(lang, code.join("\n"), fenceInfo, fence.marker));
         } else {
-          html.push(renderCodeBlock(code.join("\n"), lang, "", fenceInfo));
+          html.push(renderCodeBlock(code.join("\n"), lang, "", fenceInfo, fence.marker));
         }
         continue;
       }
@@ -5746,7 +5750,8 @@
     if (!diagram || !preview.contains(diagram)) return;
     var lang = normalizeCodeLanguage(visualDiagramLang.value || "mermaid");
     var source = cleanVisualText(visualDiagramSource.value) || "graph TD\n  A[Start] --> B[End]";
-    diagram.removeAttribute("data-md-diagram-info");
+    diagram.setAttribute("data-md-diagram-info", encodeDataAttr(lang));
+    diagram.setAttribute("data-md-diagram-info-source", encodeDataAttr(lang));
     diagram.innerHTML = "<div class=\"diagram-title\">" + escapeHtml(lang) + "</div><pre><code>" + escapeHtml(source) + "</code></pre>";
     syncMarkdownFromPreview();
     updateAll({ preservePreview: true });
@@ -5759,7 +5764,11 @@
     var diagram = state.visualDiagram;
     if (!diagram || !preview.contains(diagram)) return;
     var pre = document.createElement("pre");
-    pre.setAttribute("data-lang", getVisualDiagramLang(diagram));
+    var lang = getVisualDiagramLang(diagram);
+    pre.setAttribute("data-lang", lang);
+    var diagramFence = diagram.getAttribute("data-md-diagram-fence") || "";
+    if (diagramFence) pre.setAttribute("data-md-code-fence", diagramFence);
+    pre.setAttribute("data-md-code-info-source", encodeDataAttr(lang));
     var code = document.createElement("code");
     getVisualDiagramSource(diagram).split("\n").forEach(function (line, index) {
       var row = document.createElement("span");
@@ -6040,6 +6049,7 @@
     pre.setAttribute("data-lang", lang);
     pre.removeAttribute("data-md-code-style");
     pre.removeAttribute("data-md-code-info");
+    pre.setAttribute("data-md-code-info-source", encodeDataAttr(lang));
     syncMarkdownFromPreview();
     updateAll({ preservePreview: true });
     positionVisualCodeToolbar(pre);
@@ -7324,8 +7334,11 @@
       if (/md-diagram/.test(className)) {
         var diagramTitle = node.querySelector(".diagram-title");
         var diagramCode = node.querySelector("pre");
-        var diagramInfo = decodeDataAttr(node.getAttribute("data-md-diagram-info") || "") || cleanText(diagramTitle && diagramTitle.textContent);
-        return renderFencedCodeBlockMarkdown(diagramInfo, cleanText(diagramCode && diagramCode.textContent)) + "\n\n";
+        var diagramInfo = node.hasAttribute("data-md-diagram-info-source")
+          ? decodeDataAttr(node.getAttribute("data-md-diagram-info-source") || "")
+          : decodeDataAttr(node.getAttribute("data-md-diagram-info") || "") || cleanText(diagramTitle && diagramTitle.textContent);
+        var diagramFence = decodeDataAttr(node.getAttribute("data-md-diagram-fence") || "");
+        return renderFencedCodeBlockMarkdown(diagramInfo, cleanText(diagramCode && diagramCode.textContent), diagramFence) + "\n\n";
       }
 
       if (/md-math/.test(className)) {
@@ -7465,8 +7478,11 @@
         if (node.getAttribute("data-md-code-style") === "indented") {
           return "\n" + renderIndentedCodeBlockMarkdown(collectVisualCode(node)) + "\n\n";
         }
-        var info = decodeDataAttr(node.getAttribute("data-md-code-info") || "") || node.getAttribute("data-lang") || "text";
-        return "\n" + renderFencedCodeBlockMarkdown(info, collectVisualCode(node)) + "\n\n";
+        var info = node.hasAttribute("data-md-code-info-source")
+          ? decodeDataAttr(node.getAttribute("data-md-code-info-source") || "")
+          : decodeDataAttr(node.getAttribute("data-md-code-info") || "") || node.getAttribute("data-lang") || "text";
+        var fenceMarker = decodeDataAttr(node.getAttribute("data-md-code-fence") || "");
+        return "\n" + renderFencedCodeBlockMarkdown(info, collectVisualCode(node), fenceMarker) + "\n\n";
       }
       if (tag === "blockquote") {
         return "\n" + cleanText(content).split("\n").map(function (line) { return "> " + line; }).join("\n") + "\n\n";
@@ -8513,17 +8529,25 @@
     }).join("\n");
   }
 
-  function renderFencedCodeBlockMarkdown(info, code) {
+  function renderFencedCodeBlockMarkdown(info, code, fenceMarker) {
     var body = String(code || "");
+    var fence = createMarkdownCodeFence(fenceMarker, body);
+    var cleanInfo = normalizeMarkdownFenceInfo(info, fence);
+    return fence + (cleanInfo ? cleanInfo : "") + "\n" + body + "\n" + fence;
+  }
+
+  function createMarkdownCodeFence(fenceMarker, code) {
+    var marker = String(fenceMarker || "");
+    var character = marker.charAt(0) === "~" ? "~" : "`";
+    var minimum = marker && /^(`{3,}|~{3,})$/.test(marker) ? marker.length : 3;
     var longest = 0;
     var match;
-    var pattern = /`+/g;
+    var pattern = character === "~" ? /~+/g : /`+/g;
+    var body = String(code || "");
     while ((match = pattern.exec(body))) {
       longest = Math.max(longest, match[0].length);
     }
-    var fence = "`".repeat(Math.max(3, longest + 1));
-    var cleanInfo = normalizeMarkdownFenceInfo(info || "text", fence);
-    return fence + (cleanInfo ? cleanInfo : "text") + "\n" + body + "\n" + fence;
+    return character.repeat(Math.max(minimum, longest + 1, 3));
   }
 
   function normalizeMarkdownFenceInfo(value, fence) {

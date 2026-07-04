@@ -983,9 +983,12 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /formatMarkdownCodeSpan/i, `${configuration}|${platform} packaged inline code-span serializer`);
   assertText(appJs, /parseMarkdownFenceStart/i, `${configuration}|${platform} packaged fenced code info parser`);
   assertText(appJs, /data-md-code-info/i, `${configuration}|${platform} packaged fenced code info metadata`);
+  assertText(appJs, /data-md-code-fence/i, `${configuration}|${platform} packaged fenced code source fence metadata`);
+  assertText(appJs, /data-md-diagram-fence/i, `${configuration}|${platform} packaged diagram source fence metadata`);
   assertText(appJs, /parseMarkdownCodeLineHighlights/i, `${configuration}|${platform} packaged fenced code line highlight parser`);
   assertText(appJs, /data-md-code-highlight/i, `${configuration}|${platform} packaged fenced code line highlight metadata`);
   assertText(appJs, /renderFencedCodeBlockMarkdown/i, `${configuration}|${platform} packaged fenced code serializer`);
+  assertText(appJs, /createMarkdownCodeFence/i, `${configuration}|${platform} packaged source fence serializer`);
   assertText(appJs, /parseMarkdownListItem/i, `${configuration}|${platform} packaged semantic nested list parser`);
   assertText(appJs, /parseMarkdownListContinuation/i, `${configuration}|${platform} packaged list continuation parser`);
   assertText(appJs, /renderListGroups/i, `${configuration}|${platform} packaged semantic nested list renderer`);

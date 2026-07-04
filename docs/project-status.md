@@ -52,7 +52,7 @@ Smoke, parser regression, and package-content checks now also cover unique URL-e
 
 Smoke, parser regression, and package-content checks now also cover Obsidian-style wiki embeds, including `![[target|alias]]` render metadata, image embed previews, visual edit round trips, and Markdown serialization.
 
-Smoke, parser regression, and package-content checks now also cover fenced code line highlights from info strings such as `{1,3-4}`, including rendered highlighted rows, export styling, metadata, and Markdown serialization.
+Smoke, parser regression, and package-content checks now also cover fenced code line highlights from info strings such as `{1,3-4}`, including rendered highlighted rows, export styling, source tilde/backtick fence metadata, and Markdown serialization.
 
 Smoke, parser regression, and package-content checks now also cover Obsidian-style callout aliases and collapsible `+`/`-` markers, including rendered fold state, visual editing, exported HTML toggles, and Markdown serialization.
 
