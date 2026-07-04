@@ -1850,12 +1850,9 @@
       }
 
       if (isMarkdownListLine(line)) {
-        var listLines = [];
-        while (i < lines.length && isMarkdownListLine(lines[i])) {
-          listLines.push(lines[i]);
-          i += 1;
-        }
-        addBlock("list", stripMarkdown(listLines[0] || "List"), startLine, renderList(listLines, references, footnotes, renderContext));
+        var listBlock = collectMarkdownListBlock(lines, i);
+        i = listBlock.end;
+        addBlock("list", stripMarkdown(listBlock.lines[0] || "List"), startLine, renderList(listBlock.lines, references, footnotes, renderContext));
         continue;
       }
 
@@ -2223,12 +2220,9 @@
         continue;
       }
       if (isMarkdownListLine(line)) {
-        var listLines = [];
-        while (i < lines.length && isMarkdownListLine(lines[i])) {
-          listLines.push(lines[i]);
-          i += 1;
-        }
-        html.push(renderList(listLines, references, footnotes, renderContext));
+        var listBlock = collectMarkdownListBlock(lines, i);
+        i = listBlock.end;
+        html.push(renderList(listBlock.lines, references, footnotes, renderContext));
         continue;
       }
       var paragraph = [];
@@ -2322,19 +2316,28 @@
   }
 
   function renderList(lines, references, footnotes, renderContext) {
-    var root = { indent: -1, children: [] };
+    var root = { indent: -1, children: [], blocks: [] };
     var stack = [{ indent: -1, item: root }];
     lines.forEach(function (line) {
+      if (!String(line || "").trim()) {
+        addMarkdownListBlankLine(stack);
+        return;
+      }
       var item = parseMarkdownListItem(line);
+      if (!item) {
+        addMarkdownListContinuation(line, stack);
+        return;
+      }
       while (stack.length > 1 && item.indent <= stack[stack.length - 1].indent) stack.pop();
-      stack[stack.length - 1].item.children.push(item);
+      addMarkdownListChild(stack[stack.length - 1].item, item);
       stack.push({ indent: item.indent, item: item });
     });
-    return "<div class=\"md-list-block\">" + renderListGroups(root.children, references, footnotes, renderContext) + "</div>";
+    return "<div class=\"md-list-block\">" + renderListBlocks(root.blocks, references, footnotes, renderContext) + "</div>";
   }
 
   function parseMarkdownListItem(line) {
     var match = String(line || "").match(/^(\s*)([-+*]|\d+[.)])(?:\s+(.*))?$/);
+    if (!match) return null;
     var marker = match ? match[2] : "-";
     var text = match ? (match[3] || "") : String(line || "");
     var task = text.match(/^\[([ xX])\](?:\s+(.*))?$/);
@@ -2347,7 +2350,43 @@
       isTask: Boolean(task),
       text: text,
       children: [],
+      blocks: [],
     };
+  }
+
+  function addMarkdownListChild(parent, item) {
+    parent.children.push(item);
+    parent.blocks.push({ type: "item", item: item });
+  }
+
+  function addMarkdownListBlankLine(stack) {
+    if (stack.length <= 1) return;
+    var item = stack[stack.length - 1].item;
+    item.blocks.push({ type: "blank" });
+  }
+
+  function addMarkdownListContinuation(line, stack) {
+    var continuation = parseMarkdownListContinuation(line);
+    if (!continuation) return;
+    var target = null;
+    for (var index = stack.length - 1; index >= 1; index -= 1) {
+      if (continuation.indent > stack[index].indent) {
+        target = stack[index].item;
+        break;
+      }
+    }
+    if (!target) target = stack.length > 1 ? stack[stack.length - 1].item : null;
+    if (!target) return;
+    var previous = target.blocks[target.blocks.length - 1];
+    if (previous && previous.type === "continuation") {
+      previous.lines.push(continuation.text);
+      return;
+    }
+    target.blocks.push({
+      type: "continuation",
+      indent: continuation.indent,
+      lines: [continuation.text],
+    });
   }
 
   function renderListGroups(items, references, footnotes, renderContext) {
@@ -2368,6 +2407,35 @@
     return html.join("");
   }
 
+  function renderListBlocks(blocks, references, footnotes, renderContext) {
+    var html = [];
+    var index = 0;
+    blocks = blocks || [];
+    while (index < blocks.length) {
+      var block = blocks[index];
+      if (!block || block.type === "blank") {
+        index += 1;
+        continue;
+      }
+      if (block.type === "continuation") {
+        html.push(renderListContinuation(block, references, footnotes, renderContext));
+        index += 1;
+        continue;
+      }
+      if (block.type === "item") {
+        var items = [];
+        while (index < blocks.length && blocks[index] && blocks[index].type === "item") {
+          items.push(blocks[index].item);
+          index += 1;
+        }
+        html.push(renderListGroups(items, references, footnotes, renderContext));
+        continue;
+      }
+      index += 1;
+    }
+    return html.join("");
+  }
+
   function renderListItem(item, references, footnotes, renderContext) {
     var taskHtml = "";
     if (item.isTask) {
@@ -2378,7 +2446,17 @@
       " data-md-indent=\"" + item.indent +
       "\" data-md-marker=\"" + escapeAttr(item.marker) + "\">" +
       taskHtml + renderInline(item.text, references, footnotes, renderContext) +
-      renderListGroups(item.children, references, footnotes, renderContext) + "</li>";
+      renderListBlocks(item.blocks, references, footnotes, renderContext) + "</li>";
+  }
+
+  function renderListContinuation(block, references, footnotes, renderContext) {
+    return "<p data-md-list-continuation=\"true\" data-md-indent=\"" + Number(block.indent || 0) + "\">" +
+      (block.lines || []).map(function (line, index) {
+        var hardBreak = index < block.lines.length - 1 ? getMarkdownHardBreakKind(line) : "";
+        var text = hardBreak ? stripMarkdownHardBreak(line, hardBreak) : line;
+        return renderInline(text, references, footnotes, renderContext) +
+          (index < block.lines.length - 1 ? hardBreak ? "<br data-md-hard-break=\"" + hardBreak + "\">" : " " : "");
+      }).join("") + "</p>";
   }
 
   function registerFootnoteReference(id, renderContext) {
@@ -3177,6 +3255,46 @@
 
   function isMarkdownListLine(line) {
     return /^\s*(?:[-+*]|\d+[.)])(?:\s+.*)?$/.test(String(line || ""));
+  }
+
+  function collectMarkdownListBlock(lines, start) {
+    var blockLines = [];
+    var index = start;
+    var pendingBlankLines = [];
+    while (index < lines.length) {
+      var line = lines[index];
+      if (isMarkdownListLine(line) || blockLines.length && isMarkdownListContinuationLine(line)) {
+        while (pendingBlankLines.length) blockLines.push(pendingBlankLines.shift());
+        blockLines.push(line);
+        index += 1;
+        continue;
+      }
+      if (blockLines.length && !String(line || "").trim()) {
+        var nextLine = lines[index + 1];
+        if (isMarkdownListLine(nextLine) || isMarkdownListContinuationLine(nextLine)) {
+          pendingBlankLines.push(line);
+          index += 1;
+          continue;
+        }
+      }
+      break;
+    }
+    return { lines: blockLines, end: index };
+  }
+
+  function isMarkdownListContinuationLine(line) {
+    return Boolean(parseMarkdownListContinuation(line));
+  }
+
+  function parseMarkdownListContinuation(line) {
+    var match = String(line || "").match(/^([ \t]+)(\S[\s\S]*)$/);
+    if (!match || isMarkdownListLine(line)) return null;
+    var width = match[1].replace(/\t/g, "  ").length;
+    if (width < 2) return null;
+    return {
+      indent: Math.max(1, Math.floor(width / 2)),
+      text: match[2] || "",
+    };
   }
 
   function isIndentedCodeLine(line) {
@@ -7052,9 +7170,19 @@
           var childTag = child.tagName.toLowerCase();
           if (childTag === "ul" || childTag === "ol" || childTag === "button") return "";
           if (childTag === "input" && (child.getAttribute("type") || "").toLowerCase() === "checkbox") return "";
+          if (childTag === "p" && child.getAttribute("data-md-list-continuation") === "true") return "";
         }
         return walk(child);
       }).join("").replace(/\n+/g, " "));
+    }
+    function renderListContinuationMarkdown(node, fallbackIndent) {
+      var indent = Math.max(Number(fallbackIndent) || 1, Number(node.getAttribute("data-md-indent")) || 0);
+      var prefix = "  ".repeat(indent);
+      var text = walk(node).replace(/^\n+|\n+$/g, "");
+      if (!text) return "";
+      return text.split("\n").map(function (line) {
+        return prefix + line;
+      }).join("\n") + "\n";
     }
     function renderListItemMarkdown(node) {
       var checkbox = getDirectTaskCheckbox(node);
@@ -7072,7 +7200,10 @@
       }
       var nested = Array.prototype.map.call(node.children || [], function (child) {
         var childTag = child.tagName && child.tagName.toLowerCase();
-        return childTag === "ul" || childTag === "ol" ? renderListMarkdown(child) : "";
+        if (childTag === "ul" || childTag === "ol") return renderListMarkdown(child);
+        return childTag === "p" && child.getAttribute("data-md-list-continuation") === "true"
+          ? renderListContinuationMarkdown(child, indent + 1)
+          : "";
       }).join("");
       return line + nested;
     }

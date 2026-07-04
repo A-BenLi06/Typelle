@@ -987,7 +987,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /data-md-code-highlight/i, `${configuration}|${platform} packaged fenced code line highlight metadata`);
   assertText(appJs, /renderFencedCodeBlockMarkdown/i, `${configuration}|${platform} packaged fenced code serializer`);
   assertText(appJs, /parseMarkdownListItem/i, `${configuration}|${platform} packaged semantic nested list parser`);
+  assertText(appJs, /parseMarkdownListContinuation/i, `${configuration}|${platform} packaged list continuation parser`);
   assertText(appJs, /renderListGroups/i, `${configuration}|${platform} packaged semantic nested list renderer`);
+  assertText(appJs, /data-md-list-continuation/i, `${configuration}|${platform} packaged list continuation metadata`);
   assertText(appJs, /md-list-block/i, `${configuration}|${platform} packaged semantic nested list wrapper`);
   assertText(appJs, /renderListItemMarkdown/i, `${configuration}|${platform} packaged semantic nested list serializer`);
   assertText(appJs, /getDirectTaskCheckbox/i, `${configuration}|${platform} packaged direct task checkbox guard`);
