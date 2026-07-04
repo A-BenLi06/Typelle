@@ -1686,6 +1686,7 @@
     var footnotes = {};
     var footnoteDefinitions = {};
     var frontmatter = null;
+    var slugCounts = Object.create(null);
     var i = 0;
     function addBlock(type, text, lineNumber, rendered) {
       html.push(withSourceLine(rendered, lineNumber, type));
@@ -1805,7 +1806,7 @@
       if (heading) {
         var level = heading.level;
         var text = stripMarkdown(heading.text);
-        var slug = slugify(text);
+        var slug = createUniqueSlug(text, slugCounts);
         var headingAttrs = heading.closing ? " data-md-heading-closing=\"true\" data-md-heading-raw=\"" + encodeDataAttr(heading.text) + "\"" : "";
         addBlock("heading", text, startLine, "<h" + level + " id=\"" + slug + "\"" + headingAttrs + ">" + renderInline(heading.text, references, footnotes) + "</h" + level + ">");
         outline.push({ level: level, text: text, slug: slug, line: startLine });
@@ -1863,7 +1864,7 @@
       if (paragraph.length && setextLevel) {
         var setextText = paragraph.join(" ").trim();
         var setextPlain = stripMarkdown(setextText);
-        var setextSlug = slugify(setextPlain);
+        var setextSlug = createUniqueSlug(setextPlain, slugCounts);
         addBlock("heading", setextPlain, startLine, "<h" + setextLevel + " id=\"" + setextSlug +
           "\" data-md-heading-style=\"setext\">" + renderInline(setextText, references, footnotes) + "</h" + setextLevel + ">");
         outline.push({ level: setextLevel, text: setextPlain, slug: setextSlug, line: startLine });
@@ -8222,6 +8223,14 @@
 
   function slugify(value) {
     return stripMarkdown(value).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "section";
+  }
+
+  function createUniqueSlug(value, counts) {
+    var base = slugify(value);
+    var seen = counts || {};
+    var next = Number(seen[base] || 0) + 1;
+    seen[base] = next;
+    return next === 1 ? base : base + "-" + next;
   }
 
   function safeFileName(value) {

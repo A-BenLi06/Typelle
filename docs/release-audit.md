@@ -15,7 +15,7 @@ Date checked: 2026-07-03
 - Suspension safety: UWP app suspension takes a lifecycle deferral and flushes pending WebView autosave changes before the process is frozen
 - Workspace reset: command palette action restores the welcome document, default UI settings, empty autosave storage, and clears recent-file state
 - Recent files: reopen, remove, and clear flows backed by UWP `MostRecentlyUsedList` token cleanup
-- Markdown TOC: command palette actions generate, insert, or copy a Markdown table of contents from the current outline
+- Markdown TOC: command palette actions generate, insert, or copy a Markdown table of contents from the current outline with unique anchors for repeated headings
 - Reveal current file: command palette action asks the UWP host to open the bound Markdown file's parent folder in File Explorer
 - Copy current file path: command palette action copies the bound UWP `StorageFile.Path` through the native clipboard bridge
 - Clipboard copy: command palette actions copy Markdown source, standalone HTML, or rendered plain text; UWP writes Markdown/plain text through the text clipboard and standalone HTML through the native Windows HTML clipboard format with rendered-text fallback
@@ -83,7 +83,7 @@ The app currently provides:
 - Compact icon toolbars with tooltip titles and accessible labels.
 - Application-level file/view shortcuts that work from editor and non-editor controls, including save, Save As, and theme switching.
 - Native UWP open, recent-file reopen/remove/clear, guarded current-file save, save-as, reveal-current-file folder launch, current-file path copy, native Markdown/plain-text clipboard copy, native rich HTML clipboard copy, safe rich HTML paste conversion, Windows share UI with Markdown file attachment, Windows share-target receive, external link launcher, native window-title sync, native title-bar theme sync, self-contained styled HTML export, rendered plain-text export, Print/PDF requests, JSON workspace backup import/export, and local workspace reset cleanup through the WebView bridge.
-- Markdown TOC generation, insertion, and clipboard copy from the current outline.
+- Markdown TOC generation, insertion, and clipboard copy from the current outline, including unique anchors for repeated headings.
 - Windows file activation for `.md`, `.markdown`, and `.txt`, plus share-target activation for shared `.md`, `.markdown`, and `.txt` files, image files, merged multi-file shares, Text, HTML-to-Markdown, WebLink-to-Markdown, and Bitmap images.
 - Autosave with invalid-data recovery diagnostics, UWP suspension-time flush, dirty-state prompts, dropped multi-file merge drafts, command palette, settings, about panel, outline, block navigator, metadata, references, and status bar with cursor and selection statistics.
 - CJK-aware word and reading-time statistics for multilingual Markdown drafts.
