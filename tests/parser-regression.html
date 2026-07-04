@@ -163,6 +163,20 @@ $$
         assert(preview.querySelector(".md-diagram .diagram-title").textContent === "mermaid", "diagram fence should render as a diagram block");
         assert(preview.querySelector(".md-math").textContent.includes("E = mc^2"), "display math should render as a math block");
 
+        step("Unicode heading anchors");
+        const unicodeHeadingMarkdown = `
+# 国际化
+
+## 国际化
+
+### Alpha 中文
+`;
+        await setMarkdown(doc, source, write, split, unicodeHeadingMarkdown);
+        const cjkAnchor = encodeURIComponent("国际化").toLowerCase();
+        const zhAnchor = encodeURIComponent("中文").toLowerCase();
+        const unicodeHeadingIds = Array.from(preview.querySelectorAll("h1, h2, h3")).map((heading) => heading.id);
+        assert(unicodeHeadingIds.join(",") === [cjkAnchor, cjkAnchor + "-2", "alpha-" + zhAnchor].join(","), "Unicode headings should render encoded unique slugs");
+
         step("parenthesized inline URL handling");
         const parenthesizedUrlMarkdown = `
 # Parenthesized URLs
@@ -832,7 +846,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

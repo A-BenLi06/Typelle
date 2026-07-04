@@ -951,6 +951,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /createMarkdownImage/i, `${configuration}|${platform} packaged safe Markdown image formatter`);
   assertText(appJs, /buildMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC builder`);
   assertText(appJs, /createUniqueSlug/i, `${configuration}|${platform} packaged duplicate heading anchor generator`);
+  assertText(appJs, /encodeSlugCharacter/i, `${configuration}|${platform} packaged Unicode heading anchor encoder`);
   assertText(appJs, /insertMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC insert command`);
   assertText(appJs, /copyMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC copy command`);
   assertText(appJs, /isEscapedMarkdownPipe/i, `${configuration}|${platform} packaged escaped table pipe parser`);

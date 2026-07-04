@@ -8222,7 +8222,46 @@
   }
 
   function slugify(value) {
-    return stripMarkdown(value).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "section";
+    var text = stripMarkdown(value).toLowerCase();
+    var slug = "";
+    var pendingDash = false;
+    for (var i = 0; i < text.length; i += 1) {
+      var character = text.charAt(i);
+      var code = text.charCodeAt(i);
+      if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+        var next = text.charCodeAt(i + 1);
+        if (next >= 0xdc00 && next <= 0xdfff) {
+          character += text.charAt(i + 1);
+          i += 1;
+        }
+      }
+      if (/[a-z0-9]/.test(character)) {
+        if (pendingDash && slug) slug += "-";
+        slug += character;
+        pendingDash = false;
+        continue;
+      }
+      if (/\s/.test(character)) {
+        pendingDash = true;
+        continue;
+      }
+      if (code > 127) {
+        if (pendingDash && slug) slug += "-";
+        slug += encodeSlugCharacter(character);
+        pendingDash = false;
+        continue;
+      }
+      pendingDash = true;
+    }
+    return slug.replace(/-+$/g, "") || "section";
+  }
+
+  function encodeSlugCharacter(character) {
+    try {
+      return encodeURIComponent(character).toLowerCase();
+    } catch (_) {
+      return "";
+    }
   }
 
   function createUniqueSlug(value, counts) {
