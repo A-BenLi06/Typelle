@@ -182,6 +182,9 @@ $$
         assert(preview.querySelector('li[data-md-marker="*"]'), "asterisk list marker should be retained");
         assert(preview.querySelector('li[data-md-marker="+"]'), "plus child list marker should be retained");
         assert(preview.querySelector('li[data-md-marker="2)"]'), "ordered paren marker should be retained");
+        const asteriskItem = preview.querySelector('li[data-md-marker="*"]');
+        const asteriskChildList = Array.from(asteriskItem.children).find((child) => child.tagName.toLowerCase() === "ul");
+        assert(asteriskChildList && asteriskChildList.querySelector('li[data-md-marker="+"]'), "nested list should render as a semantic child list");
         const escapedTable = Array.from(preview.querySelectorAll("table")).find((table) => table.querySelector("th") && table.querySelector("th").textContent === "Name | Label");
         assert(escapedTable, "escaped table should render outside the callout body");
         assert(escapedTable.querySelectorAll("td")[0].textContent === "Alpha | Beta", "escaped table body pipes should render as literal pipes");
@@ -816,6 +819,39 @@ Code \`&amp;\` stays literal.`;
         assert(codeSpanRoundTrip.includes("Escaped \\`tick\\` stays text."), "escaped backticks should round-trip outside code spans");
         assert(codeSpanRoundTrip.includes("Entity `&amp;` stays literal."), "code-span entity source should round-trip");
 
+        step("semantic nested lists");
+        const nestedListMarkdown = [
+          "# Nested Lists",
+          "",
+          "- Parent **bold**",
+          "  - [x] Done child",
+          "    1) Ordered grandchild",
+          "  2) [ ] Ordered task child",
+          "- Sibling",
+          "",
+          "1. Ordered parent",
+          "  + Mixed child"
+        ].join("\n");
+        await setMarkdown(doc, source, write, split, nestedListMarkdown);
+
+        const semanticParent = Array.from(preview.querySelectorAll('li[data-md-marker="-"]')).find((item) => item.textContent.includes("Parent"));
+        const semanticChildLists = semanticParent ? Array.from(semanticParent.children).filter((child) => /^(UL|OL)$/.test(child.tagName)) : [];
+        assert(semanticChildLists.length === 2, "mixed nested child lists should stay under the parent item");
+        const doneChild = semanticChildLists[0].querySelector('li.task-item[data-md-indent="1"][data-md-marker="-"]');
+        assert(doneChild && doneChild.querySelector(".task-check:checked"), "nested task child should render at the child level");
+        const grandchildList = doneChild ? Array.from(doneChild.children).find((child) => child.tagName.toLowerCase() === "ol") : null;
+        assert(grandchildList && grandchildList.querySelector('li[data-md-indent="2"][data-md-marker="1)"]'), "nested ordered grandchild should render as a child ordered list");
+        const orderedTaskChild = semanticChildLists[1].querySelector('li.task-item[data-md-indent="1"][data-md-marker="2)"]');
+        assert(orderedTaskChild && !orderedTaskChild.querySelector(".task-check").checked, "ordered task child should preserve ordered marker metadata");
+        const orderedParent = Array.from(preview.querySelectorAll('li[data-md-marker="1."]')).find((item) => item.textContent.includes("Ordered parent"));
+        const mixedChildList = orderedParent ? Array.from(orderedParent.children).find((child) => child.tagName.toLowerCase() === "ul") : null;
+        assert(mixedChildList && mixedChildList.querySelector('li[data-md-marker="+"]'), "ordered parent should keep mixed unordered child list semantics");
+
+        await syncFromPreview(win);
+        const nestedListRoundTrip = normalize(source.value);
+        assert(nestedListRoundTrip.includes("- Parent **bold**\n  - [x] Done child\n    1) Ordered grandchild\n  2) [ ] Ordered task child\n- Sibling"), "semantic nested unordered list should round-trip with child markers");
+        assert(nestedListRoundTrip.includes("1. Ordered parent\n  + Mixed child"), "semantic nested ordered list should round-trip with mixed child marker");
+
         step("complex markdown round trip");
         await setMarkdown(doc, source, write, split, complexMarkdown);
         await syncFromPreview(win);
@@ -897,7 +933,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings and line highlights, collapsible, aliased, and structured callouts, structured footnotes, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings and line highlights, collapsible, aliased, and structured callouts, structured footnotes, semantic nested lists, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

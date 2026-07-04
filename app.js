@@ -2302,25 +2302,63 @@
   }
 
   function renderList(lines, references, footnotes) {
-    var ordered = /^\s*\d+[.)](?:\s+|$)/.test(lines[0] || "");
-    var tag = ordered ? "ol" : "ul";
-    var items = lines.map(function (line) {
-      var match = line.match(/^(\s*)([-+*]|\d+[.)])(?:\s+(.*))?$/);
-      var indent = match ? Math.floor((match[1] || "").replace(/\t/g, "  ").length / 2) : 0;
-      var marker = match ? match[2] : (ordered ? "1." : "-");
-      var text = match ? (match[3] || "") : line;
-      var task = text.match(/^\[([ xX])\](?:\s+(.*))?$/);
-      var taskHtml = "";
-      if (task) {
-        taskHtml = "<input class=\"task-check\" type=\"checkbox\"" + (state.mode === "write" ? "" : " disabled") +
-          (task[1].toLowerCase() === "x" ? " checked" : "") + ">";
-        text = task[2] || "";
+    var root = { indent: -1, children: [] };
+    var stack = [{ indent: -1, item: root }];
+    lines.forEach(function (line) {
+      var item = parseMarkdownListItem(line);
+      while (stack.length > 1 && item.indent <= stack[stack.length - 1].indent) stack.pop();
+      stack[stack.length - 1].item.children.push(item);
+      stack.push({ indent: item.indent, item: item });
+    });
+    return "<div class=\"md-list-block\">" + renderListGroups(root.children, references, footnotes) + "</div>";
+  }
+
+  function parseMarkdownListItem(line) {
+    var match = String(line || "").match(/^(\s*)([-+*]|\d+[.)])(?:\s+(.*))?$/);
+    var marker = match ? match[2] : "-";
+    var text = match ? (match[3] || "") : String(line || "");
+    var task = text.match(/^\[([ xX])\](?:\s+(.*))?$/);
+    if (task) text = task[2] || "";
+    return {
+      indent: match ? Math.floor((match[1] || "").replace(/\t/g, "  ").length / 2) : 0,
+      marker: marker,
+      ordered: /^\d+[.)]$/.test(marker),
+      task: task ? task[1].toLowerCase() === "x" : false,
+      isTask: Boolean(task),
+      text: text,
+      children: [],
+    };
+  }
+
+  function renderListGroups(items, references, footnotes) {
+    var html = [];
+    var index = 0;
+    while (index < items.length) {
+      var ordered = items[index].ordered;
+      var tag = ordered ? "ol" : "ul";
+      var group = [];
+      while (index < items.length && items[index].ordered === ordered) {
+        group.push(items[index]);
+        index += 1;
       }
-      return "<li" + (task ? " class=\"task-item\"" : "") + " data-md-indent=\"" + indent +
-        "\" data-md-marker=\"" + escapeAttr(marker) + "\" style=\"margin-left:" + (indent * 18) + "px\">" +
-        taskHtml + renderInline(text, references, footnotes) + "</li>";
-    }).join("");
-    return "<" + tag + ">" + items + "</" + tag + ">";
+      html.push("<" + tag + ">" + group.map(function (item) {
+        return renderListItem(item, references, footnotes);
+      }).join("") + "</" + tag + ">");
+    }
+    return html.join("");
+  }
+
+  function renderListItem(item, references, footnotes) {
+    var taskHtml = "";
+    if (item.isTask) {
+      taskHtml = "<input class=\"task-check\" type=\"checkbox\"" + (state.mode === "write" ? "" : " disabled") +
+        (item.task ? " checked" : "") + ">";
+    }
+    return "<li" + (item.isTask ? " class=\"task-item\"" : "") +
+      " data-md-indent=\"" + item.indent +
+      "\" data-md-marker=\"" + escapeAttr(item.marker) + "\">" +
+      taskHtml + renderInline(item.text, references, footnotes) +
+      renderListGroups(item.children, references, footnotes) + "</li>";
   }
 
   function renderFootnotes(footnotes, references, footnoteDefinitions) {
@@ -6478,11 +6516,24 @@
     return cleanVisualText(clone.textContent);
   }
 
+  function getDirectTaskCheckbox(item) {
+    if (!item || !item.childNodes) return null;
+    for (var index = 0; index < item.childNodes.length; index += 1) {
+      var child = item.childNodes[index];
+      if (child.nodeType === Node.ELEMENT_NODE &&
+          child.tagName.toLowerCase() === "input" &&
+          (child.getAttribute("type") || "").toLowerCase() === "checkbox") {
+        return child;
+      }
+    }
+    return null;
+  }
+
   function createVisualListItemLike(item) {
     var next = document.createElement("li");
     setVisualListIndent(next, getVisualListIndent(item));
     next.setAttribute("data-md-marker", item.getAttribute("data-md-marker") || getFallbackListMarker(item));
-    if (item.classList.contains("task-item") || item.querySelector("input[type=\"checkbox\"]")) {
+    if (item.classList.contains("task-item") || getDirectTaskCheckbox(item)) {
       next.className = "task-item";
       var checkbox = document.createElement("input");
       checkbox.type = "checkbox";
@@ -6912,6 +6963,41 @@
     function renderChildren(node) {
       return Array.prototype.map.call(node.childNodes, walk).join("");
     }
+    function renderListMarkdown(node) {
+      return Array.prototype.map.call(node.children || [], function (child) {
+        return child.tagName && child.tagName.toLowerCase() === "li" ? renderListItemMarkdown(child) : "";
+      }).join("");
+    }
+    function renderListItemInlineMarkdown(node) {
+      return cleanText(Array.prototype.map.call(node.childNodes || [], function (child) {
+        if (child.nodeType === Node.ELEMENT_NODE) {
+          var childTag = child.tagName.toLowerCase();
+          if (childTag === "ul" || childTag === "ol" || childTag === "button") return "";
+          if (childTag === "input" && (child.getAttribute("type") || "").toLowerCase() === "checkbox") return "";
+        }
+        return walk(child);
+      }).join("").replace(/\n+/g, " "));
+    }
+    function renderListItemMarkdown(node) {
+      var checkbox = getDirectTaskCheckbox(node);
+      var indent = Math.max(0, Number(node.getAttribute("data-md-indent")) || 0);
+      var prefix = "  ".repeat(indent);
+      var marker = normalizeListMarker(node.getAttribute("data-md-marker") || "");
+      if (!marker) marker = node.parentElement && node.parentElement.tagName.toLowerCase() === "ol" ? "1." : "-";
+      var text = renderListItemInlineMarkdown(node);
+      var line = "";
+      if (checkbox) {
+        var taskMarker = /^\d+[.)]$/.test(marker) ? marker : "-";
+        line = prefix + taskMarker + " [" + (checkbox.checked ? "x" : " ") + "]" + (text ? " " + text : "") + "\n";
+      } else {
+        line = prefix + marker + (text ? " " + text : "") + "\n";
+      }
+      var nested = Array.prototype.map.call(node.children || [], function (child) {
+        var childTag = child.tagName && child.tagName.toLowerCase();
+        return childTag === "ul" || childTag === "ol" ? renderListMarkdown(child) : "";
+      }).join("");
+      return line + nested;
+    }
     function walk(node) {
       if (node.nodeType === Node.TEXT_NODE) return node.nodeValue || "";
       if (node.nodeType !== Node.ELEMENT_NODE) return "";
@@ -6982,6 +7068,14 @@
           if (raw && signature === normalizeDefinitionBody(text)) return raw;
           return formatFootnoteDefinition(id, text);
         }).join("\n") + "\n";
+      }
+
+      if (/md-list-block/.test(className)) {
+        return "\n" + Array.prototype.map.call(node.children || [], function (child) {
+          var childTag = child.tagName && child.tagName.toLowerCase();
+          if (childTag === "ul" || childTag === "ol") return renderListMarkdown(child);
+          return walk(child).replace(/^\n+|\n+$/g, "");
+        }).join("").replace(/\n{3,}/g, "\n\n").trim() + "\n\n";
       }
 
       var content = renderChildren(node);
@@ -7103,15 +7197,9 @@
       if (tag === "blockquote") {
         return "\n" + cleanText(content).split("\n").map(function (line) { return "> " + line; }).join("\n") + "\n\n";
       }
-      if (tag === "ul" || tag === "ol") return "\n" + content + "\n";
+      if (tag === "ul" || tag === "ol") return "\n" + renderListMarkdown(node) + "\n";
       if (tag === "li") {
-        var checkbox = node.querySelector("input[type=\"checkbox\"]");
-        var indent = Math.max(0, Number(node.getAttribute("data-md-indent")) || 0);
-        var prefix = "  ".repeat(indent);
-        var marker = normalizeListMarker(node.getAttribute("data-md-marker") || "");
-        if (checkbox) return prefix + "- [" + (checkbox.checked ? "x" : " ") + "] " + cleanText(content) + "\n";
-        if (!marker) marker = node.parentElement && node.parentElement.tagName.toLowerCase() === "ol" ? "1." : "-";
-        return prefix + marker + " " + cleanText(content) + "\n";
+        return renderListItemMarkdown(node);
       }
       if (tag === "table") {
         var headerCells = Array.prototype.slice.call(node.querySelectorAll("thead th"));
@@ -8001,6 +8089,8 @@
       ".inline-math { border-bottom: 1px dotted var(--accent); color: var(--accent); }",
       ".md-footnotes { font-size: 14px; }",
       ".md-footnotes ol { margin-bottom: 0; }",
+      ".md-list-block > :first-child { margin-top: 0; }",
+      ".md-list-block > :last-child { margin-bottom: 0; }",
       ".footnote-body > :first-child { margin-top: 0; }",
       ".footnote-body > :last-child { margin-bottom: 0; }",
       ".md-image { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); }",

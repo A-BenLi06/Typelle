@@ -986,6 +986,11 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /parseMarkdownCodeLineHighlights/i, `${configuration}|${platform} packaged fenced code line highlight parser`);
   assertText(appJs, /data-md-code-highlight/i, `${configuration}|${platform} packaged fenced code line highlight metadata`);
   assertText(appJs, /renderFencedCodeBlockMarkdown/i, `${configuration}|${platform} packaged fenced code serializer`);
+  assertText(appJs, /parseMarkdownListItem/i, `${configuration}|${platform} packaged semantic nested list parser`);
+  assertText(appJs, /renderListGroups/i, `${configuration}|${platform} packaged semantic nested list renderer`);
+  assertText(appJs, /md-list-block/i, `${configuration}|${platform} packaged semantic nested list wrapper`);
+  assertText(appJs, /renderListItemMarkdown/i, `${configuration}|${platform} packaged semantic nested list serializer`);
+  assertText(appJs, /getDirectTaskCheckbox/i, `${configuration}|${platform} packaged direct task checkbox guard`);
   assertText(appJs, /parseMarkdownCalloutHeader/i, `${configuration}|${platform} packaged collapsible callout parser`);
   assertText(appJs, /data-md-callout-fold/i, `${configuration}|${platform} packaged collapsible callout metadata`);
   assertText(appJs, /handleCalloutFoldToggle/i, `${configuration}|${platform} packaged collapsible callout preview toggle`);
@@ -1124,6 +1129,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(styles, /\.callout-fold/i, `${configuration}|${platform} packaged collapsible callout marker styles`);
   assertText(styles, /\.md-callout\.is-collapsed \.callout-body/i, `${configuration}|${platform} packaged collapsed callout body styles`);
   assertText(styles, /\.md-callout\.question/i, `${configuration}|${platform} packaged aliased callout tone styles`);
+  assertText(styles, /\.md-list-block/i, `${configuration}|${platform} packaged semantic nested list wrapper styles`);
   assertText(styles, /\.footnote-body/i, `${configuration}|${platform} packaged structured footnote body styles`);
 }
 

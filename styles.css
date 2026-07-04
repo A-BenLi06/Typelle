@@ -1598,6 +1598,14 @@ textarea:focus-visible {
   margin-bottom: 0;
 }
 
+.md-list-block > :first-child {
+  margin-top: 0;
+}
+
+.md-list-block > :last-child {
+  margin-bottom: 0;
+}
+
 .footnote-body > :first-child {
   margin-top: 0;
 }
