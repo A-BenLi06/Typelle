@@ -1573,6 +1573,48 @@ textarea:focus-visible {
   cursor: pointer;
 }
 
+.wiki-embed {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 2px 0;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.wiki-embed-label {
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.wiki-embed-title {
+  overflow-wrap: anywhere;
+}
+
+.wiki-embed-image {
+  display: inline-block;
+  padding: 8px;
+}
+
+.wiki-embed-image .wiki-embed-label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.wiki-embed-image .md-image {
+  display: block;
+}
+
 mark.search-hit {
   background: var(--gold);
   background: color-mix(in srgb, var(--gold) 65%, transparent);

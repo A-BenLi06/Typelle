@@ -2357,6 +2357,9 @@
     });
     text = replaceEscapedMarkdownPunctuation(text, hold);
     text = replaceMarkdownReferenceTokens(text, references, hold, renderInlineLabel);
+    text = text.replace(/!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, function (_, target, alias) {
+      return hold(renderWikiEmbedHtml(target, alias));
+    });
     text = text.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, function (_, target, alias) {
       var display = alias || target;
       return hold("<span class=\"wiki-link\" data-md-wiki-target=\"" + escapeAttr(target) +
@@ -2405,6 +2408,27 @@
     });
 
     return resolveHeldTokens(text);
+  }
+
+  function renderWikiEmbedHtml(target, alias) {
+    var wikiTarget = normalizeMarkdownWikiPart(target) || "Embed";
+    var wikiAlias = normalizeMarkdownWikiPart(alias || "");
+    var display = wikiAlias || wikiTarget;
+    var attrs = " data-md-wiki-target=\"" + escapeAttr(wikiTarget) +
+      "\" data-md-wiki-alias=\"" + escapeAttr(wikiAlias) + "\" contenteditable=\"false\"";
+    var safeImage = getWikiEmbedImageUrl(wikiTarget);
+    if (safeImage) {
+      return "<span class=\"wiki-embed wiki-embed-image\"" + attrs + "><span class=\"wiki-embed-label\">Embed</span>" +
+        "<img class=\"md-image\" src=\"" + safeImage + "\" alt=\"" + escapeAttr(display) + "\"></span>";
+    }
+    return "<span class=\"wiki-embed\"" + attrs + "><span class=\"wiki-embed-label\">Embed</span><span class=\"wiki-embed-title\">" +
+      escapeHtml(display) + "</span></span>";
+  }
+
+  function getWikiEmbedImageUrl(target) {
+    var value = normalizeMarkdownDestination(target || "");
+    if (!/\.(?:avif|gif|jpe?g|png|svg|webp)(?:[?#].*)?$/i.test(value) && !/^data:image\//i.test(value)) return "";
+    return sanitizeUrl(value);
   }
 
   function replaceSafeInlineHtmlTokens(value, hold) {
@@ -4367,7 +4391,7 @@
   }
 
   function handleVisualWikiClick(event) {
-    var link = event.target && event.target.closest ? event.target.closest(".wiki-link") : null;
+    var link = event.target && event.target.closest ? event.target.closest(".wiki-link, .wiki-embed") : null;
     if (!link || !preview.contains(link)) return false;
     if (state.mode !== "write") return false;
     event.preventDefault();
@@ -4441,6 +4465,19 @@
     if (!link || !preview.contains(link)) return;
     var target = normalizeMarkdownWikiPart(visualWikiTarget.value || link.getAttribute("data-md-wiki-target") || link.textContent || "Page");
     var alias = normalizeMarkdownWikiPart(visualWikiAlias.value || "");
+    if (link.classList && link.classList.contains("wiki-embed")) {
+      var wrapper = document.createElement("span");
+      wrapper.innerHTML = renderWikiEmbedHtml(target, alias);
+      var embed = wrapper.firstElementChild;
+      link.replaceWith(embed);
+      state.visualWikiLink = embed;
+      syncMarkdownFromPreview();
+      updateAll({ preservePreview: true });
+      positionVisualWikiPopover(embed);
+      saveState.textContent = "Edited";
+      flushHistory("visual-wiki-embed");
+      return;
+    }
     link.setAttribute("data-md-wiki-target", target);
     if (alias && alias !== target) {
       link.setAttribute("data-md-wiki-alias", alias);
@@ -6887,12 +6924,17 @@
       if (tag === "sup" && node.getAttribute("data-md-footnote-ref")) {
         return "[^" + normalizeMarkdownLabel(node.getAttribute("data-md-footnote-ref")) + "]";
       }
+      if (/\bwiki-embed\b/.test(className)) {
+        var embedTarget = normalizeMarkdownWikiPart(node.getAttribute("data-md-wiki-target") || cleanText(content));
+        var embedAlias = normalizeMarkdownWikiPart(node.getAttribute("data-md-wiki-alias") || "");
+        if (!embedTarget) embedTarget = normalizeMarkdownWikiPart(cleanText(content)) || "Embed";
+        return formatMarkdownWikiSyntax(embedTarget, embedAlias, true);
+      }
       if (/\bwiki-link\b/.test(className)) {
         var wikiTarget = normalizeMarkdownWikiPart(node.getAttribute("data-md-wiki-target") || cleanText(content));
         var wikiAlias = normalizeMarkdownWikiPart(node.getAttribute("data-md-wiki-alias") || "");
         if (!wikiTarget) wikiTarget = normalizeMarkdownWikiPart(cleanText(content)) || "Page";
-        if (wikiAlias && wikiAlias !== wikiTarget) return "[[" + wikiTarget + "|" + wikiAlias + "]]";
-        return "[[" + wikiTarget + "]]";
+        return formatMarkdownWikiSyntax(wikiTarget, wikiAlias, false);
       }
       if (/^h[1-6]$/.test(tag)) {
         var headingLevel = Number(tag[1]);
@@ -7857,6 +7899,12 @@
       ".md-image { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); }",
       ".image-fallback { display: inline-block; border: 1px dashed var(--line); border-radius: 7px; padding: 8px 10px; color: var(--muted); font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; }",
       ".wiki-link { border-bottom: 1px dashed var(--accent); color: var(--accent); }",
+      ".wiki-embed { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; margin: 2px 0; padding: 6px 9px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--panel); color: var(--ink); vertical-align: middle; }",
+      ".wiki-embed-label { color: var(--muted); font-family: 'Segoe UI', Arial, sans-serif; font-size: 11px; font-weight: 800; text-transform: uppercase; }",
+      ".wiki-embed-title { overflow-wrap: anywhere; }",
+      ".wiki-embed-image { display: inline-block; padding: 8px; }",
+      ".wiki-embed-image .wiki-embed-label { display: block; margin-bottom: 6px; }",
+      ".wiki-embed-image .md-image { display: block; }",
       "@media (max-width: 720px) {",
       "  .markdown-body { width: 100%; padding: 30px 18px 48px; }",
       "  h1 { font-size: 1.85rem; }",
@@ -7911,6 +7959,12 @@
 
   function normalizeMarkdownWikiPart(value) {
     return String(value || "").replace(/[\r\n\[\]|]+/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function formatMarkdownWikiSyntax(target, alias, embedded) {
+    var wikiTarget = normalizeMarkdownWikiPart(target) || (embedded ? "Embed" : "Page");
+    var wikiAlias = normalizeMarkdownWikiPart(alias || "");
+    return (embedded ? "![[" : "[[") + wikiTarget + (wikiAlias && wikiAlias !== wikiTarget ? "|" + wikiAlias : "") + "]]";
   }
 
   function normalizeInlineMathSource(value) {

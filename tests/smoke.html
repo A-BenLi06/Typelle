@@ -674,17 +674,20 @@
 
         step("visual wiki link");
         split.click();
-        source.value = "# Wiki Roundtrip\n\nJump to [[Design System|design notes]] and [[Roadmap]].";
+        source.value = "# Wiki Roundtrip\n\nJump to [[Design System|design notes]] and [[Roadmap]].\n\nEmbed ![[Vault/Diagram|diagram card]].";
         input(source);
         write.click();
         const wikiAlias = doc.querySelector('#preview .wiki-link[data-md-wiki-target="Design System"]');
         const wikiPlain = doc.querySelector('#preview .wiki-link[data-md-wiki-target="Roadmap"]');
+        const wikiEmbed = doc.querySelector('#preview .wiki-embed[data-md-wiki-target="Vault/Diagram"]');
         assert(wikiAlias && wikiAlias.textContent === "design notes", "wiki alias link should render display text with target metadata");
         assert(wikiPlain && wikiPlain.textContent === "Roadmap", "plain wiki link should render target text");
+        assert(wikiEmbed && wikiEmbed.textContent.includes("diagram card"), "wiki embed should render display text with target metadata");
         syncPreview(win, preview);
         await new Promise((resolve) => setTimeout(resolve, 120));
         assert(source.value.includes("[[Design System|design notes]]"), "wiki alias syntax should survive visual sync");
         assert(source.value.includes("[[Roadmap]]"), "plain wiki syntax should survive visual sync");
+        assert(source.value.includes("![[Vault/Diagram|diagram card]]"), "wiki embed syntax should survive visual sync");
         wikiAlias.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         const wikiPopover = doc.getElementById("visualWikiPopover");
         assert(!wikiPopover.classList.contains("hidden"), "visual wiki popover should open on wiki link click");
@@ -704,6 +707,18 @@
         doc.getElementById("visualWikiPopover").querySelector('[data-wiki-action="unlink"]').click();
         await new Promise((resolve) => setTimeout(resolve, 120));
         assert(source.value.includes("Jump to architecture and [[Roadmap]]."), "visual wiki unlink should remove only the selected wiki syntax");
+        const survivingWikiEmbed = doc.querySelector('#preview .wiki-embed[data-md-wiki-target="Vault/Diagram"]');
+        assert(survivingWikiEmbed, "wiki embed should remain after unlinking a separate wiki link");
+        survivingWikiEmbed.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        assert(!wikiPopover.classList.contains("hidden"), "visual wiki popover should open on wiki embed click");
+        wikiTarget.value = "Architecture Diagram";
+        input(wikiTarget);
+        wikiAliasInput.value = "diagram";
+        input(wikiAliasInput);
+        wikiPopover.querySelector('[data-wiki-action="apply"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("![[Architecture Diagram|diagram]]"), "visual wiki embed edit should preserve embedded wiki syntax");
+        assert(doc.querySelector('#preview .wiki-embed[data-md-wiki-target="Architecture Diagram"]'), "visual wiki embed edit should update rendered metadata");
 
         step("visual inline math");
         split.click();
@@ -1570,7 +1585,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC duplicate and Unicode anchors, plain-text export/copy, self-contained HTML export, clipboard copy, native rich HTML clipboard copy, safe rich HTML paste conversion, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+S/Ctrl+Shift+S save shortcuts, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, safe Markdown link/image formatting, dropped multi-file merge, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC duplicate and Unicode anchors, plain-text export/copy, self-contained HTML export, clipboard copy, native rich HTML clipboard copy, safe rich HTML paste conversion, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+S/Ctrl+Shift+S save shortcuts, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, safe Markdown link/image formatting, dropped multi-file merge, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki/embed editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual callout editing, visual list editing, visual display math editing, visual diagram editing, visual image editing, visual code tools, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

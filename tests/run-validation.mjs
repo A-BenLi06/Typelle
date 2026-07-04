@@ -949,6 +949,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /createMarkdownImage\(imageAlt,\s*imageSrc,\s*imageTitle\)/i, `${configuration}|${platform} packaged safe rich HTML image paste conversion`);
   assertText(appJs, /createMarkdownLink/i, `${configuration}|${platform} packaged safe Markdown link formatter`);
   assertText(appJs, /createMarkdownImage/i, `${configuration}|${platform} packaged safe Markdown image formatter`);
+  assertText(appJs, /renderWikiEmbedHtml/i, `${configuration}|${platform} packaged Obsidian wiki embed renderer`);
+  assertText(appJs, /formatMarkdownWikiSyntax/i, `${configuration}|${platform} packaged wiki syntax serializer`);
   assertText(appJs, /buildMarkdownToc/i, `${configuration}|${platform} packaged Markdown TOC builder`);
   assertText(appJs, /createUniqueSlug/i, `${configuration}|${platform} packaged duplicate heading anchor generator`);
   assertText(appJs, /encodeSlugCharacter/i, `${configuration}|${platform} packaged Unicode heading anchor encoder`);
@@ -1085,6 +1087,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(styles, /\.table-icon/i, `${configuration}|${platform} packaged compact icon styles`);
   assertText(styles, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel styles`);
   assertText(styles, /\.markdown-body h5/i, `${configuration}|${platform} packaged lower heading styles`);
+  assertText(styles, /\.wiki-embed/i, `${configuration}|${platform} packaged wiki embed styles`);
 }
 
 function assertText(text, pattern, label) {
