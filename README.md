@@ -18,7 +18,7 @@ Then visit `http://127.0.0.1:4173/`.
 - First-run `Welcome` document with polished sample content covering local editing, checklists, tables, code, diagrams, math, and footnotes; untouched legacy draft autosaves migrate to the welcome sample.
 - Editable rendered document in write mode, including click-to-toggle task list checkboxes that sync back to Markdown.
 - Typora-style Markdown shortcuts in write mode for headings, lists, quotes, rules, tasks, and code blocks.
-- Semantic nested list round-trip preserves source markers such as `*`, `+`, `-`, `1.`, and `2)`, including indented continuation blocks inside list items.
+- Semantic nested list round-trip preserves source markers and ordered starts such as `*`, `+`, `-`, `3.`, and `5)`, including indented continuation blocks inside list items.
 - Visual/source sync preserves raw frontmatter fences, full/collapsed/shortcut reference-link definitions including multiline titles, indexed repeated footnote references/backlinks, and multiline or structured footnote definitions.
 - Compact icon Markdown toolbar, command palette, undo/redo history, source slash menu, visual slash block menu, and table picker, with tooltip titles and `aria-label` names on tool buttons.
 - Application-level shortcuts for common file/view/search commands stay active from non-editor controls such as the title, search, and settings surfaces, including `Ctrl+S` save, `Ctrl+Shift+S` Markdown Save As, and `Ctrl+Shift+T` theme switching.

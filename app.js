@@ -2402,11 +2402,24 @@
         group.push(items[index]);
         index += 1;
       }
-      html.push("<" + tag + ">" + group.map(function (item) {
+      var attrs = ordered ? renderMarkdownOrderedListStart(group[0]) : "";
+      html.push("<" + tag + attrs + ">" + group.map(function (item) {
         return renderListItem(item, references, footnotes, renderContext);
       }).join("") + "</" + tag + ">");
     }
     return html.join("");
+  }
+
+  function renderMarkdownOrderedListStart(item) {
+    var start = getMarkdownOrderedListStart(item && item.marker);
+    return start > 1 ? " start=\"" + start + "\"" : "";
+  }
+
+  function getMarkdownOrderedListStart(marker) {
+    var match = String(marker || "").match(/^(\d+)[.)]$/);
+    if (!match) return 1;
+    var value = Number(match[1]);
+    return isFinite(value) && value > 0 ? value : 1;
   }
 
   function renderListBlocks(blocks, references, footnotes, renderContext) {
