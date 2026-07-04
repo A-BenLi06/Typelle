@@ -2098,11 +2098,7 @@
   }
 
   function renderCalloutBody(lines, references, footnotes) {
-    return lines.join("\n").split(/\n{2,}/).filter(Boolean).map(function (part) {
-      return "<p>" + part.split("\n").map(function (line) {
-        return renderInline(line, references, footnotes);
-      }).join("<br>") + "</p>";
-    }).join("");
+    return renderQuoteBlocks(lines, references, footnotes, { preserveSoftBreaks: true });
   }
 
   function renderParagraphs(lines, references, footnotes) {
@@ -2111,7 +2107,14 @@
     }).join("");
   }
 
-  function renderQuoteBlocks(lines, references, footnotes) {
+  function renderCalloutParagraph(lines, references, footnotes) {
+    return "<p>" + (lines || []).map(function (line) {
+      return renderInline(line, references, footnotes);
+    }).join("<br>") + "</p>";
+  }
+
+  function renderQuoteBlocks(lines, references, footnotes, options) {
+    options = options || {};
     var html = [];
     var i = 0;
     while (i < lines.length) {
@@ -2171,13 +2174,22 @@
         i += 1;
         continue;
       }
+      if (/^>\s*\[![A-Za-z0-9_-]+\]/.test(line)) {
+        var nestedCallout = [];
+        while (i < lines.length && /^>/.test(lines[i])) {
+          nestedCallout.push(lines[i].replace(/^>\s?/, ""));
+          i += 1;
+        }
+        html.push(renderCallout(nestedCallout, references, footnotes));
+        continue;
+      }
       if (/^>/.test(line)) {
         var nestedQuote = [];
         while (i < lines.length && /^>/.test(lines[i])) {
           nestedQuote.push(lines[i].replace(/^>\s?/, ""));
           i += 1;
         }
-        html.push("<blockquote>" + renderQuoteBlocks(nestedQuote, references, footnotes) + "</blockquote>");
+        html.push("<blockquote>" + renderQuoteBlocks(nestedQuote, references, footnotes, options) + "</blockquote>");
         continue;
       }
       if (isTableStart(lines, i)) {
@@ -2211,7 +2223,9 @@
         i += 1;
         continue;
       }
-      if (paragraph.length) html.push(renderParagraph(paragraph, references, footnotes));
+      if (paragraph.length) {
+        html.push(options.preserveSoftBreaks ? renderCalloutParagraph(paragraph, references, footnotes) : renderParagraph(paragraph, references, footnotes));
+      }
     }
     return html.join("");
   }
@@ -8228,11 +8242,18 @@
   function getCalloutBodyMarkdown(callout, walk) {
     return Array.prototype.map.call(callout.childNodes, function (child) {
       if (child.nodeType === Node.ELEMENT_NODE && child.classList.contains("callout-title")) return "";
+      if (child.nodeType === Node.ELEMENT_NODE && child.classList.contains("callout-body")) {
+        return renderCalloutMarkdownChildren(child, walk);
+      }
       if (child.nodeType === Node.ELEMENT_NODE && /^(P|DIV|SECTION)$/i.test(child.nodeName)) {
-        return Array.prototype.map.call(child.childNodes, walk).join("").replace(/\n{3,}/g, "\n\n").trim();
+        return renderCalloutMarkdownChildren(child, walk);
       }
       return walk(child);
     }).map(cleanVisualText).filter(Boolean).join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  function renderCalloutMarkdownChildren(node, walk) {
+    return Array.prototype.map.call(node.childNodes, walk).join("").replace(/\n{3,}/g, "\n\n").trim();
   }
 
   function encodeDataAttr(value) {

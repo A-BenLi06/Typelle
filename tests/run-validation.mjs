@@ -989,6 +989,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /parseMarkdownCalloutHeader/i, `${configuration}|${platform} packaged collapsible callout parser`);
   assertText(appJs, /data-md-callout-fold/i, `${configuration}|${platform} packaged collapsible callout metadata`);
   assertText(appJs, /handleCalloutFoldToggle/i, `${configuration}|${platform} packaged collapsible callout preview toggle`);
+  assertText(appJs, /preserveSoftBreaks/i, `${configuration}|${platform} packaged structured callout body renderer`);
+  assertText(appJs, /renderCalloutMarkdownChildren/i, `${configuration}|${platform} packaged structured callout body serializer`);
   assertText(appJs, /getExportScript/i, `${configuration}|${platform} packaged HTML export callout script`);
   assertText(appJs, /md-callout\.is-collapsed/i, `${configuration}|${platform} packaged plain-text collapsed callout export guard`);
   assertText(appJs, /escapeMarkdownTableCell/i, `${configuration}|${platform} packaged table pipe serializer`);
