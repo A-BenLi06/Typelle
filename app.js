@@ -1966,18 +1966,30 @@
 
       var ref = parseMarkdownReferenceDefinition(line);
       if (ref) {
+        var refRawLines = [line];
+        var refEnd = index;
+        if (!ref.title && index + 1 < lines.length) {
+          var continuationTitle = parseMarkdownReferenceTitleLine(lines[index + 1]);
+          if (continuationTitle !== null) {
+            ref.title = continuationTitle;
+            refRawLines.push(lines[index + 1]);
+            refEnd = index + 1;
+          }
+        }
         var definition = {
           id: ref.id,
           key: ref.key,
           href: ref.href,
           title: ref.title || "",
-          raw: line,
+          raw: refRawLines.join("\n"),
           start: index,
-          end: index,
+          end: refEnd,
         };
         references[definition.key] = { href: definition.href, title: definition.title, id: definition.id };
         referenceDefinitions.push(definition);
-        skipLines[index] = true;
+        for (var skip = index; skip <= refEnd; skip += 1) skipLines[skip] = true;
+        index = refEnd + 1;
+        continue;
       }
       index += 1;
     }
@@ -2990,6 +3002,12 @@
     var title = text.match(/^(?:"([\s\S]*)"|'([\s\S]*)'|\(([^()]*)\))\s*$/);
     if (!title) return "";
     return title[1] || title[2] || title[3] || "";
+  }
+
+  function parseMarkdownReferenceTitleLine(line) {
+    var match = /^(?:[ \t]+)(?:"([\s\S]*)"|'([\s\S]*)'|\(([^()]*)\))\s*$/.exec(String(line || ""));
+    if (!match) return null;
+    return match[1] || match[2] || match[3] || "";
   }
 
   function normalizeMarkdownLinkDestination(value) {
@@ -8478,19 +8496,28 @@
   function collectMarkdownReferenceUses(markdown) {
     var uses = {};
     var fence = "";
-    String(markdown || "").split("\n").forEach(function (line) {
+    var lines = String(markdown || "").split("\n");
+    for (var index = 0; index < lines.length; index += 1) {
+      var line = lines[index];
       var fenceStart = parseMarkdownFenceStart(line);
       if (fence) {
         if (isMarkdownFenceClose(line, fence)) fence = "";
-        return;
+        continue;
       }
       if (fenceStart) {
         fence = fenceStart.marker;
-        return;
+        continue;
       }
-      if (parseMarkdownReferenceDefinition(line) || /^\[\^[^\]]+]:/.test(line)) return;
+      var ref = parseMarkdownReferenceDefinition(line);
+      if (ref) {
+        if (!ref.title && index + 1 < lines.length && parseMarkdownReferenceTitleLine(lines[index + 1]) !== null) {
+          index += 1;
+        }
+        continue;
+      }
+      if (/^\[\^[^\]]+]:/.test(line)) continue;
       collectMarkdownReferenceUsesFromLine(line, uses);
-    });
+    }
     return uses;
   }
 

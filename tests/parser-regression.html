@@ -295,13 +295,15 @@ $$
         const referenceVariantMarkdown = `
 # Reference Variants
 
-[Full][docs], [**Rich** _Full_ \`Ref\`][docs], [Collapsed][], [Shortcut], and [Angle Ref][angle].
+[Full][docs], [**Rich** _Full_ \`Ref\`][docs], [Collapsed][], [Shortcut], [Angle Ref][angle], and [Multiline Ref][multiline].
 Keep [Missing][unknown] literal.
 
 [docs]: https://example.com/docs "Docs"
 [Collapsed]: https://example.com/collapsed 'Collapsed title'
 [Shortcut]: https://example.com/shortcut
 [angle]: <https://example.com/a path> "Angle title"
+[multiline]: https://example.com/multiline
+  "Multiline title"
 `;
         await setMarkdown(doc, source, write, split, referenceVariantMarkdown);
 
@@ -309,6 +311,7 @@ Keep [Missing][unknown] literal.
         const collapsedRef = preview.querySelector('a[data-md-reference-style="collapsed"]');
         const shortcutRef = preview.querySelector('a[data-md-reference-style="shortcut"]');
         const angleRef = preview.querySelector('a[data-md-reference-id="angle"]');
+        const multilineRef = preview.querySelector('a[data-md-reference-id="multiline"]');
         const richFullRef = Array.from(preview.querySelectorAll('a[data-md-reference-id="docs"]')).find((link) => link.textContent === "Rich Full Ref");
         assert(fullRef && fullRef.textContent === "Full", "full reference link should render");
         assert(richFullRef && richFullRef.querySelector("strong").textContent === "Rich", "full reference link label should render strong markup");
@@ -319,6 +322,7 @@ Keep [Missing][unknown] literal.
         assert(angleRef, "angle-bracket reference definition should render as a reference link");
         assert(/^https:\/\/example\.com\/a(?:%20| )path$/.test(angleRef.getAttribute("href") || ""), "angle-bracket reference definition should preserve href, got: " + angleRef.getAttribute("href"));
         assert(angleRef.getAttribute("title") === "Angle title", "angle-bracket reference definition should preserve title, got: " + angleRef.getAttribute("title"));
+        assert(multilineRef && multilineRef.getAttribute("title") === "Multiline title", "multiline reference definition title should render");
         assert(!Array.from(preview.querySelectorAll("a")).some((link) => link.textContent === "Missing"), "undefined full reference should stay literal");
 
         await syncFromPreview(win);
@@ -328,7 +332,9 @@ Keep [Missing][unknown] literal.
         assert(referenceVariantRoundTrip.includes("[Collapsed][]"), "collapsed reference link should round-trip");
         assert(referenceVariantRoundTrip.includes("[Shortcut]"), "shortcut reference link should round-trip");
         assert(referenceVariantRoundTrip.includes("[Angle Ref][angle]"), "angle reference use should round-trip");
+        assert(referenceVariantRoundTrip.includes("[Multiline Ref][multiline]"), "multiline title reference use should round-trip");
         assert(referenceVariantRoundTrip.includes("[angle]: <https://example.com/a path> \"Angle title\""), "angle-bracket reference definition should be preserved");
+        assert(referenceVariantRoundTrip.includes("[multiline]: https://example.com/multiline\n  \"Multiline title\""), "multiline reference title definition should be preserved");
         assert(referenceVariantRoundTrip.includes("Keep [Missing][unknown] literal."), "undefined full reference should round-trip as literal text");
 
         step("reference image variants");
@@ -958,7 +964,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings and line highlights, collapsible, aliased, and structured callouts, structured footnotes, semantic nested lists, footnote backrefs, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings and line highlights, collapsible, aliased, and structured callouts, structured footnotes, semantic nested lists, footnote backrefs, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, multiline reference titles, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
