@@ -54,6 +54,8 @@ Smoke, parser regression, and package-content checks now also cover Obsidian-sty
 
 Smoke, parser regression, and package-content checks now also cover fenced code line highlights from info strings such as `{1,3-4}`, including rendered highlighted rows, export styling, source tilde/backtick fence metadata, and Markdown serialization.
 
+Smoke, parser regression, and package-content checks now also cover Markdown table cell line breaks, including source `<br>` rendering, visual table-cell break synchronization, escaped pipes, code-span pipes, and alignment marker serialization.
+
 Smoke, parser regression, and package-content checks now also cover Obsidian-style callout aliases and collapsible `+`/`-` markers, including rendered fold state, visual editing, exported HTML toggles, and Markdown serialization.
 
 Parser regression and package-content checks now also cover structured callout bodies with nested task lists, tables, and nested callouts while preserving Markdown serialization.

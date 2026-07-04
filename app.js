@@ -7229,7 +7229,20 @@
       return String(value || "").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").trim();
     }
     function tableCellText(node) {
-      return escapeMarkdownTableCell(cleanText(Array.prototype.map.call(node.childNodes, walk).join(" ").replace(/\n+/g, " ")));
+      return escapeMarkdownTableCell(cleanMarkdownTableCellText(Array.prototype.map.call(node.childNodes, tableCellChildMarkdown).join("")));
+    }
+    function tableCellChildMarkdown(node) {
+      if (node && node.nodeType === Node.ELEMENT_NODE && node.tagName && node.tagName.toLowerCase() === "br") return "<br>";
+      return walk(node);
+    }
+    function cleanMarkdownTableCellText(value) {
+      var text = String(value || "")
+        .replace(/\u00a0/g, " ")
+        .replace(/[ \t]*\n+[ \t]*/g, "<br>")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\s*<br>\s*/gi, "<br>")
+        .trim();
+      return /^(?:<br>)*$/i.test(text) ? "" : text;
     }
     function renderChildren(node) {
       return Array.prototype.map.call(node.childNodes, walk).join("");

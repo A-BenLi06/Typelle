@@ -133,6 +133,7 @@ Visit https://example.com/raw and mailto:editor@example.com.
 | Name \\| Label | Code | Right |
 | --- | :---: | ---: |
 | Alpha \\| Beta | \`a | b\` | 9 |
+| Line<br>Break | **Bold**<br>text | 7 |
 
 [Docs][docs], [[Vault/Page|alias]], ![[Vault/Diagram|diagram card]], ![[https://example.com/diagram.png|Diagram]], and note[^n].
 
@@ -191,6 +192,9 @@ $$
         assert(escapedTable.querySelectorAll("td")[1].querySelector("code").textContent === "a | b", "table code span pipes should not split cells");
         assert(escapedTable.querySelectorAll("th")[1].getAttribute("data-md-align") === "center", "center table alignment should render");
         assert(escapedTable.querySelectorAll("td")[2].getAttribute("data-md-align") === "right", "right table alignment should render");
+        const tableBreakRow = Array.from(escapedTable.querySelectorAll("tbody tr")).find((row) => row.textContent.includes("LineBreak"));
+        assert(tableBreakRow && tableBreakRow.querySelector('td br[data-md-html-inline="br"]'), "table cell HTML breaks should render inside cells");
+        assert(tableBreakRow.querySelector("td:nth-child(2) strong").textContent === "Bold", "table cell with break should keep inline formatting");
         assert(preview.querySelector('a[data-md-reference-id="docs"]').getAttribute("data-md-reference-title") === "Docs", "reference link should render with definition metadata");
         assert(preview.querySelector('.wiki-link[data-md-wiki-target="Vault/Page"]').textContent === "alias", "wiki alias should render with target metadata");
         assert(preview.querySelector('.wiki-embed[data-md-wiki-target="Vault/Diagram"][data-md-wiki-alias="diagram card"]'), "wiki embed should render with target and alias metadata");
@@ -946,6 +950,7 @@ Code \`&amp;\` stays literal.`;
           "| Name \\| Label | Code | Right |",
           "| --- | :---: | ---: |",
           "| Alpha \\| Beta | `a \\| b` | 9 |",
+          "| Line<br>Break | **Bold**<br>text | 7 |",
           "[Docs][docs]",
           "[[Vault/Page|alias]]",
           "![[Vault/Diagram|diagram card]]",
@@ -1008,7 +1013,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings, tilde fences, and line highlights, collapsible, aliased, and structured callouts, structured footnotes, semantic nested lists with continuation blocks and ordered starts, footnote backrefs, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, multiline and bracketed reference definitions, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings, tilde fences, and line highlights, collapsible, aliased, and structured callouts, structured footnotes, semantic nested lists with continuation blocks and ordered starts, footnote backrefs, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, table cell breaks, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, multiline and bracketed reference definitions, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();

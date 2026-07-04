@@ -1008,6 +1008,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /getExportScript/i, `${configuration}|${platform} packaged HTML export callout script`);
   assertText(appJs, /md-callout\.is-collapsed/i, `${configuration}|${platform} packaged plain-text collapsed callout export guard`);
   assertText(appJs, /escapeMarkdownTableCell/i, `${configuration}|${platform} packaged table pipe serializer`);
+  assertText(appJs, /cleanMarkdownTableCellText/i, `${configuration}|${platform} packaged table cell break serializer`);
+  assertText(appJs, /tableCellChildMarkdown/i, `${configuration}|${platform} packaged visual table cell child serializer`);
   assertText(appJs, /replaceMarkdownResourceTokens/i, `${configuration}|${platform} packaged inline resource parser`);
   assertText(appJs, /renderInlineLabel/i, `${configuration}|${platform} packaged inline-formatted link label renderer`);
   assertText(appJs, /findMarkdownLinkLabelEnd/i, `${configuration}|${platform} packaged nested inline link label scanner`);
