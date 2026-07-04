@@ -563,6 +563,25 @@ function renderInstallScript(configuration, platforms) {
     "  return ($fullPath.Substring($rootPath.Length) -replace '\\\\', '/')",
     "}",
     "",
+    "function Get-Sha256Hash {",
+    "  param([string]$FilePath)",
+    "  if (Get-Command Get-FileHash -ErrorAction SilentlyContinue) {",
+    "    return (Get-FileHash -LiteralPath $FilePath -Algorithm SHA256).Hash.ToUpperInvariant()",
+    "  }",
+    "  $stream = [System.IO.File]::OpenRead($FilePath)",
+    "  try {",
+    "    $sha256 = [System.Security.Cryptography.SHA256]::Create()",
+    "    try {",
+    "      $bytes = $sha256.ComputeHash($stream)",
+    "      return ([System.BitConverter]::ToString($bytes) -replace '-', '').ToUpperInvariant()",
+    "    } finally {",
+    "      $sha256.Dispose()",
+    "    }",
+    "  } finally {",
+    "    $stream.Dispose()",
+    "  }",
+    "}",
+    "",
     "function Test-ManifestHashes {",
     "  param([string[]]$FilePaths)",
     "  if ($SkipHashCheck) { return }",
@@ -574,7 +593,7 @@ function renderInstallScript(configuration, platforms) {
     "    $entry = @($manifest.files | Where-Object { $_.path -eq $relativePath })",
     "    if ($entry.Count -eq 0) { throw \"manifest.json does not list $relativePath.\" }",
     "    if ($entry.Count -gt 1) { throw \"manifest.json lists $relativePath more than once.\" }",
-    "    $actualHash = (Get-FileHash -LiteralPath $filePath -Algorithm SHA256).Hash.ToUpperInvariant()",
+    "    $actualHash = Get-Sha256Hash -FilePath $filePath",
     "    $expectedHash = [string]$entry[0].sha256",
     "    if ($actualHash -ne $expectedHash.ToUpperInvariant()) {",
     "      throw \"SHA256 mismatch for $relativePath. Expected $expectedHash but found $actualHash.\"",
@@ -963,6 +982,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /formatMarkdownCodeSpan/i, `${configuration}|${platform} packaged inline code-span serializer`);
   assertText(appJs, /parseMarkdownFenceStart/i, `${configuration}|${platform} packaged fenced code info parser`);
   assertText(appJs, /data-md-code-info/i, `${configuration}|${platform} packaged fenced code info metadata`);
+  assertText(appJs, /parseMarkdownCodeLineHighlights/i, `${configuration}|${platform} packaged fenced code line highlight parser`);
+  assertText(appJs, /data-md-code-highlight/i, `${configuration}|${platform} packaged fenced code line highlight metadata`);
   assertText(appJs, /renderFencedCodeBlockMarkdown/i, `${configuration}|${platform} packaged fenced code serializer`);
   assertText(appJs, /escapeMarkdownTableCell/i, `${configuration}|${platform} packaged table pipe serializer`);
   assertText(appJs, /replaceMarkdownResourceTokens/i, `${configuration}|${platform} packaged inline resource parser`);
@@ -1088,6 +1109,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(styles, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel styles`);
   assertText(styles, /\.markdown-body h5/i, `${configuration}|${platform} packaged lower heading styles`);
   assertText(styles, /\.wiki-embed/i, `${configuration}|${platform} packaged wiki embed styles`);
+  assertText(styles, /\.code-row\.is-highlighted/i, `${configuration}|${platform} packaged code line highlight styles`);
 }
 
 function assertText(text, pattern, label) {
@@ -1180,6 +1202,9 @@ function verifyArtifactMetadata(configuration, expectedPlatforms) {
   }
   if (!/\[switch\]\$VerifyOnly/i.test(installScript)) {
     throw new Error(`${configuration} Install.ps1 does not expose -VerifyOnly`);
+  }
+  if (!/function Get-Sha256Hash/i.test(installScript) || !/System\.Security\.Cryptography\.SHA256/i.test(installScript)) {
+    throw new Error(`${configuration} Install.ps1 does not include the SHA256 fallback verifier`);
   }
   if (!/SupportsShouldProcess=\$true/i.test(uninstallScript)) {
     throw new Error(`${configuration} Uninstall.ps1 does not expose -WhatIf support`);

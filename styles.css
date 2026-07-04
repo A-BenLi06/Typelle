@@ -1415,6 +1415,15 @@ textarea:focus-visible {
   white-space: pre;
 }
 
+.code-row.is-highlighted {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.code-row.is-highlighted .code-line-no {
+  color: var(--accent);
+  font-weight: 800;
+}
+
 .markdown-body blockquote {
   margin: 1em 0;
   padding: 0.2em 0 0.2em 1em;

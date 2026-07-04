@@ -2024,12 +2024,17 @@
   }
 
   function renderCodeBlock(code, lang, style, info) {
+    var highlights = parseMarkdownCodeLineHighlights(info || "");
     var rows = code.split("\n").map(function (line, index) {
-      return "<span class=\"code-row\"><span class=\"code-line-no\">" + (index + 1) +
+      var lineNumber = index + 1;
+      return "<span class=\"code-row" + (highlights[lineNumber] ? " is-highlighted" : "") +
+        "\"><span class=\"code-line-no\">" + lineNumber +
         "</span><span class=\"code-line\">" + escapeHtml(line || " ") + "</span></span>";
     }).join("");
     var attrs = " data-lang=\"" + escapeAttr(lang) + "\"";
     if (info && !style) attrs += " data-md-code-info=\"" + encodeDataAttr(info) + "\"";
+    var highlight = formatMarkdownCodeLineHighlights(highlights);
+    if (highlight && !style) attrs += " data-md-code-highlight=\"" + escapeAttr(highlight) + "\"";
     if (style) attrs += " data-md-code-style=\"" + escapeAttr(style) + "\"";
     return "<pre" + attrs + "><code>" + rows + "</code></pre>";
   }
@@ -7871,6 +7876,8 @@
       ".code-row { display: grid; grid-template-columns: 42px 1fr; min-height: 22px; font-family: Consolas, 'Courier New', monospace; font-size: 13px; }",
       ".code-line-no { color: var(--muted); text-align: right; padding: 0 10px 0 0; border-right: 1px solid var(--line); user-select: none; }",
       ".code-line { padding-left: 12px; white-space: pre; }",
+      ".code-row.is-highlighted { background: rgba(45, 107, 255, 0.12); }",
+      ".code-row.is-highlighted .code-line-no { color: var(--accent); font-weight: 800; }",
       "blockquote { margin: 1em 0; padding: 0.2em 0 0.2em 1em; border-left: 4px solid var(--accent); color: var(--muted); }",
       "table { width: 100%; border-collapse: collapse; margin: 1.2em 0; font-family: 'Segoe UI', Arial, sans-serif; font-size: 14px; }",
       "th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }",
@@ -8059,6 +8066,32 @@
   function getMarkdownFenceLanguage(info) {
     var match = String(info || "").match(/^([A-Za-z0-9_-]+)/);
     return match ? match[1] : "";
+  }
+
+  function parseMarkdownCodeLineHighlights(info) {
+    var highlights = {};
+    var match = String(info || "").match(/\{([\d,\s-]+)\}/);
+    if (!match) return highlights;
+    match[1].split(",").forEach(function (part) {
+      var range = String(part || "").trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+      if (!range) return;
+      var start = Math.max(1, Number(range[1]) || 0);
+      var end = Math.max(start, Number(range[2]) || start);
+      for (var line = start; line <= end && line < 10000; line += 1) {
+        highlights[line] = true;
+      }
+    });
+    return highlights;
+  }
+
+  function formatMarkdownCodeLineHighlights(highlights) {
+    return Object.keys(highlights || {}).map(function (line) {
+      return Number(line);
+    }).filter(function (line) {
+      return line > 0;
+    }).sort(function (left, right) {
+      return left - right;
+    }).join(",");
   }
 
   function formatMarkdownCodeSpan(value) {

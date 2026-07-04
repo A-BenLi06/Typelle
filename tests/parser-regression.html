@@ -656,8 +656,11 @@ Not Setext
         const fencedInfoMarkdown = [
           "# Fence Info",
           "",
-          "````js title=\"Demo\" {1}",
+          "````js title=\"Demo\" {1,3-4}",
           "const fence = \"```\";",
+          "const other = true;",
+          "console.log(fence);",
+          "return other;",
           "````",
           "",
           "~~~mermaid title=\"Flow\"",
@@ -670,11 +673,14 @@ Not Setext
         const infoDiagram = preview.querySelector(".md-diagram");
         assert(infoPre && infoPre.textContent.includes('const fence = "```";'), "fenced code with info string should render");
         assert(infoPre.getAttribute("data-md-code-info"), "fenced code info string should keep metadata");
+        assert(infoPre.getAttribute("data-md-code-highlight") === "1,3,4", "fenced code line highlights should keep normalized metadata");
+        const highlightedCodeRows = Array.from(infoPre.querySelectorAll(".code-row.is-highlighted .code-line-no")).map((node) => node.textContent).join(",");
+        assert(highlightedCodeRows === "1,3,4", "fenced code line highlights should render selected rows");
         assert(infoDiagram && infoDiagram.getAttribute("data-md-diagram-info"), "diagram fence info string should keep metadata");
         assert(infoDiagram.querySelector(".diagram-title").textContent === "mermaid", "diagram info string should still use first token as diagram language");
         await syncFromPreview(win);
         const fencedInfoRoundTrip = normalize(source.value);
-        assert(fencedInfoRoundTrip.includes('````js title="Demo" {1}\nconst fence = "```";\n````'), "fenced code info string should round-trip with a long enough fence");
+        assert(fencedInfoRoundTrip.includes('````js title="Demo" {1,3-4}\nconst fence = "```";\nconst other = true;\nconsole.log(fence);\nreturn other;\n````'), "fenced code info string should round-trip with a long enough fence");
         assert(fencedInfoRoundTrip.includes('```mermaid title="Flow"\ngraph TD\n  A --> B\n```'), "diagram fence info string should round-trip");
 
         step("markdown comments");
@@ -850,7 +856,7 @@ Code \`&amp;\` stays literal.`;
         assert(!hasOverflow, "parser regression page should not create horizontal app overflow");
 
         result.className = "pass";
-        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
+        result.textContent = "PASS\ncomplex markdown render, complex round trip, Unicode heading anchors, setext headings, ATX closing headings, indented code blocks, fenced code info strings and line highlights, markdown comments, raw HTML preservation, HTML entity preservation, variable backtick code spans, paragraph hard breaks, blockquote nested blocks, thematic breaks, inline marker variants, escaped inline punctuation, escaped table and code-span pipes, parenthesized inline URL handling, nested and inline-formatted resource labels, wiki links and embeds, angle-bracket inline destinations, reference link variants, reference image variants, autolink trailing punctuation, angle autolinks, www autolinks, bare email autolinks, inline title variants, fenced definition safety, unsafe URL handling, and layout regression checks passed.";
       }
 
       localStorage.clear();
