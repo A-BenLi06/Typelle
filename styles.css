@@ -1618,6 +1618,18 @@ textarea:focus-visible {
   margin-bottom: 0;
 }
 
+.md-list-continuation {
+  margin: 0.45em 0;
+}
+
+.md-list-continuation > :first-child {
+  margin-top: 0;
+}
+
+.md-list-continuation > :last-child {
+  margin-bottom: 0;
+}
+
 .footnote-body > :first-child {
   margin-top: 0;
 }

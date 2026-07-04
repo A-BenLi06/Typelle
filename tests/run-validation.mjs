@@ -992,6 +992,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /data-md-list-continuation/i, `${configuration}|${platform} packaged list continuation metadata`);
   assertText(appJs, /md-list-block/i, `${configuration}|${platform} packaged semantic nested list wrapper`);
   assertText(appJs, /renderListItemMarkdown/i, `${configuration}|${platform} packaged semantic nested list serializer`);
+  assertText(appJs, /renderListContinuationMarkdown/i, `${configuration}|${platform} packaged list continuation serializer`);
   assertText(appJs, /getDirectTaskCheckbox/i, `${configuration}|${platform} packaged direct task checkbox guard`);
   assertText(appJs, /parseMarkdownCalloutHeader/i, `${configuration}|${platform} packaged collapsible callout parser`);
   assertText(appJs, /data-md-callout-fold/i, `${configuration}|${platform} packaged collapsible callout metadata`);
@@ -1139,6 +1140,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(styles, /\.md-callout\.is-collapsed \.callout-body/i, `${configuration}|${platform} packaged collapsed callout body styles`);
   assertText(styles, /\.md-callout\.question/i, `${configuration}|${platform} packaged aliased callout tone styles`);
   assertText(styles, /\.md-list-block/i, `${configuration}|${platform} packaged semantic nested list wrapper styles`);
+  assertText(styles, /\.md-list-continuation/i, `${configuration}|${platform} packaged list continuation block styles`);
   assertText(styles, /\.footnote-body/i, `${configuration}|${platform} packaged structured footnote body styles`);
   assertText(styles, /\.footnote-backrefs/i, `${configuration}|${platform} packaged footnote backlink styles`);
 }

@@ -2377,15 +2377,17 @@
     }
     if (!target) target = stack.length > 1 ? stack[stack.length - 1].item : null;
     if (!target) return;
+    var blockIndent = target.indent + 1;
+    var text = stripMarkdownListContinuationPrefix(line, blockIndent);
     var previous = target.blocks[target.blocks.length - 1];
     if (previous && previous.type === "continuation") {
-      previous.lines.push(continuation.text);
+      previous.lines.push(text);
       return;
     }
     target.blocks.push({
       type: "continuation",
-      indent: continuation.indent,
-      lines: [continuation.text],
+      indent: blockIndent,
+      lines: [text],
     });
   }
 
@@ -2450,13 +2452,10 @@
   }
 
   function renderListContinuation(block, references, footnotes, renderContext) {
-    return "<p data-md-list-continuation=\"true\" data-md-indent=\"" + Number(block.indent || 0) + "\">" +
-      (block.lines || []).map(function (line, index) {
-        var hardBreak = index < block.lines.length - 1 ? getMarkdownHardBreakKind(line) : "";
-        var text = hardBreak ? stripMarkdownHardBreak(line, hardBreak) : line;
-        return renderInline(text, references, footnotes, renderContext) +
-          (index < block.lines.length - 1 ? hardBreak ? "<br data-md-hard-break=\"" + hardBreak + "\">" : " " : "");
-      }).join("") + "</p>";
+    return "<div class=\"md-list-continuation\" data-md-list-continuation=\"true\" data-md-indent=\"" +
+      Number(block.indent || 0) + "\">" +
+      renderQuoteBlocks(block.lines || [], references, footnotes, {}, renderContext) +
+      "</div>";
   }
 
   function registerFootnoteReference(id, renderContext) {
@@ -3293,8 +3292,30 @@
     if (width < 2) return null;
     return {
       indent: Math.max(1, Math.floor(width / 2)),
-      text: match[2] || "",
+      width: width,
     };
+  }
+
+  function stripMarkdownListContinuationPrefix(line, indent) {
+    var text = String(line || "");
+    var targetWidth = Math.max(1, Number(indent) || 1) * 2;
+    var width = 0;
+    var index = 0;
+    while (index < text.length && width < targetWidth) {
+      var character = text.charAt(index);
+      if (character === " ") {
+        width += 1;
+        index += 1;
+        continue;
+      }
+      if (character === "\t") {
+        width += 2;
+        index += 1;
+        continue;
+      }
+      break;
+    }
+    return text.slice(index);
   }
 
   function isIndentedCodeLine(line) {
@@ -7170,7 +7191,7 @@
           var childTag = child.tagName.toLowerCase();
           if (childTag === "ul" || childTag === "ol" || childTag === "button") return "";
           if (childTag === "input" && (child.getAttribute("type") || "").toLowerCase() === "checkbox") return "";
-          if (childTag === "p" && child.getAttribute("data-md-list-continuation") === "true") return "";
+          if (child.getAttribute("data-md-list-continuation") === "true") return "";
         }
         return walk(child);
       }).join("").replace(/\n+/g, " "));
@@ -7178,7 +7199,7 @@
     function renderListContinuationMarkdown(node, fallbackIndent) {
       var indent = Math.max(Number(fallbackIndent) || 1, Number(node.getAttribute("data-md-indent")) || 0);
       var prefix = "  ".repeat(indent);
-      var text = walk(node).replace(/^\n+|\n+$/g, "");
+      var text = Array.prototype.map.call(node.childNodes || [], walk).join("").replace(/^\n+|\n+$/g, "");
       if (!text) return "";
       return text.split("\n").map(function (line) {
         return prefix + line;
@@ -7201,7 +7222,7 @@
       var nested = Array.prototype.map.call(node.children || [], function (child) {
         var childTag = child.tagName && child.tagName.toLowerCase();
         if (childTag === "ul" || childTag === "ol") return renderListMarkdown(child);
-        return childTag === "p" && child.getAttribute("data-md-list-continuation") === "true"
+        return child.getAttribute("data-md-list-continuation") === "true"
           ? renderListContinuationMarkdown(child, indent + 1)
           : "";
       }).join("");
@@ -8302,6 +8323,9 @@
       ".footnote-backref { color: var(--muted); }",
       ".md-list-block > :first-child { margin-top: 0; }",
       ".md-list-block > :last-child { margin-bottom: 0; }",
+      ".md-list-continuation { margin: 0.45em 0; }",
+      ".md-list-continuation > :first-child { margin-top: 0; }",
+      ".md-list-continuation > :last-child { margin-bottom: 0; }",
       ".footnote-body > :first-child { margin-top: 0; }",
       ".footnote-body > :last-child { margin-bottom: 0; }",
       ".md-image { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); }",
