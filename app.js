@@ -89,6 +89,7 @@
   var replaceInput = document.getElementById("replaceInput");
   var searchCaseToggle = document.getElementById("searchCaseToggle");
   var searchWholeWordToggle = document.getElementById("searchWholeWordToggle");
+  var searchRegexToggle = document.getElementById("searchRegexToggle");
   var matchStatus = document.getElementById("matchStatus");
   var inlineToolbar = document.getElementById("inlineToolbar");
   var slashMenu = document.getElementById("slashMenu");
@@ -739,6 +740,7 @@
     searchInput.addEventListener("keydown", handleSearchKeydown);
     searchCaseToggle.addEventListener("change", function () { updateSearch(false); });
     searchWholeWordToggle.addEventListener("change", function () { updateSearch(false); });
+    searchRegexToggle.addEventListener("change", function () { updateSearch(false); });
     replaceInput.addEventListener("keydown", handleAppShortcut);
     replaceInput.addEventListener("keydown", handleReplaceKeydown);
     document.getElementById("prevMatchBtn").addEventListener("click", function () { jumpMatch(-1); });
@@ -7605,10 +7607,11 @@
 
   function updateSearch(allowJump) {
     var query = searchInput.value;
-    state.matches = findSearchMatches(input.value, query);
+    var pattern = createSearchPattern(query);
+    state.matches = findSearchMatches(input.value, query, pattern);
     state.matchIndex = -1;
-    matchStatus.textContent = state.matches.length + " matches";
-    highlightPreview();
+    matchStatus.textContent = pattern.error ? pattern.error : state.matches.length + " matches";
+    highlightPreview(pattern);
     if (allowJump !== false && state.matches.length) jumpMatch(1);
   }
 
@@ -7616,13 +7619,31 @@
     return {
       caseSensitive: Boolean(searchCaseToggle && searchCaseToggle.checked),
       wholeWord: Boolean(searchWholeWordToggle && searchWholeWordToggle.checked),
+      regex: Boolean(searchRegexToggle && searchRegexToggle.checked),
     };
   }
 
-  function findSearchMatches(value, query) {
+  function createSearchPattern(query, options) {
+    var searchOptions = options || getSearchOptions();
+    if (!query || !searchOptions.regex) return { options: searchOptions };
+    try {
+      return {
+        options: searchOptions,
+        regex: new RegExp(query, "g" + (searchOptions.caseSensitive ? "" : "i") + "m"),
+        singleRegex: new RegExp(query, (searchOptions.caseSensitive ? "" : "i") + "m"),
+      };
+    } catch (error) {
+      return { options: searchOptions, error: "Invalid regex" };
+    }
+  }
+
+  function findSearchMatches(value, query, pattern) {
     var matches = [];
     if (!query) return matches;
-    var options = getSearchOptions();
+    var searchPattern = pattern || createSearchPattern(query);
+    var options = searchPattern.options || getSearchOptions();
+    if (searchPattern.error) return matches;
+    if (options.regex) return findRegexSearchMatches(value, searchPattern.regex, options);
     var haystack = options.caseSensitive ? value : value.toLowerCase();
     var needle = options.caseSensitive ? query : query.toLowerCase();
     var pos = haystack.indexOf(needle);
@@ -7634,6 +7655,29 @@
       pos = haystack.indexOf(needle, pos + Math.max(1, needle.length));
     }
     return matches;
+  }
+
+  function findRegexSearchMatches(value, regex, options) {
+    var matches = [];
+    if (!regex) return matches;
+    regex.lastIndex = 0;
+    var match;
+    while ((match = regex.exec(value)) !== null) {
+      var text = match[0] || "";
+      var start = match.index;
+      var end = start + text.length;
+      if (text && (!options.wholeWord || isWholeWordMatch(value, start, end))) {
+        matches.push({ start: start, end: end });
+      }
+      if (!text) regex.lastIndex = match.index + 1;
+    }
+    return matches;
+  }
+
+  function getSearchReplacementText(matchText, replacement) {
+    var pattern = createSearchPattern(searchInput.value);
+    if (!pattern.options.regex || pattern.error || !pattern.singleRegex) return replacement;
+    return String(matchText || "").replace(pattern.singleRegex, replacement);
   }
 
   function isWholeWordMatch(value, start, end) {
@@ -7658,7 +7702,8 @@
     var match = state.matches[state.matchIndex];
     if (!match) return;
     var replacement = replaceInput.value;
-    setInputValue(input.value.slice(0, match.start) + replacement + input.value.slice(match.end), match.start, match.start + replacement.length);
+    var replacementText = getSearchReplacementText(input.value.slice(match.start, match.end), replacement);
+    setInputValue(input.value.slice(0, match.start) + replacementText + input.value.slice(match.end), match.start, match.start + replacementText.length);
     updateSearch();
   }
 
@@ -7670,28 +7715,30 @@
     var replacement = replaceInput.value;
     var value = input.value;
     for (var i = matches.length - 1; i >= 0; i -= 1) {
-      value = value.slice(0, matches[i].start) + replacement + value.slice(matches[i].end);
+      var matchReplacement = getSearchReplacementText(value.slice(matches[i].start, matches[i].end), replacement);
+      value = value.slice(0, matches[i].start) + matchReplacement + value.slice(matches[i].end);
     }
     var cursor = Math.min(input.selectionStart, value.length);
     setInputValue(value, cursor, cursor);
     updateSearch(false);
   }
 
-  function highlightPreview() {
+  function highlightPreview(pattern) {
     var query = searchInput.value;
     clearSearchHighlights();
-    if (!query) return;
+    var searchPattern = pattern || createSearchPattern(query);
+    if (!query || searchPattern.error) return;
     var walker = document.createTreeWalker(preview, NodeFilter.SHOW_TEXT, {
       acceptNode: function (node) {
         if (node.parentElement && node.parentElement.closest("script, style")) return NodeFilter.FILTER_REJECT;
-        return findSearchMatches(node.nodeValue, query).length ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        return findSearchMatches(node.nodeValue, query, searchPattern).length ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       },
     });
     var nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach(function (node) {
       var value = node.nodeValue;
-      var matches = findSearchMatches(value, query);
+      var matches = findSearchMatches(value, query, searchPattern);
       var frag = document.createDocumentFragment();
       var pos = 0;
       matches.forEach(function (match) {

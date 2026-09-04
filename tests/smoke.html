@@ -150,6 +150,7 @@
         const replace = doc.getElementById("replaceInput");
         const searchCase = doc.getElementById("searchCaseToggle");
         const searchWholeWord = doc.getElementById("searchWholeWordToggle");
+        const searchRegex = doc.getElementById("searchRegexToggle");
         const replaceAll = doc.getElementById("replaceAllBtn");
         const undo = doc.getElementById("undoBtn");
         const redo = doc.getElementById("redoBtn");
@@ -1315,6 +1316,23 @@
         assert(source.value.includes("done omega alphabet done beta"), "case-insensitive whole-word replace should keep partial words");
         searchWholeWord.checked = false;
         searchWholeWord.dispatchEvent(new Event("change", { bubbles: true }));
+        source.value = "# Regex Search\n\nrelease-10 release-22 draft-7 release-final";
+        input(source);
+        searchRegex.checked = true;
+        searchRegex.dispatchEvent(new Event("change", { bubbles: true }));
+        search.value = "release-(\\d+)";
+        input(search);
+        assert(doc.getElementById("matchStatus").textContent === "1 / 2 matches", "regex search should find numeric release matches");
+        assert(doc.querySelectorAll("#preview mark.search-hit").length === 2, "regex search should highlight rendered matches");
+        replace.value = "v$1";
+        input(replace);
+        replaceAll.click();
+        assert(source.value.includes("v10 v22 draft-7 release-final"), "regex replace should support capture-group replacements");
+        search.value = "[";
+        input(search);
+        assert(doc.getElementById("matchStatus").textContent === "Invalid regex", "invalid regex should surface a search status instead of throwing");
+        searchRegex.checked = false;
+        searchRegex.dispatchEvent(new Event("change", { bubbles: true }));
 
         step("keyboard search replace");
         source.value = "# Keyboard Search\n\nalpha beta alpha gamma alpha";
@@ -1644,7 +1662,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, keyboard search/replace, Markdown TOC duplicate and Unicode anchors, plain-text export/copy, self-contained HTML export, clipboard copy, native rich HTML clipboard copy, safe rich HTML paste conversion, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+S/Ctrl+Shift+S save shortcuts, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, safe Markdown link/image formatting, dropped multi-file merge, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki/embed editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual collapsible callout editing, visual list editing, visual ordered list continuation, visual display math editing, visual diagram editing, visual image editing, visual code tools, code line highlights, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual table cell breaks, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, regex search/replace, keyboard search/replace, Markdown TOC duplicate and Unicode anchors, plain-text export/copy, self-contained HTML export, clipboard copy, native rich HTML clipboard copy, safe rich HTML paste conversion, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+S/Ctrl+Shift+S save shortcuts, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, safe Markdown link/image formatting, dropped multi-file merge, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki/embed editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual collapsible callout editing, visual list editing, visual ordered list continuation, visual display math editing, visual diagram editing, visual image editing, visual code tools, code line highlights, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual table cell breaks, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

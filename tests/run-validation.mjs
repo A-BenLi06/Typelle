@@ -939,6 +939,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(indexHtml, /id="markdownInput"/i, `${configuration}|${platform} packaged editor surface`);
   assertText(indexHtml, /id="searchCaseToggle"/i, `${configuration}|${platform} packaged search case option`);
   assertText(indexHtml, /id="searchWholeWordToggle"/i, `${configuration}|${platform} packaged whole-word search option`);
+  assertText(indexHtml, /id="searchRegexToggle"/i, `${configuration}|${platform} packaged regex search option`);
   assertText(indexHtml, /id="aboutModal"/i, `${configuration}|${platform} packaged about surface`);
   assertText(indexHtml, /id="aboutRecovery"/i, `${configuration}|${platform} packaged autosave recovery about field`);
   assertText(indexHtml, /id="backupInput"/i, `${configuration}|${platform} packaged workspace backup input`);
@@ -1083,6 +1084,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /focusReplace/i, `${configuration}|${platform} packaged standard replace shortcut`);
   assertText(appJs, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel state`);
   assertText(appJs, /findSearchMatches/i, `${configuration}|${platform} packaged search option matcher`);
+  assertText(appJs, /createSearchPattern/i, `${configuration}|${platform} packaged regex search compiler`);
+  assertText(appJs, /getSearchReplacementText/i, `${configuration}|${platform} packaged regex replacement formatter`);
   assertText(appJs, /isWholeWordMatch/i, `${configuration}|${platform} packaged whole-word search matcher`);
   assertText(appJs, /F3/i, `${configuration}|${platform} packaged find-next shortcut`);
   assertText(appJs, /promptGoToLine/i, `${configuration}|${platform} packaged go-to-line command`);

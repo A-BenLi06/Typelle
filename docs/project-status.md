@@ -27,7 +27,7 @@ Date checked: 2026-07-03
 - The browser document title and native UWP window title follow the current document name and add an `*` marker while file changes are unsaved.
 - The native UWP title bar colors follow the editor light/dark theme through the WebView bridge.
 - Print/PDF requests use a shared editor command and `Ctrl+P`; the browser path calls `window.print()` and the UWP path routes through the WebView bridge.
-- Search supports standard `Ctrl+F`, `Ctrl+H`, `F3`, and `Shift+F3` shortcuts from editor and non-editor controls, reveals the search/replace panel on narrow layouts, supports case-sensitive and whole-word matching, plus Enter/Shift+Enter navigation in the search field and Enter/Ctrl+Enter replacement from the replace field.
+- Search supports standard `Ctrl+F`, `Ctrl+H`, `F3`, and `Shift+F3` shortcuts from editor and non-editor controls, reveals the search/replace panel on narrow layouts, supports case-sensitive, whole-word, and regex matching with capture-group replacements, plus Enter/Shift+Enter navigation in the search field and Enter/Ctrl+Enter replacement from the replace field.
 - Status bar document and selected-text statistics count Latin words plus CJK readable characters, so Chinese/Japanese/Korean prose is not treated as a single word for reading-time estimates.
 - File/view shortcuts such as command palette, settings, theme switching, focus, `Ctrl+S` save, `Ctrl+Shift+S` Markdown Save As, and Print/PDF route through an application-level shortcut handler so they still work outside the main editor surface.
 - Source-formatting shortcuts cover inline Markdown wrappers, `Ctrl+Shift+X` strikethrough, `Ctrl+Shift+H` highlight, `Ctrl+0` paragraph conversion, `Ctrl+1` through `Ctrl+6` headings, comment toggling, bullets, ordered lists, tasks, quotes, and block move/duplicate/delete operations from the keyboard.
@@ -57,6 +57,8 @@ Smoke, parser regression, and package-content checks now also cover fenced code 
 Smoke, parser regression, and package-content checks now also cover Markdown table cell line breaks, including source `<br>` rendering, visual table-cell break synchronization, escaped pipes, code-span pipes, and alignment marker serialization.
 
 Parser regression and package-content checks now also cover the safe inline HTML allowlist, including raw `<ins>`, `<u>`, `<s>`, `<del>`, and `<mark>` round trips plus visual-sync hardening that refuses forged unsafe inline HTML metadata.
+
+Smoke and package-content checks now also cover regex search and replace, including rendered search highlights, invalid-regex status feedback, and capture-group replacement text.
 
 Smoke, parser regression, and package-content checks now also cover Obsidian-style callout aliases and collapsible `+`/`-` markers, including rendered fold state, visual editing, exported HTML toggles, and Markdown serialization.
 
