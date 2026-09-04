@@ -17,6 +17,7 @@ Date checked: 2026-07-03
 - The command palette can copy the current Markdown source, a complete self-contained HTML document, or rendered plain text to the clipboard; the UWP host provides native Windows text clipboard support plus rich HTML clipboard payloads with rendered-text fallback.
 - The command palette can copy the current native file path when the UWP host has a bound `StorageFile`.
 - The command palette can share the current document through the Windows share UI with Markdown text, a standalone HTML payload, and a temporary `.md` file attachment when running in the UWP host.
+- The editor has two replicated UI skins selected in Settings or the command palette (`Switch UI style (Typora / Obsidian)`): the Typora skin mirrors the published Typora `github.css` values (white page, `#333` text, Open Sans, 1.6 line height, centered column capped at 860px, `#4183c4` links, `#eee` H1/H2 underlines, `#dfe2e5` quote/table rules, `#f3f4f4` inline code, `#f8f8f8` fences, `#fafafa` sidebar) and the Obsidian skin mirrors the published Obsidian default theme values (`#1e1e1e` editor / `#161616` chrome dark, `#ffffff` / `#f2f3f5` light, `#dadada` / `#222222` text, purple accent `#8b6cef`, workspace ribbon with sidebar/search/settings actions, tab-strip title bar, right-aligned status bar); `data-ui` drives the skin, the choice persists through autosave and workspace backups, and `.app-shell` now sets `color: var(--ink)` so dark-theme body text resolves the themed ink color.
 - The UWP package registers as a Windows share target for shared `.md`, `.markdown`, and `.txt` files, common image files, plus Text, HTML, WebLink, and Bitmap payloads; incoming HTML share payloads are converted into editable Markdown, WebLink payloads open as Markdown links, image shares open as Markdown data images, and multiple shared files are merged into one sectioned unbound document.
 - Browser/editor drag-and-drop keeps single Markdown/text files as a normal opened document, and merges multiple dropped Markdown/text/image files into one sectioned unbound draft so Save does not overwrite a previous native file.
 - Link and image insertion paths normalize Markdown labels, destinations, and titles for pasted URLs, toolbar commands, rich HTML paste, pasted images, and dropped images.
@@ -59,6 +60,8 @@ Smoke, parser regression, and package-content checks now also cover Markdown tab
 Parser regression and package-content checks now also cover the safe inline HTML allowlist, including raw `<ins>`, `<u>`, `<s>`, `<del>`, and `<mark>` round trips plus visual-sync hardening that refuses forged unsafe inline HTML metadata.
 
 Smoke and package-content checks now also cover regex search and replace, including rendered search highlights, invalid-regex status feedback, and capture-group replacement text.
+
+Smoke and package-content checks now also cover the UI style skins: the default `data-ui="typora"` attribute, segmented-button switching to `data-ui="obsidian"`, ribbon panel/search/settings actions, and workspace backup round trips that carry the `uiStyle` value.
 
 Smoke, parser regression, and package-content checks now also cover Obsidian-style callout aliases and collapsible `+`/`-` markers, including rendered fold state, visual editing, exported HTML toggles, and Markdown serialization.
 

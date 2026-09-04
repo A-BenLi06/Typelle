@@ -7,7 +7,12 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <div class="app-shell" data-theme="light" data-mode="write" data-focus="off">
+    <div class="app-shell" data-theme="light" data-mode="write" data-focus="off" data-ui="typora">
+      <nav class="ribbon" aria-label="Workspace ribbon">
+        <button id="ribbonFilesBtn" title="Toggle sidebar" aria-label="Toggle sidebar"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
+        <button id="ribbonSearchBtn" title="Search" aria-label="Search"><span class="mdl2" aria-hidden="true">&#xE721;</span></button>
+        <button id="ribbonSettingsBtn" title="Settings" aria-label="Settings"><span class="mdl2" aria-hidden="true">&#xE713;</span></button>
+      </nav>
       <header class="topbar">
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">M</div>
@@ -367,6 +372,13 @@
         <div class="settings-header">
           <div class="section-title">Settings</div>
           <button id="settingsCloseBtn" type="button" title="Close settings">Close</button>
+        </div>
+        <div class="settings-row ui-style-row">
+          <span>UI style</span>
+          <div class="mode-switch" role="group" aria-label="UI style">
+            <button id="uiStyleTypora" class="segmented" data-ui-style="typora" type="button">Typora</button>
+            <button id="uiStyleObsidian" class="segmented" data-ui-style="obsidian" type="button">Obsidian</button>
+          </div>
         </div>
         <label class="settings-row">
           <span>Font size</span>

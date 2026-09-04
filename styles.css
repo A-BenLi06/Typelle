@@ -1885,3 +1885,463 @@ mark.search-hit {
     color: #111;
   }
 }
+
+/* ==========================================================================
+   UI style skins - Typora (github.css) and Obsidian (default theme)
+   Replicated from published references:
+   - Typora github theme: #fff page, #333 text, Open Sans, 1.6 line height,
+     #4183c4 links, h1 2.25em / h2 1.75em with #eee underline, #dfe2e5 rules,
+     #f3f4f4 inline code, #f8f8f8 fences with #e7eaed border, #fafafa sidebar.
+   - Obsidian default theme: #1e1e1e editor / #161616 chrome on dark,
+     #ffffff editor / #f2f3f5 chrome on light, #dadada / #222222 text,
+     purple accent hsl(254, 80%, 68%), ribbon bar, tab strip, status bar.
+   ========================================================================== */
+
+:root {
+  --md-strong-border: #eeeeee;
+  --md-rule: #dfe2e5;
+  --md-fence-border: #e7eaed;
+  --md-inline-code-bg: #f3f4f4;
+  --md-th-bg: #f8f8f8;
+  --md-hr: #e7e7e7;
+}
+
+/* --- Typora skin ------------------------------------------------------- */
+
+.app-shell[data-ui="typora"] {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel-alt: #fafafa;
+  --ink: #333333;
+  --muted: #777777;
+  --line: #e5e5e5;
+  --accent: #4183c4;
+  --accent-ink: #ffffff;
+  --code: #f8f8f8;
+  --shadow: 0 6px 18px rgba(20, 24, 28, 0.1);
+  --sans: "Open Sans", "Clear Sans", "Helvetica Neue", Helvetica, Arial, "Segoe UI", sans-serif;
+  --md-strong-border: #eeeeee;
+  --md-rule: #dfe2e5;
+  --md-fence-border: #e7eaed;
+  --md-inline-code-bg: #f3f4f4;
+  --md-th-bg: #f8f8f8;
+  --md-hr: #e7e7e7;
+}
+
+.app-shell[data-theme="dark"][data-ui="typora"] {
+  --bg: #363b40;
+  --panel: #363b40;
+  --panel-alt: #2e3338;
+  --ink: #c8ccd0;
+  --muted: #8d949a;
+  --line: #4a5055;
+  --accent: #4e9acf;
+  --accent-ink: #10231f;
+  --code: #2e3438;
+  --shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  --md-strong-border: #4a5055;
+  --md-rule: #4a5157;
+  --md-fence-border: #4a5157;
+  --md-inline-code-bg: #31373c;
+  --md-th-bg: #32383d;
+  --md-hr: #4a5055;
+}
+
+.app-shell[data-ui="typora"] .markdown-body {
+  font-family: var(--sans);
+  line-height: 1.6;
+  max-width: min(var(--editor-line-width, 780px), 860px);
+  width: min(var(--editor-line-width, 780px), 860px, calc(100% - 56px));
+}
+
+.app-shell[data-ui="typora"] .markdown-body h1,
+.app-shell[data-ui="typora"] .markdown-body h2,
+.app-shell[data-ui="typora"] .markdown-body h3,
+.app-shell[data-ui="typora"] .markdown-body h4,
+.app-shell[data-ui="typora"] .markdown-body h5,
+.app-shell[data-ui="typora"] .markdown-body h6 {
+  line-height: 1.4;
+  margin: 1rem 0 1rem;
+  color: var(--ink);
+}
+
+.app-shell[data-ui="typora"] .markdown-body h1 {
+  font-size: 2.25em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--md-strong-border);
+}
+
+.app-shell[data-ui="typora"] .markdown-body h2 {
+  font-size: 1.75em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--md-strong-border);
+}
+
+.app-shell[data-ui="typora"] .markdown-body h3 {
+  font-size: 1.5em;
+}
+
+.app-shell[data-ui="typora"] .markdown-body h4 {
+  font-size: 1.25em;
+}
+
+.app-shell[data-ui="typora"] .markdown-body h5 {
+  font-size: 1em;
+}
+
+.app-shell[data-ui="typora"] .markdown-body h6 {
+  font-size: 1em;
+  color: var(--muted);
+}
+
+.app-shell[data-ui="typora"] .markdown-body blockquote {
+  border-left: 4px solid var(--md-rule);
+  padding: 0 15px;
+  color: var(--muted);
+}
+
+.app-shell[data-ui="typora"] .markdown-body code {
+  border: 0;
+  border-radius: 3px;
+  background: var(--md-inline-code-bg);
+  padding: 0.08em 0.3em;
+}
+
+.app-shell[data-ui="typora"] .markdown-body pre {
+  border: 1px solid var(--md-fence-border);
+  border-radius: 3px;
+  background: var(--code);
+}
+
+.app-shell[data-ui="typora"] .markdown-body th,
+.app-shell[data-ui="typora"] .markdown-body td {
+  border-color: var(--md-rule);
+}
+
+.app-shell[data-ui="typora"] .markdown-body th {
+  background: var(--md-th-bg);
+}
+
+.app-shell[data-ui="typora"] .markdown-body hr {
+  height: 2px;
+  background: var(--md-hr);
+}
+
+.app-shell[data-ui="typora"] .topbar,
+.app-shell[data-ui="typora"] .formatbar,
+.app-shell[data-ui="typora"] .statusbar {
+  border-color: var(--line);
+  background: var(--panel);
+}
+
+/* --- Obsidian skin ------------------------------------------------------ */
+
+.app-shell[data-ui="obsidian"] {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel-alt: #f2f3f5;
+  --ink: #222222;
+  --muted: #5c5c5c;
+  --line: #e3e3e3;
+  --accent: #8b6cef;
+  --accent-ink: #ffffff;
+  --code: #f5f5f5;
+  --shadow: 0 8px 22px rgba(15, 18, 22, 0.14);
+  --md-strong-border: transparent;
+  --md-rule: #e3e3e3;
+  --md-fence-border: transparent;
+  --md-inline-code-bg: #ececee;
+  --md-th-bg: #f2f3f5;
+  --md-hr: #e3e3e3;
+}
+
+.app-shell[data-theme="dark"][data-ui="obsidian"] {
+  --bg: #1e1e1e;
+  --panel: #1e1e1e;
+  --panel-alt: #161616;
+  --ink: #dadada;
+  --muted: #999999;
+  --line: #2a2a2a;
+  --accent: #8b6cef;
+  --accent-ink: #ffffff;
+  --code: #1a1a1a;
+  --shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  --md-strong-border: transparent;
+  --md-rule: #2a2a2a;
+  --md-fence-border: transparent;
+  --md-inline-code-bg: #2b2b2b;
+  --md-th-bg: #202020;
+  --md-hr: #2a2a2a;
+}
+
+.ribbon {
+  display: none;
+}
+
+.app-shell[data-ui="obsidian"] .markdown-body {
+  font-family: var(--sans);
+  line-height: 1.55;
+  max-width: min(var(--editor-line-width, 780px), 700px);
+  width: min(var(--editor-line-width, 780px), 700px, calc(100% - 56px));
+}
+
+.app-shell[data-ui="obsidian"] .markdown-body h1,
+.app-shell[data-ui="obsidian"] .markdown-body h2,
+.app-shell[data-ui="obsidian"] .markdown-body h3,
+.app-shell[data-ui="obsidian"] .markdown-body h4,
+.app-shell[data-ui="obsidian"] .markdown-body h5,
+.app-shell[data-ui="obsidian"] .markdown-body h6 {
+  color: var(--ink);
+  line-height: 1.3;
+  margin: 1.4em 0 0.5em;
+}
+
+.app-shell[data-ui="obsidian"] .markdown-body h1 { font-size: 1.8em; }
+.app-shell[data-ui="obsidian"] .markdown-body h2 { font-size: 1.5em; }
+.app-shell[data-ui="obsidian"] .markdown-body h3 { font-size: 1.3em; }
+.app-shell[data-ui="obsidian"] .markdown-body h4 { font-size: 1.2em; }
+.app-shell[data-ui="obsidian"] .markdown-body h5 { font-size: 1.1em; }
+.app-shell[data-ui="obsidian"] .markdown-body h6 { font-size: 1em; color: var(--muted); }
+
+.app-shell[data-ui="obsidian"] .markdown-body a {
+  color: var(--accent);
+}
+
+.app-shell[data-ui="obsidian"] .markdown-body blockquote {
+  border-left: 2px solid var(--md-rule);
+  color: var(--ink);
+}
+
+.app-shell[data-ui="obsidian"] .markdown-body code {
+  border: 0;
+  border-radius: 4px;
+  background: var(--md-inline-code-bg);
+}
+
+.app-shell[data-ui="obsidian"] .markdown-body pre {
+  border: 0;
+  border-radius: 6px;
+  background: var(--code);
+}
+
+.app-shell[data-ui="obsidian"] .markdown-body th {
+  background: var(--md-th-bg);
+}
+
+.app-shell[data-ui="obsidian"] .markdown-body hr {
+  height: 2px;
+  background: var(--md-hr);
+}
+
+.app-shell[data-ui="obsidian"] .statusbar {
+  background: var(--panel-alt);
+}
+
+.app-shell[data-ui="obsidian"] .preview-pane {
+  background: var(--panel);
+}
+
+.app-shell[data-ui="obsidian"] .mode-switch {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  gap: 2px;
+}
+
+.app-shell[data-ui="obsidian"] .mode-switch .segmented {
+  min-width: 52px;
+  min-height: 26px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.app-shell[data-ui="obsidian"] .mode-switch .segmented + .segmented {
+  border-left: 0;
+}
+
+.app-shell[data-ui="obsidian"] .mode-switch .segmented.active {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.app-shell[data-ui="obsidian"] .side-panel {
+  background: var(--panel-alt);
+}
+
+.app-shell[data-ui="obsidian"] .panel-tabs {
+  padding: 8px;
+  gap: 4px;
+}
+
+.app-shell[data-ui="obsidian"] .panel-tabs button {
+  min-height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.app-shell[data-ui="obsidian"] .panel-tabs button:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  color: var(--ink);
+}
+
+.app-shell[data-ui="obsidian"] .panel-tabs button.active {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.app-shell[data-ui="obsidian"] .section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.app-shell[data-ui="obsidian"] .inspector-section {
+  padding: 10px 12px;
+}
+
+.app-shell[data-ui="obsidian"] .statusbar {
+  justify-content: flex-end;
+  gap: 14px;
+  font-size: 11.5px;
+}
+
+.app-shell[data-ui="obsidian"] .statusbar span:last-child {
+  margin-left: 0;
+}
+
+.ui-style-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.ui-style-row .segmented {
+  min-width: 76px;
+}
+
+@media (min-width: 821px) {
+  .app-shell[data-ui="obsidian"] {
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-rows: 42px 40px minmax(0, 1fr) 26px;
+  }
+
+  .app-shell[data-ui="obsidian"][data-status="off"] {
+    grid-template-rows: 42px 40px minmax(0, 1fr) 0;
+  }
+
+  .app-shell[data-ui="obsidian"] .ribbon {
+    display: flex;
+    grid-column: 1;
+    grid-row: 1 / 5;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 0;
+    background: var(--panel-alt);
+    border-right: 1px solid var(--line);
+  }
+
+  .app-shell[data-ui="obsidian"] .ribbon button {
+    width: 30px;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .app-shell[data-ui="obsidian"] .ribbon button:hover,
+  .app-shell[data-ui="obsidian"] .ribbon button.active {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    color: var(--ink);
+  }
+
+  .app-shell[data-ui="obsidian"] > .topbar {
+    grid-column: 2;
+    grid-row: 1;
+    align-items: stretch;
+    gap: 12px;
+    padding: 8px 10px 0;
+    background: var(--panel-alt);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .app-shell[data-ui="obsidian"] .brand {
+    align-self: end;
+    min-width: 200px;
+    min-height: 34px;
+    padding: 6px 14px 8px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .app-shell[data-ui="obsidian"] .brand-mark {
+    display: none;
+  }
+
+  .app-shell[data-ui="obsidian"] .title-input {
+    width: min(30vw, 380px);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .app-shell[data-ui="obsidian"] .mode-switch,
+  .app-shell[data-ui="obsidian"] .top-actions {
+    align-self: end;
+    padding-bottom: 8px;
+  }
+
+  .app-shell[data-ui="obsidian"] > .formatbar {
+    grid-column: 2;
+    grid-row: 2;
+    background: var(--panel-alt);
+    border-bottom: 1px solid var(--line);
+    gap: 2px;
+    padding: 4px 10px;
+  }
+
+  .app-shell[data-ui="obsidian"] .top-actions .icon-button,
+  .app-shell[data-ui="obsidian"] .formatbar button {
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    min-height: 30px;
+  }
+
+  .app-shell[data-ui="obsidian"] .top-actions .icon-button:hover,
+  .app-shell[data-ui="obsidian"] .formatbar button:hover,
+  .app-shell[data-ui="obsidian"] .top-actions .icon-button.active,
+  .app-shell[data-ui="obsidian"] .formatbar button.active {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    color: var(--ink);
+  }
+
+  .app-shell[data-ui="obsidian"] > .workspace {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .app-shell[data-ui="obsidian"] > .statusbar {
+    grid-column: 2;
+    grid-row: 4;
+  }
+}

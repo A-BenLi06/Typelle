@@ -940,6 +940,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(indexHtml, /id="searchCaseToggle"/i, `${configuration}|${platform} packaged search case option`);
   assertText(indexHtml, /id="searchWholeWordToggle"/i, `${configuration}|${platform} packaged whole-word search option`);
   assertText(indexHtml, /id="searchRegexToggle"/i, `${configuration}|${platform} packaged regex search option`);
+  assertText(indexHtml, /id="ribbonFilesBtn"/i, `${configuration}|${platform} packaged workspace ribbon`);
+  assertText(indexHtml, /data-ui-style="obsidian"/i, `${configuration}|${platform} packaged obsidian style switch`);
+  assertText(indexHtml, /data-ui-style="typora"/i, `${configuration}|${platform} packaged typora style switch`);
   assertText(indexHtml, /id="aboutModal"/i, `${configuration}|${platform} packaged about surface`);
   assertText(indexHtml, /id="aboutRecovery"/i, `${configuration}|${platform} packaged autosave recovery about field`);
   assertText(indexHtml, /id="backupInput"/i, `${configuration}|${platform} packaged workspace backup input`);
@@ -1086,6 +1089,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /findSearchMatches/i, `${configuration}|${platform} packaged search option matcher`);
   assertText(appJs, /createSearchPattern/i, `${configuration}|${platform} packaged regex search compiler`);
   assertText(appJs, /getSearchReplacementText/i, `${configuration}|${platform} packaged regex replacement formatter`);
+  assertText(appJs, /setAttribute\("data-ui"/i, `${configuration}|${platform} packaged ui style attribute`);
+  assertText(appJs, /setUiStyle/i, `${configuration}|${platform} packaged ui style switcher`);
+  assertText(appJs, /toggleUiStyle/i, `${configuration}|${platform} packaged ui style toggle command`);
   assertText(appJs, /isWholeWordMatch/i, `${configuration}|${platform} packaged whole-word search matcher`);
   assertText(appJs, /F3/i, `${configuration}|${platform} packaged find-next shortcut`);
   assertText(appJs, /promptGoToLine/i, `${configuration}|${platform} packaged go-to-line command`);
@@ -1142,6 +1148,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertNoText(indexHtml + "\n" + appJs, /SOTA Markdown Draft|marktext|milkdown/i, `${configuration}|${platform} old draft sample text`);
   assertNoText(appJs, /href=\\?"styles\.css\\?"/i, `${configuration}|${platform} external stylesheet HTML export`);
   assertText(styles, /\.app-shell/i, `${configuration}|${platform} packaged shell styles`);
+  assertText(styles, /\[data-ui="obsidian"\]/i, `${configuration}|${platform} packaged obsidian skin styles`);
+  assertText(styles, /\[data-ui="typora"\]/i, `${configuration}|${platform} packaged typora skin styles`);
+  assertText(styles, /\.ribbon/i, `${configuration}|${platform} packaged ribbon styles`);
   assertText(styles, /Segoe MDL2 Assets/i, `${configuration}|${platform} packaged icon font styles`);
   assertText(styles, /\.table-icon/i, `${configuration}|${platform} packaged compact icon styles`);
   assertText(styles, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel styles`);

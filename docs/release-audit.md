@@ -24,6 +24,7 @@ Date checked: 2026-07-03
 - Plain-text export: command palette action saves rendered text through browser download or a native UWP `.txt` save picker
 - Document statistics: status bar counts Latin words plus CJK readable characters for document and selected-text word/read-time estimates
 - Search shortcuts: `Ctrl+F`, `Ctrl+H`, `F3`, and `Shift+F3` work from editor and non-editor controls; narrow layouts reveal the search/replace panel; search and replace fields support case-sensitive, whole-word, regex, and Enter-driven navigation/replacement with capture-group regex replacements
+- UI style skins: Settings segmented buttons and the `Switch UI style (Typora / Obsidian)` command palette action switch `data-ui` between the replicated Typora `github.css` skin and the replicated Obsidian default skin; the workspace ribbon (Obsidian skin) toggles side panels, focuses search, and opens settings; the choice persists in autosave and workspace backups
 - External links: rendered links open through the UWP host and Windows launcher so the editor WebView stays on the document
 - Print/PDF: shared editor command with `Ctrl+P`, browser fallback, and UWP WebView bridge routing
 - UWP shell assets: branded tile, store-logo, lock-screen, and splash-screen PNGs under `uwp/MarkdownStudio.Uwp/Assets`

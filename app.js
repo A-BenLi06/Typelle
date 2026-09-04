@@ -158,6 +158,7 @@
 
   var state = {
     theme: "light",
+    uiStyle: "typora",
     mode: "split",
     focus: false,
     settings: null,
@@ -289,6 +290,7 @@
     { id: "goToLine", group: "Navigation", label: "Go to line", shortcut: "Ctrl+G", run: promptGoToLine },
     { id: "palette", group: "View", label: "Command palette", shortcut: "Ctrl+K", run: openCommandPalette },
     { id: "toggleTheme", group: "View", label: "Toggle theme", shortcut: "Ctrl+Shift+T", run: toggleTheme },
+    { id: "toggleUiStyle", group: "View", label: "Switch UI style (Typora / Obsidian)", shortcut: "", run: toggleUiStyle },
     { id: "focus", group: "View", label: "Focus mode", shortcut: "Ctrl+Shift+F", run: toggleFocus },
     { id: "settings", group: "View", label: "Settings", shortcut: "Ctrl+,", run: openSettings },
     { id: "about", group: "Help", label: "About", shortcut: "", run: openAbout },
@@ -323,6 +325,7 @@
         spellcheck: state.settings.spellcheck,
         showPanels: state.settings.showPanels,
         showStatus: state.settings.showStatus,
+        uiStyle: state.uiStyle,
       };
     },
     getAboutInfo: getAboutInfo,
@@ -488,6 +491,7 @@
     input.value = hasStoredMarkdown ? storedMarkdown : DEFAULT_MARKDOWN;
     docTitle.value = hasStoredTitle ? storedTitle : DEFAULT_TITLE;
     state.theme = stored.theme || "light";
+    state.uiStyle = stored.uiStyle === "obsidian" ? "obsidian" : "typora";
     state.mode = stored.mode || "write";
     state.focus = Boolean(stored.focus);
     state.settings = normalizeSettings(stored.settings);
@@ -698,6 +702,16 @@
     document.getElementById("paletteBtn").addEventListener("click", openCommandPalette);
     document.getElementById("focusBtn").addEventListener("click", toggleFocus);
     document.getElementById("themeBtn").addEventListener("click", toggleTheme);
+    document.getElementById("uiStyleTypora").addEventListener("click", function () { setUiStyle("typora"); });
+    document.getElementById("uiStyleObsidian").addEventListener("click", function () { setUiStyle("obsidian"); });
+    document.getElementById("ribbonFilesBtn").addEventListener("click", function () {
+      updateSetting("showPanels", !(state.settings && state.settings.showPanels));
+    });
+    document.getElementById("ribbonSearchBtn").addEventListener("click", function () {
+      if (state.settings && !state.settings.showPanels) updateSetting("showPanels", true);
+      focusSearch();
+    });
+    document.getElementById("ribbonSettingsBtn").addEventListener("click", openSettings);
     document.getElementById("newBtn").addEventListener("click", createNewDocument);
     document.getElementById("saveBtn").addEventListener("click", handleSaveClick);
     document.getElementById("importBtn").addEventListener("click", handleImportClick);
@@ -1120,6 +1134,7 @@
 
   function applyShellState() {
     app.setAttribute("data-theme", state.theme);
+    app.setAttribute("data-ui", state.uiStyle === "obsidian" ? "obsidian" : "typora");
     app.setAttribute("data-mode", state.mode);
     app.setAttribute("data-focus", state.focus ? "on" : "off");
     app.setAttribute("data-dirty", state.dirty ? "true" : "false");
@@ -1275,6 +1290,9 @@
     settingsSpellcheck.checked = Boolean(state.settings.spellcheck);
     settingsShowPanels.checked = Boolean(state.settings.showPanels);
     settingsShowStatus.checked = Boolean(state.settings.showStatus);
+    document.querySelectorAll("[data-ui-style]").forEach(function (button) {
+      button.classList.toggle("active", button.getAttribute("data-ui-style") === state.uiStyle);
+    });
   }
 
   function openSettings() {
@@ -1531,6 +1549,7 @@
     searchInput.value = "";
     replaceInput.value = "";
     state.theme = "light";
+    state.uiStyle = "typora";
     state.mode = "write";
     state.focus = false;
     state.settings = normalizeSettings();
@@ -1642,6 +1661,7 @@
         markdown: input.value,
         title: docTitle.value,
         theme: state.theme,
+        uiStyle: state.uiStyle,
         mode: state.mode,
         focus: state.focus,
         settings: state.settings,
@@ -7810,6 +7830,17 @@
     scheduleSave();
   }
 
+  function setUiStyle(style) {
+    state.uiStyle = style === "obsidian" ? "obsidian" : "typora";
+    applyShellState();
+    updateSettingsControls();
+    scheduleSave();
+  }
+
+  function toggleUiStyle() {
+    setUiStyle(state.uiStyle === "obsidian" ? "typora" : "obsidian");
+  }
+
   function toggleFocus() {
     state.focus = !state.focus;
     applyShellState();
@@ -8166,6 +8197,7 @@
       },
       workspace: {
         theme: state.theme || "light",
+        uiStyle: state.uiStyle === "obsidian" ? "obsidian" : "typora",
         mode: state.mode || "write",
         focus: Boolean(state.focus),
         settings: normalizeSettings(state.settings),
@@ -8189,6 +8221,7 @@
     input.value = backup.markdown;
     docTitle.value = backup.title;
     state.theme = backup.theme;
+    state.uiStyle = backup.uiStyle;
     state.mode = backup.mode;
     state.focus = backup.focus;
     state.settings = backup.settings;
@@ -8220,6 +8253,7 @@
         markdown: String(documentData.markdown || ""),
         fileName: String(documentData.fileName || ""),
         theme: workspace.theme === "dark" ? "dark" : "light",
+        uiStyle: workspace.uiStyle === "obsidian" ? "obsidian" : "typora",
         mode: mode,
         focus: Boolean(workspace.focus),
         settings: normalizeSettings(workspace.settings),
