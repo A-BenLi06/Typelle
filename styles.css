@@ -104,6 +104,7 @@ textarea:focus-visible {
   display: grid;
   grid-template-rows: 56px 46px 1fr 30px;
   background: var(--bg);
+  color: var(--ink);
 }
 
 .app-shell[data-status="off"] {
