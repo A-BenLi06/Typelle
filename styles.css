@@ -2346,3 +2346,66 @@ mark.search-hit {
     grid-row: 4;
   }
 }
+
+/* --- Product polish: scrollbars, selection, caret, transitions ---------- */
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+#markdownInput,
+.markdown-body {
+  caret-color: var(--accent);
+}
+
+.preview-pane,
+.side-panel,
+.panel-section,
+#markdownInput,
+.modal-panel,
+.command-list,
+.floating-menu {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+}
+
+@media screen {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--muted) 40%, transparent);
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--muted) 60%, transparent);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .topbar button,
+  .formatbar button,
+  .ribbon button,
+  .panel-tabs button,
+  .inspector-action,
+  .recent-row button {
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+}
+
+#preview input[type="checkbox"] {
+  accent-color: var(--accent);
+}

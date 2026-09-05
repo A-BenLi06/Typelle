@@ -1155,6 +1155,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(styles, /\[data-ui="obsidian"\]/i, `${configuration}|${platform} packaged obsidian skin styles`);
   assertText(styles, /\[data-ui="typora"\]/i, `${configuration}|${platform} packaged typora skin styles`);
   assertText(styles, /\.ribbon/i, `${configuration}|${platform} packaged ribbon styles`);
+  assertText(styles, /-webkit-scrollbar/i, `${configuration}|${platform} packaged scrollbar polish styles`);
+  assertText(styles, /::selection/i, `${configuration}|${platform} packaged selection polish styles`);
+  assertText(styles, /accent-color/i, `${configuration}|${platform} packaged accent caret styles`);
   assertText(styles, /Segoe MDL2 Assets/i, `${configuration}|${platform} packaged icon font styles`);
   assertText(styles, /\.table-icon/i, `${configuration}|${platform} packaged compact icon styles`);
   assertText(styles, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel styles`);
