@@ -144,6 +144,7 @@
   var settingsSpellcheck = document.getElementById("settingsSpellcheck");
   var settingsShowPanels = document.getElementById("settingsShowPanels");
   var settingsShowStatus = document.getElementById("settingsShowStatus");
+  var settingsTypewriter = document.getElementById("settingsTypewriter");
   var aboutModal = document.getElementById("aboutModal");
   var aboutVersion = document.getElementById("aboutVersion");
   var aboutBuild = document.getElementById("aboutBuild");
@@ -170,6 +171,7 @@
     lastParse: null,
     saveTimer: null,
     visualTimer: null,
+    typewriterTimer: null,
     visualSelectionRange: null,
     visualSlashIndex: 0,
     visualSlashBlock: null,
@@ -291,6 +293,7 @@
     { id: "palette", group: "View", label: "Command palette", shortcut: "Ctrl+K", run: openCommandPalette },
     { id: "toggleTheme", group: "View", label: "Toggle theme", shortcut: "Ctrl+Shift+T", run: toggleTheme },
     { id: "toggleUiStyle", group: "View", label: "Switch UI style (Typora / Obsidian)", shortcut: "", run: toggleUiStyle },
+    { id: "typewriter", group: "View", label: "Toggle typewriter scrolling", shortcut: "Ctrl+Alt+T", run: toggleTypewriter },
     { id: "focus", group: "View", label: "Focus mode", shortcut: "Ctrl+Shift+F", run: toggleFocus },
     { id: "settings", group: "View", label: "Settings", shortcut: "Ctrl+,", run: openSettings },
     { id: "about", group: "Help", label: "About", shortcut: "", run: openAbout },
@@ -326,6 +329,7 @@
         showPanels: state.settings.showPanels,
         showStatus: state.settings.showStatus,
         uiStyle: state.uiStyle,
+        typewriter: state.settings.typewriter,
       };
     },
     getAboutInfo: getAboutInfo,
@@ -358,6 +362,7 @@
     visualListIndent: handleVisualListIndent,
     getMode: function () { return state.mode; },
     visualQuoteEnter: handleVisualQuoteEnter,
+    applyTypewriterScroll: applyTypewriterScroll,
     visualInlineAutoConvert: runVisualInlineAutoConvert,
     applyDroppedFileParts: applyCombinedDroppedFileParts,
     buildDroppedFilesMarkdown: createCombinedDroppedFilesMarkdown,
@@ -551,6 +556,11 @@
     preview.addEventListener("input", handleVisualInput);
     preview.addEventListener("blur", handleVisualBlur);
     preview.addEventListener("keydown", handleVisualKeydown);
+    preview.addEventListener("keyup", function (event) {
+      if (event.key === "Shift" || event.key === "Control" || event.key === "Alt" || event.key === "Meta") return;
+      queueTypewriterScroll();
+    });
+    preview.addEventListener("mouseup", queueTypewriterScroll);
     preview.addEventListener("paste", handleVisualPaste);
     preview.addEventListener("mousemove", updateVisualBlockToolbar);
     preview.addEventListener("focusin", updateVisualBlockToolbar);
@@ -742,6 +752,9 @@
     });
     settingsShowStatus.addEventListener("change", function () {
       updateSetting("showStatus", settingsShowStatus.checked);
+    });
+    settingsTypewriter.addEventListener("change", function () {
+      updateSetting("typewriter", settingsTypewriter.checked);
     });
     document.getElementById("settingsCloseBtn").addEventListener("click", closeSettings);
     settingsModal.addEventListener("click", function (event) {
@@ -1144,6 +1157,7 @@
     app.setAttribute("data-panels", state.settings && state.settings.showPanels ? "on" : "off");
     app.setAttribute("data-search-panel", state.searchPanelActive ? "on" : "off");
     app.setAttribute("data-status", state.settings && state.settings.showStatus ? "on" : "off");
+    app.setAttribute("data-typewriter", state.settings && state.settings.typewriter ? "on" : "off");
     if (state.settings) {
       app.style.setProperty("--editor-font-size", state.settings.fontSize + "px");
       app.style.setProperty("--source-font-size", Math.max(12, state.settings.fontSize - 2) + "px");
@@ -1266,6 +1280,7 @@
       spellcheck: settings.spellcheck !== false,
       showPanels: settings.showPanels !== false,
       showStatus: settings.showStatus !== false,
+      typewriter: settings.typewriter === true,
     };
   }
 
@@ -1293,6 +1308,7 @@
     settingsSpellcheck.checked = Boolean(state.settings.spellcheck);
     settingsShowPanels.checked = Boolean(state.settings.showPanels);
     settingsShowStatus.checked = Boolean(state.settings.showStatus);
+    settingsTypewriter.checked = Boolean(state.settings.typewriter);
     document.querySelectorAll("[data-ui-style]").forEach(function (button) {
       button.classList.toggle("active", button.getAttribute("data-ui-style") === state.uiStyle);
     });
@@ -1665,6 +1681,7 @@
         title: docTitle.value,
         theme: state.theme,
         uiStyle: state.uiStyle,
+        typewriter: Boolean(state.settings && state.settings.typewriter),
         mode: state.mode,
         focus: state.focus,
         settings: state.settings,
@@ -7971,6 +7988,43 @@
 
   function toggleUiStyle() {
     setUiStyle(state.uiStyle === "obsidian" ? "typora" : "obsidian");
+  }
+
+  function toggleTypewriter() {
+    updateSetting("typewriter", !(state.settings && state.settings.typewriter));
+    queueTypewriterScroll();
+  }
+
+  function queueTypewriterScroll() {
+    window.clearTimeout(state.typewriterTimer);
+    state.typewriterTimer = window.setTimeout(applyTypewriterScroll, 40);
+  }
+
+  function applyTypewriterScroll() {
+    if (!state.settings || !state.settings.typewriter) return;
+    if (state.mode !== "write") return;
+    var selection = window.getSelection();
+    if (!selection || !selection.rangeCount || !selection.isCollapsed) return;
+    var range = selection.getRangeAt(0);
+    if (!preview.contains(range.startContainer)) return;
+    var caretRect = range.getBoundingClientRect();
+    if (!caretRect || !caretRect.height) {
+      var caretBlock = range.startContainer.nodeType === Node.ELEMENT_NODE
+        ? range.startContainer
+        : range.startContainer.parentElement;
+      while (caretBlock && preview.contains(caretBlock)) {
+        var blockRect = caretBlock.getBoundingClientRect();
+        if (blockRect && blockRect.height) { caretRect = blockRect; break; }
+        caretBlock = caretBlock.parentElement;
+      }
+    }
+    if (!caretRect || !caretRect.height) return;
+    var pane = preview.parentElement;
+    if (!pane) return;
+    var paneRect = pane.getBoundingClientRect();
+    var anchor = caretRect.top + caretRect.height / 2 - paneRect.top + pane.scrollTop;
+    var desired = Math.max(0, anchor - paneRect.height * 0.4);
+    if (Math.abs(pane.scrollTop - desired) > 1) pane.scrollTop = desired;
   }
 
   function toggleFocus() {

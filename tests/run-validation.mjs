@@ -943,6 +943,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(indexHtml, /id="ribbonFilesBtn"/i, `${configuration}|${platform} packaged workspace ribbon`);
   assertText(indexHtml, /data-ui-style="obsidian"/i, `${configuration}|${platform} packaged obsidian style switch`);
   assertText(indexHtml, /data-ui-style="typora"/i, `${configuration}|${platform} packaged typora style switch`);
+  assertText(indexHtml, /id="settingsTypewriter"/i, `${configuration}|${platform} packaged typewriter setting`);
   assertText(indexHtml, /id="aboutModal"/i, `${configuration}|${platform} packaged about surface`);
   assertText(indexHtml, /id="aboutRecovery"/i, `${configuration}|${platform} packaged autosave recovery about field`);
   assertText(indexHtml, /id="backupInput"/i, `${configuration}|${platform} packaged workspace backup input`);
@@ -1094,6 +1095,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /toggleUiStyle/i, `${configuration}|${platform} packaged ui style toggle command`);
   assertText(appJs, /runVisualInlineAutoConvert/i, `${configuration}|${platform} packaged visual inline auto convert`);
   assertText(appJs, /handleVisualQuoteEnter/i, `${configuration}|${platform} packaged visual quote continuation`);
+  assertText(appJs, /applyTypewriterScroll/i, `${configuration}|${platform} packaged typewriter scrolling`);
   assertText(appJs, /isWholeWordMatch/i, `${configuration}|${platform} packaged whole-word search matcher`);
   assertText(appJs, /F3/i, `${configuration}|${platform} packaged find-next shortcut`);
   assertText(appJs, /promptGoToLine/i, `${configuration}|${platform} packaged go-to-line command`);
