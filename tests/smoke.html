@@ -1051,6 +1051,95 @@
         assert(!doc.body.contains(emptyListItem), "enter on empty visual list item should exit the list");
         assert(Array.from(doc.querySelectorAll("#preview p")).some((node) => !node.textContent.trim()), "exiting a visual list should create an empty paragraph");
 
+        step("visual inline auto convert");
+        write.click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+
+        const inlineConvertCases = [
+          { text: "bold **bo", trigger: "*", expectConvert: false },
+          { text: "bold **bo*", trigger: "*", expectConvert: true, tag: "strong", inner: "bo", markdown: "**bo**" },
+          { text: "code `mono", trigger: "`", expectConvert: true, tag: "code", inner: "mono", markdown: "`mono`" },
+          { text: "gone ~~del", trigger: "~", expectConvert: false },
+          { text: "gone ~~del~", trigger: "~", expectConvert: true, tag: "del", inner: "del", markdown: "~~del~~" },
+          { text: "note ==hi", trigger: "=", expectConvert: false },
+          { text: "note ==hi=", trigger: "=", expectConvert: true, tag: "mark", inner: "hi", markdown: "==hi==" },
+          { text: "math without opener", trigger: "$", expectConvert: false },
+          { text: "math $E=mc^2", trigger: "$", expectConvert: true, tag: "code", inner: "E=mc^2", markdown: "$E=mc^2$", math: true },
+          { text: "plain words", trigger: "*", expectConvert: false }
+        ];
+
+        for (const item of inlineConvertCases) {
+          const scratch = doc.createElement("p");
+          scratch.textContent = item.text;
+          preview.appendChild(scratch);
+          preview.focus();
+          selectEnd(win, doc, scratch);
+          const converted = win.__MarkdownStudioTest.visualInlineAutoConvert(item.trigger);
+          assert(converted === item.expectConvert, "inline auto convert for [" + item.text + "] with [" + item.trigger + "] expected " + item.expectConvert + " got " + converted);
+          await new Promise((resolve) => setTimeout(resolve, 320));
+          if (item.expectConvert) {
+            const element = scratch.querySelector(item.tag);
+            assert(Boolean(element) && element.textContent === item.inner, "convert [" + item.text + "] should produce <" + item.tag + "> (host=[" + scratch.innerHTML + "])");
+            if (item.math) {
+              assert(element.getAttribute("data-md-inline-math") === item.inner, "inline math convert should carry the formula attribute");
+            }
+            assert(source.value.includes(item.markdown), "convert [" + item.text + "] should sync [" + item.markdown + "] into the source (got [" + source.value + "])");
+          } else {
+            assert(scratch.textContent === item.text, "non-convert [" + item.text + "] should keep the paragraph literal");
+          }
+          scratch.remove();
+        }
+
+        selectText(win, doc, doc.querySelector("#preview p"), 0, 5);
+        assert(win.__MarkdownStudioTest.visualInlineAutoConvert("*") === false, "trigger with a non-collapsed selection should leave the paragraph alone");
+
+step("visual quote continuation");
+        write.click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        source.value = "> first quoted line";
+        input(source);
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        const quoteParagraph = doc.querySelector("#preview blockquote p");
+        assert(Boolean(quoteParagraph), "quote continuation setup should render a blockquote paragraph");
+        selectText(win, doc, quoteParagraph, 6, 6);
+        assert(win.__MarkdownStudioTest.visualQuoteEnter(), "enter inside a quote should continue it");
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        const quoteParts = Array.from(doc.querySelectorAll("#preview blockquote p"));
+        assert(quoteParts.length === 2, "enter inside a quote should split into two quoted paragraphs");
+        assert(quoteParts[0].textContent === "first " && quoteParts[1].textContent === "quoted line", "quote enter should split at the caret");
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        assert(
+          source.value.includes("> first \n> quoted line") ||
+          source.value.includes("> first\n> quoted line") ||
+          source.value.includes("> first\n>\n> quoted line"),
+          "quote split should sync markdown source (got [" + source.value + "])"
+        );
+        selectEnd(win, doc, quoteParts[1]);
+        assert(win.__MarkdownStudioTest.visualQuoteEnter(), "enter after quoted text should create an empty quote paragraph");
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        selectEnd(win, doc, doc.querySelector("#preview blockquote p:last-child"));
+        assert(win.__MarkdownStudioTest.visualQuoteEnter(), "enter on empty quote paragraph should exit the quote");
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        const remainingQuote = doc.querySelector("#preview blockquote");
+        assert(Boolean(remainingQuote) && remainingQuote.querySelectorAll("p").length === 2, "exiting an empty quote paragraph should keep the quoted content");
+        const selectionAfterExit = win.getSelection();
+        assert(!selectionAfterExit.anchorNode || !remainingQuote.contains(selectionAfterExit.anchorNode), "exiting an empty quote paragraph should move the caret outside the quote");
+        const soloQuote = doc.createElement("blockquote");
+        const soloQuoteParagraph = doc.createElement("p");
+        soloQuote.appendChild(soloQuoteParagraph);
+        preview.appendChild(soloQuote);
+        preview.focus();
+        selectEnd(win, doc, soloQuoteParagraph);
+        const quoteCountBeforeExit = doc.querySelectorAll("#preview blockquote").length;
+        assert(win.__MarkdownStudioTest.visualQuoteEnter(), "enter on the only empty quote paragraph should exit");
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        assert(doc.querySelectorAll("#preview blockquote").length === quoteCountBeforeExit - 1, "exiting a quote that only held an empty paragraph should remove the blockquote");
+
+        source.value = "# Smoke\n\n- [x] Toggle me\n\nParagraph";
+        input(source);
+        await new Promise((resolve) => setTimeout(resolve, 450));
+
         step("ordered shortcut marker");
         const orderedShortcutMarker = doc.createElement("p");
         orderedShortcutMarker.textContent = "3)";
@@ -1694,7 +1783,7 @@
         assert(!hasOverflow, "page should not horizontally overflow at current viewport");
 
         result.className = "pass";
-        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, regex search/replace, ui style variants, keyboard search/replace, Markdown TOC duplicate and Unicode anchors, plain-text export/copy, self-contained HTML export, clipboard copy, native rich HTML clipboard copy, safe rich HTML paste conversion, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+S/Ctrl+Shift+S save shortcuts, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, safe Markdown link/image formatting, dropped multi-file merge, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki/embed editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual collapsible callout editing, visual list editing, visual ordered list continuation, visual display math editing, visual diagram editing, visual image editing, visual code tools, code line highlights, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual table cell breaks, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
+        result.textContent = "PASS\nfirst-run welcome, CJK-aware document stats, selection status stats, standard find/replace shortcuts, go-to-line shortcut, source heading shortcuts, source block operation shortcuts, source formatting shortcuts, source strikethrough/highlight shortcuts, source comment toggle, responsive search-panel reveal, search options, regex search/replace, ui style variants, visual inline auto convert, visual quote continuation, keyboard search/replace, Markdown TOC duplicate and Unicode anchors, plain-text export/copy, self-contained HTML export, clipboard copy, native rich HTML clipboard copy, safe rich HTML paste conversion, native file path copy, native system share, external link launcher, UWP suspension autosave flush, native title bar theme sync, Ctrl+S/Ctrl+Shift+S save shortcuts, Ctrl+P print/PDF requests, application shortcuts, theme toggle shortcut, workspace backup import/export, workspace reset, recent-file management, native file binding safety, reveal-current-file requests, history undo/redo, toolbar accessibility, settings workflow, about workflow, file workflow, safe Markdown link/image formatting, dropped multi-file merge, UWP native bridge, preview source mapping, footnote definition source mapping, reference inspector source jumps, visual inline formatting, trailing paragraph, list marker round-trip, definition round-trip, visual reference editing, visual autolink round-trip, visual wiki/embed editing, visual inline math editing, visual keyboard key editing, visual frontmatter editing, visual footnote editing, visual collapsible callout editing, visual list editing, visual ordered list continuation, visual display math editing, visual diagram editing, visual image editing, visual code tools, code line highlights, markdown shortcuts, visual link editing, visual table tools, visual table alignment, visual table cell breaks, visual block type transforms, visual block tools, visual slash, task toggle, source sync, search decoration cleanup/isolation, search replace, and layout smoke checks passed.";
       }
 
       localStorage.clear();

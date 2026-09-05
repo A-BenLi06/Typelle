@@ -356,6 +356,9 @@
     newDocument: createNewDocument,
     visualListEnter: handleVisualListEnter,
     visualListIndent: handleVisualListIndent,
+    getMode: function () { return state.mode; },
+    visualQuoteEnter: handleVisualQuoteEnter,
+    visualInlineAutoConvert: runVisualInlineAutoConvert,
     applyDroppedFileParts: applyCombinedDroppedFileParts,
     buildDroppedFilesMarkdown: createCombinedDroppedFilesMarkdown,
     formatMarkdownLink: createMarkdownLink,
@@ -6595,6 +6598,10 @@
       event.preventDefault();
       return;
     }
+    if (!mod && event.key === "Enter" && !event.shiftKey && handleVisualQuoteEnter()) {
+      event.preventDefault();
+      return;
+    }
     if (!mod && event.key === "Tab" && handleVisualListIndent(event.shiftKey)) {
       event.preventDefault();
       return;
@@ -6699,10 +6706,92 @@
       event.preventDefault();
       return;
     }
+    if (event.key.length === 1 && !mod && !event.altKey && runVisualInlineAutoConvert(event.key)) {
+      event.preventDefault();
+      return;
+    }
     if (event.key === "/" && isVisualAtEmptyBlock()) {
       event.preventDefault();
       openVisualSlash();
     }
+  }
+
+  var VISUAL_INLINE_CONVERT_RULES = [
+    { trigger: "*", pattern: /\*\*([^*\s][^*]*?)\*\*$/, tag: "strong" },
+    { trigger: "*", pattern: /\*([^*\s][^*]*?)\*$/, tag: "em", attributes: { "data-md-em-marker": "*" }, pending: /\*\*[^*\s][^*]*$/ },
+    { trigger: "~", pattern: /~~([^~\s]+)~~$/, tag: "del" },
+    { trigger: "`", pattern: /`([^`\s`]+)`$/, tag: "code" },
+    { trigger: "=", pattern: /==([^=\s]+)==$/, tag: "mark" },
+    { trigger: "$", pattern: /\$([^$\s]+)\$$/, tag: "code", className: "inline-math", math: true }
+  ];
+
+  function runVisualInlineAutoConvert(trigger) {
+    if (state.mode !== "write") return false;
+    var selection = window.getSelection();
+    if (!selection || !selection.isCollapsed || !selection.rangeCount || !selection.anchorNode) return false;
+    if (!preview.contains(selection.anchorNode)) return false;
+    var textNode;
+    var offset;
+    if (selection.anchorNode.nodeType === Node.TEXT_NODE) {
+      textNode = selection.anchorNode;
+      offset = selection.anchorOffset;
+    } else if (selection.anchorNode.nodeType === Node.ELEMENT_NODE) {
+      var container = selection.anchorNode;
+      var childIndex = selection.anchorOffset;
+      textNode = null;
+      offset = 0;
+      while (childIndex > 0) {
+        childIndex -= 1;
+        var boundary = container.childNodes[childIndex];
+        while (boundary && boundary.hasChildNodes()) boundary = boundary.lastChild;
+        if (boundary && boundary.nodeType === Node.TEXT_NODE && boundary.data.length) {
+          textNode = boundary;
+          offset = boundary.data.length;
+          break;
+        }
+      }
+      if (!textNode) return false;
+    } else {
+      return false;
+    }
+    var host = textNode.parentElement;
+    if (!host || (host.closest && host.closest("pre, code, kbd, a, .md-frontmatter, .md-footnotes"))) return false;
+    var before = textNode.data.slice(0, offset);
+    var after = before + trigger;
+    for (var index = 0; index < VISUAL_INLINE_CONVERT_RULES.length; index += 1) {
+      var rule = VISUAL_INLINE_CONVERT_RULES[index];
+      if (rule.trigger !== trigger) continue;
+      if (rule.pending && rule.pending.test(before)) continue;
+      var match = after.match(rule.pattern);
+      if (!match) continue;
+      var keepLength = match[0].length - 1;
+      if (keepLength <= 0 || before.length < keepLength) return false;
+      var content = match[1];
+      var element = document.createElement(rule.tag);
+      if (rule.className) element.className = rule.className;
+      if (rule.math) element.setAttribute("data-md-inline-math", content);
+      if (rule.attributes) {
+        Object.keys(rule.attributes).forEach(function (name) {
+          element.setAttribute(name, rule.attributes[name]);
+        });
+      }
+      element.textContent = content;
+      var range = document.createRange();
+      range.setStart(textNode, before.length - keepLength);
+      range.setEnd(textNode, before.length);
+      range.deleteContents();
+      range.insertNode(element);
+      range.setStartAfter(element);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      syncMarkdownFromPreview();
+      updateAll({ preservePreview: true });
+      saveState.textContent = "Edited";
+      flushHistory("visual-inline-convert");
+      return true;
+    }
+    return false;
   }
 
   function runVisualMarkdownShortcut() {
@@ -6873,8 +6962,38 @@
     return true;
   }
 
-  function handleVisualListIndent(outdent) {
-    var item = getVisualListItemFromSelection();
+  function handleVisualQuoteEnter() {
+    if (state.mode !== "write") return false;
+    var block = getVisualBlockFromSelection();
+    if (!block || !preview.contains(block)) return false;
+    var quote = block.closest ? block.closest("blockquote") : null;
+    if (!quote || !preview.contains(quote)) return false;
+    if (block.closest("li, table, pre")) return false;
+    var selection = window.getSelection();
+    if (!selection || !selection.isCollapsed || !selection.anchorNode || !block.contains(selection.anchorNode)) return false;
+    var next;
+    if (!getVisualListItemText(block)) {
+      next = makeVisualElement("p", "");
+      block.remove();
+      if (!quote.querySelector("p, h1, h2, h3, h4, h5, h6, ul, ol, pre, blockquote")) quote.remove();
+      (quote.parentNode || preview).insertBefore(next, quote.nextSibling);
+    } else {
+      var range = document.createRange();
+      range.setStart(selection.anchorNode, selection.anchorOffset);
+      range.setEnd(block, block.childNodes.length);
+      next = document.createElement(/^(H[1-6])$/i.test(block.nodeName) ? block.nodeName : "p");
+      next.appendChild(range.extractContents());
+      block.parentNode.insertBefore(next, block.nextSibling);
+    }
+    focusVisualBlock(next);
+    syncMarkdownFromPreview();
+    updateAll({ preservePreview: true });
+    saveState.textContent = "Edited";
+    flushHistory("visual-quote-enter");
+    return true;
+  }
+
+  function handleVisualListIndent(outdent) {    var item = getVisualListItemFromSelection();
     if (!item) return false;
     var indent = getVisualListIndent(item);
     var next = outdent ? Math.max(0, indent - 1) : Math.min(8, indent + 1);
@@ -7526,7 +7645,20 @@
         return "\n" + renderFencedCodeBlockMarkdown(info, collectVisualCode(node), fenceMarker) + "\n\n";
       }
       if (tag === "blockquote") {
-        return "\n" + cleanText(content).split("\n").map(function (line) { return "> " + line; }).join("\n") + "\n\n";
+        var quoteLines = cleanText(content).split("\n");
+        while (quoteLines.length && !quoteLines[0].trim()) quoteLines.shift();
+        while (quoteLines.length && !quoteLines[quoteLines.length - 1].trim()) quoteLines.pop();
+        quoteLines = quoteLines.reduce(function (accumulator, line) {
+          if (!line.trim()) {
+            var previous = accumulator[accumulator.length - 1];
+            if (!previous || previous === ">") return accumulator;
+            accumulator.push(">");
+            return accumulator;
+          }
+          accumulator.push("> " + line.replace(/[ \t]+$/, ""));
+          return accumulator;
+        }, []);
+        return "\n" + quoteLines.join("\n") + "\n\n";
       }
       if (tag === "ul" || tag === "ol") return "\n" + renderListMarkdown(node) + "\n";
       if (tag === "li") {

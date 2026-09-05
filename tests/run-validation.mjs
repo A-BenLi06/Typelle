@@ -1092,6 +1092,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /setAttribute\("data-ui"/i, `${configuration}|${platform} packaged ui style attribute`);
   assertText(appJs, /setUiStyle/i, `${configuration}|${platform} packaged ui style switcher`);
   assertText(appJs, /toggleUiStyle/i, `${configuration}|${platform} packaged ui style toggle command`);
+  assertText(appJs, /runVisualInlineAutoConvert/i, `${configuration}|${platform} packaged visual inline auto convert`);
+  assertText(appJs, /handleVisualQuoteEnter/i, `${configuration}|${platform} packaged visual quote continuation`);
   assertText(appJs, /isWholeWordMatch/i, `${configuration}|${platform} packaged whole-word search matcher`);
   assertText(appJs, /F3/i, `${configuration}|${platform} packaged find-next shortcut`);
   assertText(appJs, /promptGoToLine/i, `${configuration}|${platform} packaged go-to-line command`);
