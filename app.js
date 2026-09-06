@@ -146,6 +146,8 @@
   var settingsShowStatus = document.getElementById("settingsShowStatus");
   var settingsTypewriter = document.getElementById("settingsTypewriter");
   var aboutModal = document.getElementById("aboutModal");
+  var shortcutsModal = document.getElementById("shortcutsModal");
+  var shortcutsList = document.getElementById("shortcutsList");
   var aboutVersion = document.getElementById("aboutVersion");
   var aboutBuild = document.getElementById("aboutBuild");
   var aboutRuntime = document.getElementById("aboutRuntime");
@@ -294,6 +296,10 @@
     { id: "toggleTheme", group: "View", label: "Toggle theme", shortcut: "Ctrl+Shift+T", run: toggleTheme },
     { id: "toggleUiStyle", group: "View", label: "Switch UI style (Typora / Obsidian)", shortcut: "", run: toggleUiStyle },
     { id: "typewriter", group: "View", label: "Toggle typewriter scrolling", shortcut: "Ctrl+Alt+T", run: toggleTypewriter },
+    { id: "fontLarger", group: "View", label: "Increase font size", shortcut: "Ctrl+=", run: function () { changeFontSize(1); } },
+    { id: "fontSmaller", group: "View", label: "Decrease font size", shortcut: "Ctrl+-", run: function () { changeFontSize(-1); } },
+    { id: "fontReset", group: "View", label: "Reset font size", shortcut: "", run: resetFontSize },
+    { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", shortcut: "Ctrl+/", run: openShortcuts },
     { id: "focus", group: "View", label: "Focus mode", shortcut: "Ctrl+Shift+F", run: toggleFocus },
     { id: "settings", group: "View", label: "Settings", shortcut: "Ctrl+,", run: openSettings },
     { id: "about", group: "Help", label: "About", shortcut: "", run: openAbout },
@@ -362,6 +368,8 @@
     visualListIndent: handleVisualListIndent,
     getMode: function () { return state.mode; },
     visualQuoteEnter: handleVisualQuoteEnter,
+    visualTableTab: handleVisualTableTab,
+    openShortcuts: openShortcuts,
     applyTypewriterScroll: applyTypewriterScroll,
     visualInlineAutoConvert: runVisualInlineAutoConvert,
     applyDroppedFileParts: applyCombinedDroppedFileParts,
@@ -757,6 +765,10 @@
       updateSetting("typewriter", settingsTypewriter.checked);
     });
     document.getElementById("settingsCloseBtn").addEventListener("click", closeSettings);
+    document.getElementById("shortcutsCloseBtn").addEventListener("click", closeShortcuts);
+    shortcutsModal.addEventListener("click", function (event) {
+      if (event.target === shortcutsModal) closeShortcuts();
+    });
     settingsModal.addEventListener("click", function (event) {
       if (event.target === settingsModal) closeSettings();
     });
@@ -953,6 +965,15 @@
     return false;
   }
 
+  function changeFontSize(delta) {
+    var current = state.settings ? state.settings.fontSize : 17;
+    updateSetting("fontSize", clampNumber(current + delta, 14, 22, 17));
+  }
+
+  function resetFontSize() {
+    updateSetting("fontSize", 17);
+  }
+
   function handleAppShortcut(event) {
     var mod = event.ctrlKey || event.metaKey;
     var key = String(event.key || "").toLowerCase();
@@ -1015,6 +1036,21 @@
     if (event.shiftKey && key === "t") {
       event.preventDefault();
       toggleTheme();
+      return true;
+    }
+    if (!event.shiftKey && (key === "=" || key === "+")) {
+      event.preventDefault();
+      changeFontSize(1);
+      return true;
+    }
+    if (!event.shiftKey && key === "-") {
+      event.preventDefault();
+      changeFontSize(-1);
+      return true;
+    }
+    if (!event.shiftKey && isShortcutKey(event, "/")) {
+      event.preventDefault();
+      openShortcuts();
       return true;
     }
     return false;
@@ -1158,6 +1194,10 @@
     app.setAttribute("data-search-panel", state.searchPanelActive ? "on" : "off");
     app.setAttribute("data-status", state.settings && state.settings.showStatus ? "on" : "off");
     app.setAttribute("data-typewriter", state.settings && state.settings.typewriter ? "on" : "off");
+    var ribbonFilesButton = document.getElementById("ribbonFilesBtn");
+    if (ribbonFilesButton) {
+      ribbonFilesButton.classList.toggle("active", Boolean(state.settings && state.settings.showPanels));
+    }
     if (state.settings) {
       app.style.setProperty("--editor-font-size", state.settings.fontSize + "px");
       app.style.setProperty("--source-font-size", Math.max(12, state.settings.fontSize - 2) + "px");
@@ -1366,6 +1406,39 @@
 
   function closeAbout() {
     aboutModal.classList.add("hidden");
+  }
+
+  function openShortcuts() {
+    renderShortcutsList();
+    shortcutsModal.classList.remove("hidden");
+    document.getElementById("shortcutsCloseBtn").focus();
+  }
+
+  function closeShortcuts() {
+    shortcutsModal.classList.add("hidden");
+  }
+
+  function renderShortcutsList() {
+    var groups = [];
+    var grouped = {};
+    commands.forEach(function (command) {
+      if (!command.shortcut) return;
+      if (!grouped[command.group]) {
+        grouped[command.group] = [];
+        groups.push(command.group);
+      }
+      grouped[command.group].push(command);
+    });
+    var html = "";
+    groups.forEach(function (group) {
+      html += '<div class="shortcut-group"><div class="section-title">' + escapeHtml(group) + "</div>";
+      grouped[group].forEach(function (command) {
+        html += '<div class="shortcut-row"><span class="shortcut-label">' + escapeHtml(command.label) +
+          '</span><span class="shortcut-key">' + escapeHtml(command.shortcut) + "</span></div>";
+      });
+      html += "</div>";
+    });
+    shortcutsList.innerHTML = html;
   }
 
   function getRuntimeLabel() {
@@ -6623,6 +6696,10 @@
       event.preventDefault();
       return;
     }
+    if (!mod && event.key === "Tab" && handleVisualTableTab(event.shiftKey)) {
+      event.preventDefault();
+      return;
+    }
     if (mod && event.key.toLowerCase() === "b") {
       event.preventDefault();
       document.execCommand("bold");
@@ -6979,8 +7056,73 @@
     return true;
   }
 
-  function handleVisualQuoteEnter() {
+  function getVisualTableCellFromSelection() {
+    var selection = window.getSelection();
+    if (!selection || !selection.anchorNode || !preview.contains(selection.anchorNode)) return null;
+    var node = selection.anchorNode.nodeType === Node.TEXT_NODE
+      ? selection.anchorNode.parentElement
+      : selection.anchorNode;
+    if (!node || !node.closest) return null;
+    var cell = node.closest("td, th");
+    if (!cell || !preview.contains(cell)) return null;
+    if (cell.closest(".md-frontmatter, .md-footnotes")) return null;
+    return cell;
+  }
+
+  function getVisualTableRowCells(row) {
+    return Array.prototype.slice.call(row.children).filter(function (child) {
+      return /^(TD|TH)$/i.test(child.nodeName);
+    });
+  }
+
+  function handleVisualTableTab(moveForward) {
     if (state.mode !== "write") return false;
+    var cell = getVisualTableCellFromSelection();
+    if (!cell) return false;
+    var row = cell.parentElement;
+    var table = cell.closest("table");
+    if (!row || !table) return false;
+    var cells = getVisualTableRowCells(row);
+    var rows = Array.prototype.slice.call(table.querySelectorAll("tr"));
+    var cellIndex = cells.indexOf(cell);
+    var rowIndex = rows.indexOf(row);
+    if (cellIndex < 0 || rowIndex < 0) return false;
+    var target = null;
+    if (!moveForward) {
+      if (cellIndex < cells.length - 1) {
+        target = cells[cellIndex + 1];
+      } else if (rowIndex < rows.length - 1) {
+        var nextRowCells = getVisualTableRowCells(rows[rowIndex + 1]);
+        target = nextRowCells[0] || null;
+      } else {
+        var newRow = document.createElement("tr");
+        cells.forEach(function (sourceCell) {
+          var newCell = document.createElement(sourceCell.nodeName.toLowerCase());
+          newCell.appendChild(document.createTextNode(""));
+          newRow.appendChild(newCell);
+        });
+        var tableBody = table.tBodies && table.tBodies[0] ? table.tBodies[0] : table;
+        tableBody.appendChild(newRow);
+        target = getVisualTableRowCells(newRow)[0] || null;
+      }
+    } else {
+      if (cellIndex > 0) {
+        target = cells[cellIndex - 1];
+      } else if (rowIndex > 0) {
+        var previousRowCells = getVisualTableRowCells(rows[rowIndex - 1]);
+        target = previousRowCells[previousRowCells.length - 1] || null;
+      }
+    }
+    if (!target) return false;
+    focusVisualBlock(target);
+    syncMarkdownFromPreview();
+    updateAll({ preservePreview: true });
+    saveState.textContent = "Edited";
+    flushHistory("visual-table-tab");
+    return true;
+  }
+
+  function handleVisualQuoteEnter() {    if (state.mode !== "write") return false;
     var block = getVisualBlockFromSelection();
     if (!block || !preview.contains(block)) return false;
     var quote = block.closest ? block.closest("blockquote") : null;
@@ -7025,17 +7167,60 @@
     return true;
   }
 
+  function isPlainUrlText(value) {
+    var trimmed = String(value || "").trim();
+    if (!trimmed || /\s/.test(trimmed)) return false;
+    return /^(?:https?:\/\/|www\.)[^\s]+$/i.test(trimmed);
+  }
+
+  function normalizePastedUrl(value) {
+    var trimmed = String(value || "").trim();
+    if (/^www\./i.test(trimmed)) return "https://" + trimmed;
+    return trimmed;
+  }
+
   function handleVisualPaste(event) {
     var clipboard = event.clipboardData;
     if (!clipboard) return;
     var html = clipboard.getData("text/html");
     var text = clipboard.getData("text/plain");
     if (html) return;
-    if (text) {
-      event.preventDefault();
-      document.execCommand("insertText", false, text);
-      handleVisualInput();
+    if (!text) return;
+    if (isPlainUrlText(text)) {
+      var selection = window.getSelection();
+      if (selection && selection.rangeCount && preview.contains(selection.anchorNode)) {
+        event.preventDefault();
+        var anchor = document.createElement("a");
+        anchor.setAttribute("href", normalizePastedUrl(text));
+        if (selection.isCollapsed) {
+          anchor.textContent = text;
+          var caretRange = selection.getRangeAt(0);
+          caretRange.deleteContents();
+          caretRange.insertNode(anchor);
+          var afterRange = document.createRange();
+          afterRange.setStartAfter(anchor);
+          afterRange.collapse(true);
+          selection.removeAllRanges();
+          selection.addRange(afterRange);
+        } else {
+          var wrapRange = selection.getRangeAt(0);
+          anchor.appendChild(wrapRange.extractContents());
+          wrapRange.insertNode(anchor);
+          wrapRange.setStartAfter(anchor);
+          wrapRange.collapse(true);
+          selection.removeAllRanges();
+          selection.addRange(wrapRange);
+        }
+        syncMarkdownFromPreview();
+        updateAll({ preservePreview: true });
+        saveState.textContent = "Edited";
+        flushHistory("visual-paste-link");
+        return;
+      }
     }
+    event.preventDefault();
+    document.execCommand("insertText", false, text);
+    handleVisualInput();
   }
 
   function syncMarkdownFromPreview() {

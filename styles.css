@@ -2409,3 +2409,47 @@ mark.search-hit {
 #preview input[type="checkbox"] {
   accent-color: var(--accent);
 }
+
+/* --- Keyboard shortcuts panel -------------------------------------------- */
+
+.shortcuts-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(640px, calc(100vh - 80px));
+}
+
+.shortcuts-list {
+  overflow: auto;
+  display: grid;
+  gap: 14px;
+  padding-right: 4px;
+}
+
+.shortcut-group {
+  display: grid;
+  gap: 2px;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 3px 0;
+  font-size: 13.5px;
+}
+
+.shortcut-label {
+  color: var(--ink);
+}
+
+.shortcut-key {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  background: var(--panel-alt);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}

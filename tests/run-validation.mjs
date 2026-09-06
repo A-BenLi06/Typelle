@@ -1096,6 +1096,10 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /runVisualInlineAutoConvert/i, `${configuration}|${platform} packaged visual inline auto convert`);
   assertText(appJs, /handleVisualQuoteEnter/i, `${configuration}|${platform} packaged visual quote continuation`);
   assertText(appJs, /applyTypewriterScroll/i, `${configuration}|${platform} packaged typewriter scrolling`);
+  assertText(appJs, /handleVisualTableTab/i, `${configuration}|${platform} packaged visual table tab navigation`);
+  assertText(appJs, /isPlainUrlText/i, `${configuration}|${platform} packaged paste url link conversion`);
+  assertText(appJs, /renderShortcutsList/i, `${configuration}|${platform} packaged keyboard shortcuts panel`);
+  assertText(indexHtml, /id="shortcutsModal"/i, `${configuration}|${platform} packaged keyboard shortcuts modal`);
   assertText(appJs, /isWholeWordMatch/i, `${configuration}|${platform} packaged whole-word search matcher`);
   assertText(appJs, /F3/i, `${configuration}|${platform} packaged find-next shortcut`);
   assertText(appJs, /promptGoToLine/i, `${configuration}|${platform} packaged go-to-line command`);
