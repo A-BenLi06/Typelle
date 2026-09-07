@@ -127,6 +127,15 @@ textarea:focus-visible {
   background: color-mix(in srgb, var(--panel) 88%, var(--bg));
 }
 
+/* EdgeHTML (UWP WebView) ignores flexbox gap; fall back to margins. */
+.statusbar {
+  gap: 0;
+}
+
+.statusbar span + span {
+  margin-left: 12px;
+}
+
 .topbar {
   justify-content: space-between;
 }

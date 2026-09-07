@@ -1075,7 +1075,7 @@
       hideVisualDiagramPopover();
       hideVisualInlineToolbar();
       state.rendering = true;
-      preview.innerHTML = state.lastParse.html;
+      setPreviewHtml(state.lastParse.html);
       state.rendering = false;
       syncPreviewEditable();
     } else {
@@ -1210,6 +1210,27 @@
       button.classList.toggle("active", button.getAttribute("data-mode") === state.mode);
     });
     syncPreviewEditable();
+  }
+
+  // EdgeHTML (the Windows 10 UWP WebView engine) collapses the whole document
+  // layout to zero-height boxes when a large innerHTML replacement happens on
+  // an element that is contenteditable at the time. Swapping the markup while
+  // editing is temporarily disabled keeps the layout alive; small in-place
+  // edits (append, execCommand) stay on the contenteditable path.
+  function withPreviewEditingSuspended(callback) {
+    var wasEditable = preview.getAttribute("contenteditable") === "true";
+    if (wasEditable) preview.setAttribute("contenteditable", "false");
+    try {
+      callback();
+    } finally {
+      if (wasEditable) preview.setAttribute("contenteditable", "true");
+    }
+  }
+
+  function setPreviewHtml(html) {
+    withPreviewEditingSuspended(function () {
+      preview.innerHTML = html;
+    });
   }
 
   function syncPreviewEditable() {
@@ -1495,13 +1516,22 @@
     return marker + getDisplayDocumentTitle() + " - " + PRODUCT_NAME;
   }
 
+  function formatNativeWindowTitle() {
+    // The UWP host renders the caption as "<ApplicationView.Title> - <app
+    // display name>", so the native title must not repeat the product name
+    // that document.title already carries for browser tabs.
+    var marker = state.dirty ? "* " : "";
+    return marker + getDisplayDocumentTitle();
+  }
+
   function syncWindowTitle() {
     var title = formatWindowTitle();
     if (document.title !== title) document.title = title;
     if (state.lastBrowserWindowTitle !== title) state.lastBrowserWindowTitle = title;
-    if (!hasNativeBridge() || state.lastNativeWindowTitle === title) return;
-    state.lastNativeWindowTitle = title;
-    callNativeBridge("setWindowTitle", { title: title }).catch(function () {
+    var nativeTitle = formatNativeWindowTitle();
+    if (!hasNativeBridge() || state.lastNativeWindowTitle === nativeTitle) return;
+    state.lastNativeWindowTitle = nativeTitle;
+    callNativeBridge("setWindowTitle", { title: nativeTitle }).catch(function () {
       state.lastNativeWindowTitle = "";
     });
   }
@@ -3981,7 +4011,7 @@
       state.mode = "write";
       applyShellState();
       state.rendering = true;
-      preview.innerHTML = parseMarkdown(input.value).html;
+      setPreviewHtml(parseMarkdown(input.value).html);
       state.rendering = false;
       syncPreviewEditable();
       return true;
@@ -3998,7 +4028,7 @@
       state.mode = "write";
       applyShellState();
       state.rendering = true;
-      preview.innerHTML = parseMarkdown(input.value).html;
+      setPreviewHtml(parseMarkdown(input.value).html);
       state.rendering = false;
       syncPreviewEditable();
       return true;
