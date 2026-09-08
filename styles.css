@@ -2655,3 +2655,25 @@ mark.search-hit {
     width: min(var(--editor-line-width, 780px), 700px, calc(100% - 56px));
   }
 }
+
+/* Narrow windows (DPI-scaled 1038px physical = ~830 logical): the top bar
+   cannot fit full-size controls, so shrink the flexible pieces instead of
+   clipping the action buttons. */
+@media (max-width: 920px) {
+  .brand {
+    min-width: 0;
+  }
+
+  .title-input {
+    min-width: 60px;
+  }
+
+  .segmented {
+    min-width: 48px;
+  }
+
+  .top-actions .icon-button {
+    width: 32px;
+    min-width: 32px;
+  }
+}
