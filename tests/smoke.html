@@ -526,6 +526,26 @@
         assert(app.getAttribute("data-ui") === "typora", "typora style button should switch the ui attribute back");
         assert(uiStyleTyporaBtn.classList.contains("active"), "typora style button should become active again");
 
+        step("focus mode layout");
+        const shellEl = doc.querySelector(".app-shell");
+        const workspaceEl = doc.querySelector(".workspace");
+        const formatbarEl = doc.querySelector(".formatbar");
+        const statusbarEl = doc.querySelector(".statusbar");
+        const shellHeight = shellEl.getBoundingClientRect().height;
+        assert(shellHeight > 300, "app shell should fill the viewport for focus layout checks");
+        doc.getElementById("focusBtn").click();
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        assert(app.getAttribute("data-focus") === "on", "focus button should enable focus mode");
+        assert(getComputedStyle(formatbarEl).display === "none", "focus mode should hide the formatbar");
+        const focusWorkspaceHeight = workspaceEl.getBoundingClientRect().height;
+        assert(focusWorkspaceHeight > shellHeight * 0.6, "focus mode workspace should own the flexible grid row instead of the collapsed formatbar track");
+        assert(Math.abs(statusbarEl.getBoundingClientRect().height - 30) <= 2, "focus mode statusbar should keep its own 30px row");
+        doc.getElementById("focusBtn").click();
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        assert(app.getAttribute("data-focus") === "off", "focus button should disable focus mode");
+        assert(workspaceEl.getBoundingClientRect().height > shellHeight * 0.6, "normal mode workspace should own the flexible grid row");
+        assert(getComputedStyle(formatbarEl).display !== "none", "leaving focus mode should restore the formatbar");
+
         step("typewriter scrolling");
         const typewriterToggle = doc.getElementById("settingsTypewriter");
         assert(Boolean(typewriterToggle), "typewriter setting should exist");

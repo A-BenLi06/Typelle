@@ -115,6 +115,26 @@ textarea:focus-visible {
   display: none;
 }
 
+/* Explicit row placement keeps the grid stable when a row's item is
+   display:none (focus mode hides the formatbar, status-off hides the
+   statusbar); auto-placement would otherwise shift every later item up
+   into the wrong track. */
+.app-shell > .topbar {
+  grid-row: 1;
+}
+
+.app-shell > .formatbar {
+  grid-row: 2;
+}
+
+.app-shell > .workspace {
+  grid-row: 3;
+}
+
+.app-shell > .statusbar {
+  grid-row: 4;
+}
+
 .topbar,
 .formatbar,
 .statusbar {
@@ -2461,4 +2481,24 @@ mark.search-hit {
   border-radius: 4px;
   padding: 1px 7px;
   white-space: nowrap;
+}
+
+/* Focus mode hides the formatbar, so its grid track must collapse here;
+   the explicit row placements above keep every other item in its own row. */
+.app-shell[data-focus="on"] {
+  grid-template-rows: 56px 0 minmax(0, 1fr) 30px;
+}
+
+.app-shell[data-focus="on"][data-status="off"] {
+  grid-template-rows: 56px 0 minmax(0, 1fr) 0;
+}
+
+@media (min-width: 821px) {
+  .app-shell[data-ui="obsidian"][data-focus="on"] {
+    grid-template-rows: 42px 0 minmax(0, 1fr) 26px;
+  }
+
+  .app-shell[data-ui="obsidian"][data-focus="on"][data-status="off"] {
+    grid-template-rows: 42px 0 minmax(0, 1fr) 0;
+  }
 }
