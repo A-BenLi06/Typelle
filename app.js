@@ -1202,6 +1202,7 @@
       app.style.setProperty("--editor-font-size", state.settings.fontSize + "px");
       app.style.setProperty("--source-font-size", Math.max(12, state.settings.fontSize - 2) + "px");
       app.style.setProperty("--editor-line-width", state.settings.lineWidth + "px");
+      applyInlineContentMetrics();
       input.spellcheck = Boolean(state.settings.spellcheck);
       preview.setAttribute("spellcheck", state.settings.spellcheck ? "true" : "false");
     }
@@ -1211,6 +1212,38 @@
     });
     syncPreviewEditable();
   }
+
+  // EdgeHTML resolves var()-based font sizes and max-widths to invalid values
+  // (the line-width cap computes to "none", so the rendered document runs
+  // edge to edge). Inline styles are engine-proof and mirror the same values
+  // the stylesheet expresses through custom properties, including the per-skin
+  // line-width caps (typora 860px, obsidian 700px).
+  function applyInlineContentMetrics() {
+    var fontSize = state.settings.fontSize;
+    var lineWidth = state.settings.lineWidth;
+    var skinCap = state.uiStyle === "obsidian" ? 700 : 860;
+    preview.style.fontSize = fontSize + "px";
+    preview.style.maxWidth = Math.min(lineWidth, skinCap) + "px";
+    input.style.fontSize = Math.max(12, fontSize - 2) + "px";
+  }
+
+  // EdgeHTML can keep a stale layout viewport after the host window moves or
+  // resizes (viewport units and auto margins then resolve against the old
+  // size). Pinning the shell to the reported inner size on every resize event
+  // forces the layout back in sync.
+  function handleHostResize() {
+    var shell = document.querySelector(".app-shell");
+    if (!shell) return;
+    shell.style.width = innerWidth + "px";
+    shell.style.height = innerHeight + "px";
+    queueTypewriterScroll();
+  }
+
+  var hostResizeTimer = null;
+  window.addEventListener("resize", function () {
+    window.clearTimeout(hostResizeTimer);
+    hostResizeTimer = window.setTimeout(handleHostResize, 120);
+  });
 
   // EdgeHTML (the Windows 10 UWP WebView engine) collapses the whole document
   // layout to zero-height boxes when a large innerHTML replacement happens on
