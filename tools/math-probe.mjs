@@ -72,6 +72,7 @@ async function main() {
           const d = document.querySelector(".md-diagram");
           return d ? (d.getAttribute("data-mermaid-error") || "none") : "no-diagram";
         })(),
+        exportHasKatexCss: window.__MarkdownStudioTest.buildHtmlExport ? window.__MarkdownStudioTest.buildHtmlExport().includes("katex-display") : "n/a",
       });
     })()
   `, returnByValue: true });
