@@ -73,3 +73,14 @@ and from its shipped stylesheets (`resources/style/base.css`,
   Debug/Release x86/x64/ARM rebuilds, package + ZIP verification.
 - Live UWP check: dev-deployed `Debug|x64` package launched on the machine,
   write/split/dark/obsidian/menu/palette/status verified via window capture.
+
+## Known gaps vs Typora (future work)
+
+- Mermaid diagrams render as a styled source panel, not an SVG diagram.
+  Vendoring mermaid 8.x (UMD, ES5) plus an async render hook in
+  `renderMathInPreview` is the follow-up; it needs careful handling because
+  mermaid renders asynchronously and EdgeHTML collapses contenteditable
+  layouts on large innerHTML swaps (use `withPreviewEditingSuspended`).
+- Math rendering in the self-contained HTML export still ships the raw
+  source; inlining the rendered KaTeX markup (and its CSS) into
+  `buildStandaloneHtmlExport` would carry formulas into exports.
