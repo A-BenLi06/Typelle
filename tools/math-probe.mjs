@@ -43,7 +43,7 @@ async function main() {
 
   await send("Page.enable");
   await send("Page.navigate", { url: "http://127.0.0.1:4173/index.html?mathprobe=1" });
-  await new Promise((r) => setTimeout(r, 3500));
+  await new Promise((r) => setTimeout(r, 6000));
 
   const result = await send("Runtime.evaluate", { expression: `
     (() => {
@@ -57,6 +57,21 @@ async function main() {
         renderVisible: render ? render.offsetWidth > 0 : false,
         renderedInline: Boolean(inline),
         sourcePreHidden: section ? getComputedStyle(section.querySelector("pre")).display === "none" : false,
+        diagramSections: document.querySelectorAll(".md-diagram").length,
+        diagramSvgs: document.querySelectorAll(".md-diagram .diagram-render svg").length,
+        diagramSourceHidden: (() => {
+          const d = document.querySelector(".md-diagram.diagram-rendered pre");
+          return d ? getComputedStyle(d).display === "none" : "not-rendered";
+        })(),
+        mermaidGlobal: typeof window.mermaid,
+        renderTargetText: (() => {
+          const t = document.querySelector(".md-diagram .diagram-render");
+          return t ? t.innerHTML.slice(0, 120) : "no-target";
+        })(),
+        mermaidError: (() => {
+          const d = document.querySelector(".md-diagram");
+          return d ? (d.getAttribute("data-mermaid-error") || "none") : "no-diagram";
+        })(),
       });
     })()
   `, returnByValue: true });

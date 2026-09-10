@@ -1348,6 +1348,22 @@ code.inline-math.inline-math-rendered .katex {
   color: var(--ink);
 }
 
+/* Rendered diagrams (lazily-loaded bundled mermaid): same hidden-source
+   pattern as rendered math. */
+.md-diagram.diagram-rendered > pre {
+  display: none;
+}
+
+.diagram-render {
+  overflow-x: auto;
+  padding: 2px 0;
+}
+
+.diagram-render svg {
+  max-width: 100%;
+  height: auto;
+}
+
 .md-diagram pre,
 .md-math pre,
 .md-html-block pre {

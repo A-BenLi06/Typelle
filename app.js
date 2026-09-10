@@ -1132,6 +1132,7 @@
     renderReferences(state.lastParse);
     renderRecentDocuments();
     renderMathInPreview();
+    renderDiagramsInPreview();
     updateStats();
     updateCursor();
     updateSearch(false);
@@ -1352,6 +1353,81 @@
       node.textContent = "";
       node.appendChild(target);
       node.classList.add("inline-math-rendered");
+    });
+  }
+
+  // Diagrams render through lazily-loaded bundled mermaid (v8, UMD). The raw
+  // source pre stays in the DOM hidden for serializers and the diagram
+  // popover; renders are keyed to the source so preserved-preview updates
+  // only re-render changed diagrams, and failures leave the source visible.
+  var mermaidLoader = null;
+  var mermaidThemeRendered = "";
+
+  function ensureMermaidReady(done) {
+    if (window.mermaid) {
+      if (mermaidThemeRendered !== state.theme) {
+        mermaidThemeRendered = state.theme;
+        try {
+          window.mermaid.initialize({ startOnLoad: false, theme: state.theme === "dark" ? "dark" : "default" });
+        } catch (error) { /* keep defaults */ }
+      }
+      done();
+      return;
+    }
+    if (!mermaidLoader) {
+      mermaidLoader = new Promise(function (resolve, reject) {
+        var script = document.createElement("script");
+        script.src = "./vendor/mermaid/mermaid.min.js";
+        script.onload = function () { resolve(); };
+        script.onerror = function () { reject(new Error("mermaid load failed")); };
+        document.head.appendChild(script);
+      });
+    }
+    mermaidLoader.then(function () {
+      ensureMermaidReady(done);
+    }).catch(function () { /* rendering stays unavailable */ });
+  }
+
+  function renderDiagramsInPreview() {
+    Array.prototype.forEach.call(preview.querySelectorAll("section.md-diagram"), function (section) {
+      var code = section.querySelector("pre > code");
+      if (!code) return;
+      var source = code.textContent;
+      if (section.getAttribute("data-mermaid-src") === source && section.querySelector(".diagram-render svg")) return;
+      section.setAttribute("data-mermaid-src", source);
+      section.setAttribute("data-mermaid", "1");
+      var target = section.querySelector(".diagram-render");
+      if (!target) {
+        target = document.createElement("div");
+        target.className = "diagram-render";
+        target.setAttribute("contenteditable", "false");
+        section.appendChild(target);
+        section.classList.add("diagram-rendered");
+      }
+      ensureMermaidReady(function () {
+        if (!window.mermaid || section.getAttribute("data-mermaid-src") !== source) return;
+        var renderId = "mmd-" + Date.now() + "-" + Math.floor(Math.random() * 1000000);
+        var parseFailed = null;
+        window.mermaid.parseError = function (error) { parseFailed = error; };
+        try {
+          window.mermaid.render(renderId, source, function (svg) {
+            if (parseFailed) {
+              section.setAttribute("data-mermaid-error", String(parseFailed && parseFailed.message || parseFailed || "render failed").slice(0, 200));
+              return;
+            }
+            if (!svg || section.getAttribute("data-mermaid-src") !== source) return;
+            target.innerHTML = svg;
+            section.classList.add("diagram-rendered");
+          });
+          var leftover = document.getElementById("d" + renderId);
+          if (leftover && leftover.parentElement === document.body) leftover.remove();
+          if (parseFailed) {
+            section.setAttribute("data-mermaid-error", String(parseFailed && parseFailed.message || parseFailed || "render failed").slice(0, 200));
+          }
+        } catch (error) {
+          section.setAttribute("data-mermaid-error", String(error && error.message || error || "render threw").slice(0, 200));
+        }
+      });
     });
   }
 
