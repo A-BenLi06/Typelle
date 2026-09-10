@@ -4,67 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Typora Markdown Studio</title>
-    <link rel="stylesheet" href="./styles.css?v=20260910-polish" />
+    <link rel="stylesheet" href="./styles.css?v=20260911-typora6" />
   </head>
   <body>
     <div class="app-shell" data-theme="light" data-mode="write" data-focus="off" data-ui="typora">
-      <nav class="ribbon" aria-label="Workspace ribbon">
-        <button id="ribbonFilesBtn" title="Toggle sidebar" aria-label="Toggle sidebar"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
-        <button id="ribbonSearchBtn" title="Search" aria-label="Search"><span class="mdl2" aria-hidden="true">&#xE721;</span></button>
-        <button id="ribbonSettingsBtn" title="Settings" aria-label="Settings"><span class="mdl2" aria-hidden="true">&#xE713;</span></button>
-      </nav>
-      <header class="topbar">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">M</div>
-          <input id="docTitle" class="title-input" value="Welcome" aria-label="Document title" />
-        </div>
-        <div class="mode-switch" role="tablist" aria-label="View mode">
-          <button class="segmented active" data-mode="write" title="Write">Write</button>
-          <button class="segmented" data-mode="split" title="Split">Split</button>
-          <button class="segmented" data-mode="read" title="Read">Read</button>
-        </div>
-        <nav class="top-actions" aria-label="File actions">
-          <button id="newBtn" class="icon-button" title="New document" aria-label="New document"><span class="mdl2" aria-hidden="true">&#xE710;</span></button>
-          <button id="importBtn" class="icon-button" title="Import Markdown" aria-label="Import Markdown"><span class="mdl2" aria-hidden="true">&#xE8E5;</span></button>
-          <button id="saveBtn" class="icon-button" title="Save locally" aria-label="Save locally"><span class="mdl2" aria-hidden="true">&#xE74E;</span></button>
-          <button id="exportMdBtn" class="icon-button" title="Save Markdown As" aria-label="Save Markdown As"><span class="mdl2" aria-hidden="true">&#xE792;</span></button>
-          <button id="exportHtmlBtn" class="icon-button" title="Download HTML" aria-label="Download HTML"><span class="tool-glyph" aria-hidden="true">&lt;/&gt;</span></button>
-          <button id="printBtn" class="icon-button" title="Print or PDF" aria-label="Print or PDF"><span class="mdl2" aria-hidden="true">&#xE749;</span></button>
-          <button id="settingsBtn" class="icon-button" title="Settings" aria-label="Settings"><span class="mdl2" aria-hidden="true">&#xE713;</span></button>
-          <button id="aboutBtn" class="icon-button" title="About" aria-label="About"><span class="mdl2" aria-hidden="true">&#xE946;</span></button>
-          <button id="themeBtn" class="icon-button" title="Toggle theme" aria-label="Toggle theme"><span class="mdl2" aria-hidden="true">&#xE706;</span></button>
+      <header class="menubar">
+        <div id="menuBar" class="menu-items" role="menubar" aria-label="Application menu"></div>
+        <input id="docTitle" class="title-input" value="Welcome" aria-label="Document title" />
+        <nav class="menubar-actions" aria-label="Quick actions">
+          <button id="paletteBtn" class="icon-button ghost" title="Command palette (Ctrl+K)" aria-label="Command palette"><span class="mdl2" aria-hidden="true">&#xE8B0;</span></button>
+          <button id="focusBtn" class="icon-button ghost" title="Focus mode (Ctrl+Shift+F)" aria-label="Focus mode"><span class="mdl2" aria-hidden="true">&#xE740;</span></button>
+          <button id="themeBtn" class="icon-button ghost" title="Toggle theme (Ctrl+Shift+T)" aria-label="Toggle theme"><span class="mdl2" aria-hidden="true">&#xE706;</span></button>
         </nav>
       </header>
-
-      <div class="formatbar" role="toolbar" aria-label="Markdown toolbar">
-        <button id="undoBtn" data-command="undo" title="Undo" aria-label="Undo"><span class="mdl2" aria-hidden="true">&#xE7A7;</span></button>
-        <button id="redoBtn" data-command="redo" title="Redo" aria-label="Redo"><span class="mdl2" aria-hidden="true">&#xE7A6;</span></button>
-        <span class="divider" aria-hidden="true"></span>
-        <button data-command="bold" title="Bold" aria-label="Bold"><strong>B</strong></button>
-        <button data-command="italic" title="Italic" aria-label="Italic"><em>I</em></button>
-        <button data-command="strike" title="Strikethrough" aria-label="Strikethrough"><span class="strike-icon" aria-hidden="true">S</span></button>
-        <button data-command="code" title="Inline code" aria-label="Inline code"><span class="tool-glyph" aria-hidden="true">&lt;/&gt;</span></button>
-        <button data-command="mark" title="Highlight" aria-label="Highlight"><span class="tool-glyph" aria-hidden="true">==</span></button>
-        <span class="divider" aria-hidden="true"></span>
-        <button data-command="h1" title="Heading 1" aria-label="Heading 1">H1</button>
-        <button data-command="h2" title="Heading 2" aria-label="Heading 2">H2</button>
-        <button data-command="h3" title="Heading 3" aria-label="Heading 3">H3</button>
-        <button data-command="quote" title="Quote" aria-label="Quote"><span class="tool-glyph" aria-hidden="true">&gt;</span></button>
-        <button data-command="bullet" title="Bullet list" aria-label="Bullet list"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
-        <button data-command="ordered" title="Ordered list" aria-label="Ordered list">1.</button>
-        <button data-command="task" title="Task list" aria-label="Task list"><span class="tool-glyph" aria-hidden="true">[ ]</span></button>
-        <span class="divider" aria-hidden="true"></span>
-        <button data-command="link" title="Link" aria-label="Link"><span class="mdl2" aria-hidden="true">&#xE71B;</span></button>
-        <button data-command="image" title="Image" aria-label="Image"><span class="mdl2" aria-hidden="true">&#xEB9F;</span></button>
-        <button data-command="table" title="Table" aria-label="Table"><span class="table-icon" aria-hidden="true"></span></button>
-        <button data-command="codeblock" title="Code block" aria-label="Code block"><span class="tool-glyph" aria-hidden="true">{ }</span></button>
-        <button data-command="callout" title="Callout" aria-label="Callout"><span class="tool-glyph" aria-hidden="true">!</span></button>
-        <button data-command="footnote" title="Footnote" aria-label="Footnote">Fn</button>
-        <button data-command="frontmatter" title="Frontmatter" aria-label="Frontmatter"><span class="tool-glyph" aria-hidden="true">---</span></button>
-        <span class="spacer" aria-hidden="true"></span>
-        <button id="paletteBtn" title="Command palette" aria-label="Command palette"><span class="mdl2" aria-hidden="true">&#xE8B0;</span></button>
-        <button id="focusBtn" title="Focus mode" aria-label="Focus mode"><span class="mdl2" aria-hidden="true">&#xE740;</span></button>
-      </div>
 
       <div class="workspace">
         <aside class="side-panel left-panel" aria-label="Navigation">
@@ -352,6 +304,17 @@
       </div>
 
       <footer class="statusbar">
+        <div class="status-actions" aria-label="Panel shortcuts">
+          <button id="ribbonFilesBtn" class="status-icon" title="Toggle side panels" aria-label="Toggle side panels"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
+          <button id="ribbonSearchBtn" class="status-icon" title="Search" aria-label="Search"><span class="mdl2" aria-hidden="true">&#xE721;</span></button>
+          <button id="ribbonSettingsBtn" class="status-icon" title="Settings" aria-label="Settings"><span class="mdl2" aria-hidden="true">&#xE713;</span></button>
+        </div>
+        <div class="mode-switch" role="tablist" aria-label="View mode">
+          <button class="segmented active" data-mode="write" title="Write">Write</button>
+          <button class="segmented" data-mode="split" title="Split">Split</button>
+          <button class="segmented" data-mode="read" title="Read">Read</button>
+        </div>
+        <span class="status-spacer" aria-hidden="true"></span>
         <span id="wordCount">0 words</span>
         <span id="charCount">0 chars</span>
         <span id="readTime">0 min</span>
@@ -471,6 +434,6 @@
 
     <input id="fileInput" class="hidden" type="file" accept=".md,.markdown,.txt" />
     <input id="backupInput" class="hidden" type="file" accept=".json,application/json" />
-    <script src="./app.js?v=20260910-polish"></script>
+    <script src="./app.js?v=20260911-typora6"></script>
   </body>
 </html>

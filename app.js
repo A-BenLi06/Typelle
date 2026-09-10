@@ -28,7 +28,7 @@
     "Write Markdown on the left and shape the finished document in the live preview. Everything here is a local sample you can replace.",
     "",
     "> [!NOTE] Local-first editing",
-    "> Use the toolbar, slash menu, or command palette to add structure without leaving the keyboard.",
+    "> Write Markdown and watch it render as you type. Right-click any block for tables, code, and layout tools, or press Ctrl+K for every command.",
     "",
     "## Quick checklist",
     "",
@@ -283,6 +283,7 @@
     { id: "callout", group: "Block", label: "Callout", shortcut: "", run: function () { insertCallout("NOTE"); } },
     { id: "footnote", group: "Block", label: "Footnote", shortcut: "", run: insertFootnote },
     { id: "frontmatter", group: "Document", label: "Frontmatter", shortcut: "", run: insertFrontmatter },
+    { id: "hr", group: "Block", label: "Horizontal rule", shortcut: "", run: function () { insertBlock("\n---\n"); } },
     { id: "moveUp", group: "Block", label: "Move block up", shortcut: "Alt+Up", run: function () { moveBlock(-1); } },
     { id: "moveDown", group: "Block", label: "Move block down", shortcut: "Alt+Down", run: function () { moveBlock(1); } },
     { id: "duplicate", group: "Block", label: "Duplicate block", shortcut: "Ctrl+Shift+D", run: duplicateBlock },
@@ -380,6 +381,38 @@
     debugRunFileSelfTest: debugRunFileSelfTest,
     saveForSuspension: saveForSuspension,
   };
+
+  var MENUBAR_DEFINITIONS = [
+    { name: "file", label: "File", entries: [
+      { command: "newDocument", domId: "newBtn" }, { command: "openDocument", domId: "importBtn" }, { command: "saveDocument", domId: "saveBtn" }, { command: "saveDocumentAs", domId: "exportMdBtn" }, null,
+      { command: "exportHtml", domId: "exportHtmlBtn" }, { command: "exportPlainText" }, { command: "printDocument", domId: "printBtn" }, null,
+      { command: "copyCurrentFilePath" }, { command: "revealCurrentFile" }, null,
+      { command: "exportWorkspaceBackup" }, { command: "importWorkspaceBackup" }, null,
+      { command: "resetWorkspace" } ] },
+    { name: "edit", label: "Edit", entries: [
+      { command: "undo", domId: "undoBtn" }, { command: "redo", domId: "redoBtn" }, null,
+      { command: "find" }, { command: "replace" }, { command: "goToLine" }, null,
+      { command: "copyMarkdown" }, { command: "copyHtml" }, { command: "copyPlainText" } ] },
+    { name: "paragraph", label: "Paragraph", entries: [
+      { command: "paragraph" }, { command: "h1" }, { command: "h2" }, { command: "h3" }, { command: "h4" }, { command: "h5" }, { command: "h6" }, null,
+      { command: "bullet" }, { command: "ordered" }, { command: "task" }, { command: "quote" }, null,
+      { command: "table" }, { command: "codeblock" }, { command: "callout" }, { command: "footnote" }, { command: "frontmatter" }, { command: "hr" } ] },
+    { name: "format", label: "Format", entries: [
+      { command: "bold" }, { command: "italic" }, { command: "strike" }, { command: "mark" }, { command: "code" }, { command: "comment" }, null,
+      { command: "link" }, { command: "image" }, { command: "insertToc" } ] },
+    { name: "view", label: "View", entries: [
+      { mode: "write" }, { mode: "split" }, { mode: "read" }, null,
+      { command: "focus" }, { command: "typewriter" }, null,
+      { command: "fontLarger" }, { command: "fontSmaller" }, { command: "fontReset" }, null,
+      { panels: true }, { command: "palette" }, { command: "settings" } ] },
+    { name: "themes", label: "Themes", entries: [
+      { command: "toggleTheme" }, null, { uiStyle: "typora" }, { uiStyle: "obsidian" } ] },
+    { name: "help", label: "Help", entries: [
+      { command: "shortcuts" }, { command: "about", domId: "aboutBtn" } ] },
+  ];
+  var openMenuName = null;
+  var menubarRoot = null;
+  var contextMenuEl = null;
 
   init();
 
@@ -516,7 +549,9 @@
     state.lastPersistedSignature = migratedLegacyDefault ? documentSignature() : (stored.lastPersistedSignature || documentSignature());
     state.recentDocuments = normalizeRecentDocuments(stored.recentDocuments);
     applyShellState();
+    buildMenuBar();
     bindEvents();
+    handleHostResize();
     updateSettingsControls();
     renderSlashMenu("");
     renderTablePicker();
@@ -570,9 +605,9 @@
     });
     preview.addEventListener("mouseup", queueTypewriterScroll);
     preview.addEventListener("paste", handleVisualPaste);
-    preview.addEventListener("mousemove", updateVisualBlockToolbar);
-    preview.addEventListener("focusin", updateVisualBlockToolbar);
     preview.addEventListener("mouseup", updateVisualInlineToolbar);
+    preview.addEventListener("contextmenu", handleVisualContextMenu);
+    input.addEventListener("contextmenu", handleSourceContextMenu);
     preview.addEventListener("keyup", updateVisualInlineToolbar);
     preview.addEventListener("click", function (event) {
       if (handleExternalLinkClick(event)) return;
@@ -589,7 +624,6 @@
       if (handleVisualMathClick(event)) return;
       if (handleVisualDiagramClick(event)) return;
       if (handleVisualCalloutClick(event)) return;
-      updateVisualBlockToolbar(event);
       closeMenusExcept();
       hideVisualLinkPopover();
       hideVisualFrontmatterPopover();
@@ -602,21 +636,6 @@
       hideVisualMathPopover();
       hideVisualDiagramPopover();
       window.setTimeout(updateVisualInlineToolbar, 0);
-    });
-    preview.addEventListener("mouseleave", function () {
-      window.setTimeout(function () {
-        if (!visualBlockToolbar.matches(":hover")) hideVisualBlockToolbar();
-        if (!visualTableToolbar.matches(":hover")) hideVisualTableToolbar();
-        if (!visualCodeToolbar.matches(":hover")) hideVisualCodeToolbar();
-        if (!visualFrontmatterPopover.matches(":hover")) hideVisualFrontmatterPopover();
-        if (!visualFootnotePopover.matches(":hover")) hideVisualFootnotePopover();
-        if (!visualCalloutPopover.matches(":hover")) hideVisualCalloutPopover();
-        if (!visualReferencePopover.matches(":hover")) hideVisualReferencePopover();
-        if (!visualWikiPopover.matches(":hover")) hideVisualWikiPopover();
-        if (!visualKbdPopover.matches(":hover")) hideVisualKbdPopover();
-        if (!visualMathPopover.matches(":hover")) hideVisualMathPopover();
-        if (!visualDiagramPopover.matches(":hover")) hideVisualDiagramPopover();
-      }, 120);
     });
     visualInlineToolbar.addEventListener("mousedown", function (event) {
       event.preventDefault();
@@ -733,14 +752,6 @@
       focusSearch();
     });
     document.getElementById("ribbonSettingsBtn").addEventListener("click", openSettings);
-    document.getElementById("newBtn").addEventListener("click", createNewDocument);
-    document.getElementById("saveBtn").addEventListener("click", handleSaveClick);
-    document.getElementById("importBtn").addEventListener("click", handleImportClick);
-    document.getElementById("exportMdBtn").addEventListener("click", exportMarkdown);
-    document.getElementById("exportHtmlBtn").addEventListener("click", exportHtml);
-    document.getElementById("printBtn").addEventListener("click", printDocument);
-    document.getElementById("settingsBtn").addEventListener("click", openSettings);
-    document.getElementById("aboutBtn").addEventListener("click", openAbout);
     recentClearBtn.addEventListener("click", clearRecentDocuments);
     fileInput.addEventListener("change", handleImport);
     backupInput.addEventListener("change", handleBackupImport);
@@ -800,6 +811,23 @@
   }
 
   function handleGlobalKeydown(event) {
+    if (!event.defaultPrevented && event.key === "Escape") {
+      if (openMenuName) {
+        event.preventDefault();
+        closeMenuBarMenus();
+        return;
+      }
+      if (contextMenuEl && !contextMenuEl.classList.contains("hidden")) {
+        event.preventDefault();
+        hideContextMenu();
+        return;
+      }
+      if (state.focus) {
+        event.preventDefault();
+        toggleFocus();
+        return;
+      }
+    }
     if (!event.defaultPrevented && handleAppShortcut(event)) return;
     if (!event.defaultPrevented && handleBlockOperationShortcut(event)) return;
     if (!event.defaultPrevented && handleEditorFormattingShortcut(event)) return;
@@ -1187,6 +1215,9 @@
   function applyShellState() {
     app.setAttribute("data-theme", state.theme);
     app.setAttribute("data-ui", state.uiStyle === "obsidian" ? "obsidian" : "typora");
+    var rootAttrs = document.documentElement;
+    rootAttrs.setAttribute("data-theme", state.theme);
+    rootAttrs.setAttribute("data-ui", state.uiStyle === "obsidian" ? "obsidian" : "typora");
     app.setAttribute("data-mode", state.mode);
     app.setAttribute("data-focus", state.focus ? "on" : "off");
     app.setAttribute("data-dirty", state.dirty ? "true" : "false");
@@ -1223,6 +1254,7 @@
     var lineWidth = state.settings.lineWidth;
     var skinCap = state.uiStyle === "obsidian" ? 700 : 860;
     preview.style.fontSize = fontSize + "px";
+    preview.style.width = "auto";
     preview.style.maxWidth = Math.min(lineWidth, skinCap) + "px";
     input.style.fontSize = Math.max(12, fontSize - 2) + "px";
   }
@@ -1277,6 +1309,7 @@
     if (!editable) {
       hideVisualBlockToolbar();
       hideVisualTableToolbar();
+      hideContextMenu();
       hideVisualLinkPopover();
       hideVisualWikiPopover();
       hideVisualKbdPopover();
@@ -1372,7 +1405,7 @@
       fontSize: clampNumber(settings.fontSize, 14, 22, 17),
       lineWidth: clampNumber(settings.lineWidth, 620, 980, 780),
       spellcheck: settings.spellcheck !== false,
-      showPanels: settings.showPanels !== false,
+      showPanels: settings.showPanels === true,
       showStatus: settings.showStatus !== false,
       typewriter: settings.typewriter === true,
     };
@@ -6061,10 +6094,6 @@
 
   function updateVisualBlockToolbar(event) {
     if (state.mode !== "write" || !event || !event.target || event.target === visualBlockToolbar || visualBlockToolbar.contains(event.target)) return;
-    updateVisualTableToolbar(event);
-    updateVisualCodeToolbar(event);
-    updateVisualMathPopover(event);
-    updateVisualDiagramPopover(event);
     var block = getVisualTopBlock(event.target);
     if (!block) {
       hideVisualBlockToolbar();
@@ -6075,8 +6104,6 @@
       return;
     }
     state.visualBlock = block;
-    positionVisualBlockToolbar(block);
-    visualBlockToolbar.classList.remove("hidden");
   }
 
   function getVisualTopBlock(target) {
@@ -8951,6 +8978,365 @@
     link.click();
     link.remove();
     window.setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+  }
+
+  // ---------- Menu bar construction (declarations live near the top) ----------
+
+  function commandById(id) {
+    for (var index = 0; index < commands.length; index += 1) {
+      if (commands[index].id === id) return commands[index];
+    }
+    return null;
+  }
+
+  function buildMenuBar() {
+    menubarRoot = document.getElementById("menuBar");
+    if (!menubarRoot) return;
+    menubarRoot.innerHTML = "";
+    MENUBAR_DEFINITIONS.forEach(function (definition) {
+      var menu = document.createElement("div");
+      menu.className = "menu";
+      menu.setAttribute("data-menu", definition.name);
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "menu-btn";
+      button.textContent = definition.label;
+      button.setAttribute("aria-haspopup", "true");
+      button.setAttribute("aria-expanded", "false");
+      button.addEventListener("click", function (event) {
+        event.stopPropagation();
+        if (openMenuName === definition.name) {
+          closeMenuBarMenus();
+        } else {
+          openMenuBarMenu(definition.name);
+        }
+      });
+      button.addEventListener("mouseenter", function () {
+        if (openMenuName && openMenuName !== definition.name) openMenuBarMenu(definition.name);
+      });
+      var panel = document.createElement("div");
+      panel.className = "menu-panel hidden";
+      panel.setAttribute("role", "menu");
+      definition.entries.forEach(function (entry) {
+        if (!entry) {
+          var separator = document.createElement("div");
+          separator.className = "menu-separator";
+          panel.appendChild(separator);
+          return;
+        }
+        var item = document.createElement("button");
+        item.type = "button";
+        item.className = "menu-item";
+        item.setAttribute("role", "menuitem");
+        var label = document.createElement("span");
+        label.className = "menu-item-label";
+        var shortcut = document.createElement("span");
+        shortcut.className = "menu-item-key";
+        var command = null;
+        if (entry.command) command = commandById(entry.command);
+        if (command) {
+          if (entry.domId) item.id = entry.domId;
+          item.setAttribute("data-command", command.id);
+          label.textContent = command.label;
+          shortcut.textContent = command.shortcut || "";
+        } else if (entry.mode) {
+          item.setAttribute("data-mode", entry.mode);
+          label.textContent = entry.mode === "write" ? "Write mode" : (entry.mode === "split" ? "Split mode" : "Read mode");
+        } else if (entry.panels) {
+          item.setAttribute("data-panels-toggle", "true");
+          label.textContent = "Show side panels";
+          item.addEventListener("click", function (event) {
+            event.stopPropagation();
+            closeMenuBarMenus();
+            updateSetting("showPanels", !(state.settings && state.settings.showPanels));
+          });
+        } else if (entry.uiStyle) {
+          item.setAttribute("data-ui-style", entry.uiStyle);
+          label.textContent = entry.uiStyle === "typora" ? "Typora skin" : "Obsidian skin";
+          item.addEventListener("click", function (event) {
+            event.stopPropagation();
+            closeMenuBarMenus();
+            setUiStyle(entry.uiStyle);
+          });
+        }
+        item.appendChild(label);
+        item.appendChild(shortcut);
+        panel.appendChild(item);
+      });
+      menu.appendChild(button);
+      menu.appendChild(panel);
+      menubarRoot.appendChild(menu);
+    });
+    document.addEventListener("click", function (event) {
+      if (menubarRoot && !menubarRoot.contains(event.target)) closeMenuBarMenus();
+    });
+    refreshMenuBarChecks();
+  }
+
+  function refreshMenuBarChecks() {
+    if (!menubarRoot) return;
+    var panelsOn = Boolean(state.settings && state.settings.showPanels);
+    menubarRoot.querySelectorAll("[data-panels-toggle]").forEach(function (item) {
+      var label = item.querySelector(".menu-item-label");
+      label.textContent = panelsOn ? "Hide side panels" : "Show side panels";
+      item.classList.toggle("checked", panelsOn);
+    });
+    menubarRoot.querySelectorAll("[data-ui-style]").forEach(function (item) {
+      item.classList.toggle("checked", item.getAttribute("data-ui-style") === state.uiStyle);
+    });
+    menubarRoot.querySelectorAll("[data-theme-toggle]").forEach(function (item) {
+      item.classList.toggle("checked", state.theme === "dark");
+    });
+  }
+
+  function openMenuBarMenu(name) {
+    if (!menubarRoot) return;
+    closeMenuBarMenus();
+    refreshMenuBarChecks();
+    var menu = menubarRoot.querySelector('[data-menu="' + name + '"]');
+    if (!menu) return;
+    menu.querySelector(".menu-panel").classList.remove("hidden");
+    menu.querySelector(".menu-btn").setAttribute("aria-expanded", "true");
+    openMenuName = name;
+  }
+
+  function closeMenuBarMenus() {
+    if (!menubarRoot) return;
+    menubarRoot.querySelectorAll(".menu-panel").forEach(function (panel) {
+      panel.classList.add("hidden");
+    });
+    menubarRoot.querySelectorAll(".menu-btn").forEach(function (button) {
+      button.setAttribute("aria-expanded", "false");
+    });
+    openMenuName = null;
+  }
+
+  // ---------- Context menu (replaces all hover toolbars) ----------
+  function ensureContextMenu() {
+    if (!contextMenuEl) {
+      contextMenuEl = document.createElement("div");
+      contextMenuEl.className = "context-menu hidden";
+      contextMenuEl.setAttribute("role", "menu");
+      contextMenuEl.addEventListener("mousedown", function (event) {
+        event.preventDefault();
+      });
+      document.addEventListener("click", function (event) {
+        if (contextMenuEl && !contextMenuEl.contains(event.target)) hideContextMenu();
+      });
+      document.addEventListener("scroll", function () {
+        hideContextMenu();
+      }, true);
+      document.body.appendChild(contextMenuEl);
+    }
+    return contextMenuEl;
+  }
+
+  function hideContextMenu() {
+    if (contextMenuEl) contextMenuEl.classList.add("hidden");
+  }
+
+  function contextMenuItem(labelText, shortcutText, onClick) {
+    var item = document.createElement("button");
+    item.type = "button";
+    item.className = "menu-item";
+    item.setAttribute("role", "menuitem");
+    var label = document.createElement("span");
+    label.className = "menu-item-label";
+    label.textContent = labelText;
+    var shortcut = document.createElement("span");
+    shortcut.className = "menu-item-key";
+    shortcut.textContent = shortcutText || "";
+    item.appendChild(label);
+    item.appendChild(shortcut);
+    item.addEventListener("click", function () {
+      hideContextMenu();
+      closeMenuBarMenus();
+      onClick();
+    });
+    return item;
+  }
+
+  function contextMenuSeparator() {
+    var separator = document.createElement("div");
+    separator.className = "menu-separator";
+    return separator;
+  }
+
+  function openContextMenuAt(x, y, items) {
+    var menu = ensureContextMenu();
+    menu.innerHTML = "";
+    items.forEach(function (item) {
+      menu.appendChild(item || contextMenuSeparator());
+    });
+    menu.classList.remove("hidden");
+    var pointX = Number(x) || 8;
+    var pointY = Number(y) || 8;
+    var width = menu.offsetWidth || 220;
+    var height = menu.offsetHeight || 200;
+    var left = Math.min(pointX, window.innerWidth - width - 8);
+    var top = Math.min(pointY, window.innerHeight - height - 8);
+    menu.style.left = Math.max(8, left) + "px";
+    menu.style.top = Math.max(8, top) + "px";
+  }
+
+  function handleVisualContextMenu(event) {
+    if (state.mode !== "write") return;
+    event.preventDefault();
+    closeMenuBarMenus();
+    hideVisualLinkPopover();
+    hideVisualFrontmatterPopover();
+    hideVisualFootnotePopover();
+    hideVisualCalloutPopover();
+    hideVisualImagePopover();
+    hideVisualReferencePopover();
+    hideVisualWikiPopover();
+    hideVisualKbdPopover();
+    hideVisualMathPopover();
+    hideVisualDiagramPopover();
+    var items = [];
+    var selectionText = String(window.getSelection ? window.getSelection() : "").trim();
+    var target = event.target;
+    var block = getVisualTopBlock(target);
+    state.visualBlock = block || state.visualBlock;
+    if (selectionText) {
+      items.push(
+        contextMenuItem("Bold", "Ctrl+B", function () { dispatchCommand("bold"); }),
+        contextMenuItem("Italic", "Ctrl+I", function () { dispatchCommand("italic"); }),
+        contextMenuItem("Strikethrough", "Ctrl+Shift+X", function () { dispatchCommand("strike"); }),
+        contextMenuItem("Highlight", "Ctrl+Shift+H", function () { dispatchCommand("mark"); }),
+        contextMenuItem("Inline code", "Ctrl+E", function () { dispatchCommand("code"); }),
+        contextMenuItem("Link…", "Ctrl+L", function () { dispatchCommand("link"); }),
+        null
+      );
+    }
+    var cell = target && target.closest ? target.closest("td, th") : null;
+    var table = cell && cell.closest ? cell.closest("table") : null;
+    if (cell && table && preview.contains(table)) {
+      state.visualTable = table;
+      state.visualTableCell = cell;
+      items.push(
+        contextMenuItem("Insert row above", "", function () { dispatchTableContextAction("row-above"); }),
+        contextMenuItem("Insert row below", "", function () { dispatchTableContextAction("row-below"); }),
+        contextMenuItem("Insert column left", "", function () { dispatchTableContextAction("col-left"); }),
+        contextMenuItem("Insert column right", "", function () { dispatchTableContextAction("col-right"); }),
+        null,
+        contextMenuItem("Align left", "", function () { dispatchTableContextAction("align-left"); }),
+        contextMenuItem("Align center", "", function () { dispatchTableContextAction("align-center"); }),
+        contextMenuItem("Align right", "", function () { dispatchTableContextAction("align-right"); }),
+        null,
+        contextMenuItem("Delete row", "", function () { dispatchTableContextAction("delete-row"); }),
+        contextMenuItem("Delete column", "", function () { dispatchTableContextAction("delete-col"); }),
+        null
+      );
+    }
+    var pre = target && target.closest ? target.closest("pre") : null;
+    if (pre && preview.contains(pre) && !(pre.classList && pre.classList.contains("md-math")) && !(pre.classList && pre.classList.contains("md-diagram"))) {
+      state.visualCodeBlock = pre;
+      visualCodeLang.value = pre.getAttribute("data-lang") || "text";
+      items.push(
+        contextMenuItem("Code language…", "", function () {
+          state.visualCodeBlock = pre;
+          visualCodeLang.value = pre.getAttribute("data-lang") || "text";
+          positionVisualCodeToolbar(pre);
+          visualCodeToolbar.classList.remove("hidden");
+          visualCodeLang.focus();
+        }),
+        contextMenuItem("Copy code", "", function () { copyVisualCodeBlock(); }),
+        contextMenuItem("Convert to text", "", function () { convertVisualCodeToParagraph(); }),
+        null
+      );
+    }
+    if (block && !(block.classList && (block.classList.contains("md-math") || block.classList.contains("md-diagram")))) {
+      ["h1", "h2", "h3", "h4", "h5", "h6", "paragraph", "quote", "bullet", "ordered", "codeblock", "callout"].forEach(function (type) {
+        if (canTransformVisualBlock(block)) {
+          items.push(contextMenuItem(blockTransformLabel(type), "", function () {
+            runVisualBlockTransform(type, block);
+          }));
+        }
+      });
+      items.push(null);
+      items.push(
+        contextMenuItem("Insert block below", "", function () { runVisualBlockAction("insert", block); }),
+        contextMenuItem("Move up", "Alt+↑", function () { runVisualBlockAction("up", block); }),
+        contextMenuItem("Move down", "Alt+↓", function () { runVisualBlockAction("down", block); }),
+        contextMenuItem("Duplicate", "Ctrl+Shift+D", function () { runVisualBlockAction("duplicate", block); }),
+        contextMenuItem("Delete", "Ctrl+Shift+⌫", function () { runVisualBlockAction("delete", block); })
+      );
+    }
+    if (!items.length) {
+      items.push(contextMenuItem("Select all", "Ctrl+A", function () {
+        document.execCommand("selectAll", false, null);
+      }));
+    }
+    openContextMenuAt(event.clientX, event.clientY, items);
+  }
+
+  function dispatchTableContextAction(action) {
+    var button = document.createElement("button");
+    button.setAttribute("data-table-action", action);
+    var synthetic = { target: button, preventDefault: function () {} };
+    handleVisualTableAction(synthetic);
+  }
+
+  function blockTransformLabel(type) {
+    if (/^h[1-6]$/.test(type)) return "Convert to heading " + type.slice(1);
+    if (type === "paragraph") return "Convert to paragraph";
+    if (type === "quote") return "Convert to quote";
+    if (type === "bullet") return "Convert to bullet list";
+    if (type === "ordered") return "Convert to ordered list";
+    if (type === "codeblock") return "Convert to code block";
+    if (type === "callout") return "Convert to callout";
+    return type;
+  }
+
+  function handleSourceContextMenu(event) {
+    var value = input.value;
+    var start = input.selectionStart;
+    var end = input.selectionEnd;
+    var hasSelection = end > start;
+    event.preventDefault();
+    closeMenuBarMenus();
+    var items = [
+      contextMenuItem("Cut", "Ctrl+X", function () { document.execCommand("cut"); }),
+      contextMenuItem("Copy", "Ctrl+C", function () { document.execCommand("copy"); }),
+      contextMenuItem("Paste", "Ctrl+V", function () { pasteClipboardIntoInput(); }),
+      null,
+      contextMenuItem("Select all", "Ctrl+A", function () { input.select(); })
+    ];
+    if (hasSelection) {
+      items.push(null);
+      items.push(
+        contextMenuItem("Bold", "Ctrl+B", function () { dispatchCommand("bold"); }),
+        contextMenuItem("Italic", "Ctrl+I", function () { dispatchCommand("italic"); }),
+        contextMenuItem("Inline code", "Ctrl+E", function () { dispatchCommand("code"); })
+      );
+    }
+    var before = value.slice(0, start);
+    var lineStart = before.lastIndexOf("\n") + 1;
+    var lineText = value.slice(lineStart).split("\n")[0] || "";
+    if (/^\s*#{1,6}\s/.test(lineText)) items.push(contextMenuItem("Remove heading", "Ctrl+0", function () { dispatchCommand("paragraph"); }));
+    if (/^([-+*]|\d+[.)])\s/.test(lineText.trim())) items.push(contextMenuItem("Toggle list", "", function () { dispatchCommand("bullet"); }));
+    if (/^>\s?/.test(lineText.trim())) items.push(contextMenuItem("Remove quote", "Ctrl+Shift+Q", function () { dispatchCommand("quote"); }));
+    openContextMenuAt(event.clientX, event.clientY, items);
+  }
+
+  function pasteClipboardIntoInput() {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (text) {
+        if (!text) return;
+        insertTextAtCursor(text);
+      }).catch(function () {});
+    }
+  }
+
+  function insertTextAtCursor(text) {
+    var start = input.selectionStart;
+    var end = input.selectionEnd;
+    input.value = input.value.slice(0, start) + text + input.value.slice(end);
+    input.selectionStart = input.selectionEnd = start + text.length;
+    input.focus();
+    updateAll();
+    scheduleSave();
   }
 
   function closeMenusExcept(keep) {

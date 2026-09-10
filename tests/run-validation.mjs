@@ -940,7 +940,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(indexHtml, /id="searchCaseToggle"/i, `${configuration}|${platform} packaged search case option`);
   assertText(indexHtml, /id="searchWholeWordToggle"/i, `${configuration}|${platform} packaged whole-word search option`);
   assertText(indexHtml, /id="searchRegexToggle"/i, `${configuration}|${platform} packaged regex search option`);
-  assertText(indexHtml, /id="ribbonFilesBtn"/i, `${configuration}|${platform} packaged workspace ribbon`);
+  assertText(indexHtml, /id="ribbonFilesBtn"/i, `${configuration}|${platform} packaged status panel shortcut`);
   assertText(indexHtml, /data-ui-style="obsidian"/i, `${configuration}|${platform} packaged obsidian style switch`);
   assertText(indexHtml, /data-ui-style="typora"/i, `${configuration}|${platform} packaged typora style switch`);
   assertText(indexHtml, /id="settingsTypewriter"/i, `${configuration}|${platform} packaged typewriter setting`);
@@ -948,11 +948,12 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(indexHtml, /id="aboutRecovery"/i, `${configuration}|${platform} packaged autosave recovery about field`);
   assertText(indexHtml, /id="backupInput"/i, `${configuration}|${platform} packaged workspace backup input`);
   assertText(indexHtml, /id="recentClearBtn"/i, `${configuration}|${platform} packaged recent clear control`);
-  assertText(indexHtml, /aria-label="New document"/i, `${configuration}|${platform} packaged accessible icon toolbar`);
+  assertText(indexHtml, /id="menuBar"/i, `${configuration}|${platform} packaged accessible menu bar`);
   assertText(indexHtml, /data-command="strike"/i, `${configuration}|${platform} packaged source strikethrough toolbar button`);
   assertText(indexHtml, /data-command="mark"/i, `${configuration}|${platform} packaged source highlight toolbar button`);
-  assertText(indexHtml, /data-block-transform="h6"/i, `${configuration}|${platform} packaged visual heading toolbar range`);
-  assertText(indexHtml, /class="table-icon"/i, `${configuration}|${platform} packaged compact table icon`);
+  assertText(appJs, /blockTransformLabel/i, `${configuration}|${platform} packaged visual heading toolbar range`);
+  assertText(appJs, /handleVisualContextMenu/i, `${configuration}|${platform} packaged visual context menu`);
+  assertText(appJs, /buildMenuBar/i, `${configuration}|${platform} packaged menu bar builder`);
   assertText(indexHtml, /id="visualCalloutFold"/i, `${configuration}|${platform} packaged visual callout fold control`);
   assertText(appJs, /window\.MarkdownStudioUwp/i, `${configuration}|${platform} packaged UWP bridge`);
   assertText(appJs, /PRODUCT_VERSION = "0\.1\.0\.0"/i, `${configuration}|${platform} packaged version`);
@@ -1157,8 +1158,11 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertNoText(appJs, /href=\\?"styles\.css\\?"/i, `${configuration}|${platform} external stylesheet HTML export`);
   assertText(styles, /\.app-shell/i, `${configuration}|${platform} packaged shell styles`);
   assertText(styles, /\[data-ui="obsidian"\]/i, `${configuration}|${platform} packaged obsidian skin styles`);
-  assertText(styles, /\[data-ui="typora"\]/i, `${configuration}|${platform} packaged typora skin styles`);
-  assertText(styles, /\.ribbon/i, `${configuration}|${platform} packaged ribbon styles`);
+  assertText(styles, /--md-rule: #dfe2e5/i, `${configuration}|${platform} packaged typora skin styles`);
+  assertText(styles, /:root\[data-ui="obsidian"\]/i, `${configuration}|${platform} packaged obsidian skin styles`);
+  assertText(styles, /\.menu-btn/i, `${configuration}|${platform} packaged menu bar styles`);
+  assertText(styles, /\.context-menu/i, `${configuration}|${platform} packaged context menu styles`);
+  assertText(styles, /\.status-actions/i, `${configuration}|${platform} packaged status shortcuts styles`);
   assertText(styles, /-webkit-scrollbar/i, `${configuration}|${platform} packaged scrollbar polish styles`);
   assertText(styles, /::selection/i, `${configuration}|${platform} packaged selection polish styles`);
   assertText(styles, /accent-color/i, `${configuration}|${platform} packaged accent caret styles`);
