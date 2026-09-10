@@ -811,6 +811,23 @@
   }
 
   function handleGlobalKeydown(event) {
+    if (!event.defaultPrevented && openMenuName && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      var menu = menubarRoot && menubarRoot.querySelector('[data-menu="' + openMenuName + '"]');
+      if (!menu) return;
+      var items = [];
+      Array.prototype.forEach.call(menu.querySelectorAll(".menu-item"), function (item) {
+        if (!item.classList.contains("hidden")) items.push(item);
+      });
+      if (!items.length) return;
+      var active = document.activeElement;
+      var index = items.indexOf(active);
+      var next = event.key === "ArrowDown" ? index + 1 : index - 1;
+      if (next < 0) next = items.length - 1;
+      if (next >= items.length) next = 0;
+      items[next].focus();
+      return;
+    }
     if (!event.defaultPrevented && event.key === "Escape") {
       if (openMenuName) {
         event.preventDefault();
