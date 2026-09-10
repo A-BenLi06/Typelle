@@ -13,6 +13,7 @@
   var RECENT_LIMIT = 8;
   var DEFAULT_TITLE = "Welcome";
   var exportKatexCssText = "";
+  var katexRenderCache = {};
   var LEGACY_DEFAULT_TITLE_LENGTH = 19;
   var LEGACY_DEFAULT_TITLE_HASH = "1040688743";
   var LEGACY_DEFAULT_MARKDOWN_LENGTH = 1245;
@@ -1339,6 +1340,26 @@
   // The parser's own source elements stay in the DOM (hidden by CSS) so every
   // serializer and popover keeps reading the original text; the rendered
   // output is appended as inert, non-editable siblings.
+  // Rendered-output cache: preview regeneration rebuilds the math nodes on
+  // every keystroke, so identical formulas reuse the previous KaTeX markup
+  // instead of re-rendering.
+  function katexRenderCached(source, target, displayMode) {
+    var cacheKey = (displayMode ? "d:" : "i:") + source;
+    var cached = katexRenderCache[cacheKey];
+    if (cached !== undefined) {
+      target.innerHTML = cached;
+      return true;
+    }
+    try {
+      window.katex.render(source, target, { displayMode: displayMode, throwOnError: false, output: "html" });
+    } catch (error) {
+      return false;
+    }
+    if (Object.keys(katexRenderCache).length > 300) katexRenderCache = {};
+    katexRenderCache[cacheKey] = target.innerHTML;
+    return true;
+  }
+
   function renderMathInPreview() {
     if (!window.katex) return;
     Array.prototype.forEach.call(preview.querySelectorAll("section.md-math"), function (section) {
@@ -1353,9 +1374,10 @@
       target.setAttribute("contenteditable", "false");
       section.appendChild(target);
       section.classList.add("math-rendered");
-      try {
-        window.katex.render(source, target, { displayMode: true, throwOnError: false, output: "html" });
-      } catch (error) { /* keep the raw source visible on failure */ }
+      if (!katexRenderCached(source, target, true)) {
+        target.remove();
+        section.classList.remove("math-rendered");
+      }
     });
     Array.prototype.forEach.call(preview.querySelectorAll("code.inline-math"), function (node) {
       var source = node.getAttribute("data-md-inline-math") || node.textContent || "";
@@ -1365,9 +1387,7 @@
       var formula = source.replace(/^\$+/, "").replace(/\$+$/, "").replace(/^\\\(/, "").replace(/\\\)$/, "").trim();
       var target = document.createElement("span");
       target.setAttribute("contenteditable", "false");
-      try {
-        window.katex.render(formula, target, { throwOnError: false, output: "html" });
-      } catch (error) { return; }
+      if (!katexRenderCached(formula, target, false)) return;
       node.textContent = "";
       node.appendChild(target);
       node.classList.add("inline-math-rendered");
