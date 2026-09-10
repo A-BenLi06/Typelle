@@ -309,7 +309,8 @@ select {
   color: rgba(255, 255, 255, 0.85);
 }
 
-.menu-item.checked .menu-item-label::before {
+.menu-item.checked .menu-item-label::before,
+.menu-item.active .menu-item-label::before {
   content: "✓  ";
 }
 
