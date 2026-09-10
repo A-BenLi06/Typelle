@@ -1323,6 +1323,31 @@ select {
   font-family: var(--sans);
 }
 
+/* Rendered math (bundled KaTeX): the raw source pre stays in the DOM for
+   serialization and popovers but is visually replaced by the formula. */
+.md-math.math-rendered > pre {
+  display: none;
+}
+
+.math-render {
+  overflow-x: auto;
+  padding: 2px 0;
+}
+
+.math-render .katex-display {
+  margin: 0;
+}
+
+.math-render .katex {
+  font-size: 1.15em;
+  color: var(--ink);
+}
+
+code.inline-math.inline-math-rendered .katex {
+  font-size: 1.05em;
+  color: var(--ink);
+}
+
 .md-diagram pre,
 .md-math pre,
 .md-html-block pre {

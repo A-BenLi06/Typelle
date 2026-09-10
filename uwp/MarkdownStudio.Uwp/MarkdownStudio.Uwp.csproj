@@ -127,6 +127,10 @@
       <Link>www\styles.css</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\..\vendor\**\*.*">
+      <Link>www\vendor\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="Assets\LockScreenLogo.png" />
     <Content Include="Assets\SplashScreen.png" />
     <Content Include="Assets\Square44x44Logo.png" />

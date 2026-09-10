@@ -891,7 +891,7 @@
         input(source);
         write.click();
         const inlineMath = doc.querySelector('#preview .inline-math[data-md-inline-math="E = mc^2"]');
-        assert(inlineMath && inlineMath.textContent === "E = mc^2", "inline math should render with formula metadata");
+        assert(inlineMath && inlineMath.getAttribute("data-md-inline-math") === "E = mc^2", "inline math should render with formula metadata");
         syncPreview(win, preview);
         await new Promise((resolve) => setTimeout(resolve, 120));
         assert(source.value.includes("$E = mc^2$"), "inline math should survive visual sync as dollar syntax");
@@ -907,7 +907,7 @@
         assert(source.value.includes("$\\alpha + \\beta$"), "visual inline math edit should sync dollar math syntax");
         const editedInlineMath = Array.from(doc.querySelectorAll("#preview .inline-math"))
           .find((node) => node.getAttribute("data-md-inline-math") === "\\alpha + \\beta");
-        assert(editedInlineMath && editedInlineMath.textContent === "\\alpha + \\beta", "visual inline math edit should keep rendered formula metadata");
+        assert(editedInlineMath && editedInlineMath.getAttribute("data-md-inline-math") === "\\alpha + \\beta", "visual inline math edit should keep rendered formula metadata");
         editedInlineMath.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         doc.getElementById("visualMathPopover").querySelector('[data-math-action="paragraph"]').click();
         await new Promise((resolve) => setTimeout(resolve, 120));
@@ -1211,7 +1211,10 @@
           await new Promise((resolve) => setTimeout(resolve, 320));
           if (item.expectConvert) {
             const element = scratch.querySelector(item.tag);
-            assert(Boolean(element) && element.textContent === item.inner, "convert [" + item.text + "] should produce <" + item.tag + "> (host=[" + scratch.innerHTML + "])");
+            const renderedText = element && element.classList.contains("inline-math-rendered")
+              ? (element.getAttribute("data-md-inline-math") || "")
+              : (element ? element.textContent : "");
+            assert(Boolean(element) && renderedText === item.inner, "convert [" + item.text + "] should produce <" + item.tag + "> (host=[" + scratch.innerHTML + "])");
             if (item.math) {
               assert(element.getAttribute("data-md-inline-math") === item.inner, "inline math convert should carry the formula attribute");
             }
@@ -1407,6 +1410,8 @@ step("visual quote continuation");
         key(preview, "Enter");
         const mathBlock = doc.querySelector("#preview .md-math");
         assert(mathBlock, "visual slash should insert a math block");
+        assert(doc.querySelector("#preview .md-math .math-render .katex"), "bundled KaTeX should render display math");
+        assert(doc.querySelector("#preview .md-math pre") && getComputedStyle(doc.querySelector("#preview .md-math pre")).display === "none", "KaTeX rendering should hide the raw source pre");
         mathBlock.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         const mathPopover = doc.getElementById("visualMathPopover");
         assert(!mathPopover.classList.contains("hidden"), "visual math popover should open on math click");

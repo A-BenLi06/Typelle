@@ -1131,6 +1131,7 @@
     renderMeta(state.lastParse.frontmatter);
     renderReferences(state.lastParse);
     renderRecentDocuments();
+    renderMathInPreview();
     updateStats();
     updateCursor();
     updateSearch(false);
@@ -1312,6 +1313,45 @@
   function setPreviewHtml(html) {
     withPreviewEditingSuspended(function () {
       preview.innerHTML = html;
+    });
+  }
+
+  // Renders math through the bundled KaTeX assets when they are available.
+  // The parser's own source elements stay in the DOM (hidden by CSS) so every
+  // serializer and popover keeps reading the original text; the rendered
+  // output is appended as inert, non-editable siblings.
+  function renderMathInPreview() {
+    if (!window.katex) return;
+    Array.prototype.forEach.call(preview.querySelectorAll("section.md-math"), function (section) {
+      var code = section.querySelector("pre > code");
+      if (!code) return;
+      var source = code.textContent;
+      if (section.getAttribute("data-katex-src") === source && section.querySelector(".math-render")) return;
+      section.setAttribute("data-katex-src", source);
+      section.setAttribute("data-katex", "1");
+      var target = document.createElement("div");
+      target.className = "math-render";
+      target.setAttribute("contenteditable", "false");
+      section.appendChild(target);
+      section.classList.add("math-rendered");
+      try {
+        window.katex.render(source, target, { displayMode: true, throwOnError: false, output: "html" });
+      } catch (error) { /* keep the raw source visible on failure */ }
+    });
+    Array.prototype.forEach.call(preview.querySelectorAll("code.inline-math"), function (node) {
+      var source = node.getAttribute("data-md-inline-math") || node.textContent || "";
+      if (node.getAttribute("data-katex-src") === source && node.querySelector(".katex")) return;
+      node.setAttribute("data-katex-src", source);
+      node.setAttribute("data-katex", "1");
+      var formula = source.replace(/^\$+/, "").replace(/\$+$/, "").replace(/^\\\(/, "").replace(/\\\)$/, "").trim();
+      var target = document.createElement("span");
+      target.setAttribute("contenteditable", "false");
+      try {
+        window.katex.render(formula, target, { throwOnError: false, output: "html" });
+      } catch (error) { return; }
+      node.textContent = "";
+      node.appendChild(target);
+      node.classList.add("inline-math-rendered");
     });
   }
 
@@ -7458,6 +7498,7 @@
     closeVisualSlash();
     focusVisualBlock(next);
     syncMarkdownFromPreview();
+    renderMathInPreview();
     flushHistory("visual-slash");
   }
 
