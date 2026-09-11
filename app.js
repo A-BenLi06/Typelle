@@ -8551,12 +8551,23 @@
     state.theme = theme;
     applyShellState();
     updateSettingsControls();
+    invalidateDiagramRenders();
+    renderDiagramsInPreview();
     scheduleSave();
+  }
+
+  function invalidateDiagramRenders() {
+    preview.querySelectorAll("[data-mermaid-src]").forEach(function (node) {
+      node.removeAttribute("data-mermaid-src");
+    });
   }
 
   function toggleTheme() {
     state.theme = state.theme === "light" ? "dark" : "light";
     applyShellState();
+    updateSettingsControls();
+    invalidateDiagramRenders();
+    renderDiagramsInPreview();
     scheduleSave();
   }
 
