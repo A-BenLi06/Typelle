@@ -145,7 +145,7 @@
         const source = doc.getElementById("markdownInput");
         const preview = doc.getElementById("preview");
         const write = doc.querySelector('button[data-mode="write"]');
-        const split = doc.querySelector('button[data-mode="split"]');
+        const split = doc.querySelector('button[data-mode="source"]');
         const search = doc.getElementById("searchInput");
         const replace = doc.getElementById("replaceInput");
         const searchCase = doc.getElementById("searchCaseToggle");
@@ -506,21 +506,22 @@
         assert(app.getAttribute("data-panels") === "on", "panel setting should restore side panels");
         assert(app.getAttribute("data-status") === "on", "status setting should restore status bar");
 
-        step("ui style variants");
-        const uiStyleTyporaBtn = doc.getElementById("uiStyleTypora");
-        const uiStyleObsidianBtn = doc.getElementById("uiStyleObsidian");
+        step("theme variants");
+        const themeLightBtn = doc.getElementById("settingsThemeLight");
+        const themeDarkBtn = doc.getElementById("settingsThemeDark");
         const ribbon = doc.querySelector(".status-actions");
-        assert(app.getAttribute("data-ui") === "typora", "default ui style should be typora");
-        assert(Boolean(uiStyleTyporaBtn) && Boolean(uiStyleObsidianBtn), "ui style segmented buttons should exist");
+        assert(app.getAttribute("data-ui") === "typora", "ui style should stay typora");
+        assert(app.getAttribute("data-theme") === "light", "default theme should be light");
+        assert(Boolean(themeLightBtn) && Boolean(themeDarkBtn), "theme segmented buttons should exist");
         assert(Boolean(ribbon), "status bar panel shortcuts should exist in the document");
-        assert(uiStyleTyporaBtn.classList.contains("active"), "typora style button should start active");
-        uiStyleObsidianBtn.click();
+        assert(themeLightBtn.classList.contains("active"), "light theme button should start active");
+        themeDarkBtn.click();
         await new Promise((resolve) => setTimeout(resolve, 40));
-        assert(app.getAttribute("data-ui") === "obsidian", "obsidian style button should switch the ui attribute");
-        assert(uiStyleObsidianBtn.classList.contains("active"), "obsidian style button should become active");
-        assert(!uiStyleTyporaBtn.classList.contains("active"), "typora style button should deactivate");
+        assert(app.getAttribute("data-theme") === "dark", "dark theme button should switch the theme attribute");
+        assert(themeDarkBtn.classList.contains("active"), "dark theme button should become active");
+        assert(!themeLightBtn.classList.contains("active"), "light theme button should deactivate");
         const workspaceAfterStyleSwitch = JSON.parse(win.__MarkdownStudioTest.buildWorkspaceBackup());
-        assert(workspaceAfterStyleSwitch.workspace.uiStyle === "obsidian", "workspace backup should carry the obsidian ui style");
+        assert(workspaceAfterStyleSwitch.workspace.theme === "dark", "workspace backup should carry the dark theme");
         doc.getElementById("ribbonFilesBtn").click();
         await new Promise((resolve) => setTimeout(resolve, 40));
         assert(app.getAttribute("data-panels") === "off", "ribbon files button should hide side panels");
@@ -533,10 +534,81 @@
         doc.getElementById("settingsCloseBtn").click();
         await new Promise((resolve) => setTimeout(resolve, 40));
         assert(doc.getElementById("settingsModal").classList.contains("hidden"), "ribbon settings flow should close settings");
-        uiStyleTyporaBtn.click();
+        themeLightBtn.click();
         await new Promise((resolve) => setTimeout(resolve, 40));
-        assert(app.getAttribute("data-ui") === "typora", "typora style button should switch the ui attribute back");
-        assert(uiStyleTyporaBtn.classList.contains("active"), "typora style button should become active again");
+        assert(app.getAttribute("data-theme") === "light", "light theme button should switch the theme attribute back");
+        assert(themeLightBtn.classList.contains("active"), "light theme button should become active again");
+
+        step("markdown syntax preferences and nativized commands");
+        split.click();
+        source.value = "# Syntax\n\nX^2^ and H~2~O and <u>underline me</u>\n\n- [ ] task one";
+        input(source);
+        write.click();
+        assert(!doc.querySelector("#preview sup"), "superscript should stay off by default");
+        assert(doc.querySelector("#preview u") && doc.querySelector("#preview u").textContent === "underline me", "underline html should render");
+        const syntaxSup = doc.getElementById("settingsSyntaxSup");
+        syntaxSup.checked = true;
+        syntaxSup.dispatchEvent(new Event("change", { bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        const supNode = doc.querySelector("#preview sup");
+        assert(supNode && supNode.textContent === "2", "superscript setting should render ^2^ as sup");
+        const syntaxSub = doc.getElementById("settingsSyntaxSub");
+        syntaxSub.checked = true;
+        syntaxSub.dispatchEvent(new Event("change", { bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        const subNode = doc.querySelector("#preview sub");
+        assert(subNode && subNode.textContent === "2", "subscript setting should render ~2~ as sub");
+        syncPreview(win, preview);
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        assert(source.value.includes("X^2^"), "superscript should round trip as caret syntax");
+        assert(source.value.includes("H~2~O"), "subscript should round trip as tilde syntax");
+        syntaxSup.checked = false;
+        syntaxSup.dispatchEvent(new Event("change", { bubbles: true }));
+        syntaxSub.checked = false;
+        syntaxSub.dispatchEvent(new Event("change", { bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(!doc.querySelector("#preview sup") && !doc.querySelector("#preview sub"), "disabling syntax preferences should drop sup and sub rendering");
+
+        step("heading level and task status commands");
+        split.click();
+        source.value = "## Level Two\n\n- [ ] task one";
+        input(source);
+        source.focus();
+        source.setSelectionRange(0, 0);
+        doc.querySelector('#menuBar [data-command="headingLevelUp"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(source.value.startsWith("# Level Two"), "heading level up should promote the heading");
+        doc.querySelector('#menuBar [data-command="headingLevelDown"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        doc.querySelector('#menuBar [data-command="headingLevelDown"]').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(source.value.startsWith("### Level Two"), "heading level down should demote the heading");
+        write.click();
+        const taskLine = Array.from(doc.querySelectorAll("#preview li")).find((node) => node.textContent.includes("task one"));
+        if (taskLine) {
+          source.focus();
+          const taskOffset = source.value.indexOf("- [ ] task one");
+          source.setSelectionRange(taskOffset, taskOffset);
+          doc.querySelector('#menuBar [data-command="toggleTaskStatus"]').click();
+          await new Promise((resolve) => setTimeout(resolve, 80));
+          assert(source.value.includes("- [x] task one"), "toggle task status should check the task");
+        }
+
+        step("source line numbers");
+        split.click();
+        const gutter = doc.getElementById("lineGutter");
+        assert(gutter && gutter.classList.contains("hidden"), "line gutter should stay hidden by default");
+        const lineNumberToggle = doc.getElementById("settingsSourceLineNumbers");
+        lineNumberToggle.checked = true;
+        lineNumberToggle.dispatchEvent(new Event("change", { bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        assert(!gutter.classList.contains("hidden"), "line gutter should show when enabled in source mode");
+        assert(gutter.innerHTML.indexOf("<br>") !== -1, "line gutter should list line numbers");
+        write.click();
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        assert(gutter.classList.contains("hidden"), "line gutter should hide outside source mode");
+        lineNumberToggle.checked = false;
+        lineNumberToggle.dispatchEvent(new Event("change", { bubbles: true }));
 
         step("focus mode layout");
         const shellEl = doc.querySelector(".app-shell");
@@ -679,7 +751,7 @@
           },
           workspace: {
             theme: "dark",
-            mode: "split",
+            mode: "source",
             focus: false,
             settings: {
               fontSize: 18,
@@ -697,7 +769,7 @@
         assert(source.value.includes("# Restored"), "workspace backup import should replace markdown");
         assert(doc.getElementById("docTitle").value === "Restored", "workspace backup import should restore title");
         assert(app.getAttribute("data-theme") === "dark", "workspace backup import should restore theme");
-        assert(app.getAttribute("data-mode") === "split", "workspace backup import should restore mode");
+        assert(app.getAttribute("data-mode") === "source", "workspace backup import should restore mode");
         assert(win.__MarkdownStudioTest.getSettings().fontSize === 18, "workspace backup import should restore settings");
         assert(doc.getElementById("recentPanel").textContent.includes("Backup.md"), "workspace backup import should restore recent index");
         assert(!doc.getElementById("recentClearBtn").disabled, "restored recent files should enable clear recent");
@@ -1693,7 +1765,7 @@ step("visual quote continuation");
           },
           workspace: {
             theme: "light",
-            mode: "split",
+            mode: "source",
             focus: false,
             settings: {
               fontSize: 17,

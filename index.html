@@ -31,6 +31,7 @@
 
         <main class="editor-stage">
           <section class="editor-pane source-pane" aria-label="Markdown editor">
+            <div id="lineGutter" class="line-gutter hidden" aria-hidden="true"></div>
             <textarea id="markdownInput" spellcheck="true" aria-label="Markdown source"></textarea>
             <div id="inlineToolbar" class="inline-toolbar hidden" role="toolbar" aria-label="Selection toolbar">
               <button data-command="bold" title="Bold" aria-label="Bold">B</button>
@@ -311,9 +312,9 @@
           <button id="ribbonSettingsBtn" class="status-icon" title="Settings" aria-label="Settings"><span class="mdl2" aria-hidden="true">&#xE713;</span></button>
         </div>
         <div class="mode-switch" role="tablist" aria-label="View mode">
-          <button class="segmented active" data-mode="write" title="Write">Write</button>
-          <button class="segmented" data-mode="split" title="Split">Split</button>
-          <button class="segmented" data-mode="read" title="Read">Read</button>
+          <button class="segmented active" data-mode="write" title="编辑模式">编辑</button>
+          <button class="segmented" data-mode="source" title="源代码模式">源代码</button>
+          <button class="segmented" data-mode="read" title="只读模式">只读</button>
         </div>
         <span class="status-spacer" aria-hidden="true"></span>
         <span id="wordCount">0 words</span>
@@ -331,44 +332,61 @@
       </div>
     </div>
 
-    <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Settings">
+    <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="偏好设置">
       <div class="modal-panel settings-panel">
         <div class="settings-header">
-          <div class="section-title">Settings</div>
-          <button id="settingsCloseBtn" type="button" title="Close settings">Close</button>
+          <div class="section-title">偏好设置</div>
+          <button id="settingsCloseBtn" type="button" title="关闭偏好设置">关闭</button>
         </div>
-        <div class="settings-row ui-style-row">
-          <span>UI style</span>
-          <div class="mode-switch" role="group" aria-label="UI style">
-            <button id="uiStyleTypora" class="segmented" data-ui-style="typora" type="button">Typora</button>
-            <button id="uiStyleObsidian" class="segmented" data-ui-style="obsidian" type="button">Obsidian</button>
+        <div class="settings-section">外观</div>
+        <div class="settings-row">
+          <span>主题</span>
+          <div class="mode-switch" role="group" aria-label="主题">
+            <button id="settingsThemeLight" class="segmented" type="button">GitHub（日间）</button>
+            <button id="settingsThemeDark" class="segmented" type="button">Night（夜间）</button>
           </div>
+          <output></output>
         </div>
         <label class="settings-row">
-          <span>Font size</span>
+          <span>字体大小</span>
           <input id="settingsFontSize" type="range" min="14" max="22" step="1" />
           <output id="settingsFontSizeValue"></output>
         </label>
         <label class="settings-row">
-          <span>Line width</span>
+          <span>编辑区宽度</span>
           <input id="settingsLineWidth" type="range" min="620" max="980" step="20" />
           <output id="settingsLineWidthValue"></output>
         </label>
         <label class="settings-check">
-          <input id="settingsSpellcheck" type="checkbox" />
-          <span>Spellcheck</span>
-        </label>
-        <label class="settings-check">
           <input id="settingsShowPanels" type="checkbox" />
-          <span>Side panels</span>
+          <span>默认显示侧边栏（大纲）</span>
         </label>
         <label class="settings-check">
           <input id="settingsShowStatus" type="checkbox" />
-          <span>Status bar</span>
+          <span>显示状态栏</span>
+        </label>
+        <div class="settings-section">编辑器</div>
+        <label class="settings-check">
+          <input id="settingsSpellcheck" type="checkbox" />
+          <span>拼写检查</span>
         </label>
         <label class="settings-check">
           <input id="settingsTypewriter" type="checkbox" />
-          <span>Typewriter scrolling</span>
+          <span>打字机模式（始终保证光标在屏幕中部）</span>
+        </label>
+        <label class="settings-check">
+          <input id="settingsSourceLineNumbers" type="checkbox" />
+          <span>源代码模式显示行号</span>
+        </label>
+        <div class="settings-section">Markdown</div>
+        <div class="settings-hint">扩展语法</div>
+        <label class="settings-check">
+          <input id="settingsSyntaxSup" type="checkbox" />
+          <span>上标（例：X^2^）</span>
+        </label>
+        <label class="settings-check">
+          <input id="settingsSyntaxSub" type="checkbox" />
+          <span>下标（例：H~2~O）</span>
         </label>
       </div>
     </div>

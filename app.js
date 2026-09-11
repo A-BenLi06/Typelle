@@ -147,6 +147,12 @@
   var settingsShowPanels = document.getElementById("settingsShowPanels");
   var settingsShowStatus = document.getElementById("settingsShowStatus");
   var settingsTypewriter = document.getElementById("settingsTypewriter");
+  var settingsSourceLineNumbers = document.getElementById("settingsSourceLineNumbers");
+  var settingsSyntaxSup = document.getElementById("settingsSyntaxSup");
+  var settingsSyntaxSub = document.getElementById("settingsSyntaxSub");
+  var settingsThemeLight = document.getElementById("settingsThemeLight");
+  var settingsThemeDark = document.getElementById("settingsThemeDark");
+  var lineGutter = document.getElementById("lineGutter");
   var aboutModal = document.getElementById("aboutModal");
   var shortcutsModal = document.getElementById("shortcutsModal");
   var shortcutsList = document.getElementById("shortcutsList");
@@ -240,72 +246,75 @@
   ];
 
   var commands = [
-    { id: "newDocument", group: "File", label: "New document", shortcut: "Ctrl+N", run: createNewDocument },
-    { id: "openDocument", group: "File", label: "Open Markdown", shortcut: "Ctrl+O", run: handleImportClick },
-    { id: "saveDocument", group: "File", label: "Save", shortcut: "Ctrl+S", run: handleSaveClick },
-    { id: "saveDocumentAs", group: "File", label: "Save Markdown As", shortcut: "Ctrl+Shift+S", run: exportMarkdown },
-    { id: "revealCurrentFile", group: "File", label: "Reveal current file", shortcut: "", run: revealCurrentFileLocation },
-    { id: "copyCurrentFilePath", group: "File", label: "Copy current file path", shortcut: "", run: copyCurrentFilePath },
-    { id: "exportHtml", group: "File", label: "Export HTML", shortcut: "", run: exportHtml },
-    { id: "exportPlainText", group: "File", label: "Export plain text", shortcut: "", run: exportPlainText },
-    { id: "copyMarkdown", group: "File", label: "Copy Markdown", shortcut: "", run: copyMarkdown },
-    { id: "copyHtml", group: "File", label: "Copy HTML", shortcut: "", run: copyHtml },
-    { id: "copyPlainText", group: "File", label: "Copy plain text", shortcut: "", run: copyPlainText },
-    { id: "shareDocument", group: "File", label: "Share document", shortcut: "", run: shareDocument },
-    { id: "exportWorkspaceBackup", group: "File", label: "Export workspace backup", shortcut: "", run: exportWorkspaceBackup },
-    { id: "importWorkspaceBackup", group: "File", label: "Import workspace backup", shortcut: "", run: importWorkspaceBackup },
-    { id: "printDocument", group: "File", label: "Print or PDF", shortcut: "Ctrl+P", run: printDocument },
-    { id: "clearRecentFiles", group: "File", label: "Clear recent files", shortcut: "", run: clearRecentDocuments },
-    { id: "resetWorkspace", group: "File", label: "Reset local workspace", shortcut: "", run: resetWorkspace },
-    { id: "insertToc", group: "Document", label: "Insert table of contents", shortcut: "", run: insertMarkdownToc },
-    { id: "copyToc", group: "Document", label: "Copy table of contents", shortcut: "", run: copyMarkdownToc },
-    { id: "undo", group: "History", label: "Undo", shortcut: "Ctrl+Z", run: undoHistory },
-    { id: "redo", group: "History", label: "Redo", shortcut: "Ctrl+Y", run: redoHistory },
-    { id: "bold", group: "Inline", label: "Bold", shortcut: "Ctrl+B", run: function () { wrapSelection("**", "**", "text"); } },
-    { id: "italic", group: "Inline", label: "Italic", shortcut: "Ctrl+I", run: function () { wrapSelection("_", "_", "text"); } },
-    { id: "strike", group: "Inline", label: "Strikethrough", shortcut: "Ctrl+Shift+X", run: function () { wrapSelection("~~", "~~", "text"); } },
-    { id: "code", group: "Inline", label: "Inline code", shortcut: "Ctrl+E", run: function () { wrapSelection("`", "`", "code"); } },
-    { id: "mark", group: "Inline", label: "Highlight", shortcut: "Ctrl+Shift+H", run: function () { wrapSelection("==", "==", "text"); } },
-    { id: "comment", group: "Inline", label: "Toggle comment", shortcut: "Ctrl+/", run: toggleComment },
-    { id: "link", group: "Inline", label: "Link", shortcut: "Ctrl+L", run: insertLink },
-    { id: "image", group: "Block", label: "Image", shortcut: "", run: insertImage },
-    { id: "paragraph", group: "Block", label: "Paragraph", shortcut: "Ctrl+0", run: applyParagraph },
-    { id: "h1", group: "Block", label: "Heading 1", shortcut: "Ctrl+1", run: function () { applyHeading(1); } },
-    { id: "h2", group: "Block", label: "Heading 2", shortcut: "Ctrl+2", run: function () { applyHeading(2); } },
-    { id: "h3", group: "Block", label: "Heading 3", shortcut: "Ctrl+3", run: function () { applyHeading(3); } },
-    { id: "h4", group: "Block", label: "Heading 4", shortcut: "Ctrl+4", run: function () { applyHeading(4); } },
-    { id: "h5", group: "Block", label: "Heading 5", shortcut: "Ctrl+5", run: function () { applyHeading(5); } },
-    { id: "h6", group: "Block", label: "Heading 6", shortcut: "Ctrl+6", run: function () { applyHeading(6); } },
-    { id: "quote", group: "Block", label: "Quote", shortcut: "Ctrl+Shift+Q", run: toggleQuote },
-    { id: "bullet", group: "Block", label: "Bullet list", shortcut: "Ctrl+Shift+8", run: function () { toggleLinePrefix("- "); } },
-    { id: "ordered", group: "Block", label: "Ordered list", shortcut: "Ctrl+Shift+7", run: function () { toggleLinePrefix("1. "); } },
-    { id: "task", group: "Block", label: "Task list", shortcut: "Ctrl+Shift+9", run: function () { toggleLinePrefix("- [ ] "); } },
-    { id: "table", group: "Block", label: "Table", shortcut: "", run: function () { openTablePicker(); } },
-    { id: "codeblock", group: "Block", label: "Code block", shortcut: "", run: insertCodeBlock },
-    { id: "callout", group: "Block", label: "Callout", shortcut: "", run: function () { insertCallout("NOTE"); } },
-    { id: "footnote", group: "Block", label: "Footnote", shortcut: "", run: insertFootnote },
-    { id: "frontmatter", group: "Document", label: "Frontmatter", shortcut: "", run: insertFrontmatter },
-    { id: "hr", group: "Block", label: "Horizontal rule", shortcut: "", run: function () { insertBlock("\n---\n"); } },
-    { id: "moveUp", group: "Block", label: "Move block up", shortcut: "Alt+Up", run: function () { moveBlock(-1); } },
-    { id: "moveDown", group: "Block", label: "Move block down", shortcut: "Alt+Down", run: function () { moveBlock(1); } },
-    { id: "duplicate", group: "Block", label: "Duplicate block", shortcut: "Ctrl+Shift+D", run: duplicateBlock },
-    { id: "deleteBlock", group: "Block", label: "Delete block", shortcut: "Ctrl+Shift+Backspace", run: deleteBlock },
-    { id: "find", group: "Search", label: "Find in document", shortcut: "Ctrl+F", run: focusSearch },
-    { id: "replace", group: "Search", label: "Replace in document", shortcut: "Ctrl+H", run: focusReplace },
-    { id: "findNext", group: "Search", label: "Find next", shortcut: "F3", run: function () { jumpMatch(1); } },
-    { id: "findPrevious", group: "Search", label: "Find previous", shortcut: "Shift+F3", run: function () { jumpMatch(-1); } },
-    { id: "goToLine", group: "Navigation", label: "Go to line", shortcut: "Ctrl+G", run: promptGoToLine },
-    { id: "palette", group: "View", label: "Command palette", shortcut: "Ctrl+K", run: openCommandPalette },
-    { id: "toggleTheme", group: "View", label: "Toggle theme", shortcut: "Ctrl+Shift+T", run: toggleTheme },
-    { id: "toggleUiStyle", group: "View", label: "Switch UI style (Typora / Obsidian)", shortcut: "", run: toggleUiStyle },
-    { id: "typewriter", group: "View", label: "Toggle typewriter scrolling", shortcut: "Ctrl+Alt+T", run: toggleTypewriter },
-    { id: "fontLarger", group: "View", label: "Increase font size", shortcut: "Ctrl+=", run: function () { changeFontSize(1); } },
-    { id: "fontSmaller", group: "View", label: "Decrease font size", shortcut: "Ctrl+-", run: function () { changeFontSize(-1); } },
-    { id: "fontReset", group: "View", label: "Reset font size", shortcut: "", run: resetFontSize },
-    { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", shortcut: "Ctrl+/", run: openShortcuts },
-    { id: "focus", group: "View", label: "Focus mode", shortcut: "Ctrl+Shift+F", run: toggleFocus },
-    { id: "settings", group: "View", label: "Settings", shortcut: "Ctrl+,", run: openSettings },
-    { id: "about", group: "Help", label: "About", shortcut: "", run: openAbout },
+    { id: "newDocument", group: "文件", label: "新建", shortcut: "Ctrl+N", run: createNewDocument },
+    { id: "openDocument", group: "文件", label: "打开", shortcut: "Ctrl+O", run: handleImportClick },
+    { id: "saveDocument", group: "文件", label: "保存", shortcut: "Ctrl+S", run: handleSaveClick },
+    { id: "saveDocumentAs", group: "文件", label: "另存为", shortcut: "Ctrl+Shift+S", run: exportMarkdown },
+    { id: "revealCurrentFile", group: "文件", label: "打开文件位置", shortcut: "", run: revealCurrentFileLocation },
+    { id: "copyCurrentFilePath", group: "文件", label: "复制文件路径", shortcut: "", run: copyCurrentFilePath },
+    { id: "exportHtml", group: "文件", label: "导出 HTML", shortcut: "", run: exportHtml },
+    { id: "exportPlainText", group: "文件", label: "导出纯文本", shortcut: "", run: exportPlainText },
+    { id: "copyMarkdown", group: "文件", label: "复制为 Markdown", shortcut: "", run: copyMarkdown },
+    { id: "copyHtml", group: "文件", label: "复制为 HTML 代码", shortcut: "", run: copyHtml },
+    { id: "copyPlainText", group: "文件", label: "复制为纯文本", shortcut: "", run: copyPlainText },
+    { id: "shareDocument", group: "文件", label: "共享文档", shortcut: "", run: shareDocument },
+    { id: "exportWorkspaceBackup", group: "文件", label: "导出工作区备份", shortcut: "", run: exportWorkspaceBackup },
+    { id: "importWorkspaceBackup", group: "文件", label: "导入工作区备份", shortcut: "", run: importWorkspaceBackup },
+    { id: "printDocument", group: "文件", label: "打印", shortcut: "Ctrl+P", run: printDocument },
+    { id: "clearRecentFiles", group: "文件", label: "清除最近文件", shortcut: "", run: clearRecentDocuments },
+    { id: "resetWorkspace", group: "文件", label: "重置本地工作区", shortcut: "", run: resetWorkspace },
+    { id: "insertToc", group: "段落", label: "内容目录", shortcut: "", run: insertMarkdownToc },
+    { id: "copyToc", group: "段落", label: "复制内容目录", shortcut: "", run: copyMarkdownToc },
+    { id: "refreshMath", group: "段落", label: "刷新所有数学公式", shortcut: "", run: refreshAllMath },
+    { id: "undo", group: "编辑", label: "撤消", shortcut: "Ctrl+Z", run: undoHistory },
+    { id: "redo", group: "编辑", label: "重做", shortcut: "Ctrl+Y", run: redoHistory },
+    { id: "bold", group: "格式", label: "加粗", shortcut: "Ctrl+B", run: function () { wrapSelection("**", "**", "text"); } },
+    { id: "italic", group: "格式", label: "斜体", shortcut: "Ctrl+I", run: function () { wrapSelection("_", "_", "text"); } },
+    { id: "strike", group: "格式", label: "删除线", shortcut: "Ctrl+Shift+X", run: function () { wrapSelection("~~", "~~", "text"); } },
+    { id: "code", group: "格式", label: "代码", shortcut: "Ctrl+E", run: function () { wrapSelection("`", "`", "code"); } },
+    { id: "mark", group: "格式", label: "高亮", shortcut: "Ctrl+Shift+H", run: function () { wrapSelection("==", "==", "text"); } },
+    { id: "comment", group: "格式", label: "注释", shortcut: "Ctrl+/", run: toggleComment },
+    { id: "link", group: "段落", label: "超链接", shortcut: "Ctrl+L", run: insertLink },
+    { id: "image", group: "段落", label: "图像", shortcut: "", run: insertImage },
+    { id: "paragraph", group: "段落", label: "段落", shortcut: "Ctrl+0", run: applyParagraph },
+    { id: "h1", group: "段落", label: "一级标题", shortcut: "Ctrl+1", run: function () { applyHeading(1); } },
+    { id: "h2", group: "段落", label: "二级标题", shortcut: "Ctrl+2", run: function () { applyHeading(2); } },
+    { id: "h3", group: "段落", label: "三级标题", shortcut: "Ctrl+3", run: function () { applyHeading(3); } },
+    { id: "h4", group: "段落", label: "四级标题", shortcut: "Ctrl+4", run: function () { applyHeading(4); } },
+    { id: "h5", group: "段落", label: "五级标题", shortcut: "Ctrl+5", run: function () { applyHeading(5); } },
+    { id: "h6", group: "段落", label: "六级标题", shortcut: "Ctrl+6", run: function () { applyHeading(6); } },
+    { id: "headingLevelUp", group: "段落", label: "提升标题级别", shortcut: "", run: function () { changeHeadingLevel(-1); } },
+    { id: "headingLevelDown", group: "段落", label: "降低标题级别", shortcut: "", run: function () { changeHeadingLevel(1); } },
+    { id: "quote", group: "段落", label: "引用", shortcut: "Ctrl+Shift+Q", run: toggleQuote },
+    { id: "bullet", group: "段落", label: "无序列表", shortcut: "Ctrl+Shift+8", run: function () { toggleLinePrefix("- "); } },
+    { id: "ordered", group: "段落", label: "有序列表", shortcut: "Ctrl+Shift+7", run: function () { toggleLinePrefix("1. "); } },
+    { id: "task", group: "段落", label: "任务列表", shortcut: "Ctrl+Shift+9", run: function () { toggleLinePrefix("- [ ] "); } },
+    { id: "toggleTaskStatus", group: "段落", label: "切换任务状态", shortcut: "", run: toggleTaskStatusInSelection },
+    { id: "table", group: "段落", label: "表格", shortcut: "", run: function () { openTablePicker(); } },
+    { id: "codeblock", group: "段落", label: "代码块", shortcut: "", run: insertCodeBlock },
+    { id: "callout", group: "段落", label: "提醒内容", shortcut: "", run: function () { insertCallout("NOTE"); } },
+    { id: "footnote", group: "段落", label: "脚注", shortcut: "", run: insertFootnote },
+    { id: "frontmatter", group: "段落", label: "YAML Front Matter", shortcut: "", run: insertFrontmatter },
+    { id: "hr", group: "段落", label: "水平分割线", shortcut: "", run: function () { insertBlock("\n---\n"); } },
+    { id: "moveUp", group: "段落", label: "上移该块", shortcut: "Alt+Up", run: function () { moveBlock(-1); } },
+    { id: "moveDown", group: "段落", label: "下移该块", shortcut: "Alt+Down", run: function () { moveBlock(1); } },
+    { id: "duplicate", group: "段落", label: "创建副本", shortcut: "Ctrl+Shift+D", run: duplicateBlock },
+    { id: "deleteBlock", group: "段落", label: "删除块", shortcut: "Ctrl+Shift+Backspace", run: deleteBlock },
+    { id: "find", group: "编辑", label: "查找", shortcut: "Ctrl+F", run: focusSearch },
+    { id: "replace", group: "编辑", label: "替换", shortcut: "Ctrl+H", run: focusReplace },
+    { id: "findNext", group: "编辑", label: "查找下一个", shortcut: "F3", run: function () { jumpMatch(1); } },
+    { id: "findPrevious", group: "编辑", label: "查找上一个", shortcut: "Shift+F3", run: function () { jumpMatch(-1); } },
+    { id: "goToLine", group: "编辑", label: "跳转到行", shortcut: "Ctrl+G", run: promptGoToLine },
+    { id: "palette", group: "视图", label: "命令面板", shortcut: "Ctrl+K", run: openCommandPalette },
+    { id: "toggleTheme", group: "主题", label: "切换深浅主题", shortcut: "Ctrl+Shift+T", run: toggleTheme },
+    { id: "typewriter", group: "视图", label: "打字机模式", shortcut: "Ctrl+Alt+T", run: toggleTypewriter },
+    { id: "fontLarger", group: "视图", label: "放大", shortcut: "Ctrl+=", run: function () { changeFontSize(1); } },
+    { id: "fontSmaller", group: "视图", label: "缩小", shortcut: "Ctrl+-", run: function () { changeFontSize(-1); } },
+    { id: "fontReset", group: "视图", label: "实际大小", shortcut: "", run: resetFontSize },
+    { id: "shortcuts", group: "帮助", label: "键盘快捷键", shortcut: "Ctrl+/", run: openShortcuts },
+    { id: "focus", group: "视图", label: "专注模式", shortcut: "Ctrl+Shift+F", run: toggleFocus },
+    { id: "settings", group: "文件", label: "偏好设置", shortcut: "Ctrl+,", run: openSettings },
+    { id: "about", group: "帮助", label: "关于", shortcut: "", run: openAbout },
   ];
 
   window.MarkdownStudioUwp = {
@@ -385,31 +394,33 @@
   };
 
   var MENUBAR_DEFINITIONS = [
-    { name: "file", label: "File", entries: [
+    { name: "file", label: "文件", entries: [
       { command: "newDocument", domId: "newBtn" }, { command: "openDocument", domId: "importBtn" }, { command: "saveDocument", domId: "saveBtn" }, { command: "saveDocumentAs", domId: "exportMdBtn" }, null,
       { command: "exportHtml", domId: "exportHtmlBtn" }, { command: "exportPlainText" }, { command: "printDocument", domId: "printBtn" }, null,
       { command: "copyCurrentFilePath" }, { command: "revealCurrentFile" }, null,
       { command: "exportWorkspaceBackup" }, { command: "importWorkspaceBackup" }, null,
+      { command: "settings", domId: "settingsBtn" }, null,
       { command: "resetWorkspace" } ] },
-    { name: "edit", label: "Edit", entries: [
+    { name: "edit", label: "编辑", entries: [
       { command: "undo", domId: "undoBtn" }, { command: "redo", domId: "redoBtn" }, null,
       { command: "find" }, { command: "replace" }, { command: "goToLine" }, null,
       { command: "copyMarkdown" }, { command: "copyHtml" }, { command: "copyPlainText" } ] },
-    { name: "paragraph", label: "Paragraph", entries: [
+    { name: "paragraph", label: "段落", entries: [
       { command: "paragraph" }, { command: "h1" }, { command: "h2" }, { command: "h3" }, { command: "h4" }, { command: "h5" }, { command: "h6" }, null,
-      { command: "bullet" }, { command: "ordered" }, { command: "task" }, { command: "quote" }, null,
+      { command: "headingLevelUp" }, { command: "headingLevelDown" }, null,
+      { command: "quote" }, { command: "bullet" }, { command: "ordered" }, { command: "task" }, { command: "toggleTaskStatus" }, null,
       { command: "table" }, { command: "codeblock" }, { command: "callout" }, { command: "footnote" }, { command: "frontmatter" }, { command: "hr" } ] },
-    { name: "format", label: "Format", entries: [
+    { name: "format", label: "格式", entries: [
       { command: "bold" }, { command: "italic" }, { command: "strike" }, { command: "mark" }, { command: "code" }, { command: "comment" }, null,
-      { command: "link" }, { command: "image" }, { command: "insertToc" } ] },
-    { name: "view", label: "View", entries: [
-      { mode: "write" }, { mode: "split" }, { mode: "read" }, null,
+      { command: "link" }, { command: "image" }, { command: "insertToc" }, { command: "refreshMath" } ] },
+    { name: "view", label: "视图", entries: [
+      { mode: "write" }, { mode: "source" }, { mode: "read" }, null,
       { command: "focus" }, { command: "typewriter" }, null,
       { command: "fontLarger" }, { command: "fontSmaller" }, { command: "fontReset" }, null,
-      { panels: true }, { command: "palette" }, { command: "settings" } ] },
-    { name: "themes", label: "Themes", entries: [
-      { command: "toggleTheme" }, null, { uiStyle: "typora" }, { uiStyle: "obsidian" } ] },
-    { name: "help", label: "Help", entries: [
+      { panels: true }, { command: "palette" } ] },
+    { name: "themes", label: "主题", entries: [
+      { theme: "light" }, { theme: "dark" }, null, { command: "toggleTheme" } ] },
+    { name: "help", label: "帮助", entries: [
       { command: "shortcuts" }, { command: "about", domId: "aboutBtn" } ] },
   ];
   var openMenuName = null;
@@ -543,7 +554,7 @@
     docTitle.value = hasStoredTitle ? storedTitle : DEFAULT_TITLE;
     state.theme = stored.theme || "light";
     state.uiStyle = stored.uiStyle === "obsidian" ? "obsidian" : "typora";
-    state.mode = stored.mode || "write";
+    state.mode = stored.mode === "split" ? "source" : (stored.mode || "write");
     state.focus = Boolean(stored.focus);
     state.settings = normalizeSettings(stored.settings);
     state.currentFileName = stored.fileName || "";
@@ -745,8 +756,6 @@
     document.getElementById("paletteBtn").addEventListener("click", openCommandPalette);
     document.getElementById("focusBtn").addEventListener("click", toggleFocus);
     document.getElementById("themeBtn").addEventListener("click", toggleTheme);
-    document.getElementById("uiStyleTypora").addEventListener("click", function () { setUiStyle("typora"); });
-    document.getElementById("uiStyleObsidian").addEventListener("click", function () { setUiStyle("obsidian"); });
     document.getElementById("ribbonFilesBtn").addEventListener("click", function () {
       updateSetting("showPanels", !(state.settings && state.settings.showPanels));
     });
@@ -778,6 +787,23 @@
     settingsTypewriter.addEventListener("change", function () {
       updateSetting("typewriter", settingsTypewriter.checked);
     });
+    settingsSourceLineNumbers.addEventListener("change", function () {
+      updateSetting("sourceLineNumbers", settingsSourceLineNumbers.checked);
+    });
+    settingsSyntaxSup.addEventListener("change", function () {
+      updateSetting("syntaxSuperscript", settingsSyntaxSup.checked);
+      updateAll();
+    });
+    settingsSyntaxSub.addEventListener("change", function () {
+      updateSetting("syntaxSubscript", settingsSyntaxSub.checked);
+      updateAll();
+    });
+    settingsThemeLight.addEventListener("click", function () { setTheme("light"); });
+    settingsThemeDark.addEventListener("click", function () { setTheme("dark"); });
+    input.addEventListener("scroll", function () {
+      if (lineGutter) lineGutter.scrollTop = input.scrollTop;
+    });
+    input.addEventListener("input", updateLineGutter);
     document.getElementById("settingsCloseBtn").addEventListener("click", closeSettings);
     document.getElementById("shortcutsCloseBtn").addEventListener("click", closeShortcuts);
     shortcutsModal.addEventListener("click", function (event) {
@@ -1264,6 +1290,7 @@
       button.classList.toggle("active", button.getAttribute("data-mode") === state.mode);
     });
     syncPreviewEditable();
+    updateLineGutter();
   }
 
   // EdgeHTML resolves var()-based font sizes and max-widths to invalid values
@@ -1271,6 +1298,18 @@
   // edge to edge). Inline styles are engine-proof and mirror the same values
   // the stylesheet expresses through custom properties, including the per-skin
   // line-width caps (typora 860px, obsidian 700px).
+  function updateLineGutter() {
+    if (!lineGutter) return;
+    var visible = state.mode === "source" && state.settings && state.settings.sourceLineNumbers;
+    lineGutter.classList.toggle("hidden", !visible);
+    if (!visible) return;
+    var lines = input.value.split("\n").length;
+    var html = "";
+    for (var i = 1; i <= lines; i += 1) html += i + "<br>";
+    lineGutter.innerHTML = html;
+    lineGutter.scrollTop = input.scrollTop;
+  }
+
   function applyInlineContentMetrics() {
     var fontSize = state.settings.fontSize;
     var lineWidth = state.settings.lineWidth;
@@ -1297,6 +1336,9 @@
   window.addEventListener("resize", function () {
     window.clearTimeout(hostResizeTimer);
     hostResizeTimer = window.setTimeout(handleHostResize, 120);
+  });
+  window.addEventListener("resize", function () {
+    window.setTimeout(updateLineGutter, 130);
   });
 
   // EdgeHTML (the Windows 10 UWP WebView engine) collapses the whole document
@@ -1579,6 +1621,9 @@
       showPanels: settings.showPanels === true,
       showStatus: settings.showStatus !== false,
       typewriter: settings.typewriter === true,
+      syntaxSuperscript: settings.syntaxSuperscript === true,
+      syntaxSubscript: settings.syntaxSubscript === true,
+      sourceLineNumbers: settings.sourceLineNumbers === true,
     };
   }
 
@@ -1607,9 +1652,12 @@
     settingsShowPanels.checked = Boolean(state.settings.showPanels);
     settingsShowStatus.checked = Boolean(state.settings.showStatus);
     settingsTypewriter.checked = Boolean(state.settings.typewriter);
-    document.querySelectorAll("[data-ui-style]").forEach(function (button) {
-      button.classList.toggle("active", button.getAttribute("data-ui-style") === state.uiStyle);
-    });
+    settingsSourceLineNumbers.checked = Boolean(state.settings.sourceLineNumbers);
+    settingsSyntaxSup.checked = Boolean(state.settings.syntaxSuperscript);
+    settingsSyntaxSub.checked = Boolean(state.settings.syntaxSubscript);
+    settingsThemeLight.classList.toggle("active", state.theme === "light");
+    settingsThemeDark.classList.toggle("active", state.theme === "dark");
+    updateLineGutter();
   }
 
   function openSettings() {
@@ -2940,6 +2988,12 @@
       content = replaceMarkdownUnderscoreEmphasisTokens(content);
       content = content.replace(/~~([^~]+)~~/g, "<del>$1</del>");
       content = content.replace(/==([^=]+)==/g, "<mark>$1</mark>");
+      if (state.settings && state.settings.syntaxSuperscript) {
+        content = content.replace(/\^([^\^\s]+)\^/g, "<sup>$1</sup>");
+      }
+      if (state.settings && state.settings.syntaxSubscript) {
+        content = content.replace(/~([^~\s]+)~/g, "<sub>$1</sub>");
+      }
       return resolveHeldTokens(content);
     }
 
@@ -3010,6 +3064,12 @@
     text = replaceMarkdownUnderscoreEmphasisTokens(text);
     text = text.replace(/~~([^~]+)~~/g, "<del>$1</del>");
     text = text.replace(/==([^=]+)==/g, "<mark>$1</mark>");
+    if (state.settings && state.settings.syntaxSuperscript) {
+      text = text.replace(/\^([^\^\s]+)\^/g, "<sup>$1</sup>");
+    }
+    if (state.settings && state.settings.syntaxSubscript) {
+      text = text.replace(/~([^~\s]+)~/g, "<sub>$1</sub>");
+    }
     text = text.replace(/&lt;kbd&gt;([\s\S]+?)&lt;\/kbd&gt;/g, function (_, key) {
       return hold("<kbd>" + normalizeKbdText(key) + "</kbd>");
     });
@@ -4376,6 +4436,59 @@
       var re = new RegExp("^" + escaped);
       return re.test(line) ? line.replace(re, "") : prefix + line.replace(/^\s*(?:[-+*]|\d+[.)])\s+/, "");
     });
+  }
+
+  function stripInlineMarkdownFromSelection() {
+    transformSelectedLines(function (line) {
+      return line
+        .replace(/<u>([\s\S]*?)<\/u>/g, "$1")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/\*([^*]+)\*/g, "$1")
+        .replace(/==([^=]+)==/g, "$1")
+        .replace(/~~([^~]+)~~/g, "$1")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/\^([^\^]+)\^/g, "$1");
+    });
+  }
+
+  function changeHeadingLevel(delta) {
+    transformSelectedLines(function (line) {
+      var match = /^( {0,3})(#{1,6})([ \t]+)(.*)$/.exec(line);
+      if (!match) return line;
+      var level = Math.min(6, Math.max(1, match[2].length + delta));
+      return match[1] + Array(level + 1).join("#") + " " + match[4];
+    });
+  }
+
+  function toggleTaskStatusInSelection() {
+    transformSelectedLines(function (line) {
+      var match = /^(\s*(?:[-+*]|\d+[.)])[ \t]+)\[([ xX])\]([ \t]+)(.*)$/.exec(line);
+      if (!match) return line;
+      var next = match[2] === " " ? "x" : " ";
+      return match[1] + "[" + next + "]" + match[3] + match[4];
+    });
+  }
+
+  function pasteAsPlainText() {
+    if (!(navigator.clipboard && navigator.clipboard.readText)) return;
+    navigator.clipboard.readText().then(function (text) {
+      if (!text) return;
+      if (state.mode === "write") {
+        document.execCommand("insertText", false, text);
+        syncMarkdownFromPreview();
+        updateAll({ preservePreview: true });
+        saveState.textContent = "Edited";
+      } else {
+        insertTextAtCursor(text);
+      }
+    }).catch(function () { /* clipboard unavailable */ });
+  }
+
+  function refreshAllMath() {
+    preview.querySelectorAll("[data-katex-src]").forEach(function (node) {
+      node.removeAttribute("data-katex-src");
+    });
+    renderMathInPreview();
   }
 
   function transformSelectedLines(transform) {
@@ -8035,6 +8148,9 @@
       if (tag === "del" || tag === "s") return "~~" + content + "~~";
       if (tag === "mark" && /\bsearch-hit\b/.test(className)) return content;
       if (tag === "mark") return "==" + content + "==";
+      if (tag === "sup" && state.settings && state.settings.syntaxSuperscript) return "^" + content + "^";
+      if (tag === "sub" && state.settings && state.settings.syntaxSubscript) return "~" + content + "~";
+      if (tag === "u") return "<u>" + content + "</u>";
       if (tag === "code" && node.closest("pre")) return cleanText(node.textContent);
       if (tag === "code" && /\binline-math\b/.test(className)) {
         var inlineMath = cleanText(node.getAttribute("data-md-inline-math") || content || node.textContent);
@@ -8381,7 +8497,7 @@
   }
 
   function syncPreviewScroll() {
-    if (state.syncLock || state.mode !== "split") return;
+    if (state.syncLock || state.mode !== "source") return;
     state.syncLock = true;
     var ratio = input.scrollTop / Math.max(1, input.scrollHeight - input.clientHeight);
     preview.parentElement.scrollTop = ratio * Math.max(1, preview.parentElement.scrollHeight - preview.parentElement.clientHeight);
@@ -8389,7 +8505,7 @@
   }
 
   function syncSourceScroll() {
-    if (state.syncLock || state.mode !== "split") return;
+    if (state.syncLock || state.mode !== "source") return;
     state.syncLock = true;
     var pane = preview.parentElement;
     var ratio = pane.scrollTop / Math.max(1, pane.scrollHeight - pane.clientHeight);
@@ -8418,6 +8534,15 @@
     });
     outlinePanel.classList.toggle("hidden", panel !== "outline");
     blocksPanel.classList.toggle("hidden", panel !== "blocks");
+  }
+
+  function setTheme(theme) {
+    if (theme !== "light" && theme !== "dark") return;
+    if (state.theme === theme) return;
+    state.theme = theme;
+    applyShellState();
+    updateSettingsControls();
+    scheduleSave();
   }
 
   function toggleTheme() {
@@ -8880,7 +9005,7 @@
       if (!raw || raw.type !== "typora-markdown-studio-backup" || Number(raw.version) !== 1) return null;
       var documentData = raw.document || {};
       var workspace = raw.workspace || {};
-      var mode = /^(write|split|read)$/.test(workspace.mode) ? workspace.mode : "write";
+      var mode = /^(write|source|read)$/.test(workspace.mode) ? workspace.mode : "write";
       return {
         title: String(documentData.title || DEFAULT_TITLE),
         markdown: String(documentData.markdown || ""),
@@ -9239,7 +9364,7 @@
           shortcut.textContent = command.shortcut || "";
         } else if (entry.mode) {
           item.setAttribute("data-mode", entry.mode);
-          label.textContent = entry.mode === "write" ? "Write mode" : (entry.mode === "split" ? "Split mode" : "Read mode");
+          label.textContent = entry.mode === "write" ? "编辑模式" : (entry.mode === "source" ? "源代码模式" : "只读模式");
         } else if (entry.panels) {
           item.setAttribute("data-panels-toggle", "true");
           label.textContent = "Show side panels";
@@ -9248,13 +9373,13 @@
             closeMenuBarMenus();
             updateSetting("showPanels", !(state.settings && state.settings.showPanels));
           });
-        } else if (entry.uiStyle) {
-          item.setAttribute("data-ui-style", entry.uiStyle);
-          label.textContent = entry.uiStyle === "typora" ? "Typora skin" : "Obsidian skin";
+        } else if (entry.theme) {
+          item.setAttribute("data-theme-entry", entry.theme);
+          label.textContent = entry.theme === "light" ? "GitHub（日间）" : "Night（夜间）";
           item.addEventListener("click", function (event) {
             event.stopPropagation();
             closeMenuBarMenus();
-            setUiStyle(entry.uiStyle);
+            setTheme(entry.theme);
           });
         }
         item.appendChild(label);
@@ -9282,8 +9407,8 @@
     menubarRoot.querySelectorAll("[data-ui-style]").forEach(function (item) {
       item.classList.toggle("checked", item.getAttribute("data-ui-style") === state.uiStyle);
     });
-    menubarRoot.querySelectorAll("[data-theme-toggle]").forEach(function (item) {
-      item.classList.toggle("checked", state.theme === "dark");
+    menubarRoot.querySelectorAll("[data-theme-entry]").forEach(function (item) {
+      item.classList.toggle("checked", item.getAttribute("data-theme-entry") === state.theme);
     });
   }
 

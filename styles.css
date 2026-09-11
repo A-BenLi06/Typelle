@@ -892,7 +892,13 @@ select {
 }
 
 .source-pane {
+  display: flex;
   border-right: 1px solid var(--line-soft);
+}
+
+.source-pane #markdownInput {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 #markdownInput {
@@ -911,6 +917,25 @@ select {
   tab-size: 2;
 }
 
+/* Source-mode line number gutter */
+.line-gutter {
+  display: block;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 100%;
+  overflow: hidden;
+  padding: 32px 10px 32px 0;
+  border-right: 1px solid var(--line-soft);
+  background: var(--panel-alt);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-size: var(--source-font-size, 14px);
+  line-height: 1.7;
+  text-align: right;
+  user-select: none;
+}
+
 .preview-pane {
   overflow: auto;
   background: var(--bg);
@@ -921,6 +946,20 @@ select {
 [data-mode="write"] .source-pane,
 [data-mode="read"] .source-pane {
   display: none;
+}
+
+/* Typora-style source code mode: the raw editor takes the whole stage,
+   the rendered preview is hidden. */
+[data-mode="source"] .preview-pane {
+  display: none;
+}
+
+[data-mode="source"] .editor-stage {
+  display: block;
+}
+
+[data-mode="source"] .source-pane {
+  border-right: 0;
 }
 
 /* --- Rendered document (github.css paradigm) ------------------------------ */
@@ -2066,6 +2105,20 @@ mark.search-hit {
 
 .settings-header button:hover {
   background: var(--hover);
+}
+
+.settings-section {
+  margin: 14px 0 2px;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.settings-hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
 }
 
 .settings-row {
