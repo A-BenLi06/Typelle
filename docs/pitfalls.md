@@ -1,0 +1,224 @@
+# 坑台账（Pitfalls Ledger）
+
+> 纪律（沿用 multi-agent-saas-dev 方法论）：
+> - **只增不改**：新坑编号顺延追加到文末；修正旧条目在条目内加一行 `证据补充:`，不重写原条目。
+> - **每条必须有证据**：commit hash、`文件:行号` 或文档路径；没有证据的坑先复现再登记。
+> - **类型**：`模式` = 换任何项目还会再遇到；`项目特有` = EdgeHTML/UWP/本机环境约束。
+> - 索引表的"状态"列是唯一允许原地更新的区域（其余内容不动）。
+
+## 索引
+
+| ID | 一句话 | 类型 | 状态 |
+| --- | --- | --- | --- |
+| PIT-001 | 自动保存数据损坏无兜底会白屏丢稿 | 模式 | 已解决 |
+| PIT-002 | UWP 挂起先于自动保存落盘，进程冻结丢改动 | 项目特有 | 已解决 |
+| PIT-003 | 自研解析器：每个语法都要定"渲染 vs 原样保留"，否则破坏往返 | 模式 | 已固化为回归门禁 |
+| PIT-004 | 深色皮肤正文颜色继承失败（无根 ink 变量） | 项目特有 | 已解决 |
+| PIT-005 | 可视化输入自动转换：`**` 在第一个闭合星就误转斜体 | 模式 | 已解决 |
+| PIT-006 | contenteditable 预览上整段 innerHTML 替换 → 整页塌缩为零高 | 项目特有 | 已固化 withPreviewEditingSuspended |
+| PIT-007 | 原生窗口标题重复：UWP caption 自带应用名，不能再拼产品后缀 | 项目特有 | 已解决 |
+| PIT-008 | 专注模式隐藏工具条导致 grid 行位移、工作区跳行 | 项目特有 | 已解决 |
+| PIT-009 | EdgeHTML 下 grid `1fr` 主骨架行高算错，状态栏被推出窗口 | 项目特有 | 已固化：骨架用 flexbox |
+| PIT-010 | EdgeHTML 不支持 min()/max()/var()嵌套/flex gap/place-items/minmax/inset/color-mix | 项目特有 | 已固化：plain-value 基线 + @supports |
+| PIT-011 | EdgeHTML 布局视口陈旧：宿主窗口尺寸变化后不重排 | 项目特有 | 已解决：启动时先跑 handleHostResize |
+| PIT-012 | WebView 资源缓存钉死旧版编辑器，更新后用户还在跑旧代码 | 项目特有 | 已固化：?v= 令牌 + main.html?v=Date.now() |
+| PIT-013 | mermaid 异步渲染 + 懒加载库，同步假设会拿到空图 | 项目特有 | 已规避 |
+| PIT-014 | 自包含 HTML 导出丢渲染后的数学（只带源码） | 项目特有 | 部分解决（数学已内联 79fc98f，mermaid 待办） |
+| PIT-015 | KaTeX 重复渲染同一公式导致输入卡顿 | 模式 | 已解决：按公式源缓存 |
+| PIT-016 | 亮/暗主题切换后 mermaid 图仍用旧主题配色 | 项目特有 | 已解决 1a21a20 |
+| PIT-017 | 菜单项/快捷键标签存在但未接线（幽灵入口），无门禁就静默腐化 | 模式 | 已解决 + command-sweep 门禁 |
+| PIT-018 | ARM64 出不了包：MSBuild 18 缺 UWP WindowsXaml targets；VS 安装器需管理员启动 | 项目特有 | 已知限制，有预检门禁 |
+| PIT-019 | 测试证书签名的包侧载前必须先信任证书 | 项目特有 | 已知限制，Install.ps1 已处理 |
+| PIT-020 | 本机 Bash 对含非 ASCII 字符的命令行一律 exit 127（harness 快照编码） | 环境特有 | 已规避：中文参数走 --args-file 文件通道 |
+| PIT-021 | UWP WebView 吞掉原生 confirm/prompt，未保存确认静默失效 | 项目特有 | 处理中（页内对话框替代，WIP 未提交） |
+
+## 条目
+
+### PIT-001 · 自动保存数据损坏无兜底
+- 发现: 2026-07-02
+- 现象: 本地草稿自动存档一旦不可读或格式非法，启动时无可用文档。
+- 根因: 只写了"写"路径，没设计"读不到"路径；存储层被视为永远可靠。
+- 对策: 读取失败回退到 Welcome 样例文档，并把恢复诊断信息暴露在 About 与工作区备份里。
+- 证据: 2fbe5ca；docs/project-status.md L13
+- 类型: 模式
+- 状态: 已解决
+
+### PIT-002 · UWP 挂起先于自动保存落盘
+- 发现: 2026-07-03
+- 现象: Windows 冻结 UWP 进程时，WebView 内未落盘的改动直接丢失。
+- 根因: 应用生命周期事件不等人；没有在 suspension 路径上主动 flush。
+- 对策: suspension 时取 lifecycle deferral，先让 WebView 编辑器 flush 待保存改动，再放行冻结。
+- 证据: 5d0c6b9；docs/project-status.md L14
+- 类型: 项目特有
+- 状态: 已解决
+
+### PIT-003 · 自研解析器往返：渲染 vs 原样保留
+- 发现: 2026-07-03 ~ 2026-07-05（约 40 条连续修复）
+- 现象: 同一段 Markdown 渲染后再序列化，源码悄悄变形：intraword 下划线被斜体化、表格内转义竖线/行内代码竖线被切列、波浪线围栏信息串丢失、原始 HTML/注释/实体被转义、thematic break/行内标记被改写。
+- 根因: 解析器默认"能不能渲染"而不是"用户写的是什么"；每个语法都要先回答"渲染还是原样保留"，漏答就破坏往返。
+- 对策: 建立写模式往返回归矩阵 tests/run-parser-regression.mjs（渲染 + 序列化比对），每修一个语法先加用例；安全类（原始 HTML/URL）单独加净化断言。
+- 证据: 6be704e, 7969f66, a5ed120, 574fbcf, 0da8396, d509f58, b130ec4 等 7 月初提交串；tests/parser-regression.html
+- 类型: 模式
+- 状态: 已固化为回归门禁
+
+### PIT-004 · 深色皮肤正文颜色继承失败
+- 发现: 2026-09-05
+- 现象: 换深色 UI 皮肤后部分正文仍是浅色文字色，深底浅字对比异常。
+- 根因: `.app-shell` 没有落 `color: var(--ink)`，深层节点继承了默认前景色而不是主题 ink。
+- 对策: 在 shell 根节点统一落 themed ink 变量。
+- 证据: 92d95d7；docs/project-status.md L27
+- 类型: 项目特有
+- 状态: 已解决
+
+### PIT-005 · 可视化自动转换的 pending 配对卫兵
+- 发现: 2026-09-06
+- 现象: 输入 `**bold**` 时，第一个闭合星就把开头的 `**` 当成斜体转换。
+- 根因: 行内标记自动转换只看"闭合分隔符出现"，没有区分同一字符既是 opener 又是 closer 的配对歧义。
+- 对策: 加 pending guard 记录未决 opener，成对闭合才转换；冒烟覆盖 bold/italic/code/strike/mark/math 与非折叠选区。
+- 证据: 7253044；docs/project-status.md L26
+- 类型: 模式
+- 状态: 已解决
+
+### PIT-006 · contenteditable 预览整段 innerHTML 替换导致整页塌缩
+- 发现: 2026-09-08
+- 现象: 全量预览重渲染后，EdgeHTML 里整个文档塌缩成零高盒子。
+- 根因: Windows 10 UWP WebView（EdgeHTML）在预览处于 contenteditable 时做整段 innerHTML 替换，布局引擎直接坏掉。
+- 对策: 所有预览重渲染经 `setPreviewHtml`/`withPreviewEditingSuspended` 在交换前后挂起/恢复编辑态；可视化就地编辑（append/execCommand/popover）保留 contenteditable 路径。包内容校验里有专门断言。
+- 证据: 21e4d72；docs/project-status.md L22；docs/typora-paradigm-notes.md L82-83
+- 类型: 项目特有
+- 状态: 已固化（新渲染路径必须走该机制）
+
+### PIT-007 · 原生窗口标题重复
+- 发现: 2026-09-08
+- 现象: UWP 窗口标题出现两份应用名/产品名。
+- 根因: UWP caption 会自动追加应用显示名，编辑器又把浏览器风格的产品后缀拼进同步给宿主的标题。
+- 对策: 发给 UWP 宿主的 native title 只含"文档名 + 未保存 `*` 标记"，不带产品后缀。
+- 证据: 21e4d72；docs/project-status.md L35
+- 类型: 项目特有
+- 状态: 已解决
+
+### PIT-008 · 专注模式 grid 行位移
+- 发现: 2026-09-08
+- 现象: 进入专注模式（隐藏格式条）或关状态栏后，工作区跳到错误的行高上。
+- 根因: shell 子元素没有显式 grid 行，隐藏某个条后整列 track 重新分配。
+- 对策: shell 子元素声明显式 grid 行；冒烟断言正常/专注两种模式下弹性行保持不变。
+- 证据: ad0d2a8；docs/project-status.md L20
+- 类型: 项目特有
+- 状态: 已解决
+
+### PIT-009 · EdgeHTML 下 grid `1fr` 主骨架算错
+- 发现: 2026-09-09（范式重建期间实测）
+- 现象: 工作区 stage 塌缩到内容宽（约 220px）；`grid-template-rows: 40px 1fr 28px` 在 768px 视口把 1fr 行算成 728px，状态栏被推出窗外。
+- 根因: EdgeHTML 对大骨架 grid `1fr` track 的尺寸计算不可靠。
+- 对策: shell/workspace/stage 主骨架一律 flexbox；grid 只用于已验证过的小组件布局（搜索网格、popover 行）。
+- 证据: docs/typora-paradigm-notes.md "EdgeHTML layout rules learned the hard way"；24866e8, 790f533
+- 类型: 项目特有
+- 状态: 已固化（骨架禁 grid 1fr）
+
+### PIT-010 · EdgeHTML CSS 特性缺口清单
+- 发现: 2026-09-09
+- 现象: 用了新语法的样式在 UWP WebView 里整条失效。
+- 根因: EdgeHTML 不支持/不可靠：`min()`/`max()`、`max-width` 里的 `var()`、flexbox `gap`、`place-items` 简写、`minmax()`、`color-mix()`、`inset`。
+- 对策: 样式表保留 plain-value 基线（行宽像素帽、margin 替代 gap、grid-gap 双写、对齐长写），现代语法关进 `@supports (width: min(1px, 1%))`；行宽/字号设置由 `applyShellContentMetrics`/`applyInlineContentMetrics` 镜像成内联样式。
+- 证据: 4b9b880；docs/project-status.md L21；docs/typora-paradigm-notes.md L55-58
+- 类型: 项目特有
+- 状态: 已固化（新 CSS 先对照清单）
+
+### PIT-011 · EdgeHTML 布局视口陈旧
+- 发现: 2026-09-09
+- 现象: 宿主窗口尺寸变化后页面布局仍按旧视口计算。
+- 根因: EdgeHTML 在宿主窗口变化后保留陈旧的 layout viewport。
+- 对策: `handleHostResize()` 除监听 resize 外必须在启动时手动跑一次；resize 处理器按上报 inner size 钉住 shell。
+- 证据: docs/typora-paradigm-notes.md L62-63；docs/project-status.md L21
+- 类型: 项目特有
+- 状态: 已解决
+
+### PIT-012 · WebView 资源缓存钉死旧版
+- 发现: 2026-09-09
+- 现象: 更新编辑器资源后，UWP WebView 仍服务旧的 HTML/JS，改了等于没改。
+- 根因: WebView 资源缓存以 URL 为键，`index.html`/`app.js` 路径不变就一直命中旧缓存。
+- 对策: 生成 `main.html?v=Date.now()` 重定向器防止旧 HTML 壳；所有打包资源 URL 带 `?v=` 构建令牌，发版 bump。
+- 证据: 4551917；docs/typora-paradigm-notes.md L64-65；docs/project-status.md L22
+- 类型: 项目特有
+- 状态: 已固化（改 shell 记得 bump 令牌）
+
+### PIT-013 · mermaid 异步渲染 + 懒加载库
+- 发现: 2026-09-11
+- 现象: 图表代码块只出源码面板不出 SVG；直接同步调用可能拿到空结果。
+- 根因: mermaid UMD 库是懒加载的，且渲染本身异步；渲染管线若按同步公式渲染假设写会踩空。
+- 对策: 懒加载打包的 mermaid 8.x（UMD/ES5），在预览渲染钩子里走异步分支；大 innerHTML 交换配合 PIT-006 的挂起编辑机制。
+- 证据: af94e52；docs/typora-paradigm-notes.md "Known gaps"
+- 类型: 项目特有
+- 状态: 已规避
+
+### PIT-014 · 自包含导出丢渲染数学
+- 发现: 2026-09-11
+- 现象: 导出的自包含 HTML 里数学公式还是 `$...$` 源码。
+- 根因: 导出管线只拼源码，没把渲染产物（KaTeX markup + CSS）内联进去。
+- 对策: `buildStandaloneHtmlExport` 内联渲染后的 KaTeX 标记与样式；mermaid 导出仍待办。
+- 证据: 79fc98f；docs/typora-paradigm-notes.md L85-86
+- 类型: 项目特有
+- 状态: 部分解决
+
+### PIT-015 · KaTeX 重复渲染卡顿
+- 发现: 2026-09-11
+- 现象: 输入时预览里同一批公式反复重排，明显卡顿。
+- 根因: 每次重渲染都对每个公式源重新跑 KaTeX。
+- 对策: 按公式源字符串缓存 KaTeX 输出，源不变直接复用。
+- 证据: 31a8902
+- 类型: 模式
+- 状态: 已解决
+
+### PIT-016 · 主题切换后 mermaid 不跟随
+- 发现: 2026-09-12
+- 现象: 亮/暗主题切换后，已渲染的 mermaid 图仍是旧主题配色。
+- 根因: 主题切换只改 CSS 变量，不会重跑 mermaid 渲染；图表配色在渲染时烙进 SVG。
+- 对策: 亮/暗切换后用匹配主题重新渲染 mermaid 图。
+- 证据: 1a21a20
+- 类型: 项目特有
+- 状态: 已解决
+
+### PIT-017 · 幽灵菜单项 / 未接线快捷键
+- 发现: 2026-09-12
+- 现象: 菜单里存在"最近文件"入口但点了没反应；快捷键面板里列着没有实现的内联数学标签。
+- 根因: 菜单/快捷键是声明式生成的，声明与真实 handler 之间没有一致性校验，入口会静默腐化。
+- 对策: 接线 `recentFiles`；删除无绑定的快捷键标签（宁可少列不虚列）；新增 CDP 命令扫掠工具 `tools/command-sweep.mjs` 逐个点击全部菜单命令并报告失败，作为门禁。
+- 证据: b33c33f, 50d0985
+- 类型: 模式
+- 状态: 已解决 + 门禁固化
+
+### PIT-018 · ARM64 工具链缺口
+- 发现: 2026-07（release audit 起）
+- 现象: 本机 MSBuild 18 存在但出不了 ARM64 UWP 包。
+- 根因: 缺少配套的 UWP `WindowsXaml` targets；且 Visual Studio 安装器必须从管理员 PowerShell 启动才能补工作负载。
+- 对策: `tools/check-uwp-arm64-toolchain.ps1` 预检（可加 `-FailOnMissing` 作硬门禁），validation 把 built/skipped 写入 artifacts/toolchain-report.json；ARM64 目前在发布说明中显式标注不支持。
+- 证据: docs/release-audit.md L100；d34c2e8
+- 类型: 项目特有
+- 状态: 已知限制（有预检门禁）
+
+### PIT-019 · 测试证书侧载信任
+- 发现: 2026-07
+- 现象: sideload 安装报证书不受信。
+- 根因: 包用本地测试证书签名，目标机默认不信任。
+- 对策: `Install.ps1` 从提权 PowerShell 信任匹配证书后安装；支持 `-VerifyOnly`/`-SkipHashCheck`；哈希校验有无 `Get-FileHash` 时的 .NET 回退。
+- 证据: docs/release-audit.md L101、Installability 节
+- 类型: 项目特有
+- 状态: 已知限制（分发需换正式证书）
+
+### PIT-020 · 本机 Bash 非 ASCII 命令行 exit 127
+- 发现: 2026-09-12（搭建 walkthrough 体系时）
+- 现象: 任何 Bash 调用只要命令行参数里含中文等非 ASCII 字符，一律 exit 127，命令根本不执行；纯 ASCII 命令正常。
+- 根因: ZCode harness 的 shell 快照机制把命令写进启动脚本再 source，非 ASCII 破坏编码；harness 层问题，绕不开。
+- 对策: 中文/非 ASCII 内容一律通过 UTF-8 文件传递——`python tools/walkthrough.py add --args-file <json>`；命令行本身保持纯 ASCII。
+- 证据: 本次会话复现（`python -c "print(sys.argv)" 中文` → 127）；tools/walkthrough.py --args-file
+- 类型: 环境特有
+- 状态: 已规避（晚间自动化必须走 args-file 通道）
+
+### PIT-021 · UWP WebView 吞掉原生脚本对话框，确认/输入静默失效
+- 发现: 2026-09-12 05:20 轮（开发会话 WIP 中暴露）
+- 现象: `window.confirm`/`window.prompt` 在 UWP 宿主里无任何表现，新建/打开/重置等带未保存确认的流程静默失效。
+- 根因: 经典 XAML WebView（EdgeHTML）默认抑制原生脚本对话框，不渲染也不回调。
+- 对策: 页内对话框替代——index.html 新增 `#dialogModal`（消息/输入/动作区），app.js 新增 `showDialog`/`finishDialog` 桥接（Promise 语义），styles.css 新增 `.dialog-panel` 系列样式。
+- 证据: 工作区未提交 diff（2026-09-12 05:20 实测）：app.js 注释 "In-page dialogs replace window.confirm/prompt: the EdgeHTML WebView suppresses native script dialogs, which silently broke 新建/打开/重置."；index.html L459 起 `#dialogModal`；styles.css L2118 起 `.dialog-panel`。提交落地后补 hash。
+- 类型: 项目特有
+- 状态: 处理中（替代实现 WIP 未提交）

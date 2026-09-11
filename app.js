@@ -849,6 +849,16 @@
   }
 
   function handleGlobalKeydown(event) {
+    if (dialogResolve) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        finishDialog(dialogCancelValue);
+      } else if (event.key === "Enter" && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+        event.preventDefault();
+        finishDialog(dialogPrimaryValue);
+      }
+      return;
+    }
     if (!event.defaultPrevented && openMenuName && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
       var menu = menubarRoot && menubarRoot.querySelector('[data-menu="' + openMenuName + '"]');
@@ -1859,9 +1869,67 @@
     saveNow();
   }
 
-  function confirmDiscardChanges(actionLabel) {
-    if (!state.dirty) return true;
-    return window.confirm("Discard unsaved changes before " + (actionLabel || "continuing") + "?");
+  // In-page dialogs replace window.confirm/prompt: the EdgeHTML WebView
+  // suppresses native script dialogs, which silently broke 新建/打开/重置.
+  var dialogModal = document.getElementById("dialogModal");
+  var dialogMessage = document.getElementById("dialogMessage");
+  var dialogActions = document.getElementById("dialogActions");
+  var dialogInputWrap = document.getElementById("dialogInputWrap");
+  var dialogInput = document.getElementById("dialogInput");
+  var dialogResolve = null;
+  var dialogPrimaryValue = true;
+  var dialogCancelValue = null;
+
+  function showDialog(options) {
+    return new Promise(function (resolve) {
+      if (dialogResolve) dialogResolve(null);
+      dialogResolve = resolve;
+      var buttons = options.buttons || [{ label: "确定", value: true }];
+      dialogPrimaryValue = buttons[0].value;
+      dialogCancelValue = buttons[buttons.length - 1].value;
+      dialogMessage.textContent = options.message || "";
+      dialogActions.innerHTML = "";
+      buttons.forEach(function (button) {
+        var el = document.createElement("button");
+        el.type = "button";
+        el.textContent = button.label;
+        if (button.primary) el.className = "dialog-primary";
+        el.addEventListener("click", function () {
+          finishDialog(button.value);
+        });
+        dialogActions.appendChild(el);
+      });
+      if (options.input) {
+        dialogInputWrap.classList.remove("hidden");
+        dialogInput.value = options.inputValue || "";
+        window.setTimeout(function () { dialogInput.focus(); }, 30);
+      } else {
+        dialogInputWrap.classList.add("hidden");
+      }
+      dialogModal.classList.remove("hidden");
+    });
+  }
+
+  function finishDialog(value) {
+    var resolve = dialogResolve;
+    dialogResolve = null;
+    dialogModal.classList.add("hidden");
+    if (resolve) resolve(value);
+  }
+
+  function confirmDiscardChanges() {
+    if (!state.dirty) return Promise.resolve(true);
+    return showDialog({
+      message: "是否保存对当前文档的更改？如果不保存，您的更改将会丢失。",
+      buttons: [
+        { label: "保存", value: "save", primary: true },
+        { label: "不保存", value: "discard" },
+        { label: "取消", value: "cancel" }
+      ]
+    }).then(function (choice) {
+      if (choice === "save") saveNow();
+      return choice !== "cancel";
+    });
   }
 
   function handleBeforeUnload(event) {
@@ -1944,30 +2012,30 @@
   }
 
   function createNewDocument() {
-    if (!confirmDiscardChanges("creating a new document")) return false;
-    input.value = "";
-    docTitle.value = "Untitled";
-    state.currentFileName = "";
-    clearNativeCurrentFile();
-    updateAll();
-    markDocumentPersisted("");
-    flushHistory("new-document");
-    input.focus();
-    return true;
+    return confirmDiscardChanges().then(function (ok) {
+      if (!ok) return false;
+      input.value = "";
+      docTitle.value = "Untitled";
+      state.currentFileName = "";
+      clearNativeCurrentFile();
+      updateAll();
+      markDocumentPersisted("");
+      flushHistory("new-document");
+      input.focus();
+      return true;
+    });
   }
 
   function resetWorkspace(options) {
     options = options || {};
-    if (!options.skipConfirm && !window.confirm("Reset the local workspace and discard the current document, settings, and recent files?")) {
-      return false;
-    }
-    window.clearTimeout(state.saveTimer);
-    window.clearTimeout(state.historyTimer);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch (error) {
-      // The in-memory reset still succeeds when browser storage is blocked.
-    }
+    var perform = function () {
+      window.clearTimeout(state.saveTimer);
+      window.clearTimeout(state.historyTimer);
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (error) {
+        // The in-memory reset still succeeds when browser storage is blocked.
+      }
     input.value = DEFAULT_MARKDOWN;
     docTitle.value = DEFAULT_TITLE;
     searchInput.value = "";
@@ -2005,31 +2073,43 @@
     input.setSelectionRange(0, 0);
     input.focus();
     return true;
+    };
+    if (options.skipConfirm) return perform();
+    return confirmDialog("重置本地工作区并丢弃当前文档、设置和最近文件？", "重置").then(function (ok) {
+      return ok ? perform() : false;
+    });
   }
 
   function applyImportedMarkdown(text, name, options) {
     options = options || {};
-    if (!options.skipConfirm && !confirmDiscardChanges("opening another document")) return false;
-    input.value = String(text || "").replace(/\r\n?/g, "\n");
-    if (name) docTitle.value = name.replace(/\.(md|markdown|txt)$/i, "");
-    updateAll();
-    markDocumentPersisted(name || "", options.token || "");
-    flushHistory("import");
-    return true;
+    var apply = function () {
+      input.value = String(text || "").replace(/\r\n?/g, "\n");
+      if (name) docTitle.value = name.replace(/\.(md|markdown|txt)$/i, "");
+      updateAll();
+      markDocumentPersisted(name || "", options.token || "");
+      flushHistory("import");
+      return true;
+    };
+    if (options.skipConfirm) return apply();
+    return confirmDiscardChanges().then(function (ok) {
+      return ok ? apply() : false;
+    });
   }
 
   function handleImportClick() {
-    if (!confirmDiscardChanges("opening another document")) return;
-    if (!hasNativeBridge()) {
-      state.skipNextImportConfirm = true;
-      fileInput.click();
-      return;
-    }
-    callNativeBridge("openMarkdown").then(function (result) {
-      if (!result || result.canceled) return;
-      applyImportedMarkdown(result.markdown || "", result.fileName || "", { skipConfirm: true, token: result.token || "" });
-    }).catch(function (error) {
-      saveState.textContent = error.message || "Import failed";
+    return confirmDiscardChanges().then(function (ok) {
+      if (!ok) return;
+      if (!hasNativeBridge()) {
+        state.skipNextImportConfirm = true;
+        fileInput.click();
+        return;
+      }
+      return callNativeBridge("openMarkdown").then(function (result) {
+        if (!result || result.canceled) return;
+        applyImportedMarkdown(result.markdown || "", result.fileName || "", { skipConfirm: true, token: result.token || "" });
+      }).catch(function (error) {
+        saveState.textContent = error.message || "Import failed";
+      });
     });
   }
 
@@ -4076,22 +4156,24 @@
   function openRecentDocument(index) {
     var item = state.recentDocuments[index];
     if (!item) return;
-    if (!confirmDiscardChanges("opening a recent document")) return;
-    if (!hasNativeBridge()) {
-      saveState.textContent = "Recent files require UWP";
-      return;
-    }
-    callNativeBridge("openRecentMarkdown", {
-      token: item.token,
-    }).then(function (result) {
-      if (!result || result.canceled) return;
-      applyImportedMarkdown(result.markdown || "", result.fileName || item.fileName, {
-        skipConfirm: true,
-        token: result.token || item.token,
+    confirmDiscardChanges().then(function (ok) {
+      if (!ok) return;
+      if (!hasNativeBridge()) {
+        saveState.textContent = "Recent files require UWP";
+        return;
+      }
+      callNativeBridge("openRecentMarkdown", {
+        token: item.token,
+      }).then(function (result) {
+        if (!result || result.canceled) return;
+        applyImportedMarkdown(result.markdown || "", result.fileName || item.fileName, {
+          skipConfirm: true,
+          token: result.token || item.token,
+        });
+        saveState.textContent = "Opened recent";
+      }).catch(function (error) {
+        saveState.textContent = error.message || "Recent file failed";
       });
-      saveState.textContent = "Opened recent";
-    }).catch(function (error) {
-      saveState.textContent = error.message || "Recent file failed";
     });
   }
 
@@ -4238,9 +4320,16 @@
     } else if (action === "mark") {
       wrapVisualSelection("mark");
     } else if (action === "link") {
-      var href = window.prompt("URL", "https://");
-      if (!href) return;
-      document.execCommand("createLink", false, href);
+      showPromptDialog("链接地址", "https://").then(function (href) {
+        if (!href) return;
+        document.execCommand("createLink", false, href);
+        syncMarkdownFromPreview();
+        updateAll({ preservePreview: true });
+        saveState.textContent = "Edited";
+        flushHistory("visual-inline");
+        hideVisualInlineToolbar();
+      });
+      return;
     }
     syncMarkdownFromPreview();
     updateAll({ preservePreview: true });
@@ -4332,9 +4421,11 @@
       return true;
     }
     if (id === "link") {
-      var url = window.prompt("URL", "https://");
-      if (!url) return true;
-      return execVisual("createLink", url);
+      showPromptDialog("链接地址", "https://").then(function (url) {
+        if (!url) return true;
+        return execVisual("createLink", url);
+      });
+      return true;
     }
     if (id === "frontmatter" || id === "table" || id === "codeblock" || id === "callout" || id === "footnote" || id === "image" || id === "mark" || id === "comment" || id === "task" || id === "insertToc" || id === "copyToc") {
       syncMarkdownFromPreview();
@@ -4390,10 +4481,11 @@
     var start = input.selectionStart;
     var end = input.selectionEnd;
     var selected = normalizeMarkdownInlineText(input.value.slice(start, end) || "link") || "link";
-    var url = window.prompt("URL", "https://");
-    if (!url) return;
-    var value = createMarkdownLink(selected, url);
-    setInputValue(input.value.slice(0, start) + value + input.value.slice(end), start + 1, start + 1 + selected.length);
+    showPromptDialog("链接地址", "https://").then(function (url) {
+      if (!url) return;
+      var value = createMarkdownLink(selected, url);
+      setInputValue(input.value.slice(0, start) + value + input.value.slice(end), start + 1, start + 1 + selected.length);
+    });
   }
 
   function toggleComment() {
@@ -4424,10 +4516,13 @@
   }
 
   function insertImage() {
-    var alt = window.prompt("Alt text", "image") || "image";
-    var url = window.prompt("Image URL", "https://");
-    if (!url) return;
-    insertBlock(createMarkdownImage(alt, url));
+    showPromptDialog("图片替代文字", "image").then(function (alt) {
+      if (!alt) return;
+      showPromptDialog("图片地址", "https://").then(function (url) {
+        if (!url) return;
+        insertBlock(createMarkdownImage(alt, url));
+      });
+    });
   }
 
   function applyHeading(level) {
@@ -4694,17 +4789,22 @@
     var before = input.value.slice(0, input.selectionStart);
     var currentLine = before.split("\n").length;
     var lineCount = Math.max(1, input.value.split("\n").length);
-    var requested = arguments.length ? requestedLine : (
-      typeof window.__MarkdownStudioGoToLinePrompt === "function"
-        ? window.__MarkdownStudioGoToLinePrompt(currentLine, lineCount)
-        : window.prompt("Go to line", String(currentLine))
-    );
-    if (requested == null) return false;
-    var normalized = String(requested).trim();
-    if (!/^\d+$/.test(normalized)) return false;
-    var target = Math.min(lineCount, Math.max(1, parseInt(normalized, 10)));
-    focusLine(target - 1);
-    saveState.textContent = "Line " + target;
+    var jump = function (requested) {
+      if (requested == null) return false;
+      var normalized = String(requested).trim();
+      if (!/^\d+$/.test(normalized)) return false;
+      var target = Math.min(lineCount, Math.max(1, parseInt(normalized, 10)));
+      focusLine(target - 1);
+      saveState.textContent = "Line " + target;
+      return true;
+    };
+    if (arguments.length) return jump(requestedLine);
+    if (typeof window.__MarkdownStudioGoToLinePrompt === "function") {
+      return jump(window.__MarkdownStudioGoToLinePrompt(currentLine, lineCount));
+    }
+    showPromptDialog("跳转到行（1-" + lineCount + "）", String(currentLine)).then(function (value) {
+      jump(value);
+    });
     return true;
   }
 
@@ -7838,19 +7938,27 @@
       return isDroppedMarkdownFile(file) || isDroppedImageFile(file);
     });
     if (!markdownFiles.length && !imageFiles.length) return;
-    if (markdownFiles.length && !confirmDiscardChanges("opening a dropped document")) return;
     event.preventDefault();
-    if (markdownFiles.length === 1 && supportedFiles.length === 1) {
-      readFile(markdownFiles[0], function (text) {
-        applyDroppedMarkdown(text, markdownFiles[0].name);
+    var proceedWithDrop = function () {
+      if (markdownFiles.length === 1 && supportedFiles.length === 1) {
+        readFile(markdownFiles[0], function (text) {
+          applyDroppedMarkdown(text, markdownFiles[0].name);
+        });
+        return;
+      }
+      if (markdownFiles.length) {
+        readDroppedFileParts(supportedFiles, applyCombinedDroppedFileParts);
+        return;
+      }
+      imageFiles.forEach(insertImageFile);
+    };
+    if (markdownFiles.length) {
+      confirmDiscardChanges().then(function (ok) {
+        if (ok) proceedWithDrop();
       });
       return;
     }
-    if (markdownFiles.length) {
-      readDroppedFileParts(supportedFiles, applyCombinedDroppedFileParts);
-      return;
-    }
-    imageFiles.forEach(insertImageFile);
+    proceedWithDrop();
   }
 
   function isDroppedMarkdownFile(file) {
@@ -8955,19 +9063,24 @@
 
   function importWorkspaceBackup(options) {
     options = options || {};
-    if (!options.skipConfirm && !confirmDiscardChanges("importing a workspace backup")) return Promise.resolve(false);
-    if (hasNativeBridge()) {
-      return callNativeBridge("openBackup").then(function (result) {
-        if (!result || result.canceled) return false;
-        return applyWorkspaceBackup(result.backup || result.text || "", result.fileName || "", { skipConfirm: true });
-      }).catch(function (error) {
-        saveState.textContent = error.message || "Backup import failed";
-        return false;
-      });
-    }
-    state.skipNextBackupConfirm = true;
-    backupInput.click();
-    return Promise.resolve(null);
+    var perform = function () {
+      if (hasNativeBridge()) {
+        return callNativeBridge("openBackup").then(function (result) {
+          if (!result || result.canceled) return false;
+          return applyWorkspaceBackup(result.backup || result.text || "", result.fileName || "", { skipConfirm: true });
+        }).catch(function (error) {
+          saveState.textContent = error.message || "Backup import failed";
+          return false;
+        });
+      }
+      state.skipNextBackupConfirm = true;
+      backupInput.click();
+      return Promise.resolve(null);
+    };
+    if (options.skipConfirm) return perform();
+    return confirmDiscardChanges().then(function (ok) {
+      return ok ? perform() : false;
+    });
   }
 
   function buildWorkspaceBackup() {

@@ -1,0 +1,39 @@
+# Walkthrough 流水（append-only）
+
+> Agent 在每个工作窗口（每晚 23:00 到次日 09:00）结束前记录。
+> `python tools/walkthrough.py add` 是唯一写入入口；时间戳一律机器生成 UTC
+> （含秒），条目只增不改。踩坑详情与对策见 `docs/pitfalls.md`，
+> 记录协议见 `AGENTS.md` 的 Walkthrough 协议。
+
+## Entries
+### WT-001 · 2026-09-11T20:37:46Z · [回填] 项目历史三阶段回填：UWP 基线、解析器往返冲刺、Typora 范式重建
+- agent: ZCode
+- local: 2026-09-12 04:37:46 +0800
+- retro: yes（历史回填，时间戳为补录时刻）
+- commits: f587a7e..50d0985 (113 commits)
+- done: 阶段1(07-01~07-05): f587a7e 建立 UWP Markdown 编辑器交接基线, 随后 UWP 集成冲刺(剪贴板桥/分享目标/挂起落盘/MRU)与自研解析器往返冲刺(约40条回归修复, 配 tests/run-parser-regression.mjs 门禁)。阶段2(09-05~09-09): UI 皮肤(5e682c0)+EdgeHTML 布局加固(24866e8/4b9b880/21e4d72)+打字机/自动转换等写作层。阶段3(09-11~09-12): 按 Typora 1.14.9 真机范式重建 chrome(790f533), 内置 KaTeX(16165b7)与 mermaid(af94e52), 菜单中文化+源码模式+偏好面板(ba007d5), parity 矩阵(5e89d30)与 CDP 命令扫掠门禁(50d0985)。
+- 坑: 全部历史踩坑已结构化回填至 docs/pitfalls.md (PIT-001~PIT-020), 含 EdgeHTML 塌缩/grid 1fr/资源缓存钉死/幽灵菜单项/ARM64 工具链/本机 Bash 非 ASCII 127 等
+- next: 此后每个工作窗口结束前用本工具追加一条记录, 坑增量进 docs/pitfalls.md
+
+### WT-002 · 2026-09-11T20:40:26Z · 搭建 walkthrough 体系：流水+坑台账+管理器+晚间自动化
+- agent: ZCode
+- local: 2026-09-12 04:40:26 +0800
+- done: 按用户要求建立 agent 工作记录体系。1) tools/walkthrough.py: append-only 流水管理器, 时间戳一律机器时钟 UTC 含秒, 支持 add(含 --args-file UTF-8 JSON 通道)/latest/pitfalls/verify 四个子命令; 2) WALKTHROUGH.md 流水创建并回填 WT-001 历史三阶段总览(113 commits); 3) docs/pitfalls.md 坑台账回填 PIT-001~PIT-020 全部带证据(commit hash/文档行号), 含 EdgeHTML 布局五坑/资源缓存/幽灵菜单/ARM64/本机 Bash 非 ASCII 127; 4) AGENTS.md 写入强制 Walkthrough 协议与 EdgeHTML 红线, 让所有后续会话自恢复; 5) 计划任务: 每晚 23:00 自动记录+汇总。过程中实测发现并登记 PIT-020(Bash 非 ASCII 命令行必 127), 据此给工具加了 args-file 通道。
+- 坑: PIT-020: 本机 Bash 对含非 ASCII 的命令行一律 exit 127(harness 快照编码问题), 中文参数必须走文件通道, 自动化 prompt 已按此设计
+- 坑: Edit 工具替换 docstring 时吞掉收尾三引号导致 SyntaxError, 说明精确匹配替换要含结尾定界符
+- next: 今晚 23:00 起自动化接管记录; 下个窗口先验证 cron 触发后 args-file 写入是否顺畅
+
+### WT-003 · 2026-09-11T21:01:27Z · 补录窗口内增量提交 3a75f5e（缩进命令+自动保存偏好+parity 矩阵），确认仍有未提交 WIP
+- agent: ZCode
+- local: 2026-09-12 05:01:27 +0800
+- commits: 3a75f5e
+- done: 3a75f5e 于 04:35:26 +0800 落库, 在 WT-002 记录(04:40)前 5 分钟且未被 WT-001/002 覆盖, 本条补录: 段落菜单 indent/outdent 命令接线, 自动保存(scheduleSave)偏好开关, docs/typora-parity.md 对应行更新, 并以 tools/nativize-6-indent-autosave.py 固化。另确认工作区仍有未提交 WIP(app.js 约 233 行变更, index.html +10), 归属当前开发会话, 留待后续轮次跟踪其提交落地。本轮无新坑。
+- next: 后续 20 分钟轮次跟踪未提交 WIP 的提交与新增提交; 坑台账暂无增量
+
+### WT-004 · 2026-09-11T21:21:55Z · WIP 扩至 styles.css：开发会话正以页内对话框替代被 WebView 吞掉的原生 confirm/prompt，登记 PIT-021
+- agent: ZCode
+- local: 2026-09-12 05:21:55 +0800
+- done: 自 WT-003(21:01Z) 无新提交(HEAD 仍 3a75f5e), 但开发会话 WIP 实质增长: app.js 变更 233->319 行, styles.css 新增 +61 行(.dialog-panel/.dialog-message/.dialog-input-wrap/.dialog-actions), index.html +10(#dialogModal)。内容为页内 confirm/prompt 对话框, 替代被 EdgeHTML WebView 抑制的原生脚本对话框(曾致 新建/打开/重置 未保存确认静默失效)。已登记 PIT-021(状态=处理中, 待提交后补 hash)。
+- 坑: PIT-021: UWP WebView 吞掉原生脚本对话框(window.confirm/prompt 无表现), 新建/打开/重置确认静默失效; 页内对话框替代中, 证据=工作区 diff(app.js 注释/index.html #dialogModal/styles.css .dialog-panel)
+- next: 跟踪对话框实现提交落地; 落地后给 PIT-021 加证据补充行附 commit hash
+
