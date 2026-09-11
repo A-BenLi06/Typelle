@@ -45,7 +45,7 @@
   --callout-caution: #cf222e;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="night"] {
   color-scheme: dark;
   --bg: #363b40;
   --panel: #363b40;
@@ -75,6 +75,70 @@
   --callout-warning: #c69026;
   --callout-tip: #57ab5a;
   --callout-caution: #e5534b;
+}
+
+:root[data-theme="newsprint"] {
+  color-scheme: light;
+  --bg: #f3f2ee;
+  --panel: #fdfcf9;
+  --panel-alt: #ece9e2;
+  --hover: #e3dfd5;
+  --ink: #1f0909;
+  --muted: #6b5f52;
+  --line: #d9d4c7;
+  --line-soft: #e2ddd2;
+  --accent: #7c5c31;
+  --accent-ink: #ffffff;
+  --ok: #4a6b3a;
+  --warn: #9a6700;
+  --danger: #a4423c;
+  --gold: #8a6d2f;
+  --code: #efece4;
+  --code-bg: #e9e5da;
+  --selection: #d9d0b8;
+  --shadow: 0 5px 18px rgba(60, 50, 30, 0.14);
+  --shadow-soft: 0 1px 4px rgba(60, 50, 30, 0.1);
+  --md-rule: #d8d2c2;
+  --md-fence-border: #d8d2c2;
+  --md-th-bg: #ece9e0;
+  --md-hr: #d0c9b8;
+  --callout-note: #3f5e8a;
+  --callout-important: #6b4a9e;
+  --callout-warning: #9a6700;
+  --callout-tip: #4a6b3a;
+  --callout-caution: #a4423c;
+}
+
+:root[data-theme="pixyll"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel-alt: #f8f8f8;
+  --hover: #efefef;
+  --ink: #333333;
+  --muted: #8a8a8a;
+  --line: #dddddd;
+  --line-soft: #ececec;
+  --accent: #4a90d9;
+  --accent-ink: #ffffff;
+  --ok: #3d8b5f;
+  --warn: #b07d2b;
+  --danger: #c0392b;
+  --gold: #b07d2b;
+  --code: #f8f8f8;
+  --code-bg: #f2f2f2;
+  --selection: #c9e0f5;
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --md-rule: #dddddd;
+  --md-fence-border: #dddddd;
+  --md-th-bg: #f8f8f8;
+  --md-hr: #dddddd;
+  --callout-note: #2d7dd2;
+  --callout-important: #8e44ad;
+  --callout-warning: #b07d2b;
+  --callout-tip: #27ae60;
+  --callout-caution: #c0392b;
 }
 
 :root[data-ui="obsidian"] {
@@ -1380,6 +1444,30 @@ select {
 .math-render .katex {
   font-size: 1.15em;
   color: var(--ink);
+}
+
+/* Newsprint / Pixyll typography flavor */
+:root[data-theme="newsprint"] .markdown-body {
+  font-family: Georgia, "Times New Roman", "STSong", "SimSun", serif;
+}
+
+:root[data-theme="newsprint"] .markdown-body h1,
+:root[data-theme="newsprint"] .markdown-body h2,
+:root[data-theme="newsprint"] .markdown-body h3 {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+:root[data-theme="pixyll"] .markdown-body {
+  font-size: calc(var(--editor-font-size, 17px) + 3px);
+  line-height: 1.7;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+:root[data-theme="pixyll"] .markdown-body h1,
+:root[data-theme="pixyll"] .markdown-body h2,
+:root[data-theme="pixyll"] .markdown-body h3 {
+  font-family: Georgia, serif;
+  letter-spacing: -0.01em;
 }
 
 code.inline-math.inline-math-rendered .katex {

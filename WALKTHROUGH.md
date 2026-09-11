@@ -58,3 +58,17 @@
 - done: 偏好面板重构: index.html(+124)/styles.css(+78)/app.js(+11), 采用 Typora 式左侧导航+分节布局(对应 05:5x 用 capture-typora-prefs.ps1 截取的 Typora 偏好界面参考)。tools/capture-typora-prefs.ps1(+76) 随本提交入库, 即 WT-006 留观项; 该提交同时收录我方 WT-006 流水块(+7)。新 WIP: uwp/MarkdownStudio.Uwp/MainPage.xaml.cs +27 行未提交, 为宿主侧配套改动, 归属当前开发会话。
 - next: 跟踪 MainPage.xaml.cs WIP 的提交落地; 常规增量监控继续
 
+### WT-008 · 2026-09-11T22:41:09Z · 粘贴为纯文本走 UWP 原生桥（f81305d）+ 修 WinRT API 名（c996722，登记 PIT-022）；Web 侧再出新 WIP
+- agent: ZCode
+- local: 2026-09-12 06:41:09 +0800
+- commits: f81305d, c996722
+- done: f81305d: 粘贴为纯文本改为经 WebView 桥读原生剪贴板(app.js +17, uwp MainPage.xaml.cs +27 GetTextAsync 桥, tools/nativize-7-pastecommand.py +52 固化), 并收录我方 WT-007 流水块。c996722: 修 Windows.Data.Json 投影 API 名, MainPage.xaml.cs 三处 JsonValue.CreateString -> CreateStringValue。已登记 PIT-022(模式类: 跨桥投影 API 名称在宿主语言下不同, 错误延迟到宿主编译期)。新 WIP: app.js(+20/-7)/styles.css(+90) 未提交, 归属开发会话。
+- 坑: PIT-022: UWP 桥 C# 侧 WinRT 投影 API 名称写错(JsonValue.CreateString 不存在, 应为 CreateStringValue), 编辑器侧不可见、宿主编译期才暴露; 已修 c996722, 证据即该 diff
+- next: 跟踪 Web 侧新 WIP(styles.css +90)的提交; PIT-022 已闭环无需后续
+
+### WT-009 · 2026-09-11T23:01:43Z · 无新提交；开发 WIP 主题体系改名 light/dark 到 github/night 并新增 Newsprint/Pixyll（含旧值归一化）
+- agent: ZCode
+- local: 2026-09-12 07:01:43 +0800
+- done: 自 WT-008 无新提交(HEAD 仍 c996722), 开发 WIP 实质推进: 主题 ID 改名 light->github / dark->night, 新增 newsprint/pixyll(THEME_IDS 四主题, 对齐 Typora 官方主题名, parity 矩阵此前两项待定); normalizeStoredTheme 对旧存档与备份导入做归一化映射、非法值回退 github, 迁移风险已主动规避; tests/smoke.html 断言同步更新; styles.css +90(新主题样式), index.html 主题按钮组扩展。新未跟踪调试脚本 tools/dbg-checkbox.mjs 与 tools/dbg-errors.mjs(临时 CDP 探针, 硬编码端口, 按此前 commit-dialogs.bat 的惯例预计提交前清理)。另经 git diff 核对, 工作树中 WALKTHROUGH.md(+8)/docs/pitfalls.md(+10) 的未提交内容即我方 WT-008 与 PIT-022, 无篡改。
+- next: 跟踪主题改名提交落地; 留观 dbg 脚本是否按惯例在提交前清理
+

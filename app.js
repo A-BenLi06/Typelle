@@ -12,6 +12,13 @@
   var HISTORY_LIMIT = 100;
   var RECENT_LIMIT = 8;
   var DEFAULT_TITLE = "Welcome";
+  var THEME_IDS = ["github", "night", "newsprint", "pixyll"];
+  function normalizeStoredTheme(value) {
+    var theme = String(value || "").toLowerCase();
+    if (theme === "light") theme = "github";
+    if (theme === "dark") theme = "night";
+    return THEME_IDS.indexOf(theme) !== -1 ? theme : "github";
+  }
   var exportKatexCssText = "";
   var katexRenderCache = {};
   var LEGACY_DEFAULT_TITLE_LENGTH = 19;
@@ -152,6 +159,8 @@
   var settingsSyntaxSub = document.getElementById("settingsSyntaxSub");
   var settingsThemeLight = document.getElementById("settingsThemeLight");
   var settingsThemeDark = document.getElementById("settingsThemeDark");
+  var settingsThemeNewsprint = document.getElementById("settingsThemeNewsprint");
+  var settingsThemePixyll = document.getElementById("settingsThemePixyll");
   var settingsAutosave = document.getElementById("settingsAutosave");
   var lineGutter = document.getElementById("lineGutter");
   var aboutModal = document.getElementById("aboutModal");
@@ -425,7 +434,7 @@
       { command: "fontLarger" }, { command: "fontSmaller" }, { command: "fontReset" }, null,
       { panels: true }, { command: "palette" } ] },
     { name: "themes", label: "主题", entries: [
-      { theme: "light" }, { theme: "dark" }, null, { command: "toggleTheme" } ] },
+      { theme: "github", label: "GitHub（日间）" }, { theme: "night", label: "Night（夜间）" }, { theme: "newsprint", label: "Newsprint（报纸）" }, { theme: "pixyll", label: "Pixyll（杂志）" }, null, { command: "toggleTheme" } ] },
     { name: "help", label: "帮助", entries: [
       { command: "shortcuts" }, { command: "about", domId: "aboutBtn" } ] },
   ];
@@ -558,7 +567,7 @@
     }
     input.value = hasStoredMarkdown ? storedMarkdown : DEFAULT_MARKDOWN;
     docTitle.value = hasStoredTitle ? storedTitle : DEFAULT_TITLE;
-    state.theme = stored.theme || "light";
+    state.theme = normalizeStoredTheme(stored.theme);
     state.uiStyle = stored.uiStyle === "obsidian" ? "obsidian" : "typora";
     state.mode = stored.mode === "split" ? "source" : (stored.mode || "write");
     state.focus = Boolean(stored.focus);
@@ -804,8 +813,10 @@
       updateSetting("syntaxSubscript", settingsSyntaxSub.checked);
       updateAll();
     });
-    settingsThemeLight.addEventListener("click", function () { setTheme("light"); });
-    settingsThemeDark.addEventListener("click", function () { setTheme("dark"); });
+    settingsThemeLight.addEventListener("click", function () { setTheme("github"); });
+    settingsThemeDark.addEventListener("click", function () { setTheme("night"); });
+    settingsThemeNewsprint.addEventListener("click", function () { setTheme("newsprint"); });
+    settingsThemePixyll.addEventListener("click", function () { setTheme("pixyll"); });
     settingsAutosave.addEventListener("change", function () {
       updateSetting("autosave", settingsAutosave.checked);
     });
@@ -1693,8 +1704,10 @@
     settingsAutosave.checked = state.settings.autosave !== false;
     settingsSyntaxSup.checked = Boolean(state.settings.syntaxSuperscript);
     settingsSyntaxSub.checked = Boolean(state.settings.syntaxSubscript);
-    settingsThemeLight.classList.toggle("active", state.theme === "light");
-    settingsThemeDark.classList.toggle("active", state.theme === "dark");
+    settingsThemeLight.classList.toggle("active", state.theme === "github");
+    settingsThemeDark.classList.toggle("active", state.theme === "night");
+    settingsThemeNewsprint.classList.toggle("active", state.theme === "newsprint");
+    settingsThemePixyll.classList.toggle("active", state.theme === "pixyll");
     updateLineGutter();
   }
 
@@ -1860,8 +1873,9 @@
   }
 
   function syncNativeTitleBarTheme() {
-    var theme = state.theme === "dark" ? "dark" : "light";
-    if (!hasNativeBridge() || state.lastNativeTitleBarTheme === theme) return;
+    if (!hasNativeBridge()) return;
+    var theme = state.theme;
+    if (state.lastNativeTitleBarTheme === theme) return;
     state.lastNativeTitleBarTheme = theme;
     callNativeBridge("setTitleBarTheme", { theme: theme }).catch(function () {
       state.lastNativeTitleBarTheme = "";
@@ -2075,7 +2089,7 @@
     docTitle.value = DEFAULT_TITLE;
     searchInput.value = "";
     replaceInput.value = "";
-    state.theme = "light";
+    state.theme = "github";
     state.uiStyle = "typora";
     state.mode = "write";
     state.focus = false;
@@ -8709,7 +8723,7 @@
   }
 
   function setTheme(theme) {
-    if (theme !== "light" && theme !== "dark") return;
+    if (THEME_IDS.indexOf(theme) === -1) return;
     if (state.theme === theme) return;
     state.theme = theme;
     applyShellState();
@@ -8726,7 +8740,7 @@
   }
 
   function toggleTheme() {
-    state.theme = state.theme === "light" ? "dark" : "light";
+    state.theme = state.theme === "night" ? "github" : "night";
     applyShellState();
     updateSettingsControls();
     invalidateDiagramRenders();
@@ -9198,7 +9212,7 @@
         title: String(documentData.title || DEFAULT_TITLE),
         markdown: String(documentData.markdown || ""),
         fileName: String(documentData.fileName || ""),
-        theme: workspace.theme === "dark" ? "dark" : "light",
+        theme: normalizeStoredTheme(workspace.theme),
         uiStyle: workspace.uiStyle === "obsidian" ? "obsidian" : "typora",
         mode: mode,
         focus: Boolean(workspace.focus),
@@ -9563,7 +9577,8 @@
           });
         } else if (entry.theme) {
           item.setAttribute("data-theme-entry", entry.theme);
-          label.textContent = entry.theme === "light" ? "GitHub（日间）" : "Night（夜间）";
+          var themeLabels = { github: "GitHub（日间）", night: "Night（夜间）", newsprint: "Newsprint（报纸）", pixyll: "Pixyll（杂志）" };
+          label.textContent = themeLabels[entry.theme] || entry.theme;
           item.addEventListener("click", function (event) {
             event.stopPropagation();
             closeMenuBarMenus();

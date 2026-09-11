@@ -564,7 +564,7 @@ namespace MarkdownStudio.Uwp
 
         private static JsonObject SetTitleBarTheme(string theme)
         {
-            var dark = string.Equals(theme, "dark", StringComparison.OrdinalIgnoreCase);
+            var dark = string.Equals(theme, "dark", StringComparison.OrdinalIgnoreCase) || string.Equals(theme, "night", StringComparison.OrdinalIgnoreCase);
             var titleBar = ApplicationView.GetForCurrentView().TitleBar;
 
             titleBar.BackgroundColor = dark ? ColorFromRgb(0x18, 0x1b, 0x1a) : ColorFromRgb(0xf6, 0xf7, 0xf3);
@@ -583,7 +583,7 @@ namespace MarkdownStudio.Uwp
             return new JsonObject
             {
                 ["updated"] = JsonValue.CreateBooleanValue(true),
-                ["theme"] = JsonValue.CreateStringValue(dark ? "dark" : "light")
+                ["theme"] = JsonValue.CreateStringValue(dark ? "night" : "github")
             };
         }
 

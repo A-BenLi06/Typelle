@@ -31,6 +31,7 @@
 | PIT-019 | 测试证书签名的包侧载前必须先信任证书 | 项目特有 | 已知限制，Install.ps1 已处理 |
 | PIT-020 | 本机 Bash 对含非 ASCII 字符的命令行一律 exit 127（harness 快照编码） | 环境特有 | 已规避：中文参数走 --args-file 文件通道 |
 | PIT-021 | UWP WebView 吞掉原生 confirm/prompt，未保存确认静默失效 | 项目特有 | 已解决（页内对话框替代，6a40380/f1bdc13） |
+| PIT-022 | WinRT 投影 API 名称写错（CreateString→CreateStringValue），宿主编译期才暴露 | 模式 | 已解决（c996722） |
 
 ## 条目
 
@@ -223,3 +224,12 @@
 - 类型: 项目特有
 - 状态: 处理中（替代实现 WIP 未提交）
 - 证据补充: 2026-09-12 05:31/05:38 落地提交 6a40380（替换 window.confirm/prompt 为页内对话框，含 index.html/styles.css 与 tests\smoke.html 断言）与 f1bdc13（showPromptDialog/confirmDialog 辅助函数，清理临时脚本 commit-dialogs.bat）；状态 处理中→已解决。
+
+### PIT-022 · WinRT 投影 API 名称写错，宿主编译期才暴露
+- 发现: 2026-09-12 06:30（c996722 修复时暴露）
+- 现象: WebView 桥 C# 侧调用 `JsonValue.CreateString(...)`，MSBuild 编译失败/该桥功能整体不可用；JS 侧直觉命名的 API 在宿主语言投影里不存在。
+- 根因: Windows.Data.Json 的静态工厂在 C# 投影里叫 `CreateStringValue`/`CreateBooleanValue`/`CreateNumberValue`，`CreateString` 是直觉拼法；这类错误在编辑器（JS）侧完全不可见，延迟到宿主编译期才暴露。
+- 对策: 桥代码以 WinRT 官方投影命名为准；nativize 脚本生成宿主代码后必须过 MSBuild 六目标门禁（`node tests\run-validation.mjs`）再交付。
+- 证据: c996722（MainPage.xaml.cs 三处 CreateString→CreateStringValue，随 f81305d 粘贴为纯文本桥引入）
+- 类型: 模式
+- 状态: 已解决（c996722）

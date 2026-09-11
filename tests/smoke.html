@@ -511,17 +511,17 @@
         const themeDarkBtn = doc.getElementById("settingsThemeDark");
         const ribbon = doc.querySelector(".status-actions");
         assert(app.getAttribute("data-ui") === "typora", "ui style should stay typora");
-        assert(app.getAttribute("data-theme") === "light", "default theme should be light");
+        assert(app.getAttribute("data-theme") === "github", "default theme should be github");
         assert(Boolean(themeLightBtn) && Boolean(themeDarkBtn), "theme segmented buttons should exist");
         assert(Boolean(ribbon), "status bar panel shortcuts should exist in the document");
         assert(themeLightBtn.classList.contains("active"), "light theme button should start active");
         themeDarkBtn.click();
         await new Promise((resolve) => setTimeout(resolve, 40));
-        assert(app.getAttribute("data-theme") === "dark", "dark theme button should switch the theme attribute");
+        assert(app.getAttribute("data-theme") === "night", "dark theme button should switch the theme attribute");
         assert(themeDarkBtn.classList.contains("active"), "dark theme button should become active");
         assert(!themeLightBtn.classList.contains("active"), "light theme button should deactivate");
         const workspaceAfterStyleSwitch = JSON.parse(win.__MarkdownStudioTest.buildWorkspaceBackup());
-        assert(workspaceAfterStyleSwitch.workspace.theme === "dark", "workspace backup should carry the dark theme");
+        assert(workspaceAfterStyleSwitch.workspace.theme === "night", "workspace backup should carry the night theme id");
         doc.getElementById("ribbonFilesBtn").click();
         await new Promise((resolve) => setTimeout(resolve, 40));
         assert(app.getAttribute("data-panels") === "off", "ribbon files button should hide side panels");
@@ -536,7 +536,7 @@
         assert(doc.getElementById("settingsModal").classList.contains("hidden"), "ribbon settings flow should close settings");
         themeLightBtn.click();
         await new Promise((resolve) => setTimeout(resolve, 40));
-        assert(app.getAttribute("data-theme") === "light", "light theme button should switch the theme attribute back");
+        assert(app.getAttribute("data-theme") === "github", "light theme button should switch the theme attribute back");
         assert(themeLightBtn.classList.contains("active"), "light theme button should become active again");
 
         step("markdown syntax preferences and nativized commands");
@@ -768,7 +768,7 @@
         assert(win.__MarkdownStudioTest.applyWorkspaceBackup(browserBackupJson, "backup.json", { skipConfirm: true }), "valid workspace backup should import");
         assert(source.value.includes("# Restored"), "workspace backup import should replace markdown");
         assert(doc.getElementById("docTitle").value === "Restored", "workspace backup import should restore title");
-        assert(app.getAttribute("data-theme") === "dark", "workspace backup import should restore theme");
+        assert(app.getAttribute("data-theme") === "night", "workspace backup import should restore theme");
         assert(app.getAttribute("data-mode") === "source", "workspace backup import should restore mode");
         assert(win.__MarkdownStudioTest.getSettings().fontSize === 18, "workspace backup import should restore settings");
         assert(doc.getElementById("recentPanel").textContent.includes("Backup.md"), "workspace backup import should restore recent index");
@@ -791,7 +791,7 @@
         await new Promise((resolve) => setTimeout(resolve, 120));
         assert(doc.getElementById("docTitle").value === "Welcome", "workspace reset should restore the welcome title");
         assert(source.value.includes("# Welcome to Typora Markdown Studio"), "workspace reset should restore the welcome sample document");
-        assert(app.getAttribute("data-theme") === "light", "workspace reset should restore the light theme");
+        assert(app.getAttribute("data-theme") === "github", "workspace reset should restore the github theme");
         assert(app.getAttribute("data-mode") === "write", "workspace reset should restore write mode");
         assert(app.getAttribute("data-focus") === "off", "workspace reset should leave focus mode off");
         const resetSettings = win.__MarkdownStudioTest.getSettings();
@@ -1789,7 +1789,7 @@ step("visual quote continuation");
               : request.action === "setWindowTitle"
               ? { updated: true, title: request.payload.title }
               : request.action === "setTitleBarTheme"
-              ? { updated: true, theme: request.payload.theme }
+              ? { updated: true, theme: request.payload.theme === "night" ? "dark" : "light" }
               : request.action === "debugRunFileSelfTest"
               ? { ok: true, fileName: "SelfTest.md", markdown: "# Self Test\n\nSaved through native bridge self-test.", complete: true, token: "token-self-test" }
               : request.action === "openMarkdown"
