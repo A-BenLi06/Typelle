@@ -30,7 +30,7 @@
 | PIT-018 | ARM64 出不了包：MSBuild 18 缺 UWP WindowsXaml targets；VS 安装器需管理员启动 | 项目特有 | 已知限制，有预检门禁 |
 | PIT-019 | 测试证书签名的包侧载前必须先信任证书 | 项目特有 | 已知限制，Install.ps1 已处理 |
 | PIT-020 | 本机 Bash 对含非 ASCII 字符的命令行一律 exit 127（harness 快照编码） | 环境特有 | 已规避：中文参数走 --args-file 文件通道 |
-| PIT-021 | UWP WebView 吞掉原生 confirm/prompt，未保存确认静默失效 | 项目特有 | 处理中（页内对话框替代，WIP 未提交） |
+| PIT-021 | UWP WebView 吞掉原生 confirm/prompt，未保存确认静默失效 | 项目特有 | 已解决（页内对话框替代，6a40380/f1bdc13） |
 
 ## 条目
 
@@ -222,3 +222,4 @@
 - 证据: 工作区未提交 diff（2026-09-12 05:20 实测）：app.js 注释 "In-page dialogs replace window.confirm/prompt: the EdgeHTML WebView suppresses native script dialogs, which silently broke 新建/打开/重置."；index.html L459 起 `#dialogModal`；styles.css L2118 起 `.dialog-panel`。提交落地后补 hash。
 - 类型: 项目特有
 - 状态: 处理中（替代实现 WIP 未提交）
+- 证据补充: 2026-09-12 05:31/05:38 落地提交 6a40380（替换 window.confirm/prompt 为页内对话框，含 index.html/styles.css 与 tests\smoke.html 断言）与 f1bdc13（showPromptDialog/confirmDialog 辅助函数，清理临时脚本 commit-dialogs.bat）；状态 处理中→已解决。

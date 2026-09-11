@@ -37,3 +37,10 @@
 - 坑: PIT-021: UWP WebView 吞掉原生脚本对话框(window.confirm/prompt 无表现), 新建/打开/重置确认静默失效; 页内对话框替代中, 证据=工作区 diff(app.js 注释/index.html #dialogModal/styles.css .dialog-panel)
 - next: 跟踪对话框实现提交落地; 落地后给 PIT-021 加证据补充行附 commit hash
 
+### WT-005 · 2026-09-11T21:41:23Z · 页内对话框替代落地（6a40380/f1bdc13），PIT-021 转已解决；工作区清空，walkthrough 体系文件随提交入库
+- agent: ZCode
+- local: 2026-09-12 05:41:23 +0800
+- commits: 6a40380, f1bdc13
+- done: 6a40380 落地页内对话框替换 window.confirm/prompt（app.js 319 行变更、index.html #dialogModal、styles.css .dialog-panel 系列、tests\smoke.html 断言），并将 walkthrough 体系文件（AGENTS.md/WALKTHROUGH.md/docs\pitfalls.md/tools\walkthrough.py）一并入库；f1bdc13 补 showPromptDialog/confirmDialog 辅助函数并清理临时脚本 tools\commit-dialogs.bat。工作区现全清（git status 干净）。PIT-021 已按纪律加证据补充行附双 hash，索引状态转已解决。
+- next: 下轮起常规增量跟踪；若开发会话继续，注意新 WIP 的归属与提交节奏
+

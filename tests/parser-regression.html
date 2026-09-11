@@ -476,6 +476,28 @@ Keep \`editor@example.com\` code.
         assert(emailAutolinkRoundTrip.includes("Contact editor@example.com, copy support.team@example.co.uk. Ignore a@b and path editor@example.com/docs."), "bare email autolinks should round-trip with source spelling and outside punctuation");
         assert(emailAutolinkRoundTrip.includes("Keep `editor@example.com` code."), "code span bare email syntax should round-trip");
 
+        step("superscript and subscript syntax preferences");
+        const sup = doc.getElementById("settingsSyntaxSup");
+        const sub = doc.getElementById("settingsSyntaxSub");
+        sup.checked = true;
+        sup.dispatchEvent(new Event("change", { bubbles: true }));
+        sub.checked = true;
+        sub.dispatchEvent(new Event("change", { bubbles: true }));
+        const supSubMarkdown = "\n# Superscript and Subscript\n\nX^2^ plus H~2~O stays inline.\n";
+        await setMarkdown(doc, source, write, split, supSubMarkdown);
+        assert(preview.querySelector("sup") && preview.querySelector("sup").textContent === "2", "superscript syntax should render as sup when enabled");
+        assert(preview.querySelector("sub") && preview.querySelector("sub").textContent === "2", "subscript syntax should render as sub when enabled");
+        await syncFromPreview(win);
+        const supSubRoundTrip = normalize(source.value);
+        assert(supSubRoundTrip.includes("X^2^"), "superscript should round-trip as caret syntax");
+        assert(supSubRoundTrip.includes("H~2~O"), "subscript should round-trip as tilde syntax");
+        sup.checked = false;
+        sup.dispatchEvent(new Event("change", { bubbles: true }));
+        sub.checked = false;
+        sub.dispatchEvent(new Event("change", { bubbles: true }));
+        await setMarkdown(doc, source, write, split, supSubMarkdown);
+        assert(!preview.querySelector("sup") && !preview.querySelector("sub"), "disabled superscript and subscript syntax should stay literal");
+
         step("inline marker variants");
         const inlineMarkerMarkdown = `
 # Inline Marker Variants
