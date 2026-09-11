@@ -2115,6 +2115,84 @@ mark.search-hit {
   letter-spacing: 0.05em;
 }
 
+/* Typora-style preferences: left nav + right content */
+.prefs-panel {
+  display: flex;
+  width: min(760px, calc(100vw - 28px));
+  padding: 0;
+  min-height: 420px;
+  max-height: min(640px, calc(100vh - 80px));
+}
+
+.prefs-nav {
+  flex: 0 0 168px;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 10px;
+  border-right: 1px solid var(--line-soft);
+  background: var(--panel-alt);
+}
+
+.prefs-title {
+  margin: 0 8px 12px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.prefs-nav-item {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prefs-nav-item + .prefs-nav-item {
+  margin-top: 2px;
+}
+
+.prefs-nav-item:hover {
+  background: var(--hover);
+}
+
+.prefs-nav-item.active {
+  background: var(--hover);
+  font-weight: 700;
+}
+
+.prefs-close {
+  margin-top: auto;
+}
+
+.prefs-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 16px 18px;
+  overflow: auto;
+}
+
+.prefs-page > * + * {
+  margin-top: 8px;
+}
+
+.prefs-page .settings-row:first-child,
+.prefs-page .settings-check:first-child {
+  margin-top: 0;
+}
+
+.settings-section {
+  margin: 14px 0 2px;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
 /* In-page confirm/prompt dialogs (WebView suppresses native script dialogs) */
 .dialog-panel {
   width: min(460px, calc(100vw - 28px));

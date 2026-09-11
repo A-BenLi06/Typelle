@@ -44,3 +44,10 @@
 - done: 6a40380 落地页内对话框替换 window.confirm/prompt（app.js 319 行变更、index.html #dialogModal、styles.css .dialog-panel 系列、tests\smoke.html 断言），并将 walkthrough 体系文件（AGENTS.md/WALKTHROUGH.md/docs\pitfalls.md/tools\walkthrough.py）一并入库；f1bdc13 补 showPromptDialog/confirmDialog 辅助函数并清理临时脚本 tools\commit-dialogs.bat。工作区现全清（git status 干净）。PIT-021 已按纪律加证据补充行附双 hash，索引状态转已解决。
 - next: 下轮起常规增量跟踪；若开发会话继续，注意新 WIP 的归属与提交节奏
 
+### WT-006 · 2026-09-11T22:01:25Z · 4cb95b8 上/下标语法偏好回归用例，顺带入库 WT-005 与 PIT-021 补充；新出现未提交 capture-typora-prefs.ps1
+- agent: ZCode
+- local: 2026-09-12 06:01:25 +0800
+- commits: 4cb95b8
+- done: tests/parser-regression.html 新增上标 ^..^ 与下标 ~..~ 语法偏好(默认关+可往返)回归用例, 对应 parity 矩阵两行。经 diff 核对, 该提交同时收录了我方 05:41 的流水块 WT-005 与 docs/pitfalls.md 的 PIT-021 证据补充行及索引状态更新, 无违反只增不改。另出现未跟踪 tools/capture-typora-prefs.ps1: Win32 自动化(SetForegroundWindow/keybd_event/PrintWindow)驱动 Typora 偏好设置界面并截屏到 docs/captures/typora-prefs.png, 属参考研究工具, 留待其提交落地。
+- next: 跟踪 capture-typora-prefs.ps1 及 docs/captures/ 产物的提交; 常规增量监控继续
+

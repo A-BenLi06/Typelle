@@ -809,6 +809,17 @@
     settingsAutosave.addEventListener("change", function () {
       updateSetting("autosave", settingsAutosave.checked);
     });
+    document.querySelectorAll(".prefs-nav-item").forEach(function (navItem) {
+      navItem.addEventListener("click", function () {
+        var target = navItem.getAttribute("data-prefs");
+        document.querySelectorAll(".prefs-nav-item").forEach(function (other) {
+          other.classList.toggle("active", other === navItem);
+        });
+        document.querySelectorAll(".prefs-page").forEach(function (page) {
+          page.classList.toggle("hidden", page.getAttribute("data-prefs-page") !== target);
+        });
+      });
+    });
     input.addEventListener("scroll", function () {
       if (lineGutter) lineGutter.scrollTop = input.scrollTop;
     });

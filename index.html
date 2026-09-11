@@ -333,66 +333,76 @@
     </div>
 
     <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="偏好设置">
-      <div class="modal-panel settings-panel">
-        <div class="settings-header">
-          <div class="section-title">偏好设置</div>
-          <button id="settingsCloseBtn" type="button" title="关闭偏好设置">关闭</button>
+      <div class="modal-panel prefs-panel">
+        <div class="prefs-nav">
+          <div class="prefs-title">偏好设置</div>
+          <button class="prefs-nav-item active" data-prefs="appearance" type="button">外观</button>
+          <button class="prefs-nav-item" data-prefs="editor" type="button">编辑器</button>
+          <button class="prefs-nav-item" data-prefs="markdown" type="button">Markdown</button>
+          <button class="prefs-nav-item" data-prefs="save" type="button">保存</button>
+          <button id="settingsCloseBtn" class="prefs-close" type="button" title="关闭偏好设置">关闭</button>
         </div>
-        <div class="settings-section">外观</div>
-        <div class="settings-row">
-          <span>主题</span>
-          <div class="mode-switch" role="group" aria-label="主题">
-            <button id="settingsThemeLight" class="segmented" type="button">GitHub（日间）</button>
-            <button id="settingsThemeDark" class="segmented" type="button">Night（夜间）</button>
+        <div class="prefs-content">
+          <div class="prefs-page" data-prefs-page="appearance">
+            <div class="settings-row">
+              <span>主题</span>
+              <div class="mode-switch" role="group" aria-label="主题">
+                <button id="settingsThemeLight" class="segmented" type="button">GitHub（日间）</button>
+                <button id="settingsThemeDark" class="segmented" type="button">Night（夜间）</button>
+              </div>
+              <output></output>
+            </div>
+            <label class="settings-row">
+              <span>字体大小</span>
+              <input id="settingsFontSize" type="range" min="14" max="22" step="1" />
+              <output id="settingsFontSizeValue"></output>
+            </label>
+            <label class="settings-row">
+              <span>编辑区宽度</span>
+              <input id="settingsLineWidth" type="range" min="620" max="980" step="20" />
+              <output id="settingsLineWidthValue"></output>
+            </label>
+            <label class="settings-check">
+              <input id="settingsShowPanels" type="checkbox" />
+              <span>默认显示侧边栏（大纲）</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsShowStatus" type="checkbox" />
+              <span>显示状态栏</span>
+            </label>
           </div>
-          <output></output>
+          <div class="prefs-page hidden" data-prefs-page="editor">
+            <label class="settings-check">
+              <input id="settingsSpellcheck" type="checkbox" />
+              <span>拼写检查</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsTypewriter" type="checkbox" />
+              <span>打字机模式（始终保证光标在屏幕中部）</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsSourceLineNumbers" type="checkbox" />
+              <span>源代码模式显示行号</span>
+            </label>
+          </div>
+          <div class="prefs-page hidden" data-prefs-page="markdown">
+            <div class="settings-hint">Markdown 扩展语法</div>
+            <label class="settings-check">
+              <input id="settingsSyntaxSup" type="checkbox" />
+              <span>上标（例：X^2^）</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsSyntaxSub" type="checkbox" />
+              <span>下标（例：H~2~O）</span>
+            </label>
+          </div>
+          <div class="prefs-page hidden" data-prefs-page="save">
+            <label class="settings-check">
+              <input id="settingsAutosave" type="checkbox" />
+              <span>自动保存（关闭后仅使用 Ctrl+S 保存）</span>
+            </label>
+          </div>
         </div>
-        <label class="settings-row">
-          <span>字体大小</span>
-          <input id="settingsFontSize" type="range" min="14" max="22" step="1" />
-          <output id="settingsFontSizeValue"></output>
-        </label>
-        <label class="settings-row">
-          <span>编辑区宽度</span>
-          <input id="settingsLineWidth" type="range" min="620" max="980" step="20" />
-          <output id="settingsLineWidthValue"></output>
-        </label>
-        <label class="settings-check">
-          <input id="settingsShowPanels" type="checkbox" />
-          <span>默认显示侧边栏（大纲）</span>
-        </label>
-        <label class="settings-check">
-          <input id="settingsShowStatus" type="checkbox" />
-          <span>显示状态栏</span>
-        </label>
-        <div class="settings-section">编辑器</div>
-        <label class="settings-check">
-          <input id="settingsSpellcheck" type="checkbox" />
-          <span>拼写检查</span>
-        </label>
-        <label class="settings-check">
-          <input id="settingsTypewriter" type="checkbox" />
-          <span>打字机模式（始终保证光标在屏幕中部）</span>
-        </label>
-        <label class="settings-check">
-          <input id="settingsSourceLineNumbers" type="checkbox" />
-          <span>源代码模式显示行号</span>
-        </label>
-        <div class="settings-section">保存</div>
-        <label class="settings-check">
-          <input id="settingsAutosave" type="checkbox" />
-          <span>自动保存（关闭后仅使用 Ctrl+S 保存）</span>
-        </label>
-        <div class="settings-section">Markdown</div>
-        <div class="settings-hint">扩展语法</div>
-        <label class="settings-check">
-          <input id="settingsSyntaxSup" type="checkbox" />
-          <span>上标（例：X^2^）</span>
-        </label>
-        <label class="settings-check">
-          <input id="settingsSyntaxSub" type="checkbox" />
-          <span>下标（例：H~2~O）</span>
-        </label>
       </div>
     </div>
 
