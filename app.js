@@ -4618,8 +4618,7 @@
   }
 
   function pasteAsPlainText() {
-    if (!(navigator.clipboard && navigator.clipboard.readText)) return;
-    navigator.clipboard.readText().then(function (text) {
+    var insertPlain = function (text) {
       if (!text) return;
       if (state.mode === "write") {
         document.execCommand("insertText", false, text);
@@ -4629,7 +4628,19 @@
       } else {
         insertTextAtCursor(text);
       }
-    }).catch(function () { /* clipboard unavailable */ });
+    };
+    if (hasNativeBridge()) {
+      callNativeBridge("getClipboardText").then(function (result) {
+        if (!result || !result.ok || !result.text) return;
+        insertPlain(result.text);
+      }).catch(function () { /* clipboard unavailable */ });
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (text) {
+        insertPlain(text);
+      }).catch(function () { /* clipboard unavailable */ });
+    }
   }
 
   function refreshAllMath() {

@@ -327,6 +327,9 @@ namespace MarkdownStudio.Uwp
                     case "copyText":
                         responsePayload = CopyTextToClipboard(GetString(payload, "text"));
                         break;
+                    case "getClipboardText":
+                        responsePayload = await GetClipboardTextAsync();
+                        break;
                     case "copyHtml":
                         responsePayload = CopyHtmlToClipboard(
                             GetString(payload, "html"),
@@ -752,6 +755,30 @@ namespace MarkdownStudio.Uwp
             {
                 ["copied"] = JsonValue.CreateBooleanValue(true)
             };
+        }
+
+        private static async Task<JsonObject> GetClipboardTextAsync()
+        {
+            var result = new JsonObject
+            {
+                ["ok"] = JsonValue.CreateBooleanValue(false),
+                ["text"] = JsonValue.CreateString(string.Empty)
+            };
+            try
+            {
+                var view = Clipboard.GetContent();
+                if (view.Contains(StandardDataFormats.Text))
+                {
+                    var text = await view.GetTextAsync();
+                    result["ok"] = JsonValue.CreateBooleanValue(true);
+                    result["text"] = JsonValue.CreateString(text ?? string.Empty);
+                }
+            }
+            catch (Exception error)
+            {
+                result["error"] = JsonValue.CreateString(error.Message ?? "clipboard unavailable");
+            }
+            return result;
         }
 
         private static JsonObject CopyHtmlToClipboard(string html, string text)

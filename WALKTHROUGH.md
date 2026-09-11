@@ -51,3 +51,10 @@
 - done: tests/parser-regression.html 新增上标 ^..^ 与下标 ~..~ 语法偏好(默认关+可往返)回归用例, 对应 parity 矩阵两行。经 diff 核对, 该提交同时收录了我方 05:41 的流水块 WT-005 与 docs/pitfalls.md 的 PIT-021 证据补充行及索引状态更新, 无违反只增不改。另出现未跟踪 tools/capture-typora-prefs.ps1: Win32 自动化(SetForegroundWindow/keybd_event/PrintWindow)驱动 Typora 偏好设置界面并截屏到 docs/captures/typora-prefs.png, 属参考研究工具, 留待其提交落地。
 - next: 跟踪 capture-typora-prefs.ps1 及 docs/captures/ 产物的提交; 常规增量监控继续
 
+### WT-007 · 2026-09-11T22:20:41Z · 27c601e 偏好面板重构为 Typora 式左导航分节，capture 脚本入库；UWP 宿主 MainPage.xaml.cs 出现新 WIP
+- agent: ZCode
+- local: 2026-09-12 06:20:41 +0800
+- commits: 27c601e
+- done: 偏好面板重构: index.html(+124)/styles.css(+78)/app.js(+11), 采用 Typora 式左侧导航+分节布局(对应 05:5x 用 capture-typora-prefs.ps1 截取的 Typora 偏好界面参考)。tools/capture-typora-prefs.ps1(+76) 随本提交入库, 即 WT-006 留观项; 该提交同时收录我方 WT-006 流水块(+7)。新 WIP: uwp/MarkdownStudio.Uwp/MainPage.xaml.cs +27 行未提交, 为宿主侧配套改动, 归属当前开发会话。
+- next: 跟踪 MainPage.xaml.cs WIP 的提交落地; 常规增量监控继续
+
