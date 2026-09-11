@@ -266,6 +266,9 @@
     { id: "insertToc", group: "段落", label: "内容目录", shortcut: "", run: insertMarkdownToc },
     { id: "copyToc", group: "段落", label: "复制内容目录", shortcut: "", run: copyMarkdownToc },
     { id: "refreshMath", group: "段落", label: "刷新所有数学公式", shortcut: "", run: refreshAllMath },
+    { id: "mathblock", group: "段落", label: "公式块", shortcut: "", run: function () { insertBlock("\n$$\n\\Lambda\n$$\n"); } },
+    { id: "recentFiles", group: "文件", label: "最近文件", shortcut: "", run: openRecentPanel },
+    { id: "inlineMath", group: "格式", label: "内联公式", shortcut: "", run: function () { wrapSelection("$", "$", "LaTeX"); } },
     { id: "undo", group: "编辑", label: "撤消", shortcut: "Ctrl+Z", run: undoHistory },
     { id: "redo", group: "编辑", label: "重做", shortcut: "Ctrl+Y", run: redoHistory },
     { id: "bold", group: "格式", label: "加粗", shortcut: "Ctrl+B", run: function () { wrapSelection("**", "**", "text"); } },
@@ -397,7 +400,7 @@
     { name: "file", label: "文件", entries: [
       { command: "newDocument", domId: "newBtn" }, { command: "openDocument", domId: "importBtn" }, { command: "saveDocument", domId: "saveBtn" }, { command: "saveDocumentAs", domId: "exportMdBtn" }, null,
       { command: "exportHtml", domId: "exportHtmlBtn" }, { command: "exportPlainText" }, { command: "printDocument", domId: "printBtn" }, null,
-      { command: "copyCurrentFilePath" }, { command: "revealCurrentFile" }, null,
+      { command: "copyCurrentFilePath" }, { command: "revealCurrentFile" }, { command: "recentFiles" }, null,
       { command: "exportWorkspaceBackup" }, { command: "importWorkspaceBackup" }, null,
       { command: "settings", domId: "settingsBtn" }, null,
       { command: "resetWorkspace" } ] },
@@ -1631,6 +1634,12 @@
     var number = Number(value);
     if (!isFinite(number)) return fallback;
     return Math.max(min, Math.min(max, number));
+  }
+
+  function openRecentPanel() {
+    if (!(state.settings && state.settings.showPanels)) {
+      updateSetting("showPanels", true);
+    }
   }
 
   function updateSetting(key, value) {
