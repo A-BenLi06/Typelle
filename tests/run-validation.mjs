@@ -451,7 +451,7 @@ function renderReleaseNotes(configuration, packageEntries, platforms) {
     "",
     "## Product Surface",
     "",
-    "- Local Markdown editing with write/split/read modes, command palette, compact toolbars, and visual editing surfaces.",
+    "- Local Markdown editing with write/source/read modes, Typora-style menu bar, command palette, and visual editing surfaces.",
     "- Markdown import/save/export, clipboard copy, native system share, Windows share-target receive for Markdown/text/images, self-contained HTML export, workspace backup import/export, local workspace reset, and Print/PDF requests.",
     "- UWP native file pickers, current-file save protection, recent-file token cleanup, and `.md`, `.markdown`, `.txt` file activation.",
     "",
@@ -941,8 +941,10 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(indexHtml, /id="searchWholeWordToggle"/i, `${configuration}|${platform} packaged whole-word search option`);
   assertText(indexHtml, /id="searchRegexToggle"/i, `${configuration}|${platform} packaged regex search option`);
   assertText(indexHtml, /id="ribbonFilesBtn"/i, `${configuration}|${platform} packaged status panel shortcut`);
-  assertText(indexHtml, /data-ui-style="obsidian"/i, `${configuration}|${platform} packaged obsidian style switch`);
-  assertText(indexHtml, /data-ui-style="typora"/i, `${configuration}|${platform} packaged typora style switch`);
+  assertText(indexHtml, /id="settingsThemeLight"/i, `${configuration}|${platform} packaged light theme switch`);
+  assertText(indexHtml, /id="settingsThemeDark"/i, `${configuration}|${platform} packaged dark theme switch`);
+  assertText(indexHtml, /id="settingsSyntaxSup"/i, `${configuration}|${platform} packaged superscript syntax preference`);
+  assertText(indexHtml, /id="settingsSourceLineNumbers"/i, `${configuration}|${platform} packaged source line number preference`);
   assertText(indexHtml, /id="settingsTypewriter"/i, `${configuration}|${platform} packaged typewriter setting`);
   assertText(indexHtml, /id="aboutModal"/i, `${configuration}|${platform} packaged about surface`);
   assertText(indexHtml, /id="aboutRecovery"/i, `${configuration}|${platform} packaged autosave recovery about field`);
