@@ -762,7 +762,7 @@ namespace MarkdownStudio.Uwp
             var result = new JsonObject
             {
                 ["ok"] = JsonValue.CreateBooleanValue(false),
-                ["text"] = JsonValue.CreateString(string.Empty)
+                ["text"] = JsonValue.CreateStringValue(string.Empty)
             };
             try
             {
@@ -771,12 +771,12 @@ namespace MarkdownStudio.Uwp
                 {
                     var text = await view.GetTextAsync();
                     result["ok"] = JsonValue.CreateBooleanValue(true);
-                    result["text"] = JsonValue.CreateString(text ?? string.Empty);
+                    result["text"] = JsonValue.CreateStringValue(text ?? string.Empty);
                 }
             }
             catch (Exception error)
             {
-                result["error"] = JsonValue.CreateString(error.Message ?? "clipboard unavailable");
+                result["error"] = JsonValue.CreateStringValue(error.Message ?? "clipboard unavailable");
             }
             return result;
         }
