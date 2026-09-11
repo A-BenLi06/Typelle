@@ -72,3 +72,105 @@
 - done: 自 WT-008 无新提交(HEAD 仍 c996722), 开发 WIP 实质推进: 主题 ID 改名 light->github / dark->night, 新增 newsprint/pixyll(THEME_IDS 四主题, 对齐 Typora 官方主题名, parity 矩阵此前两项待定); normalizeStoredTheme 对旧存档与备份导入做归一化映射、非法值回退 github, 迁移风险已主动规避; tests/smoke.html 断言同步更新; styles.css +90(新主题样式), index.html 主题按钮组扩展。新未跟踪调试脚本 tools/dbg-checkbox.mjs 与 tools/dbg-errors.mjs(临时 CDP 探针, 硬编码端口, 按此前 commit-dialogs.bat 的惯例预计提交前清理)。另经 git diff 核对, 工作树中 WALKTHROUGH.md(+8)/docs/pitfalls.md(+10) 的未提交内容即我方 WT-008 与 PIT-022, 无篡改。
 - next: 跟踪主题改名提交落地; 留观 dbg 脚本是否按惯例在提交前清理
 
+### WT-010 · 2026-09-11T23:21:02Z · 4b6607d 落地主题 ID 改名+粘贴纯文本桥接线；dbg 探针未清理而随提交入库（WT-009 留观反转）
+- agent: ZCode
+- local: 2026-09-12 07:21:02 +0800
+- commits: 4b6607d
+- done: 主题 ID light/dark->github/night 正式落地(含 normalizeStoredTheme 旧值归一化), styles.css +90 补四主题(github/night/newsprint/pixyll)样式, index.html 主题按钮组, tests/smoke.html 断言切换; 粘贴为纯文本经原生桥的接线随 app.js(+41 汇总)完成, uwp MainPage.xaml.cs ±4 微调。WT-009 留观项反转: tools/dbg-checkbox.mjs(+34)/dbg-errors.mjs(+28) 未按 commit-dialogs.bat 先例清理, 而是随本提交入库——硬编码 Chrome 路径与端口 9357/9359 的一次性 CDP 探针成为仓库成员, 留作卫生备注。我方 WT-008/009 流水块与 PIT-022 台账一并入库, 工作区现全清。
+- next: 无悬挂留观项; 常规增量监控继续
+
+### WT-011 · 2026-09-11T23:24:50Z · Typora 原生化第二轮：修复新建/打开被吞确认的根因，页内对话框，四主题，源代码模式，偏好设置面板重构
+- agent: ZCode
+- local: 2026-09-12 07:24:50 +0800
+- commits: ba007d5,24866e8,16165b7,f1bdc13,f81305d,4b6607d
+- done: 按用户反馈修复三件事。1) 新建/打开坏：根因是 EdgeHTML WebView 抑制原生 window.confirm/prompt，未保存确认静默失效并阻塞全部新建/打开/重置/拖放/最近文件流程；实现页内对话框系统(showDialog/showPromptDialog/confirmDialog, 保存/不保存/取消, Enter/Esc), 七个调用点全部改造为 promise 语义; UWP 桥新增 getClipboardText 让粘贴为纯文本在真机可用。2) split 改为 Typora 式源代码模式(全屏源码编辑), split 分屏与 Obsidian 皮肤迁往 ../uwp-obsidian 副项目。3) 菜单全部中文化并按 Typora 官方 zh-Hans 文案重排(文件/编辑/段落/格式/视图/主题/帮助), 新增 提升标题级别/降低标题级别/切换任务状态/增加缩进/减少缩进/公式块/内联公式/最近文件/刷新所有数学公式 命令。4) 偏好设置面板重构为 Typora 式左侧导航+分区内容(外观/编辑器/Markdown/保存), 全部开关接真实行为。5) 主题体系扩为 GitHub/Night/Newsprint/Pixyll 四套(后两套为 Typora 官方主题的配色移植)。6) 命令扫描门禁: 60 个菜单命令 51 执行 0 失败; 冒烟/解析回归/完整验证全绿, 六目标包+ZIP 重建。
+- 坑: E
+- 坑: d
+- 坑: i
+- 坑: t
+- 坑:  
+- 坑: 工
+- 坑: 具
+- 坑: 在
+- 坑: 长
+- 坑: 会
+- 坑: 话
+- 坑: 中
+- 坑: 频
+- 坑: 繁
+- 坑: 报
+- 坑: '
+- 坑: 文
+- 坑: 件
+- 坑: 已
+- 坑: 被
+- 坑: 修
+- 坑: 改
+- 坑: '
+- 坑: 需
+- 坑: 重
+- 坑: 读
+- 坑: ;
+- 坑:  
+- 坑: B
+- 坑: a
+- 坑: s
+- 坑: h
+- 坑:  
+- 坑: h
+- 坑: e
+- 坑: r
+- 坑: e
+- 坑: d
+- 坑: o
+- 坑: c
+- 坑:  
+- 坑: 在
+- 坑: 本
+- 坑: 会
+- 坑: 话
+- 坑: 对
+- 坑: 含
+- 坑: 反
+- 坑: 斜
+- 坑: 杠
+- 坑: /
+- 坑: 长
+- 坑: 内
+- 坑: 容
+- 坑: 一
+- 坑: 律
+- 坑: 损
+- 坑: 坏
+- 坑: ,
+- 坑:  
+- 坑: 必
+- 坑: 须
+- 坑: 走
+- 坑:  
+- 坑: W
+- 坑: r
+- 坑: i
+- 坑: t
+- 坑: e
+- 坑:  
+- 坑: 工
+- 坑: 具
+- 坑: 写
+- 坑:  
+- 坑: .
+- 坑: p
+- 坑: y
+- 坑: /
+- 坑: .
+- 坑: p
+- 坑: s
+- 坑: 1
+- 坑:  
+- 坑: 文
+- 坑: 件
+- 坑: 再
+- 坑: 执
+- 坑: 行
+- next: 真机偏好设置面板与四个主题的最终视觉核对(截图通道在该会话间歇失效); mermaid 导出内联为后续可选
+
