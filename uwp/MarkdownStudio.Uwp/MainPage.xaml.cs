@@ -348,6 +348,9 @@ namespace MarkdownStudio.Uwp
                     case "printDocument":
                         responsePayload = await PrintDocumentAsync();
                         break;
+                    case "toggleFullScreen":
+                        responsePayload = ToggleFullScreen();
+                        break;
 #if DEBUG
                     case "debugRunFileSelfTest":
                         responsePayload = await DebugRunFileSelfTestAsync(GetString(payload, "markdown"));
@@ -727,6 +730,26 @@ namespace MarkdownStudio.Uwp
             result[contentProperty] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(file));
             result["label"] = JsonValue.CreateStringValue(label);
             return result;
+        }
+
+        private static JsonObject ToggleFullScreen()
+        {
+            var view = Windows.UI.ViewManagement.ApplicationView.GetForCurrentView();
+            bool entered;
+            if (view.IsFullScreenMode)
+            {
+                view.ExitFullScreenMode();
+                entered = false;
+            }
+            else
+            {
+                entered = view.TryEnterFullScreenMode();
+            }
+            return new JsonObject
+            {
+                ["fullScreen"] = JsonValue.CreateBooleanValue(view.IsFullScreenMode),
+                ["entered"] = JsonValue.CreateBooleanValue(entered)
+            };
         }
 
         private async Task<JsonObject> PrintDocumentAsync()

@@ -326,6 +326,7 @@
     { id: "fontLarger", group: "视图", label: "放大", shortcut: "Ctrl+=", run: function () { changeFontSize(1); } },
     { id: "fontSmaller", group: "视图", label: "缩小", shortcut: "Ctrl+-", run: function () { changeFontSize(-1); } },
     { id: "fontReset", group: "视图", label: "实际大小", shortcut: "", run: resetFontSize },
+    { id: "fullScreen", group: "视图", label: "全屏", shortcut: "F11", run: toggleFullScreen },
     { id: "shortcuts", group: "帮助", label: "键盘快捷键", shortcut: "Ctrl+/", run: openShortcuts },
     { id: "focus", group: "视图", label: "专注模式", shortcut: "Ctrl+Shift+F", run: toggleFocus },
     { id: "settings", group: "文件", label: "偏好设置", shortcut: "Ctrl+,", run: openSettings },
@@ -430,7 +431,7 @@
       { command: "link" }, { command: "image" }, { command: "insertToc" }, { command: "refreshMath" } ] },
     { name: "view", label: "视图", entries: [
       { mode: "write" }, { mode: "source" }, { mode: "read" }, null,
-      { command: "focus" }, { command: "typewriter" }, null,
+      { command: "focus" }, { command: "typewriter" }, { command: "fullScreen" }, null,
       { command: "fontLarger" }, { command: "fontSmaller" }, { command: "fontReset" }, null,
       { panels: true }, { command: "palette" } ] },
     { name: "themes", label: "主题", entries: [
@@ -1092,6 +1093,11 @@
   function handleAppShortcut(event) {
     var mod = event.ctrlKey || event.metaKey;
     var key = String(event.key || "").toLowerCase();
+    if (key === "f11") {
+      event.preventDefault();
+      toggleFullScreen();
+      return true;
+    }
     if (!mod || event.altKey) return false;
     if (!event.shiftKey && key === "n") {
       event.preventDefault();
@@ -8737,6 +8743,18 @@
     preview.querySelectorAll("[data-mermaid-src]").forEach(function (node) {
       node.removeAttribute("data-mermaid-src");
     });
+  }
+
+  function toggleFullScreen() {
+    if (hasNativeBridge()) {
+      callNativeBridge("toggleFullScreen").catch(function () { /* host may refuse */ });
+      return;
+    }
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+      return;
+    }
+    document.documentElement.requestFullscreen();
   }
 
   function toggleTheme() {

@@ -87,16 +87,17 @@ UWP 应用）/ 待定。
 | 大纲 | Outline 面板（点击跳转、当前标题高亮） | ✅ |
 | 状态栏 | 偏好设置开关 | ✅ |
 | 放大 / 缩小 / 实际大小 (Ctrl+=, Ctrl+-) | `fontLarger` / `fontSmaller` / `fontReset` | ✅ |
-| 全屏 | UWP 桥接（ApplicationView.TryEnterFullScreenMode） | ⛔ 待桥接 |
+| 全屏 (F11) | UWP 桥接 `toggleFullScreen`（ApplicationView.TryEnterFullScreenMode）+ 浏览器回退 | ✅ |
 | 文档列表 / 文件树侧边栏 | Recent 面板（单文档应用无文件夹树） | 🟡 |
 
 ## 主题
 
 | Typora 主题 | 我们的实现 | 状态 |
 | --- | --- | --- |
-| GitHub（日间默认） | light 主题（github.css 参照） | ✅ |
-| Night（夜间） | dark 主题（night.css 参照） | ✅ |
-| Newsprint / Pixyll / Whitey / 自定义 | 未实现 | ⛔ 待定 |
+| GitHub（日间默认） | github 主题（github.css 参照） | ✅ |
+| Night（夜间） | night 主题（night.css 参照） | ✅ |
+| Newsprint / Pixyll | 内置配色移植（报纸暖纸 / 杂志大字衬线） | ✅ |
+| Whitey / 自定义 CSS | 未实现 | ⛔ 待定 |
 
 ## 帮助
 
