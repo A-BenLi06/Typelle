@@ -152,6 +152,7 @@
   var settingsSyntaxSub = document.getElementById("settingsSyntaxSub");
   var settingsThemeLight = document.getElementById("settingsThemeLight");
   var settingsThemeDark = document.getElementById("settingsThemeDark");
+  var settingsAutosave = document.getElementById("settingsAutosave");
   var lineGutter = document.getElementById("lineGutter");
   var aboutModal = document.getElementById("aboutModal");
   var shortcutsModal = document.getElementById("shortcutsModal");
@@ -293,6 +294,8 @@
     { id: "ordered", group: "段落", label: "有序列表", shortcut: "Ctrl+Shift+7", run: function () { toggleLinePrefix("1. "); } },
     { id: "task", group: "段落", label: "任务列表", shortcut: "Ctrl+Shift+9", run: function () { toggleLinePrefix("- [ ] "); } },
     { id: "toggleTaskStatus", group: "段落", label: "切换任务状态", shortcut: "", run: toggleTaskStatusInSelection },
+    { id: "indentLines", group: "段落", label: "增加缩进", shortcut: "", run: function () { indentSourceLines(false); } },
+    { id: "outdentLines", group: "段落", label: "减少缩进", shortcut: "", run: function () { indentSourceLines(true); } },
     { id: "table", group: "段落", label: "表格", shortcut: "", run: function () { openTablePicker(); } },
     { id: "codeblock", group: "段落", label: "代码块", shortcut: "", run: insertCodeBlock },
     { id: "callout", group: "段落", label: "提醒内容", shortcut: "", run: function () { insertCallout("NOTE"); } },
@@ -411,7 +414,7 @@
     { name: "paragraph", label: "段落", entries: [
       { command: "paragraph" }, { command: "h1" }, { command: "h2" }, { command: "h3" }, { command: "h4" }, { command: "h5" }, { command: "h6" }, null,
       { command: "headingLevelUp" }, { command: "headingLevelDown" }, null,
-      { command: "quote" }, { command: "bullet" }, { command: "ordered" }, { command: "task" }, { command: "toggleTaskStatus" }, null,
+      { command: "task" }, { command: "toggleTaskStatus" }, { command: "indentLines" }, { command: "outdentLines" }, null,
       { command: "table" }, { command: "codeblock" }, { command: "callout" }, { command: "footnote" }, { command: "frontmatter" }, { command: "hr" } ] },
     { name: "format", label: "格式", entries: [
       { command: "bold" }, { command: "italic" }, { command: "strike" }, { command: "mark" }, { command: "code" }, { command: "comment" }, null,
@@ -803,6 +806,9 @@
     });
     settingsThemeLight.addEventListener("click", function () { setTheme("light"); });
     settingsThemeDark.addEventListener("click", function () { setTheme("dark"); });
+    settingsAutosave.addEventListener("change", function () {
+      updateSetting("autosave", settingsAutosave.checked);
+    });
     input.addEventListener("scroll", function () {
       if (lineGutter) lineGutter.scrollTop = input.scrollTop;
     });
@@ -1627,6 +1633,7 @@
       syntaxSuperscript: settings.syntaxSuperscript === true,
       syntaxSubscript: settings.syntaxSubscript === true,
       sourceLineNumbers: settings.sourceLineNumbers === true,
+      autosave: settings.autosave !== false,
     };
   }
 
@@ -1662,6 +1669,7 @@
     settingsShowStatus.checked = Boolean(state.settings.showStatus);
     settingsTypewriter.checked = Boolean(state.settings.typewriter);
     settingsSourceLineNumbers.checked = Boolean(state.settings.sourceLineNumbers);
+    settingsAutosave.checked = state.settings.autosave !== false;
     settingsSyntaxSup.checked = Boolean(state.settings.syntaxSuperscript);
     settingsSyntaxSub.checked = Boolean(state.settings.syntaxSubscript);
     settingsThemeLight.classList.toggle("active", state.theme === "light");
@@ -2112,6 +2120,7 @@
   function scheduleSave() {
     saveState.textContent = "Saving";
     updateDirtyState();
+    if (state.settings && state.settings.autosave === false) return;
     window.clearTimeout(state.saveTimer);
     state.saveTimer = window.setTimeout(saveNow, AUTO_SAVE_DELAY);
   }

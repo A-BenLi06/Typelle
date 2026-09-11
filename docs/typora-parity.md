@@ -55,7 +55,7 @@ UWP 应用）/ 待定。
 | 引用 (Ctrl+Shift+Q) | `quote` | ✅ |
 | 无序 / 有序 / 任务列表 | `bullet` / `ordered` / `task` | ✅ |
 | 切换任务状态 | `toggleTaskStatus` | ✅ |
-| 列表缩进（增加/减少） | 可视化编辑器 Tab / Shift+Tab；源码模式缩进命令 | 🟡 |
+| 列表缩进（增加缩进 / 减少缩进） | 段落菜单 `indentLines` / `outdentLines` + 可视化编辑器 Tab / Shift+Tab | ✅ |
 | 脚注 | `footnote` | ✅ |
 | 水平分割线 | `hr` | ✅ |
 | 内容目录 | `insertToc` / `copyToc`（Unicode 锚点） | ✅ |
@@ -120,6 +120,7 @@ UWP 应用）/ 待定。
 | 编辑器→源代码行号 | 行号槽（滚动同步） | ✅ 冒烟 |
 | Markdown→上标 ^2^ | 解析开关（默认关）+ 往返 | ✅ 冒烟 |
 | Markdown→下标 H~2~O | 解析开关（默认关）+ 往返 | ✅ 冒烟 |
+| 保存→自动保存 | `scheduleSave` 偏好开关（关闭后状态栏仍提示未保存，Ctrl+S 手动保存） | ✅ 冒烟 |
 
 ## 刻意不做（保持 Typora 纯度）
 
