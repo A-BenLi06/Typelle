@@ -1917,6 +1917,30 @@
     if (resolve) resolve(value);
   }
 
+  function showPromptDialog(message, defaultValue) {
+    return showDialog({
+      message: message,
+      input: true,
+      inputValue: defaultValue,
+      buttons: [
+        { label: "确定", value: true, primary: true },
+        { label: "取消", value: null }
+      ]
+    }).then(function (accepted) {
+      return accepted ? dialogInput.value : null;
+    });
+  }
+
+  function confirmDialog(message, okLabel) {
+    return showDialog({
+      message: message,
+      buttons: [
+        { label: okLabel || "确定", value: true, primary: true },
+        { label: "取消", value: false }
+      ]
+    });
+  }
+
   function confirmDiscardChanges() {
     if (!state.dirty) return Promise.resolve(true);
     return showDialog({
