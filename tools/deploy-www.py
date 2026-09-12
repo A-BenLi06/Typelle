@@ -1,16 +1,43 @@
 # -*- coding: utf-8 -*-
-"""Deploy www assets into the dev-deployed AppX and relaunch the app."""
+"""Deploy www assets with per-deploy versioned filenames.
+
+EdgeHTML WebView caches ms-appx-web content so aggressively that even
+query-string tokens can serve stale assets across process restarts.
+Versioned FILENAMES make each deploy a brand-new URL: zero ambiguity.
+"""
+import glob
 import os
+import re
 import subprocess
 import shutil
+import time
 
 root = r"C:\Users\ben_l\Documents\Coding\obsidian-uwp"
 appx = os.path.join(root, "uwp", "MarkdownStudio.Uwp", "bin", "x64", "Debug", "AppX", "www")
 
-for name in ("index.html", "app.js", "styles.css"):
-    shutil.copy(os.path.join(root, name), os.path.join(appx, name if name != "index.html" else "main.html"))
+stamp = str(int(time.time()))
 
-print("deployed:", os.listdir(appx))
+with open(os.path.join(root, "index.html"), encoding="utf-8") as f:
+    main_html = f.read()
+
+# versioned filenames for the two mutable assets
+shutil.copy(os.path.join(root, "app.js"), os.path.join(appx, "app." + stamp + ".js"))
+shutil.copy(os.path.join(root, "styles.css"), os.path.join(appx, "styles." + stamp + ".css"))
+
+main_html = main_html.replace("./app.js?v=", "./app." + stamp + ".js?")
+main_html = main_html.replace("./styles.css?v=", "./styles." + stamp + ".css?")
+
+with open(os.path.join(appx, "main.html"), "w", encoding="utf-8", newline="\n") as f:
+    f.write(main_html)
+
+# remove previous stamped copies (keep base names for tooling)
+for pattern in ("app.*.js", "styles.*.css"):
+    for old in glob.glob(os.path.join(appx, pattern)):
+        if stamp not in os.path.basename(old):
+            os.remove(old)
+
+print("deployed stamp", stamp)
+print("www:", sorted(os.listdir(appx)))
 
 subprocess.run(["powershell", "-NoProfile", "-Command",
     "Get-Process -Name MarkdownStudio.Uwp -ErrorAction SilentlyContinue | Stop-Process -Force; "

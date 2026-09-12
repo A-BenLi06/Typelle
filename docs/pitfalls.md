@@ -143,6 +143,7 @@
 - 证据: 4551917；docs/typora-paradigm-notes.md L64-65；docs/project-status.md L22
 - 类型: 项目特有
 - 状态: 已固化（改 shell 记得 bump 令牌）
+- 证据补充: 2026-09-13 01:21 真机联调复踩——提交级 bump 的令牌字符串在重复部署间被复用，WebView 依旧钉死旧资源；开发会话将 tools/deploy-www.py 强化为每次部署用 `deploy+epoch` 正则重写已部署 main.html 的全部 `?v=` 令牌（docstring 显式引用 PIT-012）。证据为工作区未提交 diff，提交后补 hash。
 
 ### PIT-013 · mermaid 异步渲染 + 懒加载库
 - 发现: 2026-09-11

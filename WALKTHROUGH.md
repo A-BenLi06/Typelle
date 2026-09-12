@@ -202,3 +202,23 @@
 - done: 16e7668 一次性闭环 WT-014 全部留观项: 代码块行号开关与默认缩进偏好落地(nativize-8-moreprefs.py +96, Typora 编辑器 parity), tools/deploy-www.py(+20) 真机部署辅助入库, tools/math-probe.mjs(+4) 一并入库, 并收录我方 WT-014 流水块(+13)。新 WIP: 未跟踪 tools/nativize-9-autopair.py 与 tools/nativize-10-indent-css.py, 配套 app.js +53/index.html +21/styles.css +10, 推断为输入自动配对(括号/引号)与缩进 CSS 化, 进行中。
 - next: 跟踪 nativize-9/10 提交; 自动配对属 PIT-005 同族输入转换, 已在台账无需新动作, 落地时留意冒烟覆盖
 
+### WT-016 · 2026-09-12T16:41:04Z · 8ccd41d 落地列表标记/源码自动配对/首行缩进三项偏好（nativize-9/10），工作区全清
+- agent: ZCode
+- local: 2026-09-13 00:41:04 +0800
+- commits: 8ccd41d
+- done: nativize-9-autopair.py(+127, 源码模式输入自动配对)与 nativize-10-indent-css.py(+22, 首行缩进 CSS 化)随 8ccd41d 落地, 新增三项 Typora 编辑器 parity 偏好: 列表标记选择、源码自动配对、首行缩进(app.js +53/index.html +21/styles.css +10); 收录我方 WT-015 流水块(+7)。工作区全清。WT-015 的 next 提示仍有效: 自动配对属 PIT-005 同族, 后续观察冒烟是否有配对误触发用例, 无需我方动作。
+- next: 常规增量监控
+
+### WT-017 · 2026-09-12T17:22:32Z · 开发会话调试 LaTeX 渲染（dbg-latex.mjs+latex-test.md），deploy-www.py 强化为每次部署重写 ?v= 令牌（PIT-012 补证据）
+- agent: ZCode
+- local: 2026-09-13 01:22:32 +0800
+- done: 无新提交, 开发 WIP: 新增未跟踪 tools/dbg-latex.mjs(一次性 CDP 探针, 把 docs/captures/latex-test.md 灌入编辑器调试 LaTeX 渲染, 与此前 ?v=20260912-math1 令牌 bump 及 math-probe 改动同线)与 docs/captures/(latex-test.md); tools/deploy-www.py 改进: 每次部署用 deploy+epoch 正则重写已部署 main.html 的全部 ?v= 令牌, docstring 显式引用 PIT-012(真机联调复踩缓存钉死)。已给 PIT-012 追加证据补充行, 提交后补 hash。
+- 坑: PIT-012 证据补充: 提交级 ?v= bump 在重复部署间令牌复用仍会钉死缓存, deploy 脚本已机制化为每部署重写(工作区 diff 为证, 待提交补 hash)
+- next: 跟踪 LaTeX 调试与 deploy-www.py 的提交; dbg-latex.mjs 按惯例预计提交前清理, 留观
+
+### WT-018 · 2026-09-12T17:42:13Z · app.js 注入 KaTeX 样式表 TEMP DIAGNOSTIC 探针（EdgeHTML 视角查 sheet/rules/font-face/CORS），LaTeX 渲染排查进行中
+- agent: ZCode
+- local: 2026-09-13 01:42:13 +0800
+- done: 无新提交。开发会话在 app.js 注入 +48 行 TEMP DIAGNOSTIC 块: 枚举 document.styleSheets 定位 katex 样式表, 统计 cssRules 数量与 @font-face/@media 规则, 捕获 CORS 异常, 报告 katex.version 并做测试渲染——推断在排查 EdgeHTML 下 KaTeX 字体/样式加载问题, 与 dbg-latex.mjs、docs/captures/latex-test.md、math 令牌 bump 同一调查线。deploy-www.py 改动微增至 +35/-4。我方 WT-016/017 流水块与 PIT-012 证据补充行仍未入库(随开发会话下次提交)。诊断结论未出, 暂不登记新 PIT。
+- next: 待诊断收敛跟踪修复提交; 若坐实 EdgeHTML KaTeX 字体/样式加载坑, 凭修复 commit 证据登记新 PIT
+
