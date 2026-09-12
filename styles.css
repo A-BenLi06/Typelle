@@ -2281,6 +2281,16 @@ mark.search-hit {
   letter-spacing: 0.05em;
 }
 
+/* Preference: first line indent for paragraphs */
+.markdown-body.first-line-indent p {
+  text-indent: 2em;
+}
+
+.markdown-body.first-line-indent li p,
+.markdown-body.first-line-indent .callout-body p {
+  text-indent: 0;
+}
+
 /* Preference: hide code fence line numbers */
 .preview.hide-code-line-no .code-line-no {
   display: none;

@@ -159,6 +159,9 @@
   var settingsSyntaxSub = document.getElementById("settingsSyntaxSub");
   var settingsCodeLineNumbers = document.getElementById("settingsCodeLineNumbers");
   var settingsIndentSize = document.getElementById("settingsIndentSize");
+  var settingsListMarker = document.getElementById("settingsListMarker");
+  var settingsAutoPair = document.getElementById("settingsAutoPair");
+  var settingsFirstLineIndent = document.getElementById("settingsFirstLineIndent");
   var settingsThemeLight = document.getElementById("settingsThemeLight");
   var settingsThemeDark = document.getElementById("settingsThemeDark");
   var settingsThemeNewsprint = document.getElementById("settingsThemeNewsprint");
@@ -245,7 +248,7 @@
     { id: "h2", key: "H2", label: "Heading 2", run: function () { applyHeading(2); } },
     { id: "h3", key: "H3", label: "Heading 3", run: function () { applyHeading(3); } },
     { id: "quote", key: "Q", label: "Quote", run: toggleQuote },
-    { id: "bullet", key: "UL", label: "Bullet list", run: function () { toggleLinePrefix("- "); } },
+    { id: "bullet", key: "UL", label: "Bullet list", run: function () { toggleLinePrefix((state.settings && state.settings.unorderedMarker) || "- "); } },
     { id: "ordered", key: "OL", label: "Ordered list", run: function () { toggleLinePrefix("1. "); } },
     { id: "task", key: "TD", label: "Task list", run: function () { toggleLinePrefix("- [ ] "); } },
     { id: "table", key: "TB", label: "Table", run: function () { insertTable(3, 3); } },
@@ -301,7 +304,7 @@
     { id: "headingLevelUp", group: "段落", label: "提升标题级别", shortcut: "", run: function () { changeHeadingLevel(-1); } },
     { id: "headingLevelDown", group: "段落", label: "降低标题级别", shortcut: "", run: function () { changeHeadingLevel(1); } },
     { id: "quote", group: "段落", label: "引用", shortcut: "Ctrl+Shift+Q", run: toggleQuote },
-    { id: "bullet", group: "段落", label: "无序列表", shortcut: "Ctrl+Shift+8", run: function () { toggleLinePrefix("- "); } },
+    { id: "bullet", group: "段落", label: "无序列表", shortcut: "Ctrl+Shift+8", run: function () { toggleLinePrefix((state.settings && state.settings.unorderedMarker) || "- "); } },
     { id: "ordered", group: "段落", label: "有序列表", shortcut: "Ctrl+Shift+7", run: function () { toggleLinePrefix("1. "); } },
     { id: "task", group: "段落", label: "任务列表", shortcut: "Ctrl+Shift+9", run: function () { toggleLinePrefix("- [ ] "); } },
     { id: "toggleTaskStatus", group: "段落", label: "切换任务状态", shortcut: "", run: toggleTaskStatusInSelection },
@@ -620,6 +623,7 @@
       updateSelectionTools();
       closeMenusExcept();
     });
+    input.addEventListener("keydown", handleSourceAutoPair);
     input.addEventListener("keydown", handleKeydown);
     input.addEventListener("paste", handlePaste);
     input.addEventListener("drop", handleDrop);
@@ -813,6 +817,15 @@
     });
     settingsIndentSize.addEventListener("change", function () {
       updateSetting("indentSize", Number(settingsIndentSize.value));
+    });
+    settingsListMarker.addEventListener("change", function () {
+      updateSetting("unorderedMarker", settingsListMarker.value);
+    });
+    settingsAutoPair.addEventListener("change", function () {
+      updateSetting("autoPair", settingsAutoPair.checked);
+    });
+    settingsFirstLineIndent.addEventListener("change", function () {
+      updateSetting("firstLineIndent", settingsFirstLineIndent.checked);
     });
     settingsSyntaxSup.addEventListener("change", function () {
       updateSetting("syntaxSuperscript", settingsSyntaxSup.checked);
@@ -1373,6 +1386,7 @@
     preview.style.width = "auto";
     preview.style.maxWidth = Math.min(lineWidth, skinCap) + "px";
     preview.classList.toggle("hide-code-line-no", !(state.settings && state.settings.codeLineNumbers));
+    preview.classList.toggle("first-line-indent", Boolean(state.settings && state.settings.firstLineIndent));
     input.style.fontSize = Math.max(12, fontSize - 2) + "px";
     input.style.tabSize = String(state.settings.indentSize || 2);
   }
@@ -1685,6 +1699,9 @@
       sourceLineNumbers: settings.sourceLineNumbers === true,
       codeLineNumbers: settings.codeLineNumbers !== false,
       indentSize: clampNumber(settings.indentSize, 2, 8, 2),
+      unorderedMarker: ["-", "*", "+"].indexOf(settings.unorderedMarker) !== -1 ? settings.unorderedMarker : "-",
+      autoPair: settings.autoPair !== false,
+      firstLineIndent: settings.firstLineIndent === true,
       autosave: settings.autosave !== false,
     };
   }
@@ -1723,6 +1740,9 @@
     settingsSourceLineNumbers.checked = Boolean(state.settings.sourceLineNumbers);
     settingsCodeLineNumbers.checked = Boolean(state.settings.codeLineNumbers);
     settingsIndentSize.value = String(state.settings.indentSize);
+    settingsListMarker.value = state.settings.unorderedMarker;
+    settingsAutoPair.checked = Boolean(state.settings.autoPair);
+    settingsFirstLineIndent.checked = Boolean(state.settings.firstLineIndent);
     settingsAutosave.checked = state.settings.autosave !== false;
     settingsSyntaxSup.checked = Boolean(state.settings.syntaxSuperscript);
     settingsSyntaxSub.checked = Boolean(state.settings.syntaxSubscript);
@@ -5054,6 +5074,35 @@
         dispatchCommand(active.getAttribute("data-id"));
       }
     }
+  }
+
+  var AUTO_PAIRS = { "(": ")", "[": "]", "{": "}", '"': "'", "'": "'", "`": "`" };
+
+  function handleSourceAutoPair(event) {
+    if (!(state.settings && state.settings.autoPair)) return;
+    var opener = event.key;
+    if (!(opener.length === 1 && Object.prototype.hasOwnProperty.call(AUTO_PAIRS, opener))) return;
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    var start = input.selectionStart;
+    var end = input.selectionEnd;
+    var closer = AUTO_PAIRS[opener];
+    if (end !== start) {
+      event.preventDefault();
+      var selected = input.value.slice(start, end);
+      var wrapped = opener + selected + closer;
+      input.value = input.value.slice(0, start) + wrapped + input.value.slice(end);
+      input.setSelectionRange(start + 1, start + 1 + selected.length);
+      updateAll();
+      scheduleSave();
+      return;
+    }
+    var nextChar = input.value.charAt(end);
+    if (nextChar && !/[\s\)\]\}'",;]/.test(nextChar)) return;
+    event.preventDefault();
+    input.value = input.value.slice(0, start) + opener + closer + input.value.slice(end);
+    input.setSelectionRange(start + 1, start + 1);
+    updateAll();
+    scheduleSave();
   }
 
   function handleKeydown(event) {

@@ -195,3 +195,10 @@
 - done: 自 WT-013 无新提交, 但开发会话回归并产生新 WIP: 未跟踪 tools/nativize-8-moreprefs.py(第 8 轮原生化: 代码块行号 显示/隐藏 + 默认缩进 偏好, app.js +18/index.html +21 配套设置行); 未跟踪 tools/deploy-www.py(把 index.html/app.js/styles.css 拷入已部署 AppX 的 www/ 并重启应用, index.html 落为 main.html, 与 PIT-012 重定向机制一致, 是真机联调辅助); index.html 资源令牌 bump 至 20260912-math1 且 tools/math-probe.mjs +4, 暗示数学渲染相关调整同步进行。均未提交, 归属开发会话。
 - next: 跟踪 nativize-8、令牌 bump 与 math-probe 变更的提交落地; deploy-www.py 待其入库
 
+### WT-015 · 2026-09-12T16:21:48Z · 16e7668 落地代码块行号+默认缩进偏好，deploy-www.py 与 math-probe 一并入库；nativize 第 9/10 轮（自动配对+缩进 CSS）WIP 进行中
+- agent: ZCode
+- local: 2026-09-13 00:21:48 +0800
+- commits: 16e7668
+- done: 16e7668 一次性闭环 WT-014 全部留观项: 代码块行号开关与默认缩进偏好落地(nativize-8-moreprefs.py +96, Typora 编辑器 parity), tools/deploy-www.py(+20) 真机部署辅助入库, tools/math-probe.mjs(+4) 一并入库, 并收录我方 WT-014 流水块(+13)。新 WIP: 未跟踪 tools/nativize-9-autopair.py 与 tools/nativize-10-indent-css.py, 配套 app.js +53/index.html +21/styles.css +10, 推断为输入自动配对(括号/引号)与缩进 CSS 化, 进行中。
+- next: 跟踪 nativize-9/10 提交; 自动配对属 PIT-005 同族输入转换, 已在台账无需新动作, 落地时留意冒烟覆盖
+

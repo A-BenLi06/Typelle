@@ -339,7 +339,7 @@
           <button class="prefs-nav-item active" data-prefs="appearance" type="button">外观</button>
           <button class="prefs-nav-item" data-prefs="editor" type="button">编辑器</button>
           <button class="prefs-nav-item" data-prefs="markdown" type="button">Markdown</button>
-          <button class="prefs-nav-item" data-prefs="save" type="button">保存</button>
+          <button class="prefs-nav-item" data-prefs="save" type="button">保存 &amp; 恢复</button>
           <button id="settingsCloseBtn" class="prefs-close" type="button" title="关闭偏好设置">关闭</button>
         </div>
         <div class="prefs-content">
@@ -398,6 +398,25 @@
                 <option value="8">8 空格</option>
               </select>
               <output></output>
+            </label>
+
+            <label class="settings-row">
+              <span>无序列表标记</span>
+              <select id="settingsListMarker" aria-label="无序列表标记">
+                <option value="-">-</option>
+                <option value="*">*</option>
+                <option value="+">+</option>
+              </select>
+              <output></output>
+            </label>
+            <label class="settings-check">
+              <input id="settingsAutoPair" type="checkbox" checked />
+              <span>自动配对括号与引号（源代码模式）</span>
+            </label>
+
+            <label class="settings-check">
+              <input id="settingsFirstLineIndent" type="checkbox" />
+              <span>首行缩进（段落首行缩进 2em）</span>
             </label>
           </div>
           <div class="prefs-page hidden" data-prefs-page="markdown">
