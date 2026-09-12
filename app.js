@@ -157,6 +157,8 @@
   var settingsSourceLineNumbers = document.getElementById("settingsSourceLineNumbers");
   var settingsSyntaxSup = document.getElementById("settingsSyntaxSup");
   var settingsSyntaxSub = document.getElementById("settingsSyntaxSub");
+  var settingsCodeLineNumbers = document.getElementById("settingsCodeLineNumbers");
+  var settingsIndentSize = document.getElementById("settingsIndentSize");
   var settingsThemeLight = document.getElementById("settingsThemeLight");
   var settingsThemeDark = document.getElementById("settingsThemeDark");
   var settingsThemeNewsprint = document.getElementById("settingsThemeNewsprint");
@@ -806,6 +808,12 @@
     settingsSourceLineNumbers.addEventListener("change", function () {
       updateSetting("sourceLineNumbers", settingsSourceLineNumbers.checked);
     });
+    settingsCodeLineNumbers.addEventListener("change", function () {
+      updateSetting("codeLineNumbers", settingsCodeLineNumbers.checked);
+    });
+    settingsIndentSize.addEventListener("change", function () {
+      updateSetting("indentSize", Number(settingsIndentSize.value));
+    });
     settingsSyntaxSup.addEventListener("change", function () {
       updateSetting("syntaxSuperscript", settingsSyntaxSup.checked);
       updateAll();
@@ -1364,7 +1372,9 @@
     preview.style.fontSize = fontSize + "px";
     preview.style.width = "auto";
     preview.style.maxWidth = Math.min(lineWidth, skinCap) + "px";
+    preview.classList.toggle("hide-code-line-no", !(state.settings && state.settings.codeLineNumbers));
     input.style.fontSize = Math.max(12, fontSize - 2) + "px";
+    input.style.tabSize = String(state.settings.indentSize || 2);
   }
 
   // EdgeHTML can keep a stale layout viewport after the host window moves or
@@ -1463,7 +1473,9 @@
       target.setAttribute("contenteditable", "false");
       section.appendChild(target);
       section.classList.add("math-rendered");
-      if (!katexRenderCached(source, target, true)) {
+      if (katexRenderCached(source, target, true)) {
+        code.parentElement.style.display = "none";
+      } else {
         target.remove();
         section.classList.remove("math-rendered");
       }
@@ -1671,6 +1683,8 @@
       syntaxSuperscript: settings.syntaxSuperscript === true,
       syntaxSubscript: settings.syntaxSubscript === true,
       sourceLineNumbers: settings.sourceLineNumbers === true,
+      codeLineNumbers: settings.codeLineNumbers !== false,
+      indentSize: clampNumber(settings.indentSize, 2, 8, 2),
       autosave: settings.autosave !== false,
     };
   }
@@ -1707,6 +1721,8 @@
     settingsShowStatus.checked = Boolean(state.settings.showStatus);
     settingsTypewriter.checked = Boolean(state.settings.typewriter);
     settingsSourceLineNumbers.checked = Boolean(state.settings.sourceLineNumbers);
+    settingsCodeLineNumbers.checked = Boolean(state.settings.codeLineNumbers);
+    settingsIndentSize.value = String(state.settings.indentSize);
     settingsAutosave.checked = state.settings.autosave !== false;
     settingsSyntaxSup.checked = Boolean(state.settings.syntaxSuperscript);
     settingsSyntaxSub.checked = Boolean(state.settings.syntaxSubscript);

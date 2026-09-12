@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Typora Markdown Studio</title>
     <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
-    <link rel="stylesheet" href="./styles.css?v=20260911-typora12" />
+    <link rel="stylesheet" href="./styles.css?v=20260912-math1" />
   </head>
   <body>
     <div class="app-shell" data-theme="light" data-mode="write" data-focus="off" data-ui="typora">
@@ -386,6 +386,19 @@
               <input id="settingsSourceLineNumbers" type="checkbox" />
               <span>源代码模式显示行号</span>
             </label>
+            <label class="settings-check">
+              <input id="settingsCodeLineNumbers" type="checkbox" checked />
+              <span>代码块显示行号</span>
+            </label>
+            <label class="settings-row">
+              <span>默认缩进</span>
+              <select id="settingsIndentSize" aria-label="默认缩进">
+                <option value="2">2 空格</option>
+                <option value="4">4 空格</option>
+                <option value="8">8 空格</option>
+              </select>
+              <output></output>
+            </label>
           </div>
           <div class="prefs-page hidden" data-prefs-page="markdown">
             <div class="settings-hint">Markdown 扩展语法</div>
@@ -481,6 +494,6 @@
     <input id="fileInput" class="hidden" type="file" accept=".md,.markdown,.txt" />
     <input id="backupInput" class="hidden" type="file" accept=".json,application/json" />
     <script src="./vendor/katex/katex.min.js"></script>
-    <script src="./app.js?v=20260911-typora12"></script>
+    <script src="./app.js?v=20260912-math1"></script>
   </body>
 </html>

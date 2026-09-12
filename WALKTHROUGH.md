@@ -182,3 +182,16 @@
 - 坑: PIT-023: 长会话工具链失效(Edit 陈旧告警/Bash heredoc 损坏), 实例即 WT-011 坑字段逐字符乱码; 内容已重组入台账, 原文保留不改
 - next: 跟踪 app.js/MainPage.xaml.cs 新 WIP 提交; 视觉核对为开发会话自留待办, 我方不代做
 
+### WT-013 · 2026-09-12T00:01:10Z · F11 全屏走 UWP 桥落地（dde965a，parity 全屏转已实现）+ 清理一次性 dbg 探针（b360bb7）
+- agent: ZCode
+- local: 2026-09-12 08:01:10 +0800
+- commits: dde965a, b360bb7
+- done: dde965a: 全屏经 UWP 桥接通(app.js +20, uwp MainPage.xaml.cs +23), docs/typora-parity.md 全屏项由'待桥接'转为已实现, 并收录我方 WT-012 流水块与 PIT-023 台账条目。b360bb7: 删除 tools/dbg-checkbox.mjs 与 tools/dbg-errors.mjs, WT-010 的卫生备注闭环——两枚一次性 CDP 探针在库存活约 40 分钟(07:16 入库, 07:55 移除)。工作区全清, 无新坑。
+- next: 常规增量监控; 本工作窗口 09:00 结束, 若后续无新提交则本轮窗口收尾
+
+### WT-014 · 2026-09-12T16:01:38Z · 开发会话回归：nativize-8 偏好扩充（代码块行号+默认缩进）WIP，新增真机部署脚本 deploy-www.py，资源令牌已 bump
+- agent: ZCode
+- local: 2026-09-13 00:01:38 +0800
+- done: 自 WT-013 无新提交, 但开发会话回归并产生新 WIP: 未跟踪 tools/nativize-8-moreprefs.py(第 8 轮原生化: 代码块行号 显示/隐藏 + 默认缩进 偏好, app.js +18/index.html +21 配套设置行); 未跟踪 tools/deploy-www.py(把 index.html/app.js/styles.css 拷入已部署 AppX 的 www/ 并重启应用, index.html 落为 main.html, 与 PIT-012 重定向机制一致, 是真机联调辅助); index.html 资源令牌 bump 至 20260912-math1 且 tools/math-probe.mjs +4, 暗示数学渲染相关调整同步进行。均未提交, 归属开发会话。
+- next: 跟踪 nativize-8、令牌 bump 与 math-probe 变更的提交落地; deploy-www.py 待其入库
+

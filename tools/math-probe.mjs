@@ -57,6 +57,10 @@ async function main() {
         renderVisible: render ? render.offsetWidth > 0 : false,
         renderedInline: Boolean(inline),
         sourcePreHidden: section ? getComputedStyle(section.querySelector("pre")).display === "none" : false,
+        katexStyled: (() => {
+          const k = document.querySelector(".md-math .katex");
+          return k ? getComputedStyle(k).fontFamily.indexOf("KaTeX") !== -1 : false;
+        })(),
         diagramSections: document.querySelectorAll(".md-diagram").length,
         diagramSvgs: document.querySelectorAll(".md-diagram .diagram-render svg").length,
         diagramSourceHidden: (() => {

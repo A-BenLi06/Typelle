@@ -2281,6 +2281,11 @@ mark.search-hit {
   letter-spacing: 0.05em;
 }
 
+/* Preference: hide code fence line numbers */
+.preview.hide-code-line-no .code-line-no {
+  display: none;
+}
+
 /* In-page confirm/prompt dialogs (WebView suppresses native script dialogs) */
 .dialog-panel {
   width: min(460px, calc(100vw - 28px));
