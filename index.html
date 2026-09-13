@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Typora Markdown Studio</title>
     <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
-    <link rel="stylesheet" href="./styles.css?v=20260912-typora14" />
+    <link rel="stylesheet" href="./styles.css?v=20260912-typora15" />
   </head>
   <body>
     <div class="app-shell" data-theme="light" data-mode="write" data-focus="off" data-ui="typora">
@@ -336,14 +336,109 @@
       <div class="modal-panel prefs-panel">
         <div class="prefs-nav">
           <div class="prefs-title">偏好设置</div>
-          <button class="prefs-nav-item active" data-prefs="appearance" type="button">外观</button>
+          <button class="prefs-nav-item" data-prefs="file" type="button">文件</button>
           <button class="prefs-nav-item" data-prefs="editor" type="button">编辑器</button>
-          <button class="prefs-nav-item" data-prefs="markdown" type="button">Markdown</button>
-          <button class="prefs-nav-item" data-prefs="save" type="button">保存 &amp; 恢复</button>
+          <button class="prefs-nav-item" data-prefs="images" type="button">图像</button>
+          <button class="prefs-nav-item active" data-prefs="markdown" type="button">Markdown</button>
+          <button class="prefs-nav-item" data-prefs="export" type="button">导出</button>
+          <button class="prefs-nav-item" data-prefs="appearance" type="button">外观</button>
+          <button class="prefs-nav-item" data-prefs="general" type="button">通用</button>
           <button id="settingsCloseBtn" class="prefs-close" type="button" title="关闭偏好设置">关闭</button>
         </div>
         <div class="prefs-content">
-          <div class="prefs-page" data-prefs-page="appearance">
+          <div class="prefs-page hidden" data-prefs-page="file">
+            <div class="settings-hint">自动保存与恢复</div>
+            <label class="settings-check">
+              <input id="settingsAutosave" type="checkbox" />
+              <span>自动保存（关闭后仅使用 Ctrl+S 保存）</span>
+            </label>
+            <div class="settings-hint">未保存的草稿会在下次启动时自动恢复（默认开启）。</div>
+          </div>
+          <div class="prefs-page hidden" data-prefs-page="editor">
+            <label class="settings-check">
+              <input id="settingsSpellcheck" type="checkbox" />
+              <span>拼写检查</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsTypewriter" type="checkbox" />
+              <span>打字机模式（始终保证光标在屏幕中部）</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsSourceLineNumbers" type="checkbox" />
+              <span>源代码模式显示行号</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsCodeLineNumbers" type="checkbox" checked />
+              <span>代码块显示行号</span>
+            </label>
+            <label class="settings-row">
+              <span>默认缩进</span>
+              <select id="settingsIndentSize" aria-label="默认缩进">
+                <option value="2">2 空格</option>
+                <option value="4">4 空格</option>
+                <option value="8">8 空格</option>
+              </select>
+              <output></output>
+            </label>
+            <label class="settings-check">
+              <input id="settingsAutoPair" type="checkbox" checked />
+              <span>自动配对括号与引号（源代码模式）</span>
+            </label>
+          </div>
+          <div class="prefs-page hidden" data-prefs-page="images">
+            <div class="settings-hint">图片插入</div>
+            <label class="settings-check">
+              <input id="settingsImageRefs" type="checkbox" />
+              <span>粘贴/拖入图片时保留文件名引用（不内嵌 base64）</span>
+            </label>
+          </div>
+          <div class="prefs-page" data-prefs-page="markdown">
+            <div class="settings-hint">Markdown 扩展语法</div>
+            <label class="settings-check">
+              <input id="settingsInlineMath" type="checkbox" checked />
+              <span>内联公式（例： $\LaTeX$ ）</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsSyntaxSub" type="checkbox" />
+              <span>下标（例： H~2~O ）</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsSyntaxSup" type="checkbox" />
+              <span>上标（例： X^2^ ）</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsHighlight" type="checkbox" checked />
+              <span>高亮（例： ==key== ）</span>
+            </label>
+            <div class="settings-hint">Markdown 语法偏好（只对菜单/快捷键生成的列表有效）</div>
+            <label class="settings-row">
+              <span>无序列表标记</span>
+              <select id="settingsListMarker" aria-label="无序列表标记">
+                <option value="-">-</option>
+                <option value="*">*</option>
+                <option value="+">+</option>
+              </select>
+              <output></output>
+            </label>
+            <label class="settings-row">
+              <span>有序列表标记</span>
+              <select id="settingsOrderedMarker" aria-label="有序列表标记">
+                <option value=".">1 . 2 . 3</option>
+                <option value=")">1 ) 2 ) 3</option>
+              </select>
+              <output></output>
+            </label>
+            <div class="settings-hint">空格与换行</div>
+            <label class="settings-check">
+              <input id="settingsFirstLineIndent" type="checkbox" />
+              <span>首行缩进（段落首行缩进 2em）</span>
+            </label>
+          </div>
+          <div class="prefs-page hidden" data-prefs-page="export">
+            <div class="settings-hint">导出入口在「文件」菜单：</div>
+            <div class="settings-hint">导出 HTML（Ctrl+Shift+E 菜单项）、导出纯文本、打印 / 导出 PDF（Ctrl+P）。</div>
+          </div>
+          <div class="prefs-page hidden" data-prefs-page="appearance">
             <div class="settings-row">
               <span>主题</span>
               <div class="mode-switch" role="group" aria-label="主题">
@@ -372,76 +467,24 @@
               <input id="settingsShowStatus" type="checkbox" />
               <span>显示状态栏</span>
             </label>
+            <label class="settings-check">
+              <input id="settingsAlwaysWordCount" type="checkbox" checked />
+              <span>显示字符数与阅读时长</span>
+            </label>
           </div>
-          <div class="prefs-page hidden" data-prefs-page="editor">
+          <div class="prefs-page hidden" data-prefs-page="general">
+            <label class="settings-row">
+              <span>语言</span>
+              <span>简体中文</span>
+              <output></output>
+            </label>
             <label class="settings-check">
               <input id="settingsSpellcheck" type="checkbox" />
               <span>拼写检查</span>
             </label>
             <label class="settings-check">
-              <input id="settingsTypewriter" type="checkbox" />
-              <span>打字机模式（始终保证光标在屏幕中部）</span>
-            </label>
-            <label class="settings-check">
-              <input id="settingsSourceLineNumbers" type="checkbox" />
-              <span>源代码模式显示行号</span>
-            </label>
-            <label class="settings-check">
-              <input id="settingsCodeLineNumbers" type="checkbox" checked />
-              <span>代码块显示行号</span>
-            </label>
-            <label class="settings-row">
-              <span>默认缩进</span>
-              <select id="settingsIndentSize" aria-label="默认缩进">
-                <option value="2">2 空格</option>
-                <option value="4">4 空格</option>
-                <option value="8">8 空格</option>
-              </select>
-              <output></output>
-            </label>
-
-            <label class="settings-row">
-              <span>无序列表标记</span>
-              <select id="settingsListMarker" aria-label="无序列表标记">
-                <option value="-">-</option>
-                <option value="*">*</option>
-                <option value="+">+</option>
-              </select>
-              <output></output>
-            </label>
-            <label class="settings-check">
-              <input id="settingsAutoPair" type="checkbox" checked />
-              <span>自动配对括号与引号（源代码模式）</span>
-            </label>
-
-            <label class="settings-check">
-              <input id="settingsFirstLineIndent" type="checkbox" />
-              <span>首行缩进（段落首行缩进 2em）</span>
-            </label>
-            <label class="settings-check">
-              <input id="settingsAlwaysWordCount" type="checkbox" checked />
-              <span>显示字符数与阅读时长</span>
-            </label>
-            <label class="settings-check">
-              <input id="settingsImageRefs" type="checkbox" />
-              <span>粘贴/拖入图片时保留文件名引用（不内嵌 base64）</span>
-            </label>
-          </div>
-          <div class="prefs-page hidden" data-prefs-page="markdown">
-            <div class="settings-hint">Markdown 扩展语法</div>
-            <label class="settings-check">
-              <input id="settingsSyntaxSup" type="checkbox" />
-              <span>上标（例：X^2^）</span>
-            </label>
-            <label class="settings-check">
-              <input id="settingsSyntaxSub" type="checkbox" />
-              <span>下标（例：H~2~O）</span>
-            </label>
-          </div>
-          <div class="prefs-page hidden" data-prefs-page="save">
-            <label class="settings-check">
-              <input id="settingsAutosave" type="checkbox" />
-              <span>自动保存（关闭后仅使用 Ctrl+S 保存）</span>
+              <input id="settingsCrlf" type="checkbox" />
+              <span>默认换行符为 CRLF（新文件保存时生效）</span>
             </label>
           </div>
         </div>
@@ -521,6 +564,6 @@
     <input id="fileInput" class="hidden" type="file" accept=".md,.markdown,.txt" />
     <input id="backupInput" class="hidden" type="file" accept=".json,application/json" />
     <script src="./vendor/katex/katex.min.js"></script>
-    <script src="./app.js?v=20260912-typora14"></script>
+    <script src="./app.js?v=20260912-typora15"></script>
   </body>
 </html>

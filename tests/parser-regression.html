@@ -668,6 +668,15 @@ Below
         assert(thematicBreakRoundTrip.includes("\n  * * *\n"), "spaced thematic break marker should round-trip with original spelling");
         assert(thematicBreakRoundTrip.includes("    ***"), "indented thematic-looking code should round-trip as code");
 
+        step("single-line display math");
+        const singleLineMath = "\n# Single Line Display\n\nEuler: $$e^{i\\pi}+1=0$$ inline after.\n\n$$\\frac{a+b}{c+d}$$\n";
+        await setMarkdown(doc, source, write, split, singleLineMath);
+        assert(preview.querySelectorAll(".md-math").length === 1, "standalone single-line $$...$$ should render as a display math block");
+        await syncFromPreview(win);
+        const singleLineRoundTrip = normalize(source.value);
+        assert(singleLineRoundTrip.includes("$$e^{i\\pi}+1=0$$") || singleLineRoundTrip.includes("$$\ne^{i\\pi}+1=0\n$$"), "single-line display math should round-trip as $$ syntax");
+        assert(singleLineRoundTrip.includes("$$\\frac{a+b}{c+d}$$") || singleLineRoundTrip.includes("$$\n\\frac{a+b}{c+d}\n$$"), "lone display formula should round-trip as a $$ math block, not inline");
+
         step("setext headings");
         const setextMarkdown = `
 Setext Primary

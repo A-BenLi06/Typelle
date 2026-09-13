@@ -164,6 +164,10 @@
   var settingsFirstLineIndent = document.getElementById("settingsFirstLineIndent");
   var settingsImageRefs = document.getElementById("settingsImageRefs");
   var settingsAlwaysWordCount = document.getElementById("settingsAlwaysWordCount");
+  var settingsHighlight = document.getElementById("settingsHighlight");
+  var settingsInlineMath = document.getElementById("settingsInlineMath");
+  var settingsOrderedMarker = document.getElementById("settingsOrderedMarker");
+  var settingsCrlf = document.getElementById("settingsCrlf");
   var settingsThemeLight = document.getElementById("settingsThemeLight");
   var settingsThemeDark = document.getElementById("settingsThemeDark");
   var settingsThemeNewsprint = document.getElementById("settingsThemeNewsprint");
@@ -251,7 +255,7 @@
     { id: "h3", key: "H3", label: "Heading 3", run: function () { applyHeading(3); } },
     { id: "quote", key: "Q", label: "Quote", run: toggleQuote },
     { id: "bullet", key: "UL", label: "Bullet list", run: function () { toggleLinePrefix((state.settings && state.settings.unorderedMarker) || "- "); } },
-    { id: "ordered", key: "OL", label: "Ordered list", run: function () { toggleLinePrefix("1. "); } },
+    { id: "ordered", key: "OL", label: "Ordered list", run: function () { toggleLinePrefix("1" + ((state.settings && state.settings.orderedMarker) || ".") + " "); } },
     { id: "task", key: "TD", label: "Task list", run: function () { toggleLinePrefix("- [ ] "); } },
     { id: "table", key: "TB", label: "Table", run: function () { insertTable(3, 3); } },
     { id: "codeblock", key: "</>", label: "Code block", run: insertCodeBlock },
@@ -312,7 +316,7 @@
     { id: "headingLevelDown", group: "段落", label: "降低标题级别", shortcut: "", run: function () { changeHeadingLevel(1); } },
     { id: "quote", group: "段落", label: "引用", shortcut: "Ctrl+Shift+Q", run: toggleQuote },
     { id: "bullet", group: "段落", label: "无序列表", shortcut: "Ctrl+Shift+8", run: function () { toggleLinePrefix((state.settings && state.settings.unorderedMarker) || "- "); } },
-    { id: "ordered", group: "段落", label: "有序列表", shortcut: "Ctrl+Shift+7", run: function () { toggleLinePrefix("1. "); } },
+    { id: "ordered", group: "段落", label: "有序列表", shortcut: "Ctrl+Shift+7", run: function () { toggleLinePrefix("1" + ((state.settings && state.settings.orderedMarker) || ".") + " "); } },
     { id: "task", group: "段落", label: "任务列表", shortcut: "Ctrl+Shift+9", run: function () { toggleLinePrefix("- [ ] "); } },
     { id: "toggleTaskStatus", group: "段落", label: "切换任务状态", shortcut: "", run: toggleTaskStatusInSelection },
     { id: "indentLines", group: "段落", label: "增加缩进", shortcut: "", run: function () { indentSourceLines(false); } },
@@ -841,6 +845,20 @@
     });
     settingsAlwaysWordCount.addEventListener("change", function () {
       updateSetting("alwaysWordCount", settingsAlwaysWordCount.checked);
+    });
+    settingsHighlight.addEventListener("change", function () {
+      updateSetting("syntaxHighlight", settingsHighlight.checked);
+      updateAll();
+    });
+    settingsInlineMath.addEventListener("change", function () {
+      updateSetting("syntaxInlineMath", settingsInlineMath.checked);
+      updateAll();
+    });
+    settingsOrderedMarker.addEventListener("change", function () {
+      updateSetting("orderedMarker", settingsOrderedMarker.value);
+    });
+    settingsCrlf.addEventListener("change", function () {
+      updateSetting("crlf", settingsCrlf.checked);
     });
     settingsSyntaxSup.addEventListener("change", function () {
       updateSetting("syntaxSuperscript", settingsSyntaxSup.checked);
@@ -1727,6 +1745,10 @@
       typewriter: settings.typewriter === true,
       syntaxSuperscript: settings.syntaxSuperscript === true,
       syntaxSubscript: settings.syntaxSubscript === true,
+      syntaxHighlight: settings.syntaxHighlight !== false,
+      syntaxInlineMath: settings.syntaxInlineMath !== false,
+      orderedMarker: [".", ")"].indexOf(settings.orderedMarker) !== -1 ? settings.orderedMarker : ".",
+      crlf: settings.crlf === true,
       sourceLineNumbers: settings.sourceLineNumbers === true,
       codeLineNumbers: settings.codeLineNumbers !== false,
       indentSize: clampNumber(settings.indentSize, 2, 8, 2),
@@ -1778,6 +1800,10 @@
     settingsFirstLineIndent.checked = Boolean(state.settings.firstLineIndent);
     settingsImageRefs.checked = Boolean(state.settings.imageRefs);
     settingsAlwaysWordCount.checked = Boolean(state.settings.alwaysWordCount);
+    settingsHighlight.checked = Boolean(state.settings.syntaxHighlight);
+    settingsInlineMath.checked = Boolean(state.settings.syntaxInlineMath);
+    settingsOrderedMarker.value = state.settings.orderedMarker;
+    settingsCrlf.checked = Boolean(state.settings.crlf);
     settingsAutosave.checked = state.settings.autosave !== false;
     settingsSyntaxSup.checked = Boolean(state.settings.syntaxSuperscript);
     settingsSyntaxSub.checked = Boolean(state.settings.syntaxSubscript);
@@ -2285,10 +2311,15 @@
     debugRunFileSelfTest();
   }
 
+  function markdownForSave() {
+    if (state.settings && state.settings.crlf) return input.value.replace(/\n/g, "\r\n");
+    return input.value;
+  }
+
   function saveNow() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        markdown: input.value,
+        markdown: markdownForSave(),
         title: docTitle.value,
         theme: state.theme,
         uiStyle: state.uiStyle,
@@ -2422,6 +2453,14 @@
         }
         while (indentedCode.length && indentedCode[indentedCode.length - 1] === "") indentedCode.pop();
         addBlock("code", "Indented code", startLine, renderCodeBlock(indentedCode.join("\n"), "", "indented"));
+        continue;
+      }
+
+      // Typora parity: a single line wholly wrapped in $$...$$ is display math
+      // (e.g. "$$\frac{a+b}{c+d}$$"), not an inline span.
+      if (/^\$\$.+\$\$$/.test(trimmed)) {
+        addBlock("math", "Math", startLine, renderMathBlock(trimmed.slice(2, -2)));
+        i += 1;
         continue;
       }
 
@@ -3203,7 +3242,7 @@
     function renderInlineLabel(label) {
       var content = String(label || "");
       content = replaceEscapedMarkdownPunctuation(content, hold);
-      content = content.replace(/\$([^$\n]+)\$/g, function (_, math) {
+      if (state.settings && state.settings.syntaxInlineMath !== false) content = content.replace(/\$([^$\n]+)\$/g, function (_, math) {
         return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\">" + math + "</code>");
       });
       content = content.replace(/\*\*([^*]+)\*\*/g, "<strong data-md-strong-marker=\"**\">$1</strong>");
@@ -3211,7 +3250,7 @@
       content = content.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em data-md-em-marker=\"*\">$2</em>");
       content = replaceMarkdownUnderscoreEmphasisTokens(content);
       content = content.replace(/~~([^~]+)~~/g, "<del>$1</del>");
-      content = content.replace(/==([^=]+)==/g, "<mark>$1</mark>");
+      if (state.settings && state.settings.syntaxHighlight !== false) content = content.replace(/==([^=]+)==/g, "<mark>$1</mark>");
       if (state.settings && state.settings.syntaxSuperscript) {
         content = content.replace(/\^([^\^\s]+)\^/g, "<sup>$1</sup>");
       }
@@ -3278,7 +3317,7 @@
     text = text.replace(/(^|[\s>])@([A-Za-z0-9_-]+)/g, function (_, lead, name) {
       return lead + hold("<span class=\"mention\">@" + name + "</span>");
     });
-    text = text.replace(/\$([^$\n]+)\$/g, function (_, math) {
+    if (state.settings && state.settings.syntaxInlineMath !== false) text = text.replace(/\$([^$\n]+)\$/g, function (_, math) {
       return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\">" + math + "</code>");
     });
 
@@ -3287,7 +3326,7 @@
     text = text.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em data-md-em-marker=\"*\">$2</em>");
     text = replaceMarkdownUnderscoreEmphasisTokens(text);
     text = text.replace(/~~([^~]+)~~/g, "<del>$1</del>");
-    text = text.replace(/==([^=]+)==/g, "<mark>$1</mark>");
+    if (state.settings && state.settings.syntaxHighlight !== false) text = text.replace(/==([^=]+)==/g, "<mark>$1</mark>");
     if (state.settings && state.settings.syntaxSuperscript) {
       text = text.replace(/\^([^\^\s]+)\^/g, "<sup>$1</sup>");
     }
