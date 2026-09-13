@@ -2300,12 +2300,16 @@ mark.search-hit {
   clip: rect(1px, 1px, 1px, 1px);
 }
 
-/* Typora-style display math: no box, centered, roomy */
+/* Typora-style display math: no box, no label, centered, roomy */
 .md-math.math-rendered {
   border: 0;
   background: transparent;
   padding: 0;
   text-align: center;
+}
+
+.md-math.math-rendered .math-title {
+  display: none;
 }
 
 .md-math.math-rendered .math-render .katex-display {
