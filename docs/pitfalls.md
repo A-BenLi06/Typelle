@@ -245,3 +245,31 @@
 - 证据: 99a5799（WALKTHROUGH.md WT-011 的逐字符 `- 坑:` 行，文件可见）；另注：本条为第二手自述重组，未独立复现。
 - 类型: 环境特有
 - 状态: 已规避（对策落地；WT-011 乱码原文按只增不改保留，内容以本条为准）
+
+
+### PIT-024 · 部署只写 main.html，宿主实际加载 index.html（资源更新"不生效"假象）
+- 发现: 2026-09-12（用户连续反馈公式渲染"还是不对"，部署验证却全绿）
+- 现象: 每轮 dev 部署后真机仍渲染旧代码；桌面 Chrome 打包页一切正常。最终设备诊断（页面内 overlay）确认 WebView 加载的是未版本化的旧资源链。
+- 根因: 宿主 `MainPage` 导航到 `ms-appx-web:///www/index.html`，而 MSBuild Debug 构建会把工程 `index.html`（未版本化资源链接）覆盖拷贝到 `www/index.html`。dev 部署脚本只写了 `main.html`（stamp 版），宿主根本没加载它；且 WebView 对 ms-appx-web 资源的缓存会钉死同名文件，旧 `katex.min.css`（vendor 链接无版本）持续命中。
+- 对策: `tools/deploy-www.py` 把 stamp 页面**同时写入 index.html 与 main.html**；app.js/styles.css/vendor katex 全部使用**版本化文件名**（新 URL 天然绕过缓存）；katex.min.css 额外内联进页面。MSBuild 重建会再次覆盖 index.html，因此"构建后必须重跑 deploy-www.py"。
+- 证据: 7e07f5b（deploy-www.py 双入口 + 版本化文件名 + 内联 katex css）；设备 overlay 数据 `sheets:["(inline)=251",...],"katexDisplayRule":true` 证明 stamp 资源链生效。
+- 类型: 项目特有
+- 状态: 已解决（7e07f5b）
+
+### PIT-025 · 用户文档内容损坏被误判为渲染 bug（"文本汤"假象）
+- 发现: 2026-09-12（用户 latex 测试文档显示为无样式文本汤）
+- 现象: 同一 md 文件在 Typora 正常、在本应用显示为 KaTeX 展平文本；反复排查渲染管线无果。
+- 根因: 设备诊断显示 `dollar:"none-in-input"`、preview 0 个 .md-math、87 个纯文本段落——**文件源码里根本没有 `$$`**。该文件曾从某个渲染视图复制/保存，公式早已被拍平成文本；应用如实渲染。渲染管线无 bug（Chrome probe: 9 数学节全渲染、CSS 251 规则完整、设备 katexDisplayRule:true）。
+- 对策: 先用页面内诊断确认输入源码内容再怀疑渲染管线；向用户提供"从 Typora 复制公式保留"的正向修复（PIT-026）。判断"渲染坏了"前必须区分"源文件内容已损坏"。
+- 证据: 设备 overlay JSON `mdMathCount:0,dollar:"none-in-input"`；Chrome probe `katexBlocks:13,...,katexCssApplied:true`（docs/captures/latex-test.md）。
+- 类型: 模式
+- 状态: 已解决（定性）
+
+### PIT-026 · 富文本粘贴丢公式：KaTeX/MathML 未还原为 LaTeX
+- 发现: 2026-09-12（用户从 Typora/渲染视图复制公式到本应用丢失公式）
+- 现象: 从 Typora 或任何 KaTeX 渲染界面复制公式粘贴，得到渲染汤文本或丢失公式；Typora 自身粘贴保留 `$..$`。
+- 根因: htmlToMarkdown 未处理 KaTeX DOM（.katex-mathml 的 MathML annotation 携带原始 LaTeX 源码，纯文本 fallback 则完全丢失公式）。
+- 对策: walk() 命中 .katex-mathml/.katex-display/MathJax annotation 时还原为 `$...$` / `$$ 块 $$`；.katex-html 渲染汤直接丢弃；纯文本已含 `$$` 块或 `$..$` 时逐字保留。冒烟新增 katex paste round-trip 用例。
+- 证据: 7e07f5b（app.js htmlToMarkdown + tests/smoke.html "katex paste round-trip" 断言 `$E = m^2$` 与 `$$\frac{a+b}{c+d}$$` 还原）
+- 类型: 模式
+- 状态: 已解决（7e07f5b）
