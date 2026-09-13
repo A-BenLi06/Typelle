@@ -162,6 +162,8 @@
   var settingsListMarker = document.getElementById("settingsListMarker");
   var settingsAutoPair = document.getElementById("settingsAutoPair");
   var settingsFirstLineIndent = document.getElementById("settingsFirstLineIndent");
+  var settingsImageRefs = document.getElementById("settingsImageRefs");
+  var settingsAlwaysWordCount = document.getElementById("settingsAlwaysWordCount");
   var settingsThemeLight = document.getElementById("settingsThemeLight");
   var settingsThemeDark = document.getElementById("settingsThemeDark");
   var settingsThemeNewsprint = document.getElementById("settingsThemeNewsprint");
@@ -291,6 +293,11 @@
     { id: "strike", group: "格式", label: "删除线", shortcut: "Ctrl+Shift+X", run: function () { wrapSelection("~~", "~~", "text"); } },
     { id: "code", group: "格式", label: "代码", shortcut: "Ctrl+E", run: function () { wrapSelection("`", "`", "code"); } },
     { id: "mark", group: "格式", label: "高亮", shortcut: "Ctrl+Shift+H", run: function () { wrapSelection("==", "==", "text"); } },
+    { id: "underline", group: "格式", label: "下划线", shortcut: "Ctrl+U", run: function () { wrapSelection("<u>", "</u>", "text"); } },
+    { id: "superscript", group: "格式", label: "上标", shortcut: "", run: function () { wrapSelection("^", "^", "2"); } },
+    { id: "subscript", group: "格式", label: "下标", shortcut: "", run: function () { wrapSelection("~", "~", "2"); } },
+    { id: "clearFormat", group: "格式", label: "清除样式", shortcut: "", run: stripInlineMarkdownFromSelection },
+    { id: "pastePlainText", group: "编辑", label: "粘贴为纯文本", shortcut: "Ctrl+Shift+V", run: pasteAsPlainText },
     { id: "comment", group: "格式", label: "注释", shortcut: "Ctrl+/", run: toggleComment },
     { id: "link", group: "段落", label: "超链接", shortcut: "Ctrl+L", run: insertLink },
     { id: "image", group: "段落", label: "图像", shortcut: "", run: insertImage },
@@ -425,14 +432,16 @@
     { name: "edit", label: "编辑", entries: [
       { command: "undo", domId: "undoBtn" }, { command: "redo", domId: "redoBtn" }, null,
       { command: "find" }, { command: "replace" }, { command: "goToLine" }, null,
-      { command: "copyMarkdown" }, { command: "copyHtml" }, { command: "copyPlainText" } ] },
+      { command: "copyMarkdown" }, { command: "copyHtml" }, { command: "copyPlainText" }, null,
+      { command: "pastePlainText" } ] },
     { name: "paragraph", label: "段落", entries: [
       { command: "paragraph" }, { command: "h1" }, { command: "h2" }, { command: "h3" }, { command: "h4" }, { command: "h5" }, { command: "h6" }, null,
       { command: "headingLevelUp" }, { command: "headingLevelDown" }, null,
       { command: "task" }, { command: "toggleTaskStatus" }, { command: "indentLines" }, { command: "outdentLines" }, null,
       { command: "table" }, { command: "codeblock" }, { command: "callout" }, { command: "footnote" }, { command: "frontmatter" }, { command: "hr" } ] },
     { name: "format", label: "格式", entries: [
-      { command: "bold" }, { command: "italic" }, { command: "strike" }, { command: "mark" }, { command: "code" }, { command: "comment" }, null,
+      { command: "bold" }, { command: "italic" }, { command: "strike" }, { command: "underline" }, { command: "mark" }, { command: "code" }, null,
+      { command: "superscript" }, { command: "subscript" }, { command: "inlineMath" }, { command: "comment" }, { command: "clearFormat" }, null,
       { command: "link" }, { command: "image" }, { command: "insertToc" }, { command: "refreshMath" } ] },
     { name: "view", label: "视图", entries: [
       { mode: "write" }, { mode: "source" }, { mode: "read" }, null,
@@ -827,6 +836,12 @@
     settingsFirstLineIndent.addEventListener("change", function () {
       updateSetting("firstLineIndent", settingsFirstLineIndent.checked);
     });
+    settingsImageRefs.addEventListener("change", function () {
+      updateSetting("imageRefs", settingsImageRefs.checked);
+    });
+    settingsAlwaysWordCount.addEventListener("change", function () {
+      updateSetting("alwaysWordCount", settingsAlwaysWordCount.checked);
+    });
     settingsSyntaxSup.addEventListener("change", function () {
       updateSetting("syntaxSuperscript", settingsSyntaxSup.checked);
       updateAll();
@@ -1120,6 +1135,16 @@
       return true;
     }
     if (!mod || event.altKey) return false;
+    if (!event.shiftKey && key === "u") {
+      event.preventDefault();
+      wrapSelection("<u>", "</u>", "text");
+      return true;
+    }
+    if (event.shiftKey && key === "v") {
+      event.preventDefault();
+      pasteAsPlainText();
+      return true;
+    }
     if (!event.shiftKey && key === "n") {
       event.preventDefault();
       createNewDocument();
@@ -1387,6 +1412,12 @@
     preview.style.maxWidth = Math.min(lineWidth, skinCap) + "px";
     preview.classList.toggle("hide-code-line-no", !(state.settings && state.settings.codeLineNumbers));
     preview.classList.toggle("first-line-indent", Boolean(state.settings && state.settings.firstLineIndent));
+    var wc = document.getElementById("wordCount");
+    var cc = document.getElementById("charCount");
+    var rt = document.getElementById("readTime");
+    var statsOn = !(state.settings && state.settings.alwaysWordCount === false);
+    if (cc) cc.classList.toggle("hidden", !statsOn);
+    if (rt) rt.classList.toggle("hidden", !statsOn);
     input.style.fontSize = Math.max(12, fontSize - 2) + "px";
     input.style.tabSize = String(state.settings.indentSize || 2);
   }
@@ -1702,6 +1733,8 @@
       unorderedMarker: ["-", "*", "+"].indexOf(settings.unorderedMarker) !== -1 ? settings.unorderedMarker : "-",
       autoPair: settings.autoPair !== false,
       firstLineIndent: settings.firstLineIndent === true,
+      imageRefs: settings.imageRefs === true,
+      alwaysWordCount: settings.alwaysWordCount !== false,
       autosave: settings.autosave !== false,
     };
   }
@@ -1743,6 +1776,8 @@
     settingsListMarker.value = state.settings.unorderedMarker;
     settingsAutoPair.checked = Boolean(state.settings.autoPair);
     settingsFirstLineIndent.checked = Boolean(state.settings.firstLineIndent);
+    settingsImageRefs.checked = Boolean(state.settings.imageRefs);
+    settingsAlwaysWordCount.checked = Boolean(state.settings.alwaysWordCount);
     settingsAutosave.checked = state.settings.autosave !== false;
     settingsSyntaxSup.checked = Boolean(state.settings.syntaxSuperscript);
     settingsSyntaxSub.checked = Boolean(state.settings.syntaxSubscript);
@@ -8198,6 +8233,12 @@
   }
 
   function insertImageFile(file) {
+    // 图片插入偏好：开启时保留文件名引用（不内嵌 base64），
+    // 与 Typora 的"复制图片到文件夹→相对引用"行为对齐。
+    if (state.settings && state.settings.imageRefs) {
+      insertBlock(createMarkdownImage(file.name || "image", file.name || "image.png"));
+      return;
+    }
     readImageFileDataUrl(file, function (url) {
       insertBlock(createMarkdownImage(file.name || "image", url));
     });

@@ -48,6 +48,9 @@ main_html = re.sub(
 # soup). The pretty-printed katex.full.css parses completely.
 with open(os.path.join(katex_vendor, "katex.full.css"), encoding="utf-8") as f:
     katex_css = f.read()
+# The CSS is inlined at the www ROOT, so its relative font URLs
+# (fonts/KaTeX_*.woff2) would 404; retarget them at the vendored folder.
+katex_css = katex_css.replace("url(fonts/", "url(vendor/katex/fonts/")
 
 main_html = main_html.replace(
     "<style>/* katex " + stamp + " */</style>",

@@ -2291,6 +2291,36 @@ mark.search-hit {
   text-indent: 0;
 }
 
+/* KaTeX: hide the MathML twin ourselves (do not rely on vendor sheet) */
+.katex-mathml {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px);
+}
+
+/* Typora-style display math: no box, centered, roomy */
+.md-math.math-rendered {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: center;
+}
+
+.md-math.math-rendered .math-render .katex-display {
+  margin: 0.6em 0;
+}
+
+.md-math.math-rendered .math-render .katex {
+  font-size: 1.3em;
+}
+
+code.inline-math.inline-math-rendered .katex {
+  font-size: 1.05em;
+  color: var(--ink);
+}
+
 /* Preference: hide code fence line numbers */
 .preview.hide-code-line-no .code-line-no {
   display: none;
