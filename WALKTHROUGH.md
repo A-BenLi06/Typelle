@@ -222,3 +222,10 @@
 - done: 无新提交。开发会话在 app.js 注入 +48 行 TEMP DIAGNOSTIC 块: 枚举 document.styleSheets 定位 katex 样式表, 统计 cssRules 数量与 @font-face/@media 规则, 捕获 CORS 异常, 报告 katex.version 并做测试渲染——推断在排查 EdgeHTML 下 KaTeX 字体/样式加载问题, 与 dbg-latex.mjs、docs/captures/latex-test.md、math 令牌 bump 同一调查线。deploy-www.py 改动微增至 +35/-4。我方 WT-016/017 流水块与 PIT-012 证据补充行仍未入库(随开发会话下次提交)。诊断结论未出, 暂不登记新 PIT。
 - next: 待诊断收敛跟踪修复提交; 若坐实 EdgeHTML KaTeX 字体/样式加载坑, 凭修复 commit 证据登记新 PIT
 
+### WT-019 · 2026-09-12T18:02:16Z · 77b8ee9 收尾打包：app.js 诊断块加后即撤（无产品净变更），deploy-www.py 强化与 LaTeX 调试产物入库；PIT-012 补 hash
+- agent: ZCode
+- local: 2026-09-13 02:02:16 +0800
+- commits: 77b8ee9
+- done: 77b8ee9 为开发会话收尾提交: app.js 的 TEMP DIAGNOSTIC 块加后即撤(回到 HEAD, 无产品代码净变更), index.html 仅资源令牌 bump(20260912-math1 -> typora13); 入库 tools/deploy-www.py 的 PIT-012 强化(每部署重写 ?v= 令牌, 台账证据补充行已补 hash)、docs/captures/latex-test.md(+83)与 tools/dbg-latex.mjs(+51, 延续 dbg-checkbox/dbg-errors 先入库后清理的节奏)。KaTeX/EdgeHTML 排查未产生产品修复——推断问题定位为部署缓存(PIT-012)而非字体加载, 或排查暂告段落。我方 WT-017/018 流水块与 PIT-012 两条补充一并入库, 工作区全清。
+- next: KaTeX 排查若重启, 凭修复 commit 证据登记新 PIT; 常规增量监控
+

@@ -208,6 +208,19 @@
         assert(source.value.includes("## Rich Heading"), "rich HTML paste should convert headings to Markdown");
         assert(source.value.includes("**Bold** [link docs](https://example.com/a%20path/%28draft%29)"), "rich HTML paste should convert inline formatting and safe links to Markdown");
         assert(source.value.includes("![screen 1 .png](https://example.com/image%20%28copy%29.png \"A 'title'\")"), "rich HTML paste should normalize image alt text, URLs, and titles");
+
+        step("katex paste round-trip");
+        source.value = "Before formulas\n\n";
+        input(source);
+        source.setSelectionRange(source.value.length, source.value.length);
+        const katexHtml = "<p>Inline <span class=\"katex\"><span class=\"katex-mathml\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mi>E</mi><mo>=</mo><msup><mi>m</mi><mn>2</mn></msup></mrow><annotation encoding=\"application/x-tex\">E = m^2</annotation></semantics></math></span><span class=\"katex-html\" aria-hidden=\"true\">soup</span></span>.</p>"
+          + "<p><span class=\"katex-display\"><span class=\"katex\"><span class=\"katex-mathml\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow></mrow><annotation encoding=\"application/x-tex\">\\\\frac{a+b}{c+d}</annotation></semantics></math></span><span class=\"katex-html\" aria-hidden=\"true\">soup</span></span></span></p>";
+        assert(win.__MarkdownStudioTest.pasteClipboard("paste fallback text", katexHtml), "katex HTML paste should be handled");
+        assert(source.value.includes("$E = m^2$"), "katex inline paste should restore the annotation as $...$");
+        assert(source.value.includes("$$\n\\\\frac{a+b}{c+d}\n$$"), "katex display paste should restore the annotation as $$ block");
+        assert(!source.value.includes("katex-html"), "katex paste should not keep the rendered soup spans");
+        source.value = "Keep dollars $a^2+b^2=c^2$ verbatim";
+        input(source);
         const mixedStats = win.__MarkdownStudioTest.countDocumentStats("# 国际化\n\nMarkdown 编辑器支持中文段落没有空格。English words stay counted.");
         assert(mixedStats.cjkCharacters >= 14, "document stats should count CJK characters as readable units");
         assert(mixedStats.latinWords >= 5, "document stats should keep counting Latin words");

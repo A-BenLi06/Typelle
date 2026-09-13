@@ -5242,6 +5242,14 @@
       }
     }
 
+    // Plain text that already carries Markdown math ($$ blocks or $...$)
+    // should be kept verbatim; going through paragraph cleanup would strip
+    // the LaTeX the user copied from a Markdown-aware editor.
+    if (/^\s*\$\$[\s\S]+\$\$\s*$/.test(text) || /\$[^$\n]+\$/ .test(text)) {
+      insertAtCursor(text);
+      return true;
+    }
+
     var insertedImage = false;
     Array.prototype.forEach.call(files || [], function (file) {
       if (/^image\//.test(file.type)) {
@@ -8280,6 +8288,30 @@
       if (node.nodeType !== Node.ELEMENT_NODE) return "";
       var tag = node.tagName.toLowerCase();
       var className = node.className || "";
+
+      // KaTeX / MathJax round-trip: the MathML annotation carries the original
+      // LaTeX source, so pasted formulas come back as $...$ instead of soup.
+      if (/^katex-mathml$/.test(className)) {
+        var annotation = node.querySelector ? node.querySelector("annotation[encoding='application/x-tex']") : null;
+        var latex = cleanText(annotation ? annotation.textContent : "");
+        if (!latex) latex = cleanText(node.getAttribute("data-tex") || "");
+        return latex ? "$" + latex + "$" : "";
+      }
+      if (/katex-html/.test(className)) return "";
+      if (/katex-display/.test(className)) {
+        var displayTex = "";
+        var displayAnnotation = node.querySelector ? node.querySelector("annotation[encoding='application/x-tex']") : null;
+        displayTex = cleanText(displayAnnotation ? displayAnnotation.textContent : node.getAttribute("data-tex") || "");
+        if (displayTex) return "\n$$\n" + displayTex + "\n$$\n\n";
+        return cleanText(node.textContent) + "\n\n";
+      }
+      if (/mathjax|MathJax/i.test(className) && node.querySelector && node.querySelector("annotation[encoding='application/x-tex']")) {
+        var jaxAnnotation = node.querySelector("annotation[encoding='application/x-tex']");
+        return "$" + cleanText(jaxAnnotation.textContent) + "$";
+      }
+      if (tag === "math" && node.getAttribute("encoding") === "application/x-tex") {
+        return cleanText(node.textContent);
+      }
       if (/trailing-paragraph/.test(className) && !cleanText(node.textContent)) return "";
       if (node.hasAttribute("data-md-escaped-punctuation")) {
         return "\\" + (node.getAttribute("data-md-escaped-punctuation") || "");
