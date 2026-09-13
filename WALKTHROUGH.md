@@ -229,3 +229,13 @@
 - done: 77b8ee9 为开发会话收尾提交: app.js 的 TEMP DIAGNOSTIC 块加后即撤(回到 HEAD, 无产品代码净变更), index.html 仅资源令牌 bump(20260912-math1 -> typora13); 入库 tools/deploy-www.py 的 PIT-012 强化(每部署重写 ?v= 令牌, 台账证据补充行已补 hash)、docs/captures/latex-test.md(+83)与 tools/dbg-latex.mjs(+51, 延续 dbg-checkbox/dbg-errors 先入库后清理的节奏)。KaTeX/EdgeHTML 排查未产生产品修复——推断问题定位为部署缓存(PIT-012)而非字体加载, 或排查暂告段落。我方 WT-017/018 流水块与 PIT-012 两条补充一并入库, 工作区全清。
 - next: KaTeX 排查若重启, 凭修复 commit 证据登记新 PIT; 常规增量监控
 
+### WT-020 · 2026-09-13T12:47:48Z · 修复行内公式占位符泄漏（U+FFFD 令牌烙进 KaTeX 源）+ outline 跳转不滚动预览 + 引用内单行 $$ 不成块；宿主导航加 version.txt 查询串根治 index.html 缓存钉死；真机全流程验证通过
+- agent: ZCode
+- local: 2026-09-13 20:47:48 +0800
+- done: 三处产品修复: (1) app.js renderInline 重构——行内数学改为在 escapeHtml 之前从原始源码提取（新 holdCodeSpansAndMath 单遍扫描: 反引号码-span 优先、转义$保持字面、$...$ 原文进 data-md-inline-math），旧管线先 escapeHtml 再折叠 markdown 转义，把双反斜杠与反斜杠逗号变成 hold() 占位符 NUL-索引-NUL 泄进 KaTeX（EdgeHTML 渲染为 U+FFFD+数字+U+FFFD，即用户截图里的黑色菱形问号）；(2) focusLine 增加 scrollPreviewToActiveBlock——outline/blocks/refs 跳转在 write/read 模式滚动预览到目标块（此前只移隐藏 textarea 光标，点 outline 不滚动）；(3) renderQuoteBlocks 补单行双美元分支，引用内 display math 正确成块。宿主 MainPage.xaml.cs BuildEditorUri 读 www/version.txt 以 index.html?v=stamp 导航（PIT-027 根修）；deploy-www.py 写 version.txt。测试: parser-regression 新增 raw TeX in inline math 步（断言 attr 无 NUL/FFFD/amp、双反斜杠与细间距保留、KaTeX 节点存在），回归/冒烟/命令清点全绿，六目标打包门禁后台复跑。真机验证: 丢弃 localStorage 旧脏草稿（PIT-028）并重载磁盘文件后，aligned 二项式/麦克斯韦方程组按行堆叠对齐、引用内 F=ma 居中显示、boxed 高斯积分带框渲染、脚注/表格公式全对——Typora 级效果。另修复用户文档 sample.md 既有损坏行（blockquote 内 F=maF=ma 改回 $$F=ma$$ 块）。临时工具 tools/math-align-probe.mjs（CDP 复现管）入库待后续清理。
+- 坑: PIT-027 新登记: ms-appx-web 缓存钉死 index.html 本体, 子资源 stamp 不够, 宿主导航必须带 version.txt 查询串
+- 坑: PIT-028 新登记: localStorage 自动保存脏草稿掩盖已部署修复, 渲染类验证必须从磁盘重载并丢弃草稿
+- 坑: PIT-029 新登记: 截图展示栅格与脚本物理坐标 1.32 倍比例错位; UIA InvokePattern 对 EdgeHTML 静默无效须用真实鼠标事件
+- 坑: PIT-012 证据补充: stamp 只保护子资源, index.html 自身仍被钉死, 根修指向 PIT-027
+- next: 最终六目标打包门禁后台运行中, 通过后统一提交; math-align-probe.mjs 可在下次清理窗口移除
+

@@ -2866,6 +2866,13 @@
         html.push(renderMathBlock(math.join("\n")));
         continue;
       }
+      // Typora parity: single-line $$...$$ is display math inside quotes too.
+      var quoteSingleLineMath = String(line || "").trim();
+      if (/^\$\$.+\$\$$/.test(quoteSingleLineMath)) {
+        html.push(renderMathBlock(quoteSingleLineMath.slice(2, -2)));
+        i += 1;
+        continue;
+      }
       if (isIndentedCodeLine(line)) {
         var indentedCode = [];
         while (i < lines.length && (isIndentedCodeLine(lines[i]) || (lines[i] || "").trim() === "")) {
@@ -3228,7 +3235,6 @@
 
   function renderInline(source, references, footnotes, renderContext) {
     var stash = [];
-    var text = escapeHtml(source);
     function hold(html) {
       var token = "\u0000" + stash.length + "\u0000";
       stash.push(html);
@@ -3239,12 +3245,67 @@
         return stash[Number(index)] || "";
       });
     }
-    function renderInlineLabel(label) {
-      var content = String(label || "");
-      content = replaceEscapedMarkdownPunctuation(content, hold);
-      if (state.settings && state.settings.syntaxInlineMath !== false) content = content.replace(/\$([^$\n]+)\$/g, function (_, math) {
-        return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\">" + math + "</code>");
+    // Typora parity: math content must reach KaTeX raw — no markdown escape
+    // folding and no HTML entities — so \\, \, and & inside $...$ keep their
+    // LaTeX meaning. Code spans are carved out first so backtick content
+    // still wins over math, and escaped dollars stay literal.
+    function holdRawInlineMath(value) {
+      var content = String(value == null ? "" : value);
+      content = content.replace(/\\\$/g, function () {
+        return hold("<span data-md-escaped-punctuation=\"$\">$</span>");
       });
+      if (!(state.settings && state.settings.syntaxInlineMath !== false)) return content;
+      return content.replace(/\$([^$\n]+)\$/g, function (_, math) {
+        return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\">" + escapeHtml(math) + "</code>");
+      });
+    }
+    function holdCodeSpansAndMath(value) {
+      var text = String(value == null ? "" : value);
+      var mathEnabled = state.settings && state.settings.syntaxInlineMath !== false;
+      var output = "";
+      var cursor = 0;
+      while (cursor < text.length) {
+        var ch = text.charAt(cursor);
+        if (ch === "\\") {
+          if (text.charAt(cursor + 1) === "$") {
+            output += hold("<span data-md-escaped-punctuation=\"$\">$</span>");
+            cursor += 2;
+            continue;
+          }
+          output += escapeHtml(ch);
+          cursor += 1;
+          continue;
+        }
+        if (ch === "`" && !isEscapedMarkdownPosition(text, cursor)) {
+          var fenceLength = countMarkdownBacktickRun(text, cursor);
+          var bodyStart = cursor + fenceLength;
+          var end = findMarkdownCodeSpanEnd(text, bodyStart, fenceLength);
+          if (end !== -1) {
+            var rawBody = text.slice(bodyStart, end);
+            var normalizedBody = normalizeMarkdownCodeSpanBody(escapeHtml(rawBody));
+            output += renderMarkdownCodeSpan(fenceLength, escapeHtml(rawBody), normalizedBody, hold);
+            cursor = end + fenceLength;
+            continue;
+          }
+        }
+        if (ch === "$" && mathEnabled) {
+          var match = /^[^$\n]+\$/.exec(text.slice(cursor + 1));
+          if (match) {
+            var math = match[0].slice(0, -1);
+            output += hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\">" + escapeHtml(math) + "</code>");
+            cursor += 1 + match[0].length;
+            continue;
+          }
+        }
+        output += escapeHtml(ch);
+        cursor += 1;
+      }
+      return output;
+    }
+    var text = holdCodeSpansAndMath(source);
+    function renderInlineLabel(label) {
+      var content = holdRawInlineMath(String(label || ""));
+      content = replaceEscapedMarkdownPunctuation(content, hold);
       content = content.replace(/\*\*([^*]+)\*\*/g, "<strong data-md-strong-marker=\"**\">$1</strong>");
       content = replaceMarkdownUnderscoreStrongTokens(content);
       content = content.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em data-md-em-marker=\"*\">$2</em>");
@@ -3260,7 +3321,6 @@
       return resolveHeldTokens(content);
     }
 
-    text = replaceMarkdownCodeSpanTokens(text, hold);
     text = replaceSafeInlineHtmlTokens(text, hold);
     text = replaceMarkdownAngleAutolinkTokens(text, hold);
     text = replaceMarkdownHtmlEntityTokens(text, hold);
@@ -3317,10 +3377,6 @@
     text = text.replace(/(^|[\s>])@([A-Za-z0-9_-]+)/g, function (_, lead, name) {
       return lead + hold("<span class=\"mention\">@" + name + "</span>");
     });
-    if (state.settings && state.settings.syntaxInlineMath !== false) text = text.replace(/\$([^$\n]+)\$/g, function (_, math) {
-      return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\">" + math + "</code>");
-    });
-
     text = text.replace(/\*\*([^*]+)\*\*/g, "<strong data-md-strong-marker=\"**\">$1</strong>");
     text = replaceMarkdownUnderscoreStrongTokens(text);
     text = text.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em data-md-em-marker=\"*\">$2</em>");
@@ -4956,6 +5012,22 @@
     input.setSelectionRange(pos, pos);
     updateCursor();
     markSourceLine(lineNumber);
+    scrollPreviewToActiveBlock();
+  }
+
+  // Typora parity: outline/blocks jumps must scroll the rendered document,
+  // not just move the hidden source caret.
+  function scrollPreviewToActiveBlock() {
+    if (state.mode !== "write" && state.mode !== "read") return;
+    var block = preview.querySelector("[data-md-line].is-source-active");
+    if (!block) return;
+    var pane = preview.parentElement;
+    if (!pane) return;
+    var blockRect = block.getBoundingClientRect();
+    var paneRect = pane.getBoundingClientRect();
+    var top = blockRect.top - paneRect.top + pane.scrollTop - 24;
+    if (top < 0) top = 0;
+    pane.scrollTop = top;
   }
 
   function promptGoToLine(requestedLine) {

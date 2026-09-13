@@ -677,6 +677,26 @@ Below
         assert(singleLineRoundTrip.includes("$$e^{i\\pi}+1=0$$") || singleLineRoundTrip.includes("$$\ne^{i\\pi}+1=0\n$$"), "single-line display math should round-trip as $$ syntax");
         assert(singleLineRoundTrip.includes("$$\\frac{a+b}{c+d}$$") || singleLineRoundTrip.includes("$$\n\\frac{a+b}{c+d}\n$$"), "lone display formula should round-trip as a $$ math block, not inline");
 
+        step("raw TeX in inline math");
+        const rawTexMath = "\nAligned: $\\begin{aligned} (a+b)^2 &=(a+b)(a+b)\\\\ &=a^2+2ab+b^2 \\end{aligned}$\n\nBoxed: $\\boxed{ \\int_{-\\infty}^{+\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi} }$\n";
+        await setMarkdown(doc, source, write, split, rawTexMath);
+        const mathNodes = preview.querySelectorAll("code.inline-math");
+        assert(mathNodes.length === 2, "single-$ lines with LaTeX environments should become inline math");
+        for (const mathNode of mathNodes) {
+          const attr = mathNode.getAttribute("data-md-inline-math") || "";
+          const body = mathNode.textContent || "";
+          for (const bad of ["\u0000", "\uFFFD"]) {
+            assert(!attr.includes(bad), "inline math attr must not contain placeholder/control chars: " + JSON.stringify(attr.slice(0, 40)));
+            assert(!body.includes(bad), "inline math body must not contain placeholder/control chars");
+          }
+          assert(!attr.includes("&amp;"), "inline math attr must keep raw & (KaTeX alignment), got " + JSON.stringify(attr.slice(0, 40)));
+        }
+        assert((mathNodes[0].getAttribute("data-md-inline-math") || "").includes("\\\\"), "aligned row breaks must survive as literal backslashes");
+        assert((mathNodes[1].getAttribute("data-md-inline-math") || "").includes("\\,"),
+          "LaTeX spacing like \\, must survive markdown escape folding");
+        assert(mathNodes[0].querySelector(".katex") && mathNodes[1].querySelector(".katex"),
+          "aligned/boxed inline math should render through KaTeX");
+
         step("setext headings");
         const setextMarkdown = `
 Setext Primary

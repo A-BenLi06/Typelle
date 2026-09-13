@@ -66,6 +66,10 @@ with open(os.path.join(appx, "main.html"), "w", encoding="utf-8", newline="\n") 
 # unversioned (stale-cached) asset chain.
 with open(os.path.join(appx, "index.html"), "w", encoding="utf-8", newline="\n") as f:
     f.write(main_html)
+# The host appends ?v=<stamp> from this file (MainPage.BuildEditorUri), so each
+# deploy busts the WebView's cached HTML instead of reusing the pinned copy.
+with open(os.path.join(appx, "version.txt"), "w", encoding="ascii", newline="\n") as f:
+    f.write(stamp + "\n")
 
 # remove previous stamped copies (keep base names for tooling/packaging checks)
 for pattern in ("app.*.js", "styles.*.css"):

@@ -145,6 +145,7 @@
 - 状态: 已固化（改 shell 记得 bump 令牌）
 - 证据补充: 2026-09-13 01:21 真机联调复踩——提交级 bump 的令牌字符串在重复部署间被复用，WebView 依旧钉死旧资源；开发会话将 tools/deploy-www.py 强化为每次部署用 `deploy+epoch` 正则重写已部署 main.html 的全部 `?v=` 令牌（docstring 显式引用 PIT-012）。证据为工作区未提交 diff，提交后补 hash。
 - 证据补充: 上述 deploy-www.py 强化已随 77b8ee9 提交入库（同笔含 docs/captures/latex-test.md 与 tools/dbg-latex.mjs，app.js 诊断块加后即撤、无产品净变更）。
+- 证据补充: 2026-09-13 stamp 只保护子资源——index.html 自身 URL 不变仍被钉死（旧 stamp 文件已删除仍命中缓存）；根修见 PIT-027（宿主导航带 version.txt 查询串）。
 
 ### PIT-013 · mermaid 异步渲染 + 懒加载库
 - 发现: 2026-09-11
@@ -273,3 +274,30 @@
 - 证据: 7e07f5b（app.js htmlToMarkdown + tests/smoke.html "katex paste round-trip" 断言 `$E = m^2$` 与 `$$\frac{a+b}{c+d}$$` 还原）
 - 类型: 模式
 - 状态: 已解决（7e07f5b）
+
+### PIT-027 · ms-appx-web 缓存钉死 index.html 本身：子资源 stamp 不够，宿主导航需带 ?v=
+- 发现: 2026-09-13（真机反复渲染旧管线：app.1789302179.js 已含修复、旧 stamp 已清理，设备仍显示旧渲染）
+- 现象: deploy 写入新 stamp 的 app.js 并删除旧文件后，冷启动重启真机仍按旧管线渲染（对齐公式仍出 U+FFFD 令牌）；headless Chrome 同一批文件全绿。
+- 根因: PIT-012/PIT-024 的 stamp 只作用于"子资源"；宿主导航 URL `ms-appx-web:///www/index.html` 永不变化，WebView 把 index.html 本身（连同其引用链）钉死在缓存。旧 stamp 文件虽已从 AppX 删除，缓存的旧 index.html 引用它时仍可命中缓存副本。
+- 对策: `tools/deploy-www.py` 每次部署写 `www/version.txt`（stamp）；宿主 `MainPage.BuildEditorUri()` 读取后以 `index.html?v=<stamp>` 导航，HTML 本体随部署失效。
+- 证据: 加 version.txt+宿主查询串重建部署后，同一修复立即在真机生效（丢弃草稿重载后对齐/麦克斯韦/引用内公式全部正确渲染）；见本次提交 MainPage.xaml.cs 与 deploy-www.py diff。
+- 类型: 项目特有
+- 状态: 已解决（本次提交）
+
+### PIT-028 · localStorage 自动保存的脏草稿掩盖已部署修复（修了代码没修数据）
+- 发现: 2026-09-13（真机部署修复后 tofu 依旧，headless 同码全绿）
+- 现象: 新代码部署+冷启动后，旧 bug 生成的 U+FFFD 字符仍出现在公式渲染里；磁盘 sample.md 已确认 0 个 FFFD；窗口标题带星号脏标记。
+- 根因: saveNow() 把整篇 markdown 连同脏标记存入 localStorage，启动 loadStored() 恢复"自动保存"——旧渲染管线把 `backslash-u-0000-N-backslash-u-0000` 占位符烙进草稿文本，随每次启动复活；代码修复只拦新增损坏，不清洗存量数据。
+- 对策: 验证渲染类修复必须"从磁盘重载文档"：recent 列表点文档 → 页面内"是否保存"对话框选"不保存"丢弃草稿；诊断顺序加入一步——先核对标题脏标记与源码内容，再怀疑代码。
+- 证据: 真机 recent 点 sample.md → 不保存 → 公式内 U+FFFD 全部消失；修复 blockquote 内 F=maF=ma 损坏行后重载，引用内 `$$F=ma$$` 以居中显示公式渲染。
+- 类型: 模式
+- 状态: 已解决（验证流程对策）
+
+### PIT-029 · 截图展示栅格与脚本物理坐标比例不一致，点击落点错位
+- 发现: 2026-09-13（状态栏药丸/最近列表点击多次"点了没反应"）
+- 现象: Read 工具展示的窗口截图被降采样（1929 宽 → 约 1456），点击脚本按物理像素接受 -RelX/-RelY；把展示图上估读的坐标直接传脚本，落点整体缩水约 1.32 倍，点进内容区而非目标控件。
+- 根因: 真机窗口 1929x1419 物理像素与预览展示栅格两套坐标系混用。
+- 对策: 传给脚本的坐标一律按物理栅格量取（展示图估算需乘 1929/1456≈1.325）；优先 UIA BoundingRectangle+窗口偏移换算（一次命中 outline 项）。注意 UIA InvokePattern 对 EdgeHTML WebView 内容静默无效（outline/menubar 均如此），必须用真实鼠标事件点击。
+- 证据: rel(195,1070)、rel(1660,519) 两次落空；换算后 rel(1690,573) 一次命中 recent 卡片、rel(1108,318) 命中对话框"不保存"。
+- 类型: 环境特有
+- 状态: 已规避（工具坐标规范）

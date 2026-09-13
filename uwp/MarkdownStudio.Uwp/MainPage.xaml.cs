@@ -125,7 +125,49 @@ namespace MarkdownStudio.Uwp
             runDebugFileSelfTestOnReady = !string.IsNullOrWhiteSpace(launchArguments) &&
                 launchArguments.IndexOf("debug-file-self-test", StringComparison.OrdinalIgnoreCase) >= 0;
 #endif
-            EditorWebView.Navigate(new System.Uri("ms-appx-web:///www/index.html"));
+            EditorWebView.Navigate(BuildEditorUri());
+        }
+
+        // PIT-012: ms-appx-web responses get pinned by the WebView cache, so the
+        // unversioned index.html URL can serve stale assets across deploys.
+        // deploy-www.py writes www/version.txt with the current stamp; threading
+        // it into the query forces a fresh HTML (and thus fresh stamped assets).
+        private static System.Uri BuildEditorUri()
+        {
+            var token = ReadVersionToken();
+            if (token.Length == 0)
+            {
+                return new System.Uri("ms-appx-web:///www/index.html");
+            }
+            return new System.Uri("ms-appx-web:///www/index.html?v=" + token);
+        }
+
+        private static string ReadVersionToken()
+        {
+            try
+            {
+                var path = System.IO.Path.Combine(
+                    Windows.ApplicationModel.Package.Current.InstalledLocation.Path,
+                    "www",
+                    "version.txt");
+                if (!System.IO.File.Exists(path))
+                {
+                    return "";
+                }
+                var token = System.IO.File.ReadAllText(path).Trim();
+                foreach (var ch in token)
+                {
+                    if (!char.IsLetterOrDigit(ch) && ch != '-' && ch != '_')
+                    {
+                        return "";
+                    }
+                }
+                return token;
+            }
+            catch
+            {
+                return "";
+            }
         }
 
         internal async void OpenActivatedFile(StorageFile file)
