@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
@@ -348,7 +349,8 @@ namespace MarkdownStudio.Uwp
                         responsePayload = await SaveMarkdownAsync(
                             GetString(payload, "title"),
                             GetString(payload, "markdown"),
-                            true);
+                            true,
+                            GetString(payload, "ext"));
                         break;
                     case "saveHtml":
                         responsePayload = await SaveTextAsync(
@@ -357,6 +359,21 @@ namespace MarkdownStudio.Uwp
                             ".html",
                             "HTML document",
                             new[] { ".html", ".htm" });
+                        break;
+                    case "saveExport":
+                        responsePayload = await SaveTextAsync(
+                            GetString(payload, "title"),
+                            GetString(payload, "text"),
+                            GetString(payload, "ext"),
+                            GetString(payload, "label"),
+                            new[] { GetString(payload, "ext") },
+                            GetBoolean(payload, "inDocs"));
+                        break;
+                    case "revealLastExport":
+                        responsePayload = await RevealLastExportAsync();
+                        break;
+                    case "getOsTheme":
+                        responsePayload = GetOsTheme();
                         break;
                     case "savePlainText":
                         responsePayload = await SaveTextAsync(
@@ -1005,14 +1022,15 @@ namespace MarkdownStudio.Uwp
             }
         }
 
-        private async Task<JsonObject> SaveMarkdownAsync(string title, string text, bool saveAs)
+        private async Task<JsonObject> SaveMarkdownAsync(string title, string text, bool saveAs, string preferredExtension = ".md")
         {
             if (!saveAs && currentMarkdownFile != null)
             {
                 return await WriteTextToFileAsync(currentMarkdownFile, text);
             }
 
-            var file = await PickSaveFileAsync(title, ".md", "Markdown document", new[] { ".md", ".markdown", ".txt" });
+            var extension = new[] { ".md", ".markdown", ".txt" }.Contains(preferredExtension) ? preferredExtension : ".md";
+            var file = await PickSaveFileAsync(title, extension, "Markdown document", new[] { ".md", ".markdown", ".txt" });
             var result = new JsonObject();
 
             if (file == null)
@@ -1111,9 +1129,11 @@ namespace MarkdownStudio.Uwp
                 string.Equals(uri.Scheme, "tel", StringComparison.OrdinalIgnoreCase);
         }
 
-        private async Task<JsonObject> SaveTextAsync(string title, string text, string defaultExtension, string label, IEnumerable<string> extensions)
+        private static StorageFile lastExportFile;
+
+        private async Task<JsonObject> SaveTextAsync(string title, string text, string defaultExtension, string label, IEnumerable<string> extensions, bool startInDocuments = false)
         {
-            var file = await PickSaveFileAsync(title, defaultExtension, label, extensions);
+            var file = await PickSaveFileAsync(title, defaultExtension, label, extensions, startInDocuments);
             var result = new JsonObject();
 
             if (file == null)
@@ -1122,7 +1142,37 @@ namespace MarkdownStudio.Uwp
                 return result;
             }
 
-            return await WriteTextToFileAsync(file, text);
+            var writeResult = await WriteTextToFileAsync(file, text);
+            if (GetBoolean(writeResult, "complete"))
+            {
+                lastExportFile = file;
+            }
+            return writeResult;
+        }
+
+        private async Task<JsonObject> RevealLastExportAsync()
+        {
+            var file = lastExportFile;
+            if (file == null)
+            {
+                return new JsonObject { ["revealed"] = JsonValue.CreateBooleanValue(false) };
+            }
+            try
+            {
+                var folder = await file.GetParentAsync();
+                var launched = await Windows.System.Launcher.LaunchFolderAsync(folder);
+                return new JsonObject { ["revealed"] = JsonValue.CreateBooleanValue(launched) };
+            }
+            catch (Exception)
+            {
+                return new JsonObject { ["revealed"] = JsonValue.CreateBooleanValue(false) };
+            }
+        }
+
+        private static JsonObject GetOsTheme()
+        {
+            var dark = Application.Current.RequestedTheme == ApplicationTheme.Dark;
+            return new JsonObject { ["theme"] = JsonValue.CreateStringValue(dark ? "dark" : "light") };
         }
 
 #if DEBUG
@@ -1188,11 +1238,13 @@ namespace MarkdownStudio.Uwp
                 : StorageApplicationPermissions.MostRecentlyUsedList.Add(file, file.Name);
         }
 
-        private static async Task<StorageFile> PickSaveFileAsync(string title, string defaultExtension, string label, IEnumerable<string> extensions)
+        private static async Task<StorageFile> PickSaveFileAsync(string title, string defaultExtension, string label, IEnumerable<string> extensions, bool startInDocuments = true)
         {
             var picker = new FileSavePicker
             {
-                SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+                SuggestedStartLocation = startInDocuments
+                    ? PickerLocationId.DocumentsLibrary
+                    : PickerLocationId.ComputerFolder,
                 SuggestedFileName = SanitizeSuggestedFileName(title)
             };
             picker.FileTypeChoices.Add(label, new List<string>(extensions));

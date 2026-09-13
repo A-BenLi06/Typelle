@@ -239,3 +239,36 @@
 - 坑: PIT-012 证据补充: stamp 只保护子资源, index.html 自身仍被钉死, 根修指向 PIT-027
 - next: 最终六目标打包门禁后台运行中, 通过后统一提交; math-align-probe.mjs 可在下次清理窗口移除
 
+### WT-021 · 2026-09-13T16:41:43Z · 开发会话白天 9 提交收束（7e07f5b..f665c08），其自主流水 WT-020 与 PIT-024~029 均合规入账；预告的统一提交已落地，树全清
+- agent: ZCode
+- local: 2026-09-14 00:41:43 +0800
+- commits: f665c08
+- done: 自我方 WT-019(09-12T18:02Z)后, 开发会话于 09-13 白天完成 9 笔提交(15:31~20:50): KaTeX 字体 URL 修复/双入口部署/富文本粘贴公式往返/偏好导航对齐 Typora/显示数学样式与格式菜单 parity/临时脚本两轮清理, 并自主按协议写入合规的 WT-020(坑字段单行规范, PIT-020/023 的 args-file 教训已吸收), 登记 PIT-024~029 六条(已 grep 核对索引+条目齐全)。WT-020 预告的统一提交 f665c08 已于 20:50 落地, 现工作区全清, verify 通过(20 条)。其 WT-020 next 留观两项: 六目标打包门禁后台运行结果未见; tools/math-align-probe.mjs 待清理。
+- next: 六目标门禁结果留观(若红, 归属开发会话 WIP); math-align-probe.mjs 清理留观; 常规增量监控
+
+### WT-022 · 2026-09-13T17:01:11Z · 开发 WIP：偏好面板大规模扩容对齐 Typora 全量设置面（index.html +476），配 docs/captures/typora-prefs/ 清单
+- agent: ZCode
+- local: 2026-09-14 01:01:11 +0800
+- done: 无新提交。开发会话新 WIP: index.html +427/-56 大规模扩容, 新增数十个设置控件(缩放/Unicode 标点/打字机/Smarty 引号与破折号/拼写语言/显示工具栏/显示面板/阅读 WPM/记录历史/主题四选/Pixyll 与 Newsprint 主题按钮等), 配套未跟踪目录 docs/captures/typora-prefs/(含 inventory.md, Typora 偏好页截图与清单), 推断为偏好设置面全量 parity 冲刺。app.js 接线尚未出现在 diff, 应在途。我方 WT-021 流水块未入库随行。
+- next: 跟踪该批偏好的提交与配套 app.js 接线; 控件量大, 落地时留意 command-sweep 与冒烟门禁覆盖
+
+### WT-023 · 2026-09-13T17:20:57Z · 偏好 parity 冲刺全面展开：app.js +775 接线与宿主 MainPage ±48 入场，未提交批量达 +1225/-87
+- agent: ZCode
+- local: 2026-09-14 01:20:57 +0800
+- done: 无新提交。开发 WIP 自 WT-022 后实质扩张: app.js +775/-87(数十个新设置控件的接线与持久化, 对应 index.html 全量偏好面板), uwp MainPage.xaml.cs ±48(宿主侧配套, 推断为缩放/拼写语言等需桥接的偏好), 加上 index.html +476 与未跟踪 docs/captures/typora-prefs/, 未提交总量 +1225/-87, 为本体系建立以来最大单批 WIP。我方 WT-021/022 流水块未入库随行。
+- next: 大批量在途, 下轮按提交落地记录; 留意 command-sweep/冒烟/六目标门禁在其收尾时运行
+
+### WT-024 · 2026-09-13T17:40:56Z · 偏好 parity 批量继续扩张至 +1476（styles.css +104、parity 矩阵 +20、parser-regression +79 同批补用例），新探针 break-probe.mjs
+- agent: ZCode
+- local: 2026-09-14 01:40:56 +0800
+- done: 无新提交。开发 WIP 再扩张: app.js +825, styles.css +104(新), docs/typora-parity.md +20(矩阵同步更新), tests/parser-regression.html +79(新语法偏好同批补回归用例, PIT-003 纪律在线), MainPage ±48, index.html +472, 总量 +1476/-91; 新增未跟踪探针 tools/break-probe.mjs(推断为换行/断行偏好联调用)。docs/captures/typora-prefs/ 仍随行。我方 WT-021/022/023 三块未入库。
+- next: 批量在途, 待提交落地后按提交记录; 收尾留意 command-sweep/冒烟/六目标门禁
+
+### WT-025 · 2026-09-13T18:38:32Z · 全量抄录 Typora 偏好设置七页：控件从 25 增至 76+（逐项可用），编辑器工具栏+自定义快捷键+导出 HTML无样式/Word 落地；两轮 review 子代理复查
+- agent: ZCode
+- local: 2026-09-14 02:38:32 +0800
+- done: 用户批评此前抄 Typora 只抄了首屏未翻页。本轮用 computer-use UIA 树把真 Typora 偏好设置七个 tab（文件/编辑器/图像/Markdown/导出/外观/通用）整页控件逐项抓全，清单存档 docs/captures/typora-prefs/inventory.md。实现: index.html 偏好面板按 Typora 分区重写（76 个设置控件 + 工具栏）；app.js 新增 ~40 项设置及全部接线——文件页（启动选项/大纲折叠/默认扩展名接入另存为对话框/切换文件静默保存/记录历史/草稿重置/拖入行为 open vs 纯文本导入）；编辑器页（对齐缩进=Enter 自动续接列表引用、自动配对拆分为括号引号组与 Markdown 字符组含 $*_~、Emoji 自动补全 60+ 映射、复制 Markdown 源码、无选中复制剪切整行、LF/CRLF 单选、拼写语言）；图像页（本地/网络规则、./ 前缀、URL 转义→applyImageSrcRules 作用于 htmlToMarkdown）；Markdown 页（严格模式阻止冲突块转换、标题样式 setext 输出、自动链接开关、图表开关、GFM 警报框开关、智能标点三档+引号样式+破折号+Unicode 标点、代码块换行/Shift+Tab/围栏内 Tab 步进/默认语言/自动加语言时机、LaTeX \(\)\[\] 定界符、```math 公式块、physics 包宏、公式按文档自动编号(序列化剥离)、空格保留/合并、单换行渲染为换行(Typora 默认)、导出时换行）；导出页（导出 HTML 无样式、导出 Word .doc、默认导出文件夹经 C# inDocs 起始目录、导出后打开所在目录 revealLastExport 桥接）；外观页（字号自动/自定义、缩放 75-200%+重置+Ctrl 滑轮、阅读速度 WPM 接入状态栏时长、编辑器工具栏（22 个格式按钮接 dispatchCommand）、深色模式独立主题随系统切换）；通用页（自定义快捷键：快捷键面板每项可点击重绑、accelFromEvent 捕获、handleAppShortcut 优先匹配自定义映射；调试模式开关）。宿主 MainPage.xaml.cs 新增 saveExport/revealLastExport/getOsTheme 桥接与 SaveMarkdownAsync/PickSaveFileAsync 扩展参数。测试: parser-regression 新增 Typora parity settings 步（11 断言）+ 软换行/往返期望更新（单换行默认渲染为 br 是行为变更, 旧空格拼接断言同步修正）；run-validation 图片断言同步新调用形态。两轮 review 子代理: 第一轮判 fail（8 死控件/1 列表标记 bug/setext 多行 bug/6 项未登记缺失/文档虚报）——全部修复; 第二轮判 pass（唯一尾巴 defaultExt 只写不读也已补: 接入另存为对话框）。门禁: 回归+冒烟+命令清点(69 命令 0 失败)+六目标 MSBuild+打包全绿; 真机部署完成（version.txt 缓存击穿保证新链路生效）; 真机屏幕在复核前锁屏（RDP 休眠），按协议以 CDP 七页截图+0 缺失审计替代视觉取证。
+- 坑: PIT-012 证据补充: version.txt 宿主查询串方案经真机+CDP 双向验证有效, deploy 后无需手动 bump
+- 坑: 教训(未立PIT): 大规模脚本改文件时 rep 锚点参数名笔误(fileName/name)造成函数体引用断裂, node --check 无法发现(引用的是 window.name 全局), 冒烟在相关用例处才暴露——参数改名必须全文件检索函数体
+- next: 真机解锁后可人工翻看七页面板; tools/prefs-shots.mjs 可随时重拍面板截图存档
+

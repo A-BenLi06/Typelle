@@ -160,7 +160,67 @@
   var settingsCodeLineNumbers = document.getElementById("settingsCodeLineNumbers");
   var settingsIndentSize = document.getElementById("settingsIndentSize");
   var settingsListMarker = document.getElementById("settingsListMarker");
-  var settingsAutoPair = document.getElementById("settingsAutoPair");
+  var settingsAutoPairBrackets = document.getElementById("settingsAutoPairBrackets");
+  var settingsAutoPairMarkdown = document.getElementById("settingsAutoPairMarkdown");
+  var settingsAlignIndent = document.getElementById("settingsAlignIndent");
+  var settingsEmoji = document.getElementById("settingsEmoji");
+  var settingsCopyMarkdown = document.getElementById("settingsCopyMarkdown");
+  var settingsCopyLine = document.getElementById("settingsCopyLine");
+  var settingsLf = document.getElementById("settingsLf");
+  var settingsSpellLang = document.getElementById("settingsSpellLang");
+  var settingsLaunch = document.getElementById("settingsLaunch");
+  var settingsOutlineCollapse = document.getElementById("settingsOutlineCollapse");
+  var settingsDefaultExt = document.getElementById("settingsDefaultExt");
+  var settingsAutosaveSwitch = document.getElementById("settingsAutosaveSwitch");
+  var settingsRecordHistory = document.getElementById("settingsRecordHistory");
+  var draftResetBtn = document.getElementById("draftResetBtn");
+  var recentClearPrefsBtn = document.getElementById("recentClearPrefsBtn");
+  var settingsDropMd = document.getElementById("settingsDropMd");
+  var settingsDropImport = document.getElementById("settingsDropImport");
+  var settingsImgLocal = document.getElementById("settingsImgLocal");
+  var settingsImgNetwork = document.getElementById("settingsImgNetwork");
+  var settingsImgDotSlash = document.getElementById("settingsImgDotSlash");
+  var settingsImgEscape = document.getElementById("settingsImgEscape");
+  var settingsStrict = document.getElementById("settingsStrict");
+  var settingsHeadingStyle = document.getElementById("settingsHeadingStyle");
+  var settingsAutolink = document.getElementById("settingsAutolink");
+  var settingsDiagrams = document.getElementById("settingsDiagrams");
+  var settingsGfmAlerts = document.getElementById("settingsGfmAlerts");
+  var settingsSmartyMode = document.getElementById("settingsSmartyMode");
+  var settingsSmartQuotes = document.getElementById("settingsSmartQuotes");
+  var settingsQuoteSingle = document.getElementById("settingsQuoteSingle");
+  var settingsQuoteDouble = document.getElementById("settingsQuoteDouble");
+  var settingsSmartDashes = document.getElementById("settingsSmartDashes");
+  var settingsUnicodePunct = document.getElementById("settingsUnicodePunct");
+  var settingsCodeWrap = document.getElementById("settingsCodeWrap");
+  var settingsCodeShiftIndent = document.getElementById("settingsCodeShiftIndent");
+  var settingsCodeIndent = document.getElementById("settingsCodeIndent");
+  var settingsDefaultCodeLang = document.getElementById("settingsDefaultCodeLang");
+  var settingsAutoLangWhen = document.getElementById("settingsAutoLangWhen");
+  var settingsMathInline = document.getElementById("settingsMathInline");
+  var settingsLatexDelims = document.getElementById("settingsLatexDelims");
+  var settingsCodeBlockMath = document.getElementById("settingsCodeBlockMath");
+  var settingsPhysicsPkg = document.getElementById("settingsPhysicsPkg");
+  var settingsMathNumbering = document.getElementById("settingsMathNumbering");
+  var enableMathBtn = document.getElementById("enableMathBtn");
+  var settingsSpaces = document.getElementById("settingsSpaces");
+  var settingsShowBr = document.getElementById("settingsShowBr");
+  var settingsBreakExport = document.getElementById("settingsBreakExport");
+  var settingsExportDirMode = document.getElementById("settingsExportDirMode");
+  var settingsExportReveal = document.getElementById("settingsExportReveal");
+  var settingsFontAuto = document.getElementById("settingsFontAuto");
+  var settingsFontCustom = document.getElementById("settingsFontCustom");
+  var settingsZoom = document.getElementById("settingsZoom");
+  var zoomResetBtn = document.getElementById("zoomResetBtn");
+  var settingsCtrlWheelZoom = document.getElementById("settingsCtrlWheelZoom");
+  var settingsReadingWpm = document.getElementById("settingsReadingWpm");
+  var wpmResetBtn = document.getElementById("wpmResetBtn");
+  var settingsShowToolbar = document.getElementById("settingsShowToolbar");
+  var settingsDarkThemeToggle = document.getElementById("settingsDarkThemeToggle");
+  var settingsDarkTheme = document.getElementById("settingsDarkTheme");
+  var customShortcutsBtn = document.getElementById("customShortcutsBtn");
+  var settingsDebug = document.getElementById("settingsDebug");
+  var editorToolbar = document.getElementById("editorToolbar");
   var settingsFirstLineIndent = document.getElementById("settingsFirstLineIndent");
   var settingsImageRefs = document.getElementById("settingsImageRefs");
   var settingsAlwaysWordCount = document.getElementById("settingsAlwaysWordCount");
@@ -190,6 +250,7 @@
 
   var state = {
     theme: "light",
+    osDark: false,
     uiStyle: "typora",
     mode: "split",
     focus: false,
@@ -254,7 +315,7 @@
     { id: "h2", key: "H2", label: "Heading 2", run: function () { applyHeading(2); } },
     { id: "h3", key: "H3", label: "Heading 3", run: function () { applyHeading(3); } },
     { id: "quote", key: "Q", label: "Quote", run: toggleQuote },
-    { id: "bullet", key: "UL", label: "Bullet list", run: function () { toggleLinePrefix((state.settings && state.settings.unorderedMarker) || "- "); } },
+    { id: "bullet", key: "UL", label: "Bullet list", run: function () { toggleLinePrefix(((state.settings && state.settings.unorderedMarker) || "-") + " "); } },
     { id: "ordered", key: "OL", label: "Ordered list", run: function () { toggleLinePrefix("1" + ((state.settings && state.settings.orderedMarker) || ".") + " "); } },
     { id: "task", key: "TD", label: "Task list", run: function () { toggleLinePrefix("- [ ] "); } },
     { id: "table", key: "TB", label: "Table", run: function () { insertTable(3, 3); } },
@@ -274,6 +335,8 @@
     { id: "revealCurrentFile", group: "文件", label: "打开文件位置", shortcut: "", run: revealCurrentFileLocation },
     { id: "copyCurrentFilePath", group: "文件", label: "复制文件路径", shortcut: "", run: copyCurrentFilePath },
     { id: "exportHtml", group: "文件", label: "导出 HTML", shortcut: "", run: exportHtml },
+    { id: "exportHtmlBare", group: "文件", label: "导出 HTML（无样式）", shortcut: "", run: exportHtmlBare },
+    { id: "exportWord", group: "文件", label: "导出 Word (.doc)", shortcut: "", run: exportWord },
     { id: "exportPlainText", group: "文件", label: "导出纯文本", shortcut: "", run: exportPlainText },
     { id: "copyMarkdown", group: "文件", label: "复制为 Markdown", shortcut: "", run: copyMarkdown },
     { id: "copyHtml", group: "文件", label: "复制为 HTML 代码", shortcut: "", run: copyHtml },
@@ -315,7 +378,7 @@
     { id: "headingLevelUp", group: "段落", label: "提升标题级别", shortcut: "", run: function () { changeHeadingLevel(-1); } },
     { id: "headingLevelDown", group: "段落", label: "降低标题级别", shortcut: "", run: function () { changeHeadingLevel(1); } },
     { id: "quote", group: "段落", label: "引用", shortcut: "Ctrl+Shift+Q", run: toggleQuote },
-    { id: "bullet", group: "段落", label: "无序列表", shortcut: "Ctrl+Shift+8", run: function () { toggleLinePrefix((state.settings && state.settings.unorderedMarker) || "- "); } },
+    { id: "bullet", group: "段落", label: "无序列表", shortcut: "Ctrl+Shift+8", run: function () { toggleLinePrefix(((state.settings && state.settings.unorderedMarker) || "-") + " "); } },
     { id: "ordered", group: "段落", label: "有序列表", shortcut: "Ctrl+Shift+7", run: function () { toggleLinePrefix("1" + ((state.settings && state.settings.orderedMarker) || ".") + " "); } },
     { id: "task", group: "段落", label: "任务列表", shortcut: "Ctrl+Shift+9", run: function () { toggleLinePrefix("- [ ] "); } },
     { id: "toggleTaskStatus", group: "段落", label: "切换任务状态", shortcut: "", run: toggleTaskStatusInSelection },
@@ -428,7 +491,7 @@
   var MENUBAR_DEFINITIONS = [
     { name: "file", label: "文件", entries: [
       { command: "newDocument", domId: "newBtn" }, { command: "openDocument", domId: "importBtn" }, { command: "saveDocument", domId: "saveBtn" }, { command: "saveDocumentAs", domId: "exportMdBtn" }, null,
-      { command: "exportHtml", domId: "exportHtmlBtn" }, { command: "exportPlainText" }, { command: "printDocument", domId: "printBtn" }, null,
+      { command: "exportHtml", domId: "exportHtmlBtn" }, { command: "exportHtmlBare" }, { command: "exportWord" }, { command: "exportPlainText" }, { command: "printDocument", domId: "printBtn" }, null,
       { command: "copyCurrentFilePath" }, { command: "revealCurrentFile" }, { command: "recentFiles" }, null,
       { command: "exportWorkspaceBackup" }, { command: "importWorkspaceBackup" }, null,
       { command: "settings", domId: "settingsBtn" }, null,
@@ -570,6 +633,201 @@
     }
   }
 
+  var EMOJI_MAP = {
+    smile: "\u{1F604}", laugh: "\u{1F606}", wink: "\u{1F609}", blush: "\u{1F60A}",
+    smiley: "\u{1F603}", relaxed: "\u263A", grin: "\u{1F601}", satisfied: "\u{1F60C}",
+    heart_eyes: "\u{1F60D}", kissing_heart: "\u{1F618}", thinking: "\u{1F914}",
+    neutral_face: "\u{1F610}", expressionless: "\u{1F611}", no_mouth: "\u{1F636}",
+    smirk: "\u{1F60F}", unamused: "\u{1F612}", sweat: "\u{1F613}",
+    disappointed: "\u{1F61E}", weary: "\u{1F629}", cry: "\u{1F622}", sob: "\u{1F62D}",
+    angry: "\u{1F620}", rage: "\u{1F621}", sleeping: "\u{1F634}", mask: "\u{1F637}",
+    sunglasses: "\u{1F60E}", confused: "\u{1F615}", astonished: "\u{1F632}",
+    scream: "\u{1F631}", tada: "\u{1F389}", fire: "\u{1F525}", star: "\u2B50",
+    sparkles: "\u2728", heart: "\u2764", broken_heart: "\u{1F494}", check_mark: "\u2713",
+    clap: "\u{1F44F}", thumbsup: "\u{1F44D}", thumbsdown: "\u{1F44E}", ok_hand: "\u{1F44C}",
+    pray: "\u{1F64F}", muscle: "\u{1F4AA}", point_right: "\u{1F449}", wave: "\u{1F44B}",
+    bulb: "\u{1F4A1}", warning: "\u26A0", zap: "\u26A1", rocket: "\u{1F680}",
+    calendar: "\u{1F4C5}", email: "\u2709", phone: "\u260E", book: "\u{1F4D6}",
+    memo: "\u{1F4DD}", pencil: "\u270E", scissors: "\u2702", lock: "\u{1F512}",
+    key: "\u{1F511}", mag: "\u{1F50D}", link: "\u{1F517}", pushpin: "\u{1F4CC}",
+  };
+
+  function expandEmojiBeforeCaret() {
+    var settings = state.settings;
+    if (!settings || settings.emoji === false) return false;
+    var pos = input.selectionStart;
+    if (pos < 2 || input.selectionStart !== input.selectionEnd) return false;
+    if (input.value.charAt(pos - 1) !== ":") return false;
+    var start = input.value.lastIndexOf(":", pos - 2);
+    if (start === -1) return false;
+    var name = input.value.slice(start + 1, pos - 1);
+    if (!/^[a-z_0-9]+$/.test(name)) return false;
+    var emoji = EMOJI_MAP[name];
+    if (!emoji) return false;
+    input.value = input.value.slice(0, start) + emoji + input.value.slice(pos);
+    var caret = start + emoji.length;
+    input.setSelectionRange(caret, caret);
+    return true;
+  }
+
+  function handleEmojiInput() {
+    if (expandEmojiBeforeCaret()) {
+      updateAll();
+      scheduleSave();
+    }
+  }
+
+  function handleSmartyInput(event) {
+    var settings = state.settings;
+    if (!settings || settings.smartyMode === "off") return;
+    var ch = event && event.data;
+    if (!ch || ch.length !== 1) return;
+    var pos = input.selectionStart;
+    if (pos < 1) return;
+    var before = input.value.slice(0, pos);
+    var after = input.value.slice(pos);
+    if ((ch === '"' || ch === "'") && settings.smartQuotes) {
+      var prev = before.slice(0, -1);
+      var opening = !prev.trim() || /[\s(\[{>\-]/.test(prev.slice(-1));
+      var replacement = ch;
+      if (ch === '"') {
+        if (settings.quoteDouble !== "straight") replacement = opening ? "\u201C" : "\u201D";
+      } else if (settings.quoteSingle !== "straight") {
+        replacement = opening ? "\u2018" : "\u2019";
+      }
+      if (replacement !== ch) {
+        input.value = prev + replacement + after;
+        input.setSelectionRange(pos, pos);
+        scheduleSave();
+      }
+      return;
+    }
+    if (ch === "-" && settings.smartDashes) {
+      var dashes = /(-{1,2})$/.exec(before.slice(0, -1));
+      if (dashes) {
+        var dash = dashes[1].length === 2 ? "\u2014" : "\u2013";
+        var cut = dashes[1].length + 1;
+        input.value = before.slice(0, before.length - cut) + dash + after;
+        input.setSelectionRange(before.length - dashes[1].length, before.length - dashes[1].length);
+        scheduleSave();
+      }
+    }
+  }
+
+  function handleSourceCopyCut(event) {
+    if (!(state.settings && state.settings.copyLine)) return;
+    if (input.selectionStart !== input.selectionEnd) return;
+    var pos = input.selectionStart;
+    var value = input.value;
+    var lineStart = value.lastIndexOf("\n", pos - 1) + 1;
+    var lineEnd = value.indexOf("\n", pos);
+    if (lineEnd === -1) lineEnd = value.length;
+    if (event.type === "cut") {
+      var removeEnd = lineEnd < value.length ? lineEnd + 1 : lineEnd;
+      input.value = value.slice(0, lineStart) + value.slice(removeEnd);
+      input.setSelectionRange(lineStart, lineStart);
+      updateAll();
+      scheduleSave();
+    }
+    if (event.clipboardData) {
+      event.clipboardData.setData("text/plain", value.slice(lineStart, lineEnd) + "\n");
+      event.preventDefault();
+    }
+  }
+
+  function handleMarkdownCopy(event) {
+    if (!(state.settings && state.settings.copyMarkdown)) return;
+    if (state.mode !== "write" && state.mode !== "read") return;
+    var selection = window.getSelection();
+    if (!selection || selection.isCollapsed || !selection.rangeCount) return;
+    var range = selection.getRangeAt(0);
+    if (!preview.contains(range.commonAncestorContainer)) return;
+    var holder = document.createElement("div");
+    holder.appendChild(range.cloneContents());
+    var markdown = htmlToMarkdown(holder.innerHTML);
+    if (!markdown || !markdown.trim()) return;
+    if (event.clipboardData) {
+      event.clipboardData.setData("text/plain", markdown);
+      event.preventDefault();
+    }
+  }
+
+  function handleCtrlWheel(event) {
+    if (!(state.settings && state.settings.ctrlWheelZoom)) return;
+    if (!event.ctrlKey) return;
+    var current = clampNumber(state.settings.zoom, 50, 300, 100);
+    var next = event.deltaY < 0 ? current + 10 : current - 10;
+    event.preventDefault();
+    updateSetting("zoom", clampNumber(next, 50, 300, 100));
+  }
+
+  function refreshOsTheme() {
+    var detected = null;
+    try {
+      var media = window.matchMedia("(prefers-color-scheme: dark)");
+      if (media) detected = media.matches === true ? "dark" : "light";
+    } catch (error) { /* matchMedia unavailable */ }
+    if (detected !== null) {
+      state.osDark = detected === "dark";
+      applyShellState();
+    }
+    if (hasNativeBridge()) {
+      callNativeBridge("getOsTheme").then(function (result) {
+        if (result && result.theme) {
+          state.osDark = result.theme === "dark";
+          applyShellState();
+        }
+      }).catch(function () { /* host may refuse */ });
+    }
+  }
+
+  function exportHtmlBare() {
+    saveExportText(docTitle.value || "document", buildStandaloneHtmlExport(true), ".html", "HTML without styles");
+  }
+
+  function exportWord() {
+    var html = buildStandaloneHtmlExport(false);
+    html = html.replace("<html lang=\"en\">", "<html xmlns:w=\"urn:schemas-microsoft-com:office:word\" lang=\"en\">");
+    saveExportText(docTitle.value || "document", html, ".doc", "Word document");
+  }
+
+  function saveExportText(title, text, ext, label) {
+    if (hasNativeBridge()) {
+      callNativeBridge("saveExport", { title: title, text: text, ext: ext, label: label, inDocs: state.settings && state.settings.exportDirMode === "docs" }).then(function (result) {
+        if (!result || result.canceled) return;
+        saveState.textContent = "Exported";
+        if (state.settings && state.settings.exportReveal) {
+          callNativeBridge("revealLastExport").catch(function () { /* host may refuse */ });
+        }
+      }).catch(function (error) {
+        saveState.textContent = error.message || "Export failed";
+      });
+      return;
+    }
+    download(title, ext.replace(".", ""), text, ext === ".doc" ? "application/msword" : "text/html");
+  }
+
+  function applyLaunchOption() {
+    if (!(state.settings && state.settings.launch === "reopen")) return;
+    var hasDraft = false;
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      hasDraft = Boolean(raw && JSON.parse(raw).markdown);
+    } catch (error) {
+      hasDraft = false;
+    }
+    if (hasDraft || !state.recentDocuments.length || !hasNativeBridge()) return;
+    var first = state.recentDocuments[0];
+    callNativeBridge("openRecentMarkdown", { token: first.token }).then(function (result) {
+      if (!result || result.canceled) return;
+      applyImportedMarkdown(result.markdown || "", result.fileName || first.fileName, {
+        skipConfirm: true,
+        token: result.token || first.token,
+      });
+      saveState.textContent = "Reopened last document";
+    }).catch(function () { /* host may refuse */ });
+  }
+
   function init() {
     var stored = loadStored();
     state.storageDiagnostic = stored.__storageDiagnostic || storageDiagnostic("ready", "Autosave ready");
@@ -611,6 +869,8 @@
     } else if (state.storageDiagnostic.status === "unavailable") {
       saveState.textContent = "Storage unavailable";
     }
+    refreshOsTheme();
+    applyLaunchOption();
   }
 
   function bindEvents() {
@@ -643,6 +903,18 @@
     input.addEventListener("dragover", function (event) {
       event.preventDefault();
     });
+    input.addEventListener("input", handleSmartyInput);
+    input.addEventListener("input", handleEmojiInput);
+    input.addEventListener("copy", handleSourceCopyCut);
+    input.addEventListener("cut", handleSourceCopyCut);
+    document.addEventListener("copy", handleMarkdownCopy);
+    document.addEventListener("wheel", handleCtrlWheel, { passive: false });
+    shortcutsList.addEventListener("click", function (event) {
+      var button = event.target && event.target.closest ? event.target.closest(".shortcut-rebind") : null;
+      if (!button) return;
+      beginShortcutCapture(button.getAttribute("data-shortcut-id"));
+    });
+    document.addEventListener("keydown", handleShortcutCaptureKeydown, true);
 
     preview.addEventListener("scroll", syncSourceScroll);
     preview.addEventListener("input", handleVisualInput);
@@ -784,7 +1056,13 @@
     });
     document.querySelectorAll("[data-panel]").forEach(function (button) {
       button.addEventListener("click", function () {
-        setPanel(button.getAttribute("data-panel"));
+        var panel = button.getAttribute("data-panel");
+        if (state.settings && state.settings.outlineCollapse !== false &&
+          button.classList.contains("active") && !state.searchPanelActive) {
+          updateSetting("showPanels", false);
+          return;
+        }
+        setPanel(panel);
       });
     });
 
@@ -834,9 +1112,218 @@
     settingsListMarker.addEventListener("change", function () {
       updateSetting("unorderedMarker", settingsListMarker.value);
     });
-    settingsAutoPair.addEventListener("change", function () {
-      updateSetting("autoPair", settingsAutoPair.checked);
+    settingsAutoPairBrackets.addEventListener("change", function () {
+      updateSetting("autoPairBrackets", settingsAutoPairBrackets.checked);
     });
+    settingsAutoPairMarkdown.addEventListener("change", function () {
+      updateSetting("autoPairMarkdown", settingsAutoPairMarkdown.checked);
+    });
+    settingsAlignIndent.addEventListener("change", function () {
+      updateSetting("alignIndent", settingsAlignIndent.checked);
+    });
+    settingsEmoji.addEventListener("change", function () {
+      updateSetting("emoji", settingsEmoji.checked);
+    });
+    settingsCopyMarkdown.addEventListener("change", function () {
+      updateSetting("copyMarkdown", settingsCopyMarkdown.checked);
+    });
+    settingsCopyLine.addEventListener("change", function () {
+      updateSetting("copyLine", settingsCopyLine.checked);
+    });
+    settingsSpellLang.addEventListener("change", function () {
+      updateSetting("spellLang", settingsSpellLang.value);
+    });
+    settingsLaunch.addEventListener("change", function () {
+      updateSetting("launch", settingsLaunch.value);
+    });
+    settingsOutlineCollapse.addEventListener("change", function () {
+      updateSetting("outlineCollapse", settingsOutlineCollapse.checked);
+    });
+    settingsDefaultExt.addEventListener("change", function () {
+      updateSetting("defaultExt", settingsDefaultExt.value);
+    });
+    settingsAutosaveSwitch.addEventListener("change", function () {
+      updateSetting("autosaveSwitch", settingsAutosaveSwitch.checked);
+    });
+    settingsRecordHistory.addEventListener("change", function () {
+      updateSetting("recordHistory", settingsRecordHistory.checked);
+    });
+    settingsDropMd.addEventListener("change", function () {
+      updateSetting("dropMd", settingsDropMd.value);
+    });
+    settingsDropImport.addEventListener("change", function () {
+      updateSetting("dropImport", settingsDropImport.value);
+    });
+    settingsImgLocal.addEventListener("change", function () {
+      updateSetting("imgLocal", settingsImgLocal.checked);
+    });
+    settingsImgNetwork.addEventListener("change", function () {
+      updateSetting("imgNetwork", settingsImgNetwork.checked);
+    });
+    settingsImgDotSlash.addEventListener("change", function () {
+      updateSetting("imgDotSlash", settingsImgDotSlash.checked);
+    });
+    settingsImgEscape.addEventListener("change", function () {
+      updateSetting("imgEscape", settingsImgEscape.checked);
+    });
+    settingsStrict.addEventListener("change", function () {
+      updateSetting("strict", settingsStrict.checked);
+    });
+    settingsHeadingStyle.addEventListener("change", function () {
+      updateSetting("headingStyle", settingsHeadingStyle.value);
+    });
+    settingsAutolink.addEventListener("change", function () {
+      updateSetting("autolink", settingsAutolink.checked);
+      updateAll();
+    });
+    settingsDiagrams.addEventListener("change", function () {
+      updateSetting("diagrams", settingsDiagrams.checked);
+      updateAll();
+    });
+    settingsGfmAlerts.addEventListener("change", function () {
+      updateSetting("gfmAlerts", settingsGfmAlerts.checked);
+      updateAll();
+    });
+    settingsSmartyMode.addEventListener("change", function () {
+      updateSetting("smartyMode", settingsSmartyMode.value);
+    });
+    settingsSmartQuotes.addEventListener("change", function () {
+      updateSetting("smartQuotes", settingsSmartQuotes.checked);
+      updateSettingsControls();
+    });
+    settingsQuoteSingle.addEventListener("change", function () {
+      updateSetting("quoteSingle", settingsQuoteSingle.value);
+    });
+    settingsQuoteDouble.addEventListener("change", function () {
+      updateSetting("quoteDouble", settingsQuoteDouble.value);
+    });
+    settingsSmartDashes.addEventListener("change", function () {
+      updateSetting("smartDashes", settingsSmartDashes.checked);
+    });
+    settingsUnicodePunct.addEventListener("change", function () {
+      updateSetting("unicodePunct", settingsUnicodePunct.checked);
+      updateAll();
+    });
+    settingsCodeWrap.addEventListener("change", function () {
+      updateSetting("codeWrap", settingsCodeWrap.checked);
+      updateAll();
+    });
+    settingsCodeShiftIndent.addEventListener("change", function () {
+      updateSetting("codeShiftIndent", settingsCodeShiftIndent.checked);
+    });
+    settingsCodeIndent.addEventListener("change", function () {
+      updateSetting("codeIndent", Number(settingsCodeIndent.value));
+    });
+    settingsDefaultCodeLang.addEventListener("change", function () {
+      updateSetting("defaultCodeLang", settingsDefaultCodeLang.value);
+    });
+    settingsAutoLangWhen.addEventListener("change", function () {
+      updateSetting("autoLangWhen", settingsAutoLangWhen.value);
+    });
+    settingsMathInline.addEventListener("change", function () {
+      updateSetting("syntaxInlineMath", settingsMathInline.checked);
+      settingsInlineMath.checked = settingsMathInline.checked;
+      updateAll();
+    });
+    settingsLatexDelims.addEventListener("change", function () {
+      updateSetting("latexDelims", settingsLatexDelims.checked);
+      updateAll();
+    });
+    settingsCodeBlockMath.addEventListener("change", function () {
+      updateSetting("codeBlockMath", settingsCodeBlockMath.checked);
+      updateAll();
+    });
+    settingsPhysicsPkg.addEventListener("change", function () {
+      updateSetting("physicsPkg", settingsPhysicsPkg.checked);
+      invalidateKatexRenderCache();
+      updateAll();
+    });
+    settingsMathNumbering.addEventListener("change", function () {
+      updateSetting("mathNumbering", settingsMathNumbering.value);
+      updateAll();
+    });
+    enableMathBtn.addEventListener("click", function () {
+      updateSetting("syntaxInlineMath", true);
+      updateSetting("codeBlockMath", true);
+      updateSettingsControls();
+      updateAll();
+      saveState.textContent = "公式已开启";
+    });
+    settingsSpaces.addEventListener("change", function () {
+      updateSetting("spaces", settingsSpaces.value);
+      updateAll();
+    });
+    settingsShowBr.addEventListener("change", function () {
+      updateSetting("showBr", settingsShowBr.checked);
+      updateAll();
+    });
+    settingsBreakExport.addEventListener("change", function () {
+      updateSetting("breakExport", settingsBreakExport.value);
+    });
+    settingsExportDirMode.addEventListener("change", function () {
+      updateSetting("exportDirMode", settingsExportDirMode.value);
+    });
+    settingsExportReveal.addEventListener("change", function () {
+      updateSetting("exportReveal", settingsExportReveal.checked);
+    });
+    settingsFontAuto.addEventListener("click", function () {
+      updateSetting("fontAuto", true);
+    });
+    settingsFontCustom.addEventListener("click", function () {
+      updateSetting("fontAuto", false);
+      updateSettingsControls();
+    });
+    settingsZoom.addEventListener("change", function () {
+      updateSetting("zoom", Number(settingsZoom.value));
+    });
+    zoomResetBtn.addEventListener("click", function () {
+      updateSetting("zoom", 100);
+    });
+    settingsCtrlWheelZoom.addEventListener("change", function () {
+      updateSetting("ctrlWheelZoom", settingsCtrlWheelZoom.checked);
+    });
+    settingsReadingWpm.addEventListener("change", function () {
+      updateSetting("readingWpm", Number(settingsReadingWpm.value));
+      updateAll();
+    });
+    wpmResetBtn.addEventListener("click", function () {
+      updateSetting("readingWpm", 382);
+    });
+    settingsShowToolbar.addEventListener("change", function () {
+      updateSetting("showToolbar", settingsShowToolbar.checked);
+    });
+    settingsDarkThemeToggle.addEventListener("change", function () {
+      updateSetting("darkThemeToggle", settingsDarkThemeToggle.checked);
+      updateSettingsControls();
+      applyShellState();
+    });
+    settingsDarkTheme.addEventListener("change", function () {
+      updateSetting("darkTheme", settingsDarkTheme.value);
+      applyShellState();
+    });
+    settingsDebug.addEventListener("change", function () {
+      updateSetting("debugMode", settingsDebug.checked);
+    });
+    customShortcutsBtn.addEventListener("click", openShortcuts);
+    draftResetBtn.addEventListener("click", function () {
+      confirmDialog("重置本地草稿？下次启动将加载欢迎文档。", "重置").then(function (ok) {
+        if (!ok) return;
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          saveState.textContent = "本地草稿已重置";
+        } catch (error) {
+          saveState.textContent = "重置失败：存储不可用";
+        }
+      });
+    });
+    recentClearPrefsBtn.addEventListener("click", clearRecentDocuments);
+    if (editorToolbar) {
+      editorToolbar.addEventListener("click", function (event) {
+        var button = event.target && event.target.closest ? event.target.closest("button[data-cmd]") : null;
+        if (!button) return;
+        dispatchCommand(button.getAttribute("data-cmd"));
+      });
+    }
     settingsFirstLineIndent.addEventListener("change", function () {
       updateSetting("firstLineIndent", settingsFirstLineIndent.checked);
     });
@@ -857,8 +1344,11 @@
     settingsOrderedMarker.addEventListener("change", function () {
       updateSetting("orderedMarker", settingsOrderedMarker.value);
     });
-    settingsCrlf.addEventListener("change", function () {
-      updateSetting("crlf", settingsCrlf.checked);
+    settingsLf.addEventListener("click", function () {
+      updateSetting("crlf", false);
+    });
+    settingsCrlf.addEventListener("click", function () {
+      updateSetting("crlf", true);
     });
     settingsSyntaxSup.addEventListener("change", function () {
       updateSetting("syntaxSuperscript", settingsSyntaxSup.checked);
@@ -1145,6 +1635,23 @@
   }
 
   function handleAppShortcut(event) {
+    var custom = state.settings && state.settings.shortcuts;
+    if (custom && shortcutCaptureId === null) {
+      for (var customId in custom) {
+        if (!Object.prototype.hasOwnProperty.call(custom, customId)) continue;
+        if (accelMatches(event, custom[customId])) {
+          var customCommand = commands.filter(function (entry) {
+            return entry && entry.id === customId;
+          })[0];
+          if (customCommand) {
+            event.preventDefault();
+            customCommand.run();
+            return true;
+          }
+        }
+      }
+    }
+    if (shortcutCaptureId !== null) return false;
     var mod = event.ctrlKey || event.metaKey;
     var key = String(event.key || "").toLowerCase();
     if (key === "f11") {
@@ -1260,6 +1767,7 @@
       hideVisualDiagramPopover();
       hideVisualInlineToolbar();
       state.rendering = true;
+      state.mathEquationCount = 0;
       setPreviewHtml(state.lastParse.html);
       state.rendering = false;
       syncPreviewEditable();
@@ -1371,11 +1879,19 @@
     });
   }
 
+  function effectiveTheme() {
+    if (state.settings && state.settings.darkThemeToggle && state.osDark) {
+      return (state.settings && state.settings.darkTheme) || "night";
+    }
+    return state.theme;
+  }
+
   function applyShellState() {
-    app.setAttribute("data-theme", state.theme);
+    var theme = effectiveTheme();
+    app.setAttribute("data-theme", theme);
     app.setAttribute("data-ui", state.uiStyle === "obsidian" ? "obsidian" : "typora");
     var rootAttrs = document.documentElement;
-    rootAttrs.setAttribute("data-theme", state.theme);
+    rootAttrs.setAttribute("data-theme", theme);
     rootAttrs.setAttribute("data-ui", state.uiStyle === "obsidian" ? "obsidian" : "typora");
     app.setAttribute("data-mode", state.mode);
     app.setAttribute("data-focus", state.focus ? "on" : "off");
@@ -1395,6 +1911,15 @@
       applyInlineContentMetrics();
       input.spellcheck = Boolean(state.settings.spellcheck);
       preview.setAttribute("spellcheck", state.settings.spellcheck ? "true" : "false");
+      input.setAttribute("lang", state.settings.spellLang === "en" ? "en" : "zh-CN");
+      var zoom = clampNumber(state.settings.zoom, 50, 300, 100);
+      document.body.style.zoom = String(zoom / 100);
+      preview.classList.toggle("preserve-spaces", state.settings.spaces !== "collapse");
+      preview.classList.toggle("code-wrap", state.settings.codeWrap === true);
+      preview.classList.toggle("hide-math-eq-no", state.settings.mathNumbering === "none");
+    }
+    if (editorToolbar) {
+      editorToolbar.classList.toggle("hidden", !(state.settings && state.settings.showToolbar));
     }
     syncNativeTitleBarTheme();
     document.querySelectorAll("button[data-mode]").forEach(function (button) {
@@ -1513,7 +2038,7 @@
       return true;
     }
     try {
-      window.katex.render(source, target, { displayMode: displayMode, throwOnError: false, output: "html" });
+      window.katex.render(source, target, { displayMode: displayMode, throwOnError: false, output: "html", macros: getKatexMacroExtensions() });
     } catch (error) {
       return false;
     }
@@ -1538,6 +2063,14 @@
       section.classList.add("math-rendered");
       if (katexRenderCached(source, target, true)) {
         code.parentElement.style.display = "none";
+        if (state.settings && state.settings.mathNumbering === "doc") {
+          state.mathEquationCount = (state.mathEquationCount || 0) + 1;
+          var eqNo = document.createElement("span");
+          eqNo.className = "eq-no";
+          eqNo.setAttribute("contenteditable", "false");
+          eqNo.textContent = "(" + state.mathEquationCount + ")";
+          section.appendChild(eqNo);
+        }
       } else {
         target.remove();
         section.classList.remove("math-rendered");
@@ -1734,6 +2267,156 @@
     return String(value);
   }
 
+  function normalizeShortcutMap(map) {
+    var out = {};
+    if (!map || typeof map !== "object" || Array.isArray(map)) return out;
+    Object.keys(map).forEach(function (id) {
+      var accel = String(map[id] || "").trim();
+      if (accel && /^[A-Za-z]$|^F([1-9]|1[0-2])$|^Enter$|^Space$|^(Ctrl|Alt|Shift|Meta)\+(Ctrl|Alt|Shift|Meta\+)*[A-Za-z0-9]$/.test(accel)) {
+        out[id] = accel;
+      }
+    });
+    return out;
+  }
+
+  function accelFromEvent(event) {
+    var key = String(event.key || "");
+    if (!key || ["Control", "Alt", "Shift", "Meta", "CapsLock"].indexOf(key) !== -1) return "";
+    var parts = [];
+    if (event.ctrlKey) parts.push("Ctrl");
+    if (event.altKey) parts.push("Alt");
+    if (event.shiftKey) parts.push("Shift");
+    if (event.metaKey) parts.push("Meta");
+    if (/^[a-z]$/i.test(key)) key = key.toUpperCase();
+    else if (/^F[1-9]$|^F1[0-2]$/.test(key)) { /* keep as-is */ }
+    else if (key === " ") key = "Space";
+    else if (/^Digit[0-9]$/.test(event.code || "")) key = event.code.slice(5);
+    else if (!/^[0-9]$/.test(key)) return "";
+    parts.push(key);
+    if (parts.length === 1) return "";  // bare letter keys stay reserved for typing
+    return parts.join("+");
+  }
+
+  function accelMatches(event, accel) {
+    if (!accel) return false;
+    var need = { ctrl: false, alt: false, shift: false, meta: false };
+    var key = accel;
+    var segs = String(accel).split("+");
+    key = segs.pop();
+    segs.forEach(function (seg) {
+      var s = seg.toLowerCase();
+      if (s === "ctrl") need.ctrl = true;
+      else if (s === "alt") need.alt = true;
+      else if (s === "shift") need.shift = true;
+      else if (s === "meta") need.meta = true;
+    });
+    if (need.ctrl !== (event.ctrlKey || false)) return false;
+    if (need.alt !== (event.altKey || false)) return false;
+    if (need.shift !== (event.shiftKey || false)) return false;
+    if (need.meta !== (event.metaKey || false)) return false;
+    return String(event.key || "").toLowerCase() === key.toLowerCase();
+  }
+
+  var shortcutCaptureId = null;
+
+  function beginShortcutCapture(commandId) {
+    shortcutCaptureId = commandId;
+    renderShortcutsList();
+  }
+
+  function handleShortcutCaptureKeydown(event) {
+    if (shortcutCaptureId === null) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      shortcutCaptureId = null;
+      renderShortcutsList();
+      return;
+    }
+    var accel = accelFromEvent(event);
+    if (!accel) return;
+    event.preventDefault();
+    event.stopPropagation();
+    var next = {};
+    Object.keys(state.settings && state.settings.shortcuts || {}).forEach(function (id) {
+      next[id] = state.settings.shortcuts[id];
+    });
+    next[shortcutCaptureId] = accel;
+    shortcutCaptureId = null;
+    updateSetting("shortcuts", next);
+    renderShortcutsList();
+  }
+
+  function autolinkEnabled() {
+    return !(state.settings && state.settings.autolink === false);
+  }
+
+  function diagramsEnabled() {
+    return !!(state.settings && state.settings.diagrams !== false);
+  }
+
+  function getKatexMacroExtensions() {
+    if (!(state.settings && state.settings.physicsPkg)) return undefined;
+    return {
+      "\\grad": "\\nabla",
+      "\\div": "\\nabla\\cdot",
+      "\\curl": "\\nabla\\times",
+      "\\laplacian": "\\nabla^2",
+      "\\abs": "\\left|#1\\right|",
+      "\\norm": "\\left\\|#1\\right\\|",
+      "\\order": "\\mathcal{O}\\left(#1\\right)",
+    };
+  }
+
+  function invalidateKatexRenderCache() {
+    katexRenderCache = {};
+  }
+
+  function quoteCharsFor(kind) {
+    var style = kind === "single"
+      ? (state.settings && state.settings.quoteSingle)
+      : (state.settings && state.settings.quoteDouble);
+    if (style === "straight") return kind === "single" ? ["'", "'"] : ['"', '"'];
+    return kind === "single" ? ["\u2018", "\u2019"] : ["\u201C", "\u201D"];
+  }
+
+  function convertSmartPunct(text) {
+    var value = String(text || "");
+    value = value.replace(/---/g, "\u2014").replace(/--/g, "\u2013");
+    value = value.replace(/"([^"]*)"/g, function (_, body) {
+      var pair = quoteCharsFor("double");
+      return pair[0] + body + pair[1];
+    });
+    value = value.replace(/'([^']*)'/g, function (_, body) {
+      var pair = quoteCharsFor("single");
+      return pair[0] + body + pair[1];
+    });
+    return value;
+  }
+
+  function maybeUnicodePunct(line) {
+    if (!(state.settings && state.settings.unicodePunct)) return line;
+    var text = String(line || "");
+    if (text.indexOf("`") !== -1 || text.indexOf("$") !== -1) return text;
+    return convertSmartPunct(text);
+  }
+
+  function blockConflictForStrict(kind) {
+    var selected = input.value.slice(input.selectionStart, input.selectionEnd) ||
+      input.value.split("\n")[currentSourceLineIndex()] || "";
+    var lines = selected.split("\n");
+    for (var i = 0; i < lines.length; i += 1) {
+      var line = lines[i] || "";
+      if (kind === "quote" && /^\s*(?:[-+*]|\d+[.)])\s/.test(line)) return true;
+      if (kind === "list" && /^>\s?/.test(line)) return true;
+    }
+    return false;
+  }
+
+  function currentSourceLineIndex() {
+    var before = input.value.slice(0, input.selectionStart);
+    return before.split("\n").length - 1;
+  }
+
   function normalizeSettings(settings) {
     settings = settings || {};
     return {
@@ -1758,6 +2441,58 @@
       imageRefs: settings.imageRefs === true,
       alwaysWordCount: settings.alwaysWordCount !== false,
       autosave: settings.autosave !== false,
+      alignIndent: settings.alignIndent !== false,
+      autoPairBrackets: settings.autoPairBrackets !== false && settings.autoPair !== false,
+      autoPairMarkdown: settings.autoPairMarkdown !== false && settings.autoPair !== false,
+      emoji: settings.emoji !== false,
+      copyMarkdown: settings.copyMarkdown === true,
+      copyLine: settings.copyLine === true,
+      spellLang: ["auto", "en"].indexOf(settings.spellLang) !== -1 ? settings.spellLang : "auto",
+      launch: ["new", "reopen"].indexOf(settings.launch) !== -1 ? settings.launch : "new",
+      outlineCollapse: settings.outlineCollapse !== false,
+      defaultExt: [".md", ".markdown", ".txt"].indexOf(settings.defaultExt) !== -1 ? settings.defaultExt : ".md",
+      autosaveSwitch: settings.autosaveSwitch !== false,
+      recordHistory: settings.recordHistory !== false,
+      dropMd: ["open", "import"].indexOf(settings.dropMd) !== -1 ? settings.dropMd : "open",
+      dropImport: ["open", "import"].indexOf(settings.dropImport) !== -1 ? settings.dropImport : "import",
+      imgLocal: settings.imgLocal !== false,
+      imgNetwork: settings.imgNetwork !== false,
+      imgDotSlash: settings.imgDotSlash === true,
+      imgEscape: settings.imgEscape !== false,
+      strict: settings.strict === true,
+      headingStyle: ["atx", "setext"].indexOf(settings.headingStyle) !== -1 ? settings.headingStyle : "atx",
+      autolink: settings.autolink !== false,
+      diagrams: settings.diagrams !== false,
+      gfmAlerts: settings.gfmAlerts !== false,
+      smartyMode: ["input", "paste", "off"].indexOf(settings.smartyMode) !== -1 ? settings.smartyMode : "input",
+      smartQuotes: settings.smartQuotes === true,
+      quoteSingle: ["curly", "straight"].indexOf(settings.quoteSingle) !== -1 ? settings.quoteSingle : "curly",
+      quoteDouble: ["curly", "straight"].indexOf(settings.quoteDouble) !== -1 ? settings.quoteDouble : "curly",
+      smartDashes: settings.smartDashes === true,
+      unicodePunct: settings.unicodePunct === true,
+      codeWrap: settings.codeWrap === true,
+      codeShiftIndent: settings.codeShiftIndent !== false,
+      codeIndent: clampNumber(settings.codeIndent, 2, 8, 4),
+      defaultCodeLang: typeof settings.defaultCodeLang === "string" ? settings.defaultCodeLang.slice(0, 40) : "",
+      autoLangWhen: ["md", "never"].indexOf(settings.autoLangWhen) !== -1 ? settings.autoLangWhen : "md",
+      latexDelims: settings.latexDelims === true,
+      codeBlockMath: settings.codeBlockMath !== false,
+      physicsPkg: settings.physicsPkg === true,
+      mathNumbering: ["none", "doc"].indexOf(settings.mathNumbering) !== -1 ? settings.mathNumbering : "none",
+      spaces: ["preserve", "collapse"].indexOf(settings.spaces) !== -1 ? settings.spaces : "preserve",
+      showBr: settings.showBr !== false,
+      breakExport: ["preserve", "collapse"].indexOf(settings.breakExport) !== -1 ? settings.breakExport : "preserve",
+      exportDirMode: ["auto", "docs"].indexOf(settings.exportDirMode) !== -1 ? settings.exportDirMode : "auto",
+      exportReveal: settings.exportReveal === true,
+      fontAuto: settings.fontAuto !== false,
+      zoom: clampNumber(settings.zoom, 50, 300, 100),
+      ctrlWheelZoom: settings.ctrlWheelZoom !== false,
+      readingWpm: clampNumber(settings.readingWpm, 60, 1200, 382),
+      showToolbar: settings.showToolbar === true,
+      darkThemeToggle: settings.darkThemeToggle === true,
+      debugMode: settings.debugMode === true,
+      shortcuts: normalizeShortcutMap(settings.shortcuts),
+      darkTheme: ["night", "newsprint", "pixyll"].indexOf(settings.darkTheme) !== -1 ? settings.darkTheme : "night",
     };
   }
 
@@ -1796,7 +2531,70 @@
     settingsCodeLineNumbers.checked = Boolean(state.settings.codeLineNumbers);
     settingsIndentSize.value = String(state.settings.indentSize);
     settingsListMarker.value = state.settings.unorderedMarker;
-    settingsAutoPair.checked = Boolean(state.settings.autoPair);
+    settingsAutoPairBrackets.checked = Boolean(state.settings.autoPairBrackets);
+    settingsAutoPairMarkdown.checked = Boolean(state.settings.autoPairMarkdown);
+    settingsAlignIndent.checked = Boolean(state.settings.alignIndent);
+    settingsEmoji.checked = Boolean(state.settings.emoji);
+    settingsCopyMarkdown.checked = Boolean(state.settings.copyMarkdown);
+    settingsCopyLine.checked = Boolean(state.settings.copyLine);
+    settingsSpellLang.value = state.settings.spellLang;
+    settingsLaunch.value = state.settings.launch;
+    settingsOutlineCollapse.checked = Boolean(state.settings.outlineCollapse);
+    settingsDefaultExt.value = state.settings.defaultExt;
+    settingsAutosaveSwitch.checked = Boolean(state.settings.autosaveSwitch);
+    settingsRecordHistory.checked = Boolean(state.settings.recordHistory);
+    settingsDropMd.value = state.settings.dropMd;
+    settingsDropImport.value = state.settings.dropImport;
+    settingsImgLocal.checked = Boolean(state.settings.imgLocal);
+    settingsImgNetwork.checked = Boolean(state.settings.imgNetwork);
+    settingsImgDotSlash.checked = Boolean(state.settings.imgDotSlash);
+    settingsImgDotSlash.disabled = !state.settings.imageRefs;
+    settingsImgEscape.checked = Boolean(state.settings.imgEscape);
+    settingsStrict.checked = Boolean(state.settings.strict);
+    settingsHeadingStyle.value = state.settings.headingStyle;
+    settingsAutolink.checked = Boolean(state.settings.autolink);
+    settingsDiagrams.checked = Boolean(state.settings.diagrams);
+    settingsGfmAlerts.checked = Boolean(state.settings.gfmAlerts);
+    settingsSmartyMode.value = state.settings.smartyMode;
+    settingsSmartQuotes.checked = Boolean(state.settings.smartQuotes);
+    settingsQuoteSingle.value = state.settings.quoteSingle;
+    settingsQuoteDouble.value = state.settings.quoteDouble;
+    settingsQuoteSingle.disabled = !state.settings.smartQuotes;
+    settingsQuoteDouble.disabled = !state.settings.smartQuotes;
+    settingsSmartDashes.checked = Boolean(state.settings.smartDashes);
+    settingsUnicodePunct.checked = Boolean(state.settings.unicodePunct);
+    settingsCodeWrap.checked = Boolean(state.settings.codeWrap);
+    settingsCodeShiftIndent.checked = Boolean(state.settings.codeShiftIndent);
+    settingsCodeIndent.value = String(state.settings.codeIndent);
+    settingsDefaultCodeLang.value = state.settings.defaultCodeLang;
+    settingsAutoLangWhen.value = state.settings.autoLangWhen;
+    settingsMathInline.checked = Boolean(state.settings.syntaxInlineMath);
+    settingsLatexDelims.checked = Boolean(state.settings.latexDelims);
+    settingsCodeBlockMath.checked = Boolean(state.settings.codeBlockMath);
+    settingsPhysicsPkg.checked = Boolean(state.settings.physicsPkg);
+    settingsMathNumbering.value = state.settings.mathNumbering;
+    settingsSpaces.value = state.settings.spaces;
+    settingsShowBr.checked = Boolean(state.settings.showBr);
+    settingsBreakExport.value = state.settings.breakExport;
+    settingsExportDirMode.value = state.settings.exportDirMode;
+    settingsExportReveal.checked = Boolean(state.settings.exportReveal);
+    settingsFontAuto.classList.toggle("active", Boolean(state.settings.fontAuto));
+    settingsFontCustom.classList.toggle("active", !state.settings.fontAuto);
+    settingsFontAuto.setAttribute("aria-checked", state.settings.fontAuto ? "true" : "false");
+    settingsFontCustom.setAttribute("aria-checked", state.settings.fontAuto ? "false" : "true");
+    settingsFontSize.disabled = Boolean(state.settings.fontAuto);
+    settingsZoom.value = String(state.settings.zoom);
+    settingsCtrlWheelZoom.checked = Boolean(state.settings.ctrlWheelZoom);
+    settingsReadingWpm.value = String(state.settings.readingWpm);
+    settingsShowToolbar.checked = Boolean(state.settings.showToolbar);
+    settingsDarkThemeToggle.checked = Boolean(state.settings.darkThemeToggle);
+    settingsDarkTheme.value = state.settings.darkTheme;
+    settingsDarkTheme.disabled = !state.settings.darkThemeToggle;
+    settingsDebug.checked = Boolean(state.settings.debugMode);
+    settingsLf.classList.toggle("active", !state.settings.crlf);
+    settingsCrlf.classList.toggle("active", Boolean(state.settings.crlf));
+    settingsLf.setAttribute("aria-checked", state.settings.crlf ? "false" : "true");
+    settingsCrlf.setAttribute("aria-checked", state.settings.crlf ? "true" : "false");
     settingsFirstLineIndent.checked = Boolean(state.settings.firstLineIndent);
     settingsImageRefs.checked = Boolean(state.settings.imageRefs);
     settingsAlwaysWordCount.checked = Boolean(state.settings.alwaysWordCount);
@@ -1893,8 +2691,14 @@
     groups.forEach(function (group) {
       html += '<div class="shortcut-group"><div class="section-title">' + escapeHtml(group) + "</div>";
       grouped[group].forEach(function (command) {
+        var customMap = state.settings && state.settings.shortcuts;
+        var currentKey = customMap && customMap[command.id] ? customMap[command.id] : command.shortcut;
+        var capturing = shortcutCaptureId === command.id;
         html += '<div class="shortcut-row"><span class="shortcut-label">' + escapeHtml(command.label) +
-          '</span><span class="shortcut-key">' + escapeHtml(command.shortcut) + "</span></div>";
+          '</span><button type="button" class="shortcut-key shortcut-rebind' + (capturing ? " capturing" : "") +
+          '" data-shortcut-id="' + escapeAttr(command.id) + '" title="\u70b9\u51fb\u4fee\u6539\u5feb\u6377\u952e">' +
+          (capturing ? "\u6309\u4e0b\u65b0\u7684\u5feb\u6377\u952e\u2026 (Esc \u53d6\u6d88)" : escapeHtml(currentKey)) +
+          "</span></div>";
       });
       html += "</div>";
     });
@@ -2169,6 +2973,7 @@
       input.value = "";
       docTitle.value = "Untitled";
       state.currentFileName = "";
+      state.newDocumentExtension = (state.settings && state.settings.defaultExt) || ".md";
       clearNativeCurrentFile();
       updateAll();
       markDocumentPersisted("");
@@ -2233,6 +3038,10 @@
   }
 
   function applyImportedMarkdown(text, name, options) {
+    if (state.settings && state.settings.autosaveSwitch !== false &&
+      state.settings.autosave !== false && state.dirty && state.currentFileName) {
+      try { saveNow(); } catch (error) { /* keep switching */ }
+    }
     options = options || {};
     var apply = function () {
       input.value = String(text || "").replace(/\r\n?/g, "\n");
@@ -2304,6 +3113,10 @@
 
   function handleDebugShortcut(event) {
     if (!event.ctrlKey || !event.altKey || !event.shiftKey || String(event.key || "").toLowerCase() !== "t") {
+      return;
+    }
+    if (!(state.settings && state.settings.debugMode)) {
+      saveState.textContent = "调试模式未开启（通用偏好设置中开启后生效）";
       return;
     }
     if (!hasNativeBridge()) return;
@@ -2437,7 +3250,11 @@
           i += 1;
         }
         if (i < lines.length) i += 1;
-        if (/^(mermaid|plantuml|vega|vega-lite)$/i.test(lang)) {
+        if (lang && /^math$/i.test(lang) && state.settings && state.settings.codeBlockMath !== false) {
+          addBlock("math", "Math", startLine, renderMathBlock(code.join("\n")));
+          continue;
+        }
+        if (diagramsEnabled() && /^(mermaid|plantuml|vega|vega-lite)$/i.test(lang)) {
           addBlock("diagram", lang || "diagram", startLine, renderDiagram(lang, code.join("\n"), fenceInfo, fence.marker));
         } else {
           addBlock("code", lang || "code", startLine, renderCodeBlock(code.join("\n"), lang, "", fenceInfo, fence.marker));
@@ -2511,7 +3328,7 @@
         continue;
       }
 
-      if (/^>\s*\[![A-Za-z0-9_-]+\]/.test(line)) {
+      if ((state.settings && state.settings.gfmAlerts !== false) && /^>\s*\[![A-Za-z0-9_-]+\]/.test(line)) {
         var callout = [];
         while (i < lines.length && /^>/.test(lines[i])) {
           callout.push(lines[i].replace(/^>\s?/, ""));
@@ -2848,7 +3665,11 @@
           i += 1;
         }
         if (i < lines.length) i += 1;
-        if (/^(mermaid|plantuml|vega|vega-lite)$/i.test(lang)) {
+        if (lang && /^math$/i.test(lang) && state.settings && state.settings.codeBlockMath !== false) {
+          html.push(renderMathBlock(code.join("\n")));
+          continue;
+        }
+        if (diagramsEnabled() && /^(mermaid|plantuml|vega|vega-lite)$/i.test(lang)) {
           html.push(renderDiagram(lang, code.join("\n"), fenceInfo, fence.marker));
         } else {
           html.push(renderCodeBlock(code.join("\n"), lang, "", fenceInfo, fence.marker));
@@ -2895,7 +3716,7 @@
         i += 1;
         continue;
       }
-      if (/^>\s*\[![A-Za-z0-9_-]+\]/.test(line)) {
+      if ((state.settings && state.settings.gfmAlerts !== false) && /^>\s*\[![A-Za-z0-9_-]+\]/.test(line)) {
         var nestedCallout = [];
         while (i < lines.length && /^>/.test(lines[i])) {
           nestedCallout.push(lines[i].replace(/^>\s?/, ""));
@@ -2961,13 +3782,16 @@
   }
 
   function renderParagraph(lines, references, footnotes, renderContext) {
+    var softBr = !(state.settings && state.settings.showBr === false);
     var parts = [];
     (lines || []).forEach(function (line, index) {
       var hardBreak = index < lines.length - 1 ? getMarkdownHardBreakKind(line) : "";
-      var text = hardBreak ? stripMarkdownHardBreak(line, hardBreak) : line;
+      var text = hardBreak ? stripMarkdownHardBreak(line, hardBreak) : maybeUnicodePunct(line);
       parts.push(renderInline(text, references, footnotes, renderContext));
       if (index < lines.length - 1) {
-        parts.push(hardBreak ? "<br data-md-hard-break=\"" + hardBreak + "\">" : " ");
+        parts.push(hardBreak
+          ? "<br data-md-hard-break=\"" + hardBreak + "\">"
+          : (softBr ? "<br data-md-soft-break=\"true\">" : " "));
       }
     });
     return "<p>" + parts.join("") + "</p>";
@@ -3262,6 +4086,14 @@
     function holdCodeSpansAndMath(value) {
       var text = String(value == null ? "" : value);
       var mathEnabled = state.settings && state.settings.syntaxInlineMath !== false;
+      if (mathEnabled && state.settings.latexDelims) {
+        text = text.replace(/\\\(([^$\n]+?)\\\)/g, function (_, math) {
+          return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\">" + escapeHtml(math) + "</code>");
+        });
+        text = text.replace(/\\\[([^]+?)\\\]/g, function (_, math) {
+          return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\">" + escapeHtml(math) + "</code>");
+        });
+      }
       var output = "";
       var cursor = 0;
       while (cursor < text.length) {
@@ -3355,19 +4187,19 @@
         "\" data-md-footnote-index=\"" + ref.index +
         "\"><a href=\"#fn-" + escapeAttr(id) + "\">" + escapeHtml(label) + "</a></sup>");
     });
-    text = text.replace(/(^|[\s>])((?:https?:\/\/|mailto:)[^\s<]+)/g, function (_, lead, value) {
+    if (autolinkEnabled()) text = text.replace(/(^|[\s>])((?:https?:\/\/|mailto:)[^\s<]+)/g, function (_, lead, value) {
       var token = splitAutolinkToken(value);
       return lead + hold("<a href=\"" + (sanitizeUrl(token.href) || "#") +
         "\" data-md-autolink=\"true\" target=\"_blank\" rel=\"noopener noreferrer\">" + token.href + "</a>") + token.trailing;
     });
-    text = text.replace(/(^|[\s>])((?:www\.)[^\s<]+)/g, function (_, lead, value) {
+    if (autolinkEnabled()) text = text.replace(/(^|[\s>])((?:www\.)[^\s<]+)/g, function (_, lead, value) {
       var token = splitAutolinkToken(value);
       if (!/^www\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?:[/?#][^\s<]*)?$/i.test(token.href)) return lead + value;
       return lead + hold("<a href=\"" + (sanitizeUrl("https://" + token.href) || "#") +
         "\" data-md-autolink=\"true\" data-md-autolink-style=\"www\" data-md-autolink-raw=\"" + encodeDataAttr(token.href) +
         "\" target=\"_blank\" rel=\"noopener noreferrer\">" + token.href + "</a>") + token.trailing;
     });
-    text = text.replace(/(^|[\s>])([^\s<>]*@[^\s<>]+)/g, function (_, lead, value) {
+    if (autolinkEnabled()) text = text.replace(/(^|[\s>])([^\s<>]*@[^\s<>]+)/g, function (_, lead, value) {
       var token = splitAutolinkToken(value);
       if (!isMarkdownEmailAutolinkTarget(token.href)) return lead + value;
       return lead + hold("<a href=\"" + (sanitizeUrl("mailto:" + token.href) || "#") +
@@ -4305,6 +5137,7 @@
 
   function addRecentDocument(fileName, token) {
     if (!fileName || !token) return;
+    if (state.settings && state.settings.recordHistory === false) return;
     var next = {
       fileName: fileName,
       token: token,
@@ -4425,7 +5258,7 @@
     return {
       words: words,
       characters: String(markdown || "").length,
-      readMinutes: Math.max(1, Math.ceil(words / 240)),
+      readMinutes: Math.max(1, Math.ceil(words / clampNumber(state.settings && state.settings.readingWpm, 60, 1200, 382))),
       latinWords: latinMatches.length,
       cjkCharacters: cjkMatches.length,
     };
@@ -4747,6 +5580,21 @@
   }
 
   function applyHeading(level) {
+    if (state.settings && state.settings.headingStyle === "setext" && (level === 1 || level === 2)) {
+      var range = getSelectedLineRange();
+      var underlineChar = level === 1 ? "=" : "-";
+      var bodyLines = input.value.slice(range.start, range.end).split("\n")
+        .map(function (line) {
+          return line.replace(/^#{1,6}[ \t]+/, "").replace(/^(?:={2,}|-{2,})[ \t]*$/, "");
+        });
+      while (bodyLines.length && !bodyLines[bodyLines.length - 1].trim()) bodyLines.pop();
+      var next = bodyLines.map(function (line) {
+        if (!line.trim()) return line;
+        return line + "\n" + underlineChar.repeat(Math.max(3, line.length));
+      }).join("\n");
+      setInputValue(input.value.slice(0, range.start) + next + input.value.slice(range.end), range.start, range.start + next.length);
+      return;
+    }
     transformSelectedLines(function (line) {
       return "#".repeat(level) + " " + line.replace(/^#{1,6}\s+/, "").trim();
     });
@@ -4759,12 +5607,20 @@
   }
 
   function toggleQuote() {
+    if (state.settings && state.settings.strict && blockConflictForStrict("quote")) {
+      saveState.textContent = "严格模式：请先移除现有列表标记";
+      return;
+    }
     transformSelectedLines(function (line) {
       return /^>\s?/.test(line) ? line.replace(/^>\s?/, "") : "> " + line;
     });
   }
 
   function toggleLinePrefix(prefix) {
+    if (state.settings && state.settings.strict && blockConflictForStrict("list")) {
+      saveState.textContent = "严格模式：请先移除现有引用标记";
+      return;
+    }
     transformSelectedLines(function (line) {
       var escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       var re = new RegExp("^" + escaped);
@@ -4873,8 +5729,10 @@
   }
 
   function insertCodeBlock() {
-    insertBlock("```text\n\n```");
-    var pos = input.selectionStart + 8;
+    var settings = state.settings || {};
+    var autoLang = settings.autoLangWhen !== "never" && settings.defaultCodeLang ? settings.defaultCodeLang : "text";
+    insertBlock("```" + autoLang + "\n\n```");
+    var pos = input.selectionStart + 3 + autoLang.length + 1;
     input.setSelectionRange(pos, pos);
   }
 
@@ -4967,7 +5825,47 @@
     input.focus();
   }
 
-  function indentSourceLines(outdent) {
+  function currentSourceLine() {
+    var pos = input.selectionStart;
+    var value = input.value;
+    var lineStart = value.lastIndexOf("\n", Math.max(0, pos - 1)) + 1;
+    var lineEnd = value.indexOf("\n", pos);
+    if (lineEnd === -1) lineEnd = value.length;
+    return value.slice(lineStart, lineEnd);
+  }
+
+  function listContinuationFor(line) {
+    var text = String(line || "");
+    var ordered = /^(\s*)(\d+)([.)])(\s+)(.*)$/.exec(text);
+    if (ordered) {
+      var body = ordered[5];
+      if (!body.trim()) return "";
+      return ordered[1] + (Number(ordered[2]) + 1) + ordered[3] + " ";
+    }
+    var bullet = /^(\s*)([-+*])(\s+)(.*)$/.exec(text);
+    if (bullet) {
+      if (!bullet[4].trim()) return "";
+      return bullet[1] + bullet[2] + " ";
+    }
+    var quote = /^(\s*> ?)(.*)$/.exec(text);
+    if (quote) {
+      if (!quote[2].trim()) return "";
+      return quote[1];
+    }
+    return "";
+  }
+
+  function insideFencedCode() {
+    var before = input.value.slice(0, input.selectionStart);
+    var fences = before.match(/^\s*```/gm);
+    return !!(fences && fences.length % 2 === 1);
+  }
+
+  function indentSourceLines(outdent, unit) {
+    unit = clampNumber(unit || 2, 1, 8, 2);
+    var pad = "";
+    for (var p = 0; p < unit; p += 1) pad += " ";
+    var outdentRe = new RegExp("^ {" + unit + "}");
     var value = input.value;
     var start = input.selectionStart;
     var end = input.selectionEnd;
@@ -4983,16 +5881,16 @@
       var delta = 0;
       var next = line;
       if (outdent) {
-        if (/^  /.test(line)) {
-          next = line.slice(2);
-          delta = -2;
+        if (outdentRe.test(line)) {
+          next = line.slice(unit);
+          delta = -unit;
         } else if (/^\t/.test(line)) {
           next = line.slice(1);
           delta = -1;
         }
       } else {
-        next = "  " + line;
-        delta = 2;
+        next = pad + line;
+        delta = unit;
       }
       if (index === 0) deltaStart = delta;
       deltaEnd += delta;
@@ -5222,16 +6120,32 @@
     }
   }
 
-  var AUTO_PAIRS = { "(": ")", "[": "]", "{": "}", '"': "'", "'": "'", "`": "`" };
+  var AUTO_PAIR_BRACKETS = { "(": ")", "[": "]", "{": "}" };
+  var AUTO_PAIR_QUOTES = { '"': '"', "'": "'" };
+  var AUTO_PAIR_MARKDOWN = { "`": "`", "$": "$", "*": "*", "_": "_", "~": "~" };
+
+  function autoPairCloserFor(opener) {
+    if (Object.prototype.hasOwnProperty.call(AUTO_PAIR_BRACKETS, opener)) {
+      return state.settings && state.settings.autoPairBrackets !== false ? AUTO_PAIR_BRACKETS[opener] : null;
+    }
+    if (Object.prototype.hasOwnProperty.call(AUTO_PAIR_QUOTES, opener)) {
+      return state.settings && state.settings.autoPairBrackets !== false ? AUTO_PAIR_QUOTES[opener] : null;
+    }
+    if (Object.prototype.hasOwnProperty.call(AUTO_PAIR_MARKDOWN, opener)) {
+      return state.settings && state.settings.autoPairMarkdown !== false ? AUTO_PAIR_MARKDOWN[opener] : null;
+    }
+    return null;
+  }
 
   function handleSourceAutoPair(event) {
-    if (!(state.settings && state.settings.autoPair)) return;
+    if (!state.settings) return;
     var opener = event.key;
-    if (!(opener.length === 1 && Object.prototype.hasOwnProperty.call(AUTO_PAIRS, opener))) return;
+    if (!(opener.length === 1)) return;
+    var closer = autoPairCloserFor(opener);
+    if (!closer) return;
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     var start = input.selectionStart;
     var end = input.selectionEnd;
-    var closer = AUTO_PAIRS[opener];
     if (end !== start) {
       event.preventDefault();
       var selected = input.value.slice(start, end);
@@ -5348,9 +6262,23 @@
     } else if (mod && event.shiftKey && event.key === "Backspace") {
       event.preventDefault();
       deleteBlock();
+    } else if (event.key === "Enter" && !event.shiftKey && state.settings &&
+        state.settings.alignIndent !== false) {
+      var line = currentSourceLine();
+      var cont = listContinuationFor(line);
+      if (cont) {
+        event.preventDefault();
+        insertAtCursor("\n" + cont);
+        updateAll();
+        scheduleSave();
+      }
     } else if (event.key === "Tab") {
       event.preventDefault();
-      indentSourceLines(event.shiftKey);
+      if (event.shiftKey && state.settings && state.settings.codeShiftIndent === false) return;
+      var unit = insideFencedCode()
+        ? clampNumber(state.settings && state.settings.codeIndent, 2, 8, 4)
+        : clampNumber(state.settings && state.settings.indentSize, 2, 8, 2);
+      indentSourceLines(event.shiftKey, unit);
     }
   }
 
@@ -5372,6 +6300,11 @@
   function applyClipboardPaste(text, html, files) {
     text = String(text || "");
     html = String(html || "");
+    if (state.settings && state.settings.smartyMode === "paste" &&
+      (state.settings.smartQuotes || state.settings.smartDashes) &&
+      text.indexOf("`") === -1 && text.indexOf("$") === -1) {
+      text = convertSmartPunct(text);
+    }
     var selected = input.value.slice(input.selectionStart, input.selectionEnd);
     if (selected && /^(https?:\/\/|mailto:)\S+$/i.test(text.trim())) {
       var label = normalizeMarkdownInlineText(selected) || "link";
@@ -8226,8 +9159,13 @@
     event.preventDefault();
     var proceedWithDrop = function () {
       if (markdownFiles.length === 1 && supportedFiles.length === 1) {
-        readFile(markdownFiles[0], function (text) {
-          applyDroppedMarkdown(text, markdownFiles[0].name);
+        var file = markdownFiles[0];
+        var isMd = /\.(md|markdown)$/i.test(file.name || "");
+        var associate = isMd
+          ? (state.settings ? state.settings.dropMd !== "import" : true)
+          : (state.settings ? state.settings.dropImport === "open" : false);
+        readFile(file, function (text) {
+          applyDroppedMarkdown(text, file.name, associate);
         });
         return;
       }
@@ -8254,11 +9192,16 @@
     return /^image\//.test(file && file.type);
   }
 
-  function applyDroppedMarkdown(text, fileName) {
+  function applyDroppedMarkdown(text, fileName, associate) {
     input.value = String(text || "").replace(/\r\n?/g, "\n");
     docTitle.value = String(fileName || "Dropped file").replace(/\.(md|markdown|txt)$/i, "");
     updateAll();
-    markDocumentPersisted(fileName || "", "");
+    if (associate === false) {
+      state.currentFileName = "";
+      markDocumentPersisted("");
+    } else {
+      markDocumentPersisted(fileName || "", "");
+    }
     clearNativeCurrentFile();
     flushHistory("drop");
   }
@@ -8363,6 +9306,23 @@
     reader.readAsDataURL(file);
   }
 
+  function applyImageSrcRules(src) {
+    var value = String(src || "");
+    if (!value) return value;
+    var settings = state.settings || {};
+    var isNetwork = /^https?:\/\//i.test(value);
+    if (isNetwork && settings.imgNetwork === false) return value;
+    if (!isNetwork && settings.imgLocal === false) return value;
+    if (settings.imgEscape) {
+      value = value.replace(/ /g, "%20").replace(/\(/g, "%28").replace(/\)/g, "%29");
+    }
+    if (settings.imgDotSlash && settings.imageRefs && !isNetwork &&
+      !/^(?:\.\/|\.\.\/|[A-Za-z]:[\\/]|data:|file:)/i.test(value) && value.charAt(0) !== "/") {
+      value = "./" + value;
+    }
+    return value;
+  }
+
   function htmlToMarkdown(html) {
     var doc = new DOMParser().parseFromString(html, "text/html");
     function cleanText(value) {
@@ -8436,6 +9396,7 @@
       return line + nested;
     }
     function walk(node) {
+      if (node && node.nodeType === Node.ELEMENT_NODE && node.classList && node.classList.contains("eq-no")) return "";
       if (node.nodeType === Node.TEXT_NODE) return node.nodeValue || "";
       if (node.nodeType !== Node.ELEMENT_NODE) return "";
       var tag = node.tagName.toLowerCase();
@@ -8653,7 +9614,7 @@
           if (altKey === imageRefKey && imageRefStyle === "shortcut") return "![" + normalizeMarkdownInlineText(imageAlt) + "]";
           return "![" + normalizeMarkdownInlineText(imageAlt) + "][" + normalizeMarkdownLabel(imageRefId) + "]";
         }
-        return createMarkdownImage(imageAlt, imageSrc, imageTitle);
+        return createMarkdownImage(imageAlt, applyImageSrcRules(imageSrc), imageTitle);
       }
       if (tag === "pre") {
         if (node.getAttribute("data-md-code-style") === "indented") {
@@ -9074,6 +10035,7 @@
       callNativeBridge("saveMarkdownAs", {
         title: docTitle.value || "document",
         markdown: input.value,
+        ext: (state.settings && state.settings.defaultExt) || ".md",
       }).then(function (result) {
         if (!result || result.canceled) return;
         if (result.complete !== false) markDocumentPersisted(result.fileName || state.currentFileName, result.token || "");
@@ -9491,8 +10453,24 @@
     }
   }
 
-  function buildStandaloneHtmlExport() {
+  function buildStandaloneHtmlExport(bare) {
     var title = docTitle.value || "document";
+    if (bare) {
+      return [
+        "<!doctype html>",
+        "<html lang=\"en\">",
+        "<head>",
+        "<meta charset=\"utf-8\" />",
+        "<title>" + escapeHtml(title) + "</title>",
+        "</head>",
+        "<body>",
+        "<main class=\"markdown-body\">",
+        getExportBodyHtml(),
+        "</main>",
+        "</body>",
+        "</html>",
+      ].join("\n");
+    }
     var styles = [getExportCss()];
     if (exportKatexCssText) {
       styles.push(exportKatexCssText);
@@ -9523,7 +10501,13 @@
   }
 
   function getExportBodyHtml() {
-    return createExportPreviewClone({ disableChecks: true }).innerHTML;
+    var bodyNode = createExportPreviewClone({ disableChecks: true });
+    if (state.settings && state.settings.breakExport === "collapse") {
+      bodyNode.querySelectorAll("br[data-md-soft-break]").forEach(function (br) {
+        br.replaceWith(document.createTextNode(" "));
+      });
+    }
+    return bodyNode.innerHTML;
   }
 
   function getExportScript() {

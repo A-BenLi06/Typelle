@@ -19,6 +19,35 @@
         </nav>
       </header>
 
+      <div id="editorToolbar" class="editor-toolbar hidden" role="toolbar" aria-label="编辑器工具栏">
+        <button type="button" data-cmd="h1" title="一级标题 (Ctrl+1)">H1</button>
+        <button type="button" data-cmd="h2" title="二级标题 (Ctrl+2)">H2</button>
+        <button type="button" data-cmd="h3" title="三级标题 (Ctrl+3)">H3</button>
+        <span class="toolbar-sep"></span>
+        <button type="button" data-cmd="bold" title="加粗 (Ctrl+B)"><strong>B</strong></button>
+        <button type="button" data-cmd="italic" title="斜体 (Ctrl+I)"><em>I</em></button>
+        <button type="button" data-cmd="underline" title="下划线 (Ctrl+U)"><u>U</u></button>
+        <button type="button" data-cmd="strike" title="删除线"><s>S</s></button>
+        <button type="button" data-cmd="mark" title="高亮">H</button>
+        <button type="button" data-cmd="superscript" title="上标">x²</button>
+        <button type="button" data-cmd="subscript" title="下标">x₂</button>
+        <button type="button" data-cmd="code" title="行内代码 (Ctrl+E)">&lt;/&gt;</button>
+        <span class="toolbar-sep"></span>
+        <button type="button" data-cmd="bullet" title="无序列表">•≡</button>
+        <button type="button" data-cmd="ordered" title="有序列表">1≡</button>
+        <button type="button" data-cmd="task" title="任务列表">☑</button>
+        <button type="button" data-cmd="quote" title="引用 (Ctrl+Shift+Q)">❝</button>
+        <span class="toolbar-sep"></span>
+        <button type="button" data-cmd="link" title="链接 (Ctrl+L)">🔗</button>
+        <button type="button" data-cmd="image" title="图像">🖼</button>
+        <button type="button" data-cmd="table" title="表格">▦</button>
+        <button type="button" data-cmd="codeblock" title="代码块">{}</button>
+        <button type="button" data-cmd="inlineMath" title="内联公式">$x^2$</button>
+        <button type="button" data-cmd="mathblock" title="公式块">∑</button>
+        <button type="button" data-cmd="hr" title="水平分割线">―</button>
+        <button type="button" data-cmd="clearFormat" title="清除样式">⌫Format</button>
+      </div>
+
       <div class="workspace">
         <aside class="side-panel left-panel" aria-label="Navigation">
           <div class="panel-tabs">
@@ -347,29 +376,77 @@
         </div>
         <div class="prefs-content">
           <div class="prefs-page hidden" data-prefs-page="file">
-            <div class="settings-hint">自动保存与恢复</div>
-            <label class="settings-check">
-              <input id="settingsAutosave" type="checkbox" />
-              <span>自动保存（关闭后仅使用 Ctrl+S 保存）</span>
+            <div class="settings-hint">启动选项</div>
+            <label class="settings-row">
+              <span>启动选项</span>
+              <select id="settingsLaunch" aria-label="启动选项">
+                <option value="new">打开新文件</option>
+                <option value="reopen">打开上次的文件</option>
+              </select>
+              <output></output>
             </label>
-            <div class="settings-hint">未保存的草稿会在下次启动时自动恢复（默认开启）。</div>
+            <label class="settings-check">
+              <input id="settingsOutlineCollapse" type="checkbox" checked />
+              <span>允许折叠和展开侧边栏的大纲视图</span>
+            </label>
+            <label class="settings-row">
+              <span>默认文件类型 / 扩展名</span>
+              <select id="settingsDefaultExt" aria-label="默认文件类型">
+                <option value=".md">Markdown (.md)</option>
+                <option value=".markdown">Markdown (.markdown)</option>
+                <option value=".txt">纯文本 (.txt)</option>
+              </select>
+              <output></output>
+            </label>
+            <div class="settings-hint">保存 &amp; 恢复</div>
+            <label class="settings-check">
+              <input id="settingsAutosave" type="checkbox" checked />
+              <span>自动保存</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsAutosaveSwitch" type="checkbox" checked />
+              <span>切换文件时自动保存对上个文件的更改</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsRecordHistory" type="checkbox" checked />
+              <span>记录历史文件和文件夹</span>
+            </label>
+            <div class="settings-actions">
+              <button id="draftResetBtn" class="ghost-btn" type="button">重置本地草稿</button>
+              <button id="recentClearPrefsBtn" class="ghost-btn" type="button">清除历史文件记录</button>
+            </div>
+            <div class="settings-hint">当拖入文件/文件夹至窗口时</div>
+            <label class="settings-row">
+              <span>当拖入 Markdown 文件时</span>
+              <select id="settingsDropMd" aria-label="拖入 Markdown 文件时">
+                <option value="open">在编辑器中打开</option>
+                <option value="import">导入为纯文本</option>
+              </select>
+              <output></output>
+            </label>
+            <label class="settings-row">
+              <span>当拖入可被导入的文件时</span>
+              <select id="settingsDropImport" aria-label="拖入可导入文件时">
+                <option value="import">导入为纯文本</option>
+                <option value="open">在编辑器中打开</option>
+              </select>
+              <output></output>
+            </label>
+            <label class="settings-row">
+              <span>当拖入文件夹时</span>
+              <select id="settingsDropFolder" aria-label="拖入文件夹时" disabled>
+                <option>单文档模式（UWP 沙盒）</option>
+              </select>
+              <output></output>
+            </label>
+            <div class="settings-hint">文件树 / 文件库：本应用为单窗口单文档，无多文件侧栏（差异记录见 docs/typora-parity.md）。</div>
           </div>
+
           <div class="prefs-page hidden" data-prefs-page="editor">
+            <div class="settings-hint">默认缩进（只对通过菜单栏或快捷键生成的引用和列表有效）</div>
             <label class="settings-check">
-              <input id="settingsSpellcheck" type="checkbox" />
-              <span>拼写检查</span>
-            </label>
-            <label class="settings-check">
-              <input id="settingsTypewriter" type="checkbox" />
-              <span>打字机模式（始终保证光标在屏幕中部）</span>
-            </label>
-            <label class="settings-check">
-              <input id="settingsSourceLineNumbers" type="checkbox" />
-              <span>源代码模式显示行号</span>
-            </label>
-            <label class="settings-check">
-              <input id="settingsCodeLineNumbers" type="checkbox" checked />
-              <span>代码块显示行号</span>
+              <input id="settingsAlignIndent" type="checkbox" checked />
+              <span>对齐缩进</span>
             </label>
             <label class="settings-row">
               <span>默认缩进</span>
@@ -380,20 +457,128 @@
               </select>
               <output></output>
             </label>
+            <div class="settings-hint">使用成对的符号</div>
             <label class="settings-check">
-              <input id="settingsAutoPair" type="checkbox" checked />
-              <span>自动配对括号与引号（源代码模式）</span>
+              <input id="settingsAutoPairBrackets" type="checkbox" checked />
+              <span>匹配括号和引号</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsAutoPairMarkdown" type="checkbox" checked />
+              <span>匹配 Markdown 字符（$、*、_、~ 等）</span>
+            </label>
+            <div class="settings-hint">自动补全</div>
+            <label class="settings-check">
+              <input id="settingsEmoji" type="checkbox" checked />
+              <span>开启 Emoji 自动补全（:smile: → 😄）</span>
+            </label>
+            <div class="settings-hint">默认复制行为 (ctrl+c)</div>
+            <label class="settings-check">
+              <input id="settingsCopyMarkdown" type="checkbox" />
+              <span>当复制渲染文本时复制 Markdown 源码</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsCopyLine" type="checkbox" />
+              <span>复制或剪切时，若没有文字被选中，则复制或剪切光标所在的一整行</span>
+            </label>
+            <div class="settings-hint">默认换行符（新文件的默认换行符）</div>
+            <label class="settings-row">
+              <span>默认换行符</span>
+              <span class="mode-switch" role="radiogroup" aria-label="默认换行符">
+                <button id="settingsLf" class="segmented active" type="button" role="radio" aria-checked="true">LF (Unix Style)</button>
+                <button id="settingsCrlf" class="segmented" type="button" role="radio" aria-checked="false">CRLF (Windows Style)</button>
+              </span>
+              <output></output>
+            </label>
+            <div class="settings-hint">拼写检查（默认的拼写检查选项）</div>
+            <label class="settings-check">
+              <input id="settingsSpellcheck" type="checkbox" />
+              <span>拼写检查</span>
+            </label>
+            <label class="settings-row">
+              <span>拼写检查语言</span>
+              <select id="settingsSpellLang" aria-label="拼写检查语言">
+                <option value="auto">自动检测语言</option>
+                <option value="en">英语 (en)</option>
+              </select>
+              <output></output>
+            </label>
+            <div class="settings-hint">打字机模式</div>
+            <label class="settings-check">
+              <input id="settingsTypewriter" type="checkbox" />
+              <span>在打字机模式下，始终保证光标在屏幕中间</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsSourceLineNumbers" type="checkbox" />
+              <span>源代码模式显示行号</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsCodeLineNumbers" type="checkbox" checked />
+              <span>代码块显示行号</span>
             </label>
           </div>
+
           <div class="prefs-page hidden" data-prefs-page="images">
-            <div class="settings-hint">图片插入</div>
+            <div class="settings-hint">插入图片时…</div>
+            <label class="settings-check">
+              <input id="settingsImgLocal" type="checkbox" checked />
+              <span>对本地位置的图片应用上述规则</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsImgNetwork" type="checkbox" checked />
+              <span>对网络位置的图片应用上述规则</span>
+            </label>
+            <div class="settings-hint">图片语法偏好</div>
             <label class="settings-check">
               <input id="settingsImageRefs" type="checkbox" />
-              <span>粘贴/拖入图片时保留文件名引用（不内嵌 base64）</span>
+              <span>优先使用相对路径</span>
             </label>
+            <label class="settings-check">
+              <input id="settingsImgDotSlash" type="checkbox" disabled />
+              <span>为相对路径添加 ./</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsImgEscape" type="checkbox" checked />
+              <span>插入时自动转义图片 URL</span>
+            </label>
+            <div class="settings-hint">上传服务：UWP 沙盒内无外部上传服务（差异记录见 docs/typora-parity.md）。</div>
           </div>
+
           <div class="prefs-page" data-prefs-page="markdown">
+            <div class="settings-hint">Markdown 语法偏好（下面选项将在重启后生效；只对通过菜单栏或快捷键生成的引用和列表有效）</div>
+            <label class="settings-check">
+              <input id="settingsStrict" type="checkbox" />
+              <span>严格模式</span>
+            </label>
+            <label class="settings-row">
+              <span>标题样式</span>
+              <select id="settingsHeadingStyle" aria-label="标题样式">
+                <option value="atx">atx (#)</option>
+                <option value="setext">setext (===)</option>
+              </select>
+              <output></output>
+            </label>
+            <label class="settings-row">
+              <span>无序列表</span>
+              <select id="settingsListMarker" aria-label="无序列表">
+                <option value="-">-</option>
+                <option value="*">*</option>
+                <option value="+">+</option>
+              </select>
+              <output></output>
+            </label>
+            <label class="settings-row">
+              <span>有序列表</span>
+              <select id="settingsOrderedMarker" aria-label="有序列表">
+                <option value=".">1 . 2 . 3</option>
+                <option value=")">1 ) 2 ) 3</option>
+              </select>
+              <output></output>
+            </label>
             <div class="settings-hint">Markdown 扩展语法</div>
+            <label class="settings-check">
+              <input id="settingsAutolink" type="checkbox" checked />
+              <span>自动识别链接 （例: https://typora.io）</span>
+            </label>
             <label class="settings-check">
               <input id="settingsInlineMath" type="checkbox" checked />
               <span>内联公式（例： $\LaTeX$ ）</span>
@@ -410,48 +595,173 @@
               <input id="settingsHighlight" type="checkbox" checked />
               <span>高亮（例： ==key== ）</span>
             </label>
-            <div class="settings-hint">Markdown 语法偏好（只对菜单/快捷键生成的列表有效）</div>
+            <label class="settings-check">
+              <input id="settingsDiagrams" type="checkbox" checked />
+              <span>图表 （序列图、流程图 和 Mermaid 图）</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsGfmAlerts" type="checkbox" checked />
+              <span>Github 风格警报框（[!NOTE] 等）</span>
+            </label>
+            <div class="settings-hint">智能标点</div>
             <label class="settings-row">
-              <span>无序列表标记</span>
-              <select id="settingsListMarker" aria-label="无序列表标记">
-                <option value="-">-</option>
-                <option value="*">*</option>
-                <option value="+">+</option>
+              <span>转换方式</span>
+              <select id="settingsSmartyMode" aria-label="智能标点转换方式">
+                <option value="input">输入时转换</option>
+                <option value="paste">粘贴与输入时转换</option>
+                <option value="off">不转换</option>
+              </select>
+              <output></output>
+            </label>
+            <label class="settings-check">
+              <input id="settingsSmartQuotes" type="checkbox" />
+              <span>智能引号</span>
+            </label>
+            <label class="settings-row">
+              <span>引号样式</span>
+              <select id="settingsQuoteSingle" aria-label="单引号样式" disabled>
+                <option value="curly">'abc'（弯引号）</option>
+                <option value="straight">'abc'（直引号）</option>
+              </select>
+              <select id="settingsQuoteDouble" aria-label="双引号样式" disabled>
+                <option value="curly">"abc"（弯引号）</option>
+                <option value="straight">"abc"（直引号）</option>
+              </select>
+              <output></output>
+            </label>
+            <label class="settings-check">
+              <input id="settingsSmartDashes" type="checkbox" />
+              <span>智能破折号（-- → –，--- → —）</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsUnicodePunct" type="checkbox" />
+              <span>解析 Markdown 时允许并转化 Unicode 标点</span>
+            </label>
+            <div class="settings-hint">代码块</div>
+            <label class="settings-check">
+              <input id="settingsCodeWrap" type="checkbox" />
+              <span>代码块自动换行</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsCodeShiftIndent" type="checkbox" checked />
+              <span>使用 Shift+Tab 自动调整所选代码的缩进</span>
+            </label>
+            <label class="settings-row">
+              <span>代码缩进</span>
+              <select id="settingsCodeIndent" aria-label="代码缩进">
+                <option value="2">2 空格</option>
+                <option value="4" selected>4 空格</option>
+                <option value="8">8 空格</option>
               </select>
               <output></output>
             </label>
             <label class="settings-row">
-              <span>有序列表标记</span>
-              <select id="settingsOrderedMarker" aria-label="有序列表标记">
-                <option value=".">1 . 2 . 3</option>
-                <option value=")">1 ) 2 ) 3</option>
+              <span>默认的代码块语言</span>
+              <input id="settingsDefaultCodeLang" type="text" placeholder="（空）" aria-label="默认的代码块语言" />
+              <output></output>
+            </label>
+            <label class="settings-row">
+              <span>以下情况自动添加代码块语言</span>
+              <select id="settingsAutoLangWhen" aria-label="自动添加代码块语言">
+                <option value="md">当通过Markdown代码插入代码块</option>
+                <option value="never">从不自动添加</option>
               </select>
               <output></output>
             </label>
+            <div class="settings-hint">公式</div>
+            <label class="settings-check">
+              <input id="settingsMathInline" type="checkbox" checked />
+              <span>内联公式 （例： $\LaTeX$）</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsLatexDelims" type="checkbox" />
+              <span>LaTeX Math Delimiter \( \) \[ \]</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsCodeBlockMath" type="checkbox" checked />
+              <span>Code Block Math (```math 代码块)</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsPhysicsPkg" type="checkbox" />
+              <span>启用 physics 包（常用物理宏）</span>
+            </label>
+            <label class="settings-row">
+              <span>自动添加序号</span>
+              <select id="settingsMathNumbering" aria-label="公式自动编号">
+                <option value="none">不启用公式的自动编号</option>
+                <option value="doc">按文档顺序编号</option>
+              </select>
+              <output></output>
+            </label>
+            <div class="settings-actions">
+              <button id="enableMathBtn" class="ghost-btn" type="button">开启内联公式和代码块公式</button>
+            </div>
             <div class="settings-hint">空格与换行</div>
+            <label class="settings-row">
+              <span>空格</span>
+              <select id="settingsSpaces" aria-label="空格处理">
+                <option value="preserve">保留连续的空格</option>
+                <option value="collapse">合并连续的空格</option>
+              </select>
+              <output></output>
+            </label>
+            <label class="settings-check">
+              <input id="settingsShowBr" type="checkbox" checked />
+              <span>显示 &lt;br/&gt;（单个换行渲染为换行）</span>
+            </label>
             <label class="settings-check">
               <input id="settingsFirstLineIndent" type="checkbox" />
-              <span>首行缩进（段落首行缩进 2em）</span>
+              <span>编辑时：首行缩进（段落首行缩进 2em）</span>
+            </label>
+            <div class="settings-hint">导出与打印</div>
+            <label class="settings-row">
+              <span>导出时换行</span>
+              <select id="settingsBreakExport" aria-label="导出时换行处理">
+                <option value="preserve">保留连续的空格与单个换行</option>
+                <option value="collapse">合并换行为空格</option>
+              </select>
+              <output></output>
             </label>
           </div>
+
           <div class="prefs-page hidden" data-prefs-page="export">
-            <div class="settings-hint">导出入口在「文件」菜单：</div>
-            <div class="settings-hint">导出 HTML（Ctrl+Shift+E 菜单项）、导出纯文本、打印 / 导出 PDF（Ctrl+P）。</div>
-          </div>
-          <div class="prefs-page hidden" data-prefs-page="appearance">
-            <div class="settings-row">
-              <span>主题</span>
-              <div class="mode-switch" role="group" aria-label="主题">
-                <button id="settingsThemeLight" class="segmented" type="button">GitHub</button>
-                <button id="settingsThemeDark" class="segmented" type="button">Night</button>
-                <button id="settingsThemeNewsprint" class="segmented" type="button">Newsprint</button>
-                <button id="settingsThemePixyll" class="segmented" type="button">Pixyll</button>
-              </div>
-              <output></output>
+            <div class="settings-hint">支持的导出格式（文件菜单 → 导出）</div>
+            <div class="export-format-list">
+              <div class="export-format-item">PDF（打印 / 导出 PDF，Ctrl+P）</div>
+              <div class="export-format-item">HTML（含样式）</div>
+              <div class="export-format-item">HTML (without Styles)</div>
+              <div class="export-format-item">Word (.docx)</div>
             </div>
+            <div class="settings-hint">默认的导出文件夹</div>
+            <label class="settings-row">
+              <span>默认的导出文件夹</span>
+              <select id="settingsExportDirMode" aria-label="默认的导出文件夹">
+                <option value="auto">自动（与文档同目录）</option>
+                <option value="docs">文档库</option>
+              </select>
+              <output></output>
+            </label>
+            <div class="settings-hint">导出后</div>
+            <label class="settings-check">
+              <input id="settingsExportReveal" type="checkbox" />
+              <span>打开导出文件所在目录</span>
+            </label>
+            <div class="settings-hint">Pandoc：本应用直接生成 HTML/Word，不经 Pandoc（差异记录见 docs/typora-parity.md）。</div>
+          </div>
+
+          <div class="prefs-page hidden" data-prefs-page="appearance">
+            <div class="settings-hint">字体大小</div>
             <label class="settings-row">
               <span>字体大小</span>
-              <input id="settingsFontSize" type="range" min="14" max="22" step="1" />
+              <span class="mode-switch" role="radiogroup" aria-label="字体大小模式">
+                <button id="settingsFontAuto" class="segmented active" type="button" role="radio" aria-checked="true">自动（推荐）</button>
+                <button id="settingsFontCustom" class="segmented" type="button" role="radio" aria-checked="false">自定义</button>
+              </span>
+              <output></output>
+            </label>
+            <label class="settings-row">
+              <span>自定义字号</span>
+              <input id="settingsFontSize" type="range" min="14" max="22" step="1" disabled />
               <output id="settingsFontSizeValue"></output>
             </label>
             <label class="settings-row">
@@ -459,10 +769,29 @@
               <input id="settingsLineWidth" type="range" min="620" max="980" step="20" />
               <output id="settingsLineWidthValue"></output>
             </label>
-            <label class="settings-check">
-              <input id="settingsShowPanels" type="checkbox" />
-              <span>默认显示侧边栏（大纲）</span>
+            <div class="settings-hint">缩放</div>
+            <label class="settings-row">
+              <span>缩放</span>
+              <select id="settingsZoom" aria-label="缩放">
+                <option value="75">75%</option>
+                <option value="90">90%</option>
+                <option value="100" selected>100%</option>
+                <option value="110">110%</option>
+                <option value="125">125%</option>
+                <option value="150">150%</option>
+                <option value="175">175%</option>
+                <option value="200">200%</option>
+              </select>
+              <output></output>
             </label>
+            <div class="settings-actions">
+              <button id="zoomResetBtn" class="ghost-btn" type="button">重置缩放</button>
+            </div>
+            <label class="settings-check">
+              <input id="settingsCtrlWheelZoom" type="checkbox" checked />
+              <span>按住 Ctrl 时使用鼠标滑轮缩放</span>
+            </label>
+            <div class="settings-hint">状态栏</div>
             <label class="settings-check">
               <input id="settingsShowStatus" type="checkbox" />
               <span>显示状态栏</span>
@@ -471,21 +800,65 @@
               <input id="settingsAlwaysWordCount" type="checkbox" checked />
               <span>显示字符数与阅读时长</span>
             </label>
-          </div>
-          <div class="prefs-page hidden" data-prefs-page="general">
             <label class="settings-row">
-              <span>语言</span>
-              <span>简体中文</span>
+              <span>阅读速度</span>
+              <input id="settingsReadingWpm" type="number" min="60" max="1200" step="1" value="382" aria-label="阅读速度（词每分钟）" />
+              <span>词每分钟</span>
+              <button id="wpmResetBtn" class="ghost-btn" type="button">重置</button>
+              <output></output>
+            </label>
+            <div class="settings-hint">工具栏</div>
+            <label class="settings-check">
+              <input id="settingsShowToolbar" type="checkbox" />
+              <span>显示编辑器工具栏</span>
+            </label>
+            <div class="settings-hint">主题</div>
+            <label class="settings-row">
+              <span>主题</span>
+              <div class="mode-switch" role="group" aria-label="主题">
+                <button id="settingsThemeLight" class="segmented" type="button">Github</button>
+                <button id="settingsThemeDark" class="segmented" type="button">Night</button>
+                <button id="settingsThemeNewsprint" class="segmented" type="button">Newsprint</button>
+                <button id="settingsThemePixyll" class="segmented" type="button">Pixyll</button>
+              </div>
               <output></output>
             </label>
             <label class="settings-check">
-              <input id="settingsSpellcheck" type="checkbox" />
-              <span>拼写检查</span>
+              <input id="settingsDarkThemeToggle" type="checkbox" />
+              <span>在深色模式下使用独立的主题</span>
             </label>
+            <label class="settings-row">
+              <span>深色主题</span>
+              <select id="settingsDarkTheme" aria-label="深色主题" disabled>
+                <option value="night">Night</option>
+                <option value="newsprint">Newsprint</option>
+                <option value="pixyll">Pixyll</option>
+              </select>
+              <output></output>
+            </label>
+            <div class="settings-hint">窗口样式 / 主题文件夹：UWP 单一窗口样式（差异记录见 docs/typora-parity.md）。</div>
             <label class="settings-check">
-              <input id="settingsCrlf" type="checkbox" />
-              <span>默认换行符为 CRLF（新文件保存时生效）</span>
+              <input id="settingsShowPanels" type="checkbox" />
+              <span>默认显示侧边栏（大纲）</span>
             </label>
+          </div>
+
+          <div class="prefs-page hidden" data-prefs-page="general">
+            <label class="settings-row">
+              <span>语言</span>
+              <span>简体中文（本应用仅提供中文界面）</span>
+              <output></output>
+            </label>
+            <div class="settings-hint">快捷键</div>
+            <div class="settings-actions">
+              <button id="customShortcutsBtn" class="ghost-btn" type="button">自定义快捷键</button>
+            </div>
+            <div class="settings-hint">高级设置</div>
+            <label class="settings-check">
+              <input id="settingsDebug" type="checkbox" />
+              <span>开启调试模式（Ctrl+Alt+Shift+T 运行文件自检）</span>
+            </label>
+            <div class="settings-hint">更新 / 许可证 / 匿名数据 / 对话框重置：本应用为本地 UWP 应用，无更新与遥测服务，页面内对话框不记忆"不再提示"状态（差异记录见 docs/typora-parity.md）。</div>
           </div>
         </div>
       </div>

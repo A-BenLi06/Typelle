@@ -974,7 +974,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /applyClipboardPaste/i, `${configuration}|${platform} packaged rich HTML paste router`);
   assertText(appJs, /htmlToMarkdown\(html\)/i, `${configuration}|${platform} packaged rich HTML paste conversion`);
   assertText(appJs, /createMarkdownLink\(content,\s*href(?:,|\))/i, `${configuration}|${platform} packaged safe rich HTML link paste conversion`);
-  assertText(appJs, /createMarkdownImage\(imageAlt,\s*imageSrc,\s*imageTitle\)/i, `${configuration}|${platform} packaged safe rich HTML image paste conversion`);
+  assertText(appJs, /createMarkdownImage\(imageAlt,\s*applyImageSrcRules\(imageSrc\),\s*imageTitle\)/i, `${configuration}|${platform} packaged safe rich HTML image paste conversion`);
   assertText(appJs, /createMarkdownLink/i, `${configuration}|${platform} packaged safe Markdown link formatter`);
   assertText(appJs, /createMarkdownImage/i, `${configuration}|${platform} packaged safe Markdown image formatter`);
   assertText(appJs, /renderWikiEmbedHtml/i, `${configuration}|${platform} packaged Obsidian wiki embed renderer`);

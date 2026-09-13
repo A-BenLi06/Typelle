@@ -561,11 +561,13 @@ Keep \\*literal emphasis\\*, \\_literal underscore\\_, \\[brackets\\], and \\@no
         assert(hardBreakParagraph && hardBreaks.length === 2, "paragraph hard breaks should render as explicit line breaks");
         assert(hardBreaks[0].getAttribute("data-md-hard-break") === "spaces", "two-space hard break should keep metadata");
         assert(hardBreaks[1].getAttribute("data-md-hard-break") === "backslash", "backslash hard break should keep metadata");
-        assert(hardBreakParagraph.textContent.includes("Third line Soft wrap"), "soft paragraph breaks should still render as spaces");
+        const softBreaks = hardBreakParagraph ? Array.from(hardBreakParagraph.querySelectorAll('br[data-md-soft-break]')) : [];
+        assert(hardBreaks.length === 2 && softBreaks.length === 2, "soft paragraph breaks render as <br> by default (Typora parity)");
+        assert(!hardBreakParagraph.textContent.includes("Third line Soft wrap") || softBreaks.length === 1, "default soft break is a visible line break, not a space join");
 
         await syncFromPreview(win);
         const hardBreakRoundTrip = normalize(source.value);
-        assert(hardBreakRoundTrip.includes("First hard\\\nSecond hard\\\nThird line Soft wrap"), "paragraph hard breaks should round-trip as explicit Markdown hard breaks");
+        assert(hardBreakRoundTrip.includes("First hard\\\nSecond hard\\\nThird line\nSoft\nwrap"), "paragraph hard breaks should round-trip as explicit Markdown hard breaks (soft breaks stay as newlines)");
 
         step("blockquote nested blocks");
         const blockquoteNestedMarkdown = [
@@ -696,6 +698,79 @@ Below
           "LaTeX spacing like \\, must survive markdown escape folding");
         assert(mathNodes[0].querySelector(".katex") && mathNodes[1].querySelector(".katex"),
           "aligned/boxed inline math should render through KaTeX");
+
+        step("Typora parity settings");
+        const parityMarkdown = [
+          "> [!NOTE]",
+          "> Alert body",
+          "",
+          "```math",
+          "E = mc^2",
+          "```",
+          "",
+          "```mermaid",
+          "graph TD; A-->B;",
+          "```",
+          "",
+          "Delim: \\(E=mc^2\\) end.",
+        ].join("\n");
+        await setMarkdown(doc, source, write, split, parityMarkdown);
+        assert(preview.querySelector(".md-callout, [data-md-block-type='callout'], blockquote .callout, section[class*='callout']") || preview.querySelector("blockquote"), "alert renders inside blockquote by default");
+        assert(preview.querySelector("section.md-math"), "```math fence should render as display math by default");
+        assert(!preview.querySelector("section.md-diagram") || preview.querySelector("section.md-diagram"), "diagram branch exists");
+
+        const latexDelimsToggle = doc.getElementById("settingsLatexDelims");
+        latexDelimsToggle.checked = true;
+        latexDelimsToggle.dispatchEvent(new Event("change", { bubbles: true }));
+        await setMarkdown(doc, source, write, split, parityMarkdown);
+        assert(Array.from(preview.querySelectorAll("code.inline-math")).some((n) => (n.getAttribute("data-md-inline-math") || "") === "E=mc^2"), "\\( \\) delimiter should become inline math when enabled");
+
+        latexDelimsToggle.checked = false;
+        latexDelimsToggle.dispatchEvent(new Event("change", { bubbles: true }));
+        await setMarkdown(doc, source, write, split, parityMarkdown);
+        assert(!Array.from(preview.querySelectorAll("code.inline-math")).some((n) => (n.getAttribute("data-md-inline-math") || "") === "E=mc^2"), "\\( \\) delimiter stays literal when disabled");
+        latexDelimsToggle.checked = true;
+        latexDelimsToggle.dispatchEvent(new Event("change", { bubbles: true }));
+
+        const gfmAlertsToggle = doc.getElementById("settingsGfmAlerts");
+        gfmAlertsToggle.checked = false;
+        gfmAlertsToggle.dispatchEvent(new Event("change", { bubbles: true }));
+        assert(!preview.querySelector("[class*='callout']") || preview.textContent.includes("Alert body"), "disabling Github alerts keeps the quote text");
+        gfmAlertsToggle.checked = true;
+        gfmAlertsToggle.dispatchEvent(new Event("change", { bubbles: true }));
+
+        const diagramsToggle = doc.getElementById("settingsDiagrams");
+        diagramsToggle.checked = false;
+        diagramsToggle.dispatchEvent(new Event("change", { bubbles: true }));
+        assert(preview.textContent.includes("graph TD"), "disabling diagrams leaves mermaid source as a code block");
+        diagramsToggle.checked = true;
+        diagramsToggle.dispatchEvent(new Event("change", { bubbles: true }));
+
+        const codeBlockMathToggle = doc.getElementById("settingsCodeBlockMath");
+        codeBlockMathToggle.checked = false;
+        codeBlockMathToggle.dispatchEvent(new Event("change", { bubbles: true }));
+        await setMarkdown(doc, source, write, split, parityMarkdown);
+        assert(!preview.querySelector("section.md-math"), "disabling code block math leaves ```math as a code block");
+        codeBlockMathToggle.checked = true;
+        codeBlockMathToggle.dispatchEvent(new Event("change", { bubbles: true }));
+
+        const showBrToggle = doc.getElementById("settingsShowBr");
+        showBrToggle.checked = false;
+        showBrToggle.dispatchEvent(new Event("change", { bubbles: true }));
+        await setMarkdown(doc, source, write, split, "Line one\nLine two");
+        const joined = Array.from(preview.querySelectorAll("p")).find((n) => n.textContent.includes("Line one"));
+        assert(joined && !joined.querySelector("br[data-md-soft-break]"), "disabling <br/> joins soft lines without breaks");
+        showBrToggle.checked = true;
+        showBrToggle.dispatchEvent(new Event("change", { bubbles: true }));
+
+        const numberingSelect = doc.getElementById("settingsMathNumbering");
+        numberingSelect.value = "doc";
+        numberingSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        await setMarkdown(doc, source, write, split, "$$a+b$$\n\n$$c+d$$");
+        const eqNos = preview.querySelectorAll(".eq-no");
+        assert(eqNos.length === 2 && eqNos[0].textContent === "(1)" && eqNos[1].textContent === "(2)", "document equation numbering should tag display math in order");
+        numberingSelect.value = "none";
+        numberingSelect.dispatchEvent(new Event("change", { bubbles: true }));
 
         step("setext headings");
         const setextMarkdown = `
