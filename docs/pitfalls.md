@@ -301,3 +301,12 @@
 - 证据: rel(195,1070)、rel(1660,519) 两次落空；换算后 rel(1690,573) 一次命中 recent 卡片、rel(1108,318) 命中对话框"不保存"。
 - 类型: 环境特有
 - 状态: 已规避（工具坐标规范）
+
+### PIT-030 · 偏好面板不能滚动/各页宽度不一：min() 函数 + grid 隐式行两个 EdgeHTML 陷阱叠加
+- 发现: 2026-09-13（用户反馈"设置界面不是全屏、宽度每个tab都不一样、不能翻页"）
+- 现象: 偏好设置面板被内容撑到视口之外（真机 904px 视口里面板高 1889px），prefs-content 永不溢出因此无法滚动；面板宽度塌成内容宽，七个 tab 宽度各不相同。
+- 根因: 其一，.prefs-panel 的 max-height/width 用了 min(A, calc(B))——EdgeHTML 不支持 min()/max() 函数（PIT-010 同族），整条声明被丢弃，容器高度无上限；其二，改用 height:100% 后 .modal 是 display:grid，隐式行按内容自适应，百分比高度参照循环退化，height:100% 解析为 auto，面板仍被内容撑开。
+- 对策: 尺寸基线一律用纯值/calc（width: Xpx + max-width: calc(...) 两段式）；全屏面板容器用 display:block + 子级 width/height:100%（避免 grid 隐式行），并给滚动容器显式 min-height:0 + overflow-y:auto；styles.css 全库清理无兜底的 min()/max()（@supports 守卫的增强块除外）。CDP 探针取证: contentScroll 1889 > clientHeight 904、scrollable:true（tools/prefs-scroll-probe.mjs）。
+- 证据: 本次提交 styles.css diff + docs/captures/prefs/prefs-scroll-bottom.png（滚动到底的 Markdown 页全屏截图）。
+- 类型: 项目特有
+- 状态: 已解决（本次提交）

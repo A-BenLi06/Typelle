@@ -219,6 +219,7 @@
   var settingsDarkThemeToggle = document.getElementById("settingsDarkThemeToggle");
   var settingsDarkTheme = document.getElementById("settingsDarkTheme");
   var customShortcutsBtn = document.getElementById("customShortcutsBtn");
+  var prefsSearch = document.getElementById("prefsSearch");
   var settingsDebug = document.getElementById("settingsDebug");
   var editorToolbar = document.getElementById("editorToolbar");
   var settingsFirstLineIndent = document.getElementById("settingsFirstLineIndent");
@@ -1304,6 +1305,9 @@
     settingsDebug.addEventListener("change", function () {
       updateSetting("debugMode", settingsDebug.checked);
     });
+    if (prefsSearch) {
+      prefsSearch.addEventListener("input", applyPrefsSearch);
+    }
     customShortcutsBtn.addEventListener("click", openShortcuts);
     draftResetBtn.addEventListener("click", function () {
       confirmDialog("重置本地草稿？下次启动将加载欢迎文档。", "重置").then(function (ok) {
@@ -1374,6 +1378,10 @@
         document.querySelectorAll(".prefs-page").forEach(function (page) {
           page.classList.toggle("hidden", page.getAttribute("data-prefs-page") !== target);
         });
+        if (prefsSearch) {
+          prefsSearch.value = "";
+          applyPrefsSearch();
+        }
       });
     });
     input.addEventListener("scroll", function () {
@@ -2612,10 +2620,27 @@
     updateLineGutter();
   }
 
+  function applyPrefsSearch() {
+    if (!prefsSearch) return;
+    var query = String(prefsSearch.value || "").trim().toLowerCase();
+    var active = document.querySelector(".prefs-page:not(.hidden)");
+    if (!active) return;
+    var children = active.children;
+    for (var i = 0; i < children.length; i += 1) {
+      var node = children[i];
+      var text = String(node.textContent || "").toLowerCase();
+      node.classList.toggle("search-hide", query !== "" && text.indexOf(query) === -1);
+    }
+  }
+
   function openSettings() {
     updateSettingsControls();
     settingsModal.classList.remove("hidden");
-    settingsFontSize.focus();
+    if (prefsSearch) {
+      prefsSearch.value = "";
+      applyPrefsSearch();
+      prefsSearch.focus();
+    }
   }
 
   function closeSettings() {

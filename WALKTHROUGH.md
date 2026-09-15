@@ -272,3 +272,10 @@
 - 坑: 教训(未立PIT): 大规模脚本改文件时 rep 锚点参数名笔误(fileName/name)造成函数体引用断裂, node --check 无法发现(引用的是 window.name 全局), 冒烟在相关用例处才暴露——参数改名必须全文件检索函数体
 - next: 真机解锁后可人工翻看七页面板; tools/prefs-shots.mjs 可随时重拍面板截图存档
 
+### WT-026 · 2026-09-15T17:02:44Z · 偏好设置界面重做：全屏+可滚动+统一760px列宽+设置搜索+分区标题（修 EdgeHTML min() 与 grid 隐式行两个滚动杀手）；全库 min()/max() 清理
+- agent: ZCode
+- local: 2026-09-16 01:02:44 +0800
+- done: 用户反馈设置界面不是全屏/各tab宽度不一/不能翻页/样式粗糙。根因(1) 面板 max-height/width 用 min(A, calc(B))——EdgeHTML 不支持该函数，声明整条丢弃→容器无高度上限→prefs-content 永不溢出→无法滚动，宽度塌成内容宽→各页宽度不一（PIT-010 同族再犯）；根因(2) 改 height:100% 后 .modal 是 display:grid，隐式行按内容自适应使百分比高度循环退化仍为 auto。修复: #settingsModal 改 display:block，.prefs-panel width/height 100% + overflow:hidden，prefs-content 显式 min-height:0 + overflow-y:auto，页面内容列统一 max-width 760px 居中；styles.css 全库把 14 处 min(A, calc(B)) 宽度改两段式（width 纯值 + max-width calc）、3 处 max-height 改纯 calc/vh（无兜底的才清，带纯值基线+@supports 增强的刻意模式保留）；settings-row 从 grid minmax/1fr 改 flexbox（AGENTS 禁 grid 1fr）。打磨: 左侧导航加设置搜索框（实时过滤当前页行/分区，切页自动清空，openSettings 聚焦搜索框）、导航项 accent 左条高亮、分区标题化（settings-hint 升级为粗体+分隔线）、行 hover、控件统一宽度、dialog/shortcuts 面板加宽、全局 button cursor+focus-visible 轮廓。取证: tools/prefs-scroll-probe.mjs CDP 度量 panel 904=视口、contentScroll 1889>client 904、scrollable:true，滚动到底截图 docs/captures/prefs/prefs-scroll-bottom.png。门禁: 冒烟+回归+六目标打包全绿；已部署真机。登记 PIT-030。
+- 坑: PIT-030 新登记: min()/max() 函数与 grid 隐式行两个 EdgeHTML 陷阱叠加造成面板不可滚动/宽度漂移; 对策=纯值+calc 两段式、全屏容器用 block 布局
+- next: 真机解锁后人工过一遍七页观感; 后续可给设置项加图标与键盘上下键导航
+
