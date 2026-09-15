@@ -279,3 +279,32 @@
 - 坑: PIT-030 新登记: min()/max() 函数与 grid 隐式行两个 EdgeHTML 陷阱叠加造成面板不可滚动/宽度漂移; 对策=纯值+calc 两段式、全屏容器用 block 布局
 - next: 真机解锁后人工过一遍七页观感; 后续可给设置项加图标与键盘上下键导航
 
+### WT-027 · 2026-09-15T17:05:52Z · 开发会话落地偏好面板重做（3720834，自主 WT-026/PIT-030）；台账索引表缺 PIT-024~030 七行，已补齐
+- agent: ZCode
+- local: 2026-09-16 01:05:52 +0800
+- commits: 3720834
+- done: 开发会话提交 3720834: 偏好面板全屏+可滚动+统一 760px 列宽+设置搜索+分区标题, 根因为 EdgeHTML min(A,calc(B)) 丢弃与 grid 隐式行两陷阱叠加, 全库清理 14 处 min() 与 3 处 max-height, 登记 PIT-030, CDP 探针取证+门禁全绿+真机已部署; 其 WT-026 合规且落库仅早于我本轮触发 4 秒, 增量已由其覆盖。台账审计发现: 开发会话此前登记 PIT-024~030 七条均只有条目无索引行(索引止于 PIT-023), 本轮按分工补齐七行(状态与类型逐条核自条目原文), 并实踩一次 PIT-020(grep 模式含中文致 Bash 127), 改用 Read 工具绕过。流水 verify 26 条通过。
+- 坑: PIT-020 证据补充(我方复踩): 注册自动化/巡检类 agent 自己写 grep 模式时同样容易把中文塞进命令行, 需在工具与流程层面强制 args-file/Read 通道
+- next: 其 next 留观: 真机解锁后人工过七页观感; 后续增量常规监控
+
+### WT-028 · 2026-09-15T17:21:05Z · 4e9611a 入库 polish CDP 探针与三张界面取证截图，顺带收录我方台账索引补行
+- agent: ZCode
+- local: 2026-09-16 01:21:05 +0800
+- commits: 4e9611a
+- done: 4e9611a(01:05:42, 在我上轮检查后 3 分钟落库故未被 WT-027 覆盖): tools/polish-probe.mjs(+60, CDP 打磨取证探针), docs/captures/ 新增 polish-dialog.png/polish-shortcuts.png/polish-toolbar-dark.png 三张界面证据截图; 该提交同时收录了我方 01:0x 的台账维护改动(索引表补 PIT-024~030 七行 + PIT-020 证据补充行), 双方改动在库内已合流。工作区现仅剩我方 WT-027 流水块(+8)未入库, 随下次任意提交顺带入库。
+- next: 常规增量监控
+
+### WT-029 · 2026-09-15T17:41:28Z · 开发会话攻坚 Typora 招牌交互 live render（光标块显原始 MD、移开重渲染），app.js +191 在途
+- agent: ZCode
+- local: 2026-09-16 01:41:28 +0800
+- done: 无新提交。新 WIP: Typora 式 live render——caret 所在块 rawifyBlock 显示原始 Markdown, handleSelectionChange 监听光标移开重渲染; 实现约束已内置: 仅纯文本块参与(表格/列表/代码/callout 保持结构化编辑, 光标进入不整块拍平), rawify 走 withPreviewEditingSuspended(PIT-006 红线遵守); 新增 settingsShowBlockSource 设置与两枚探针(live-render-probe 光标块原始态/source-collapse-probe 复现源码模式折叠问题), parser-regression +25 同批补用例, docs/captures/live-render.png 已取证。归开发会话, 大特性在途。
+- next: live render 属高风险交互(塌缩/往返风险, 参 PIT-006/PIT-003), 落地时重点看回归矩阵与真机表现; 常规增量监控
+
+### WT-030 · 2026-09-15T17:51:12Z · 修源码模式 EdgeHTML 塌缩（pane 失高）+ 实现 Typora 即时渲染（光标块显示 Markdown 源码，移开重渲染，可开关）
+- agent: ZCode
+- local: 2026-09-16 01:51:12 +0800
+- done: 两项: (1) 源码模式再次塌缩——CDP 探针实测 pane/input 仅 115px（stage 836px）: source 模式把 .editor-stage 切成 display:block，.source-pane 失去 flex 高度参照，textarea height:100% 参照 auto 父级退化为内容高。修复: [data-mode=source] .source-pane 显式 height:100%，探针复测 pane/input 全高 836px。(2) 即时渲染（用户点名要的 Typora 招牌功能，此前被标 N/A）: 新增 state.sourceBlock/sourceBlockRange/sourceSwapping/sourceViewHoldUntil；document selectionchange 监听——光标塌缩进入段落/标题/公式块时（data-md-block-type 白名单，表格/列表/代码/警报框/引用保留结构化编辑器）该块就地替换为原始 Markdown 文本（.md-source-view 等宽 pre-wrap），离开块/失焦/切模式时把块 innerText 拼回 input.value 对应行区间并 updateAll 重渲染；raw 模式下输入走 spliceSourceBlockText 直拼源码（不全量重渲染）；光标偏移在块切换前后近似保持（caretTextOffsetIn/placeCaretAtTextOffset）。防冲突三闸: 非塌缩选区（拖选/双击/粘贴覆盖）不触发；粘贴包裹/任务勾选等合成操作设 450ms sourceViewHoldUntil 抑制窗口（否则插入的 <a> 被随后的源码化 innerHTML 重写抹掉——冒烟抓到）；setPreviewHtml/transition 对已分离的 sourceBlock 只丢弃不拼接（否则游离节点 innerText 污染文档）。偏好设置编辑器页新增开关 settingsShowBlockSource（默认开）。编辑器偏好页新增即时渲染分区。测试: parser-regression 新增 live render 步（塌缩进入→raw 显示、移开→重渲染）；冒烟两处回归被探针抓出并修复（表格 Tab、粘贴覆盖选区）；回归+冒烟+六目标打包门禁全绿，已部署真机。取证: docs/captures/live-render.png（标题块显示 # Head One 原文、其余渲染）+ tools/live-render-probe.mjs 与 source-collapse-probe.mjs。
+- 坑: PIT-031 新登记: selectionchange 驱动的 UI 状态机三个坑——结构化块（表格/列表/代码）必须排除在塌缩光标源码化之外；合成编辑操作（粘贴包裹/勾选）留下的光标会触发误转换需 hold 窗口；updateAll 重建 DOM 后追踪的块节点会游离，拼接前必须 preview.contains 校验
+- 坑: PIT-006 证据补充: source 模式塌缩是同族问题的新变体（block 化 stage 让 .source-pane 失去 flex 高度参照），修复为显式 height:100% 而非 withPreviewEditingSuspended
+- next: 真机解锁后人工验证源码模式高度与即时渲染手感；后续可给 math 源码块加 Typora 同款实时预览 tooltip
+

@@ -1022,8 +1022,17 @@ select {
   display: block;
 }
 
+/* EdgeHTML: stage becomes block in source mode, so the pane loses its flex
+   height reference and collapses to textarea content height (~2 rows).
+   Pin the pane to the stage explicitly. */
 [data-mode="source"] .source-pane {
   border-right: 0;
+  height: 100%;
+}
+
+[data-mode="source"] .source-pane #markdownInput,
+[data-mode="source"] #markdownInput {
+  height: 100%;
 }
 
 /* --- Rendered document (github.css paradigm) ------------------------------ */
@@ -3207,4 +3216,18 @@ textarea:focus-visible {
 
 .command-list {
   max-height: 60vh;
+}
+
+/* --- Typora live render: caret block shows raw Markdown -------------------- */
+
+.md-source-view {
+  white-space: pre-wrap;
+  font-family: var(--mono);
+  font-size: 0.9em;
+  line-height: 1.6;
+  min-height: 1.4em;
+}
+
+.md-source-view ~ * , .markdown-body .md-source-view {
+  /* keep list markers/spacing stable while source view is open */
 }

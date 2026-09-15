@@ -221,6 +221,7 @@
   var customShortcutsBtn = document.getElementById("customShortcutsBtn");
   var prefsSearch = document.getElementById("prefsSearch");
   var settingsDebug = document.getElementById("settingsDebug");
+  var settingsShowBlockSource = document.getElementById("settingsShowBlockSource");
   var editorToolbar = document.getElementById("editorToolbar");
   var settingsFirstLineIndent = document.getElementById("settingsFirstLineIndent");
   var settingsImageRefs = document.getElementById("settingsImageRefs");
@@ -910,6 +911,7 @@
     input.addEventListener("cut", handleSourceCopyCut);
     document.addEventListener("copy", handleMarkdownCopy);
     document.addEventListener("wheel", handleCtrlWheel, { passive: false });
+    document.addEventListener("selectionchange", handleSelectionChange);
     shortcutsList.addEventListener("click", function (event) {
       var button = event.target && event.target.closest ? event.target.closest(".shortcut-rebind") : null;
       if (!button) return;
@@ -1304,6 +1306,13 @@
     });
     settingsDebug.addEventListener("change", function () {
       updateSetting("debugMode", settingsDebug.checked);
+    });
+    settingsShowBlockSource.addEventListener("change", function () {
+      var enabled = settingsShowBlockSource.checked;
+      updateSetting("showBlockSource", enabled);
+      if (!enabled && state.sourceBlock) {
+        transitionSourceView(null);
+      }
     });
     if (prefsSearch) {
       prefsSearch.addEventListener("input", applyPrefsSearch);
@@ -2013,6 +2022,10 @@
     withPreviewEditingSuspended(function () {
       preview.innerHTML = html;
     });
+    if (state.sourceBlock && !preview.contains(state.sourceBlock)) {
+      state.sourceBlock = null;
+      state.sourceBlockRange = null;
+    }
   }
 
   // KaTeX's stylesheet is cached at startup so self-contained HTML exports can
@@ -2499,6 +2512,7 @@
       showToolbar: settings.showToolbar === true,
       darkThemeToggle: settings.darkThemeToggle === true,
       debugMode: settings.debugMode === true,
+      showBlockSource: settings.showBlockSource !== false,
       shortcuts: normalizeShortcutMap(settings.shortcuts),
       darkTheme: ["night", "newsprint", "pixyll"].indexOf(settings.darkTheme) !== -1 ? settings.darkTheme : "night",
     };
@@ -2599,6 +2613,7 @@
     settingsDarkTheme.value = state.settings.darkTheme;
     settingsDarkTheme.disabled = !state.settings.darkThemeToggle;
     settingsDebug.checked = Boolean(state.settings.debugMode);
+    settingsShowBlockSource.checked = Boolean(state.settings.showBlockSource !== false);
     settingsLf.classList.toggle("active", !state.settings.crlf);
     settingsCrlf.classList.toggle("active", Boolean(state.settings.crlf));
     settingsLf.setAttribute("aria-checked", state.settings.crlf ? "false" : "true");
@@ -5328,6 +5343,10 @@
   }
 
   function updateVisualInlineToolbar() {
+    if (state.sourceBlock) {
+      hideVisualInlineToolbar();
+      return;
+    }
     if (state.mode !== "write" || visualInlineToolbar.matches(":hover")) return;
     var range = getVisualSelectionRange();
     if (!range) {
@@ -6364,8 +6383,190 @@
     return insertedImage;
   }
 
+  // ---- Typora live render: the block under the caret shows raw Markdown ----
+  function caretTextOffsetIn(root) {
+    var selection = window.getSelection();
+    if (!selection || !selection.rangeCount) return 0;
+    var range = selection.getRangeAt(0);
+    if (!root.contains(range.startContainer)) return 0;
+    var pre = document.createRange();
+    pre.selectNodeContents(root);
+    try {
+      pre.setEnd(range.startContainer, range.startOffset);
+    } catch (error) {
+      return 0;
+    }
+    return pre.toString().length;
+  }
+
+  function placeCaretAtTextOffset(root, offset) {
+    var selection = window.getSelection();
+    if (!selection) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var node;
+    var remaining = Math.max(0, offset);
+    while ((node = walker.nextNode())) {
+      var len = node.nodeValue.length;
+      if (remaining <= len) {
+        var range = document.createRange();
+        range.setStart(node, remaining);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        return;
+      }
+      remaining -= len;
+    }
+    var endRange = document.createRange();
+    endRange.selectNodeContents(root);
+    endRange.collapse(false);
+    selection.removeAllRanges();
+    selection.addRange(endRange);
+  }
+
+  function blockLineRange(block) {
+    var start = Number(block.getAttribute("data-md-line"));
+    if (!isFinite(start)) return null;
+    var lines = input.value.split("\n");
+    var endExclusive = lines.length;
+    var node = block.nextElementSibling;
+    while (node) {
+      var line = node.getAttribute && node.getAttribute("data-md-line");
+      if (line !== null && line !== undefined && line !== "") {
+        endExclusive = Number(line);
+        break;
+      }
+      node = node.nextElementSibling;
+    }
+    if (!isFinite(endExclusive) || endExclusive > lines.length) endExclusive = lines.length;
+    while (endExclusive > start + 1 && String(lines[endExclusive - 1] || "").trim() === "") endExclusive -= 1;
+    if (start >= endExclusive) return null;
+    return { start: start, end: endExclusive };
+  }
+
+  function rawifyBlock(block, caretOffset) {
+    var range = blockLineRange(block);
+    if (!range) return false;
+    var raw = input.value.split("\n").slice(range.start, range.end).join("\n");
+    state.sourceBlock = block;
+    state.sourceBlockRange = range;
+    withPreviewEditingSuspended(function () {
+      block.innerHTML = escapeHtml(raw);
+      block.classList.add("md-source-view");
+    });
+    placeCaretAtTextOffset(block, caretOffset || 0);
+    return true;
+  }
+
+  function transitionSourceView(target) {
+    if (state.sourceSwapping) return;
+    state.sourceSwapping = true;
+    try {
+      var clickOffset = target ? caretTextOffsetIn(target) : 0;
+      var block = state.sourceBlock;
+      if (block && !preview.contains(block)) {
+        // The preview was rebuilt (table ops, settings re-render, ...); the
+        // tracked node is detached - drop it instead of splicing stale text.
+        state.sourceBlock = null;
+        state.sourceBlockRange = null;
+        block = null;
+      }
+      if (block) {
+        var raw = String(block.innerText || "").replace(/\n+$/, "");
+        var range = state.sourceBlockRange || blockLineRange(block);
+        if (range) {
+          var lines = input.value.split("\n");
+          var mid = raw === "" ? [""] : raw.split("\n");
+          input.value = lines.slice(0, range.start).concat(mid, lines.slice(range.end)).join("\n");
+        }
+        block.classList.remove("md-source-view");
+        state.sourceBlock = null;
+        state.sourceBlockRange = null;
+        updateAll();
+        scheduleSave();
+      }
+      if (target) {
+        var line = target.getAttribute("data-md-line");
+        var fresh = line !== null ? preview.querySelector('[data-md-line="' + String(line).replace(/"/g, "") + '"]') : null;
+        var dest = fresh || target;
+        if (preview.contains(dest)) rawifyBlock(dest, clickOffset);
+      }
+    } finally {
+      state.sourceSwapping = false;
+    }
+  }
+
+  function handleSelectionChange() {
+    if (state.sourceSwapping || state.rendering) return;
+    if (state.mode !== "write") return;
+    if (state.settings && state.settings.showBlockSource === false) return;
+    var selection = window.getSelection();
+    if (!selection || !selection.rangeCount) return;
+    var container = selection.getRangeAt(0).startContainer;
+    if (!container || !preview.contains(container)) {
+      if (state.sourceBlock) transitionSourceView(null);
+      return;
+    }
+    if (Date.now() < (state.sourceViewHoldUntil || 0)) return;
+    var element = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement;
+    var block = element && element.closest ? element.closest("[data-md-line]") : null;
+    if (!block || !preview.contains(block)) {
+      if (state.sourceBlock) transitionSourceView(null);
+      return;
+    }
+    // Live render only applies to plain text blocks; tables, lists, code and
+    // callouts keep their structured editors (caret moves inside them must
+    // not flatten the whole block to source).
+    var blockType = block.getAttribute("data-md-block-type") || "";
+    if (!/^(paragraph|heading|math)/.test(blockType)) {
+      if (state.sourceBlock && state.sourceBlock !== block) transitionSourceView(null);
+      return;
+    }
+    if (block === state.sourceBlock) return;
+    // A live selection (drag, double-click, paste-over) keeps the rendered
+    // view; only a collapsed caret flips the block to source. Structured edit
+    // operations (paste wrapping, checkbox toggles, ...) hold the window so
+    // the caret they leave behind does not wipe their inserted nodes.
+    if (!selection.isCollapsed) {
+      if (state.sourceBlock && state.sourceBlock !== block) transitionSourceView(null);
+      return;
+    }
+    if (Date.now() < (state.sourceViewHoldUntil || 0)) return;
+    transitionSourceView(block);
+  }
+
+  function spliceSourceBlockText() {
+    var block = state.sourceBlock;
+    var range = state.sourceBlockRange;
+    if (!block || !range) return false;
+    if (!preview.contains(block)) {
+      state.sourceBlock = null;
+      state.sourceBlockRange = null;
+      return false;
+    }
+    var raw = String(block.innerText || "").replace(/\n+$/, "");
+    var lines = input.value.split("\n");
+    var mid = raw === "" ? [""] : raw.split("\n");
+    input.value = lines.slice(0, range.start).concat(mid, lines.slice(range.end)).join("\n");
+    state.sourceBlockRange = { start: range.start, end: range.start + mid.length };
+    state.lastParse = parseMarkdown(input.value);
+    renderOutline(state.lastParse.outline);
+    renderBlocks(state.lastParse.blocks);
+    updateStats();
+    scheduleSave();
+    return true;
+  }
+
   function handleVisualInput() {
     if (state.rendering || state.mode !== "write") return;
+    if (state.sourceBlock) {
+      window.clearTimeout(state.visualTimer);
+      state.visualTimer = window.setTimeout(function () {
+        if (!state.sourceBlock) return;
+        if (spliceSourceBlockText()) saveState.textContent = "Edited";
+      }, 260);
+      return;
+    }
     saveState.textContent = "Syncing";
     window.clearTimeout(state.visualTimer);
     state.visualTimer = window.setTimeout(function () {
@@ -6374,7 +6575,12 @@
   }
 
   function handleVisualBlur() {
-    if (state.mode === "write") syncMarkdownFromPreview();
+    if (state.mode !== "write") return;
+    if (state.sourceBlock) {
+      transitionSourceView(null);
+      return;
+    }
+    syncMarkdownFromPreview();
   }
 
   function handleCalloutFoldToggle(event) {
@@ -6417,6 +6623,7 @@
       return true;
     }
     window.setTimeout(function () {
+      state.sourceViewHoldUntil = Date.now() + 450;
       syncMarkdownFromPreview();
       updateAll({ preservePreview: true });
       saveState.textContent = "Edited";
@@ -8925,6 +9132,7 @@
       var selection = window.getSelection();
       if (selection && selection.rangeCount && preview.contains(selection.anchorNode)) {
         event.preventDefault();
+        state.sourceViewHoldUntil = Date.now() + 450;
         var anchor = document.createElement("a");
         anchor.setAttribute("href", normalizePastedUrl(text));
         if (selection.isCollapsed) {
@@ -9942,6 +10150,9 @@
 
   function setMode(mode) {
     var wasWrite = state.mode === "write";
+    if (wasWrite && mode !== "write" && state.sourceBlock) {
+      transitionSourceView(null);
+    }
     if (wasWrite && mode !== "write") {
       syncMarkdownFromPreview();
     }

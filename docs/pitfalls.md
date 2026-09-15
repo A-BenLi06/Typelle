@@ -318,3 +318,12 @@
 - 证据: 本次提交 styles.css diff + docs/captures/prefs/prefs-scroll-bottom.png（滚动到底的 Markdown 页全屏截图）。
 - 类型: 项目特有
 - 状态: 已解决（本次提交）
+
+### PIT-031 · selectionchange 驱动的 UI 状态机三坑：结构化块误转换 / 合成操作光标竞态 / 游离节点拼接
+- 发现: 2026-09-15（实现 Typora 即时渲染"光标块显示源码"，冒烟连抓三个回归）
+- 现象: 其一，表格单元格间移动光标把整张表拍平成源码，Tab 加行等结构化操作被破坏；其二，粘贴包裹链接后处理器设置的塌缩光标触发 selectionchange，源码化 innerHTML 重写把刚插入的链接抹掉；其三，updateAll 重建 DOM 后追踪的块节点游离，下次转换把游离节点 innerText 当作用户编辑拼进文档造成内容损坏。
+- 根因: selectionchange 在合成 DOM 操作、选区扩展的中间态都会连发；块级 data-md-line 包装节点在整页重渲染后必然换新，旧引用即刻失义。
+- 对策: (1) 块类型白名单——只对 paragraph/heading/math 塌缩光标源码化，表格/列表/代码/警报框/引用保留结构化编辑器；(2) 非塌缩选区（拖选/双击/粘贴覆盖）不触发 + 合成操作设 450ms sourceViewHoldUntil 抑制窗口；(3) 任何拼接前 preview.contains 校验，setPreviewHtml 后清理游离追踪。冒烟既有断言"tab past the last cell"、"pasting a URL over a selection"、"enter inside a quote"三例正好构成回归闸。
+- 证据: 本次提交 app.js（state.sourceBlock 族 + 三闸）与 tools/live-render-probe.mjs 全链路取证（进入→raw 显示、编辑、移开→重渲染且源码同步）。
+- 类型: 模式
+- 状态: 已解决（本次提交）

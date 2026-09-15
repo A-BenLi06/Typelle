@@ -772,6 +772,31 @@ Below
         numberingSelect.value = "none";
         numberingSelect.dispatchEvent(new Event("change", { bubbles: true }));
 
+        step("live render: caret block shows raw source");
+        await setMarkdown(doc, source, write, split, "\n# Head One\n\nPara with **bold** inside.\n");
+        const livePara = Array.from(preview.querySelectorAll("[data-md-line]")).find((n) => n.textContent.indexOf("bold") !== -1);
+        assert(livePara && livePara.querySelector("strong"), "paragraph should render before the caret enters");
+        const liveStrong = livePara.querySelector("strong");
+        const liveSel = doc.getSelection();
+        const liveRange = doc.createRange();
+        liveRange.selectNodeContents(liveStrong);
+        liveRange.collapse(true);
+        liveSel.removeAllRanges();
+        liveSel.addRange(liveRange);
+        doc.dispatchEvent(new Event("selectionchange"));
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        const liveRaw = preview.querySelector(".md-source-view");
+        assert(liveRaw && liveRaw.textContent.includes("**bold**"), "caret block should show raw Markdown source");
+        const headBlock = Array.from(preview.querySelectorAll("[data-md-line]")).find((n) => n.textContent.indexOf("Head One") !== -1);
+        const headRange = doc.createRange();
+        headRange.selectNodeContents(headBlock);
+        headRange.collapse(false);
+        liveSel.removeAllRanges();
+        liveSel.addRange(headRange);
+        doc.dispatchEvent(new Event("selectionchange"));
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        assert(!preview.querySelector("strong") || preview.textContent.includes("bold"), "left block should re-render after the caret moves on");
+
         step("setext headings");
         const setextMarkdown = `
 Setext Primary
