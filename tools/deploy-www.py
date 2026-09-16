@@ -84,6 +84,14 @@ for pattern in ("katex.*.min.css", "katex.*.min.js"):
 print("deployed stamp", stamp)
 print("katex inline bytes:", len(katex_css))
 
+# highlight.js is vendored unversioned (content never changes per release);
+# MSBuild also copies it via the vendor glob on rebuilds.
+vendor_hl_dir = os.path.join(appx, "vendor", "highlight")
+os.makedirs(vendor_hl_dir, exist_ok=True)
+shutil.copy(
+    os.path.join(root, "vendor", "highlight", "highlight.min.js"),
+    os.path.join(vendor_hl_dir, "highlight.min.js"))
+
 subprocess.run(["powershell", "-NoProfile", "-Command",
     "Get-Process -Name MarkdownStudio.Uwp -ErrorAction SilentlyContinue | Stop-Process -Force; "
     "Start-Sleep -Seconds 2; "

@@ -3231,3 +3231,76 @@ textarea:focus-visible {
 .md-source-view ~ * , .markdown-body .md-source-view {
   /* keep list markers/spacing stable while source view is open */
 }
+
+/* --- Syntax highlighting (highlight.js v9 token classes) ------------------- */
+
+.code-line .hljs-keyword,
+.code-line .hljs-selector-tag,
+.code-line .hljs-literal,
+.code-line .hljs-doctag { color: #a626a4; }
+
+.code-line .hljs-built_in,
+.code-line .hljs-type,
+.code-line .hljs-class .hljs-title { color: #c18401; }
+
+.code-line .hljs-string,
+.code-line .hljs-regexp,
+.code-line .hljs-addition { color: #50a14f; }
+
+.code-line .hljs-number,
+.code-line .hljs-symbol,
+.code-line .hljs-bullet,
+.code-line .hljs-attribute,
+.code-line .hljs-attr { color: #986801; }
+
+.code-line .hljs-variable,
+.code-line .hljs-template-variable,
+.code-line .hljs-deletion { color: #e45649; }
+
+.code-line .hljs-title,
+.code-line .hljs-function .hljs-title,
+.code-line .hljs-section,
+.code-line .hljs-name { color: #4078f2; }
+
+.code-line .hljs-comment,
+.code-line .hljs-quote { color: #a0a1a7; font-style: italic; }
+
+.code-line .hljs-meta,
+.code-line .hljs-selector-id,
+.code-line .hljs-selector-class { color: #4078f2; }
+
+.code-line .hljs-emphasis { font-style: italic; }
+.code-line .hljs-strong { font-weight: 700; }
+
+[data-theme="night"] .code-line .hljs-keyword,
+[data-theme="night"] .code-line .hljs-selector-tag,
+[data-theme="night"] .code-line .hljs-literal,
+[data-theme="night"] .code-line .hljs-doctag { color: #c678dd; }
+
+[data-theme="night"] .code-line .hljs-built_in,
+[data-theme="night"] .code-line .hljs-type,
+[data-theme="night"] .code-line .hljs-class .hljs-title { color: #e5c07b; }
+
+[data-theme="night"] .code-line .hljs-string,
+[data-theme="night"] .code-line .hljs-regexp,
+[data-theme="night"] .code-line .hljs-addition { color: #98c379; }
+
+[data-theme="night"] .code-line .hljs-number,
+[data-theme="night"] .code-line .hljs-symbol,
+[data-theme="night"] .code-line .hljs-bullet,
+[data-theme="night"] .code-line .hljs-attribute,
+[data-theme="night"] .code-line .hljs-attr { color: #d19a66; }
+
+[data-theme="night"] .code-line .hljs-variable,
+[data-theme="night"] .code-line .hljs-template-variable,
+[data-theme="night"] .code-line .hljs-deletion { color: #e06c75; }
+
+[data-theme="night"] .code-line .hljs-title,
+[data-theme="night"] .code-line .hljs-function .hljs-title,
+[data-theme="night"] .code-line .hljs-section,
+[data-theme="night"] .code-line .hljs-name { color: #61afef; }
+
+[data-theme="night"] .code-line .hljs-comment,
+[data-theme="night"] .code-line .hljs-quote { color: #7f848e; }
+
+[data-theme="night"] .code-line .hljs-meta { color: #61afef; }

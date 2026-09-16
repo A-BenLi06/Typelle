@@ -526,8 +526,6 @@
   var menubarRoot = null;
   var contextMenuEl = null;
 
-  init();
-
   function installWebViewCompatibility() {
     var elementProto = window.Element && window.Element.prototype;
     var nodeProto = window.Node && window.Node.prototype;
@@ -1798,6 +1796,7 @@
     renderRecentDocuments();
     renderMathInPreview();
     renderDiagramsInPreview();
+    highlightCodeBlocksInPreview();
     updateStats();
     updateCursor();
     updateSearch(false);
@@ -2066,6 +2065,147 @@
     if (Object.keys(katexRenderCache).length > 300) katexRenderCache = {};
     katexRenderCache[cacheKey] = target.innerHTML;
     return true;
+  }
+
+  // ---- Syntax highlighting for fenced code (vendored highlight.js v9) ----
+  var hljsLoader = null;
+  var hljsRenderCache = {};
+
+  function ensureHljsReady(done) {
+    if (window.hljs) {
+      done();
+      return;
+    }
+    if (!hljsLoader) {
+      hljsLoader = new Promise(function (resolve, reject) {
+        var script = document.createElement("script");
+        script.src = "./vendor/highlight/highlight.min.js";
+        script.onload = function () { resolve(); };
+        script.onerror = function () { reject(new Error("highlight.js load failed")); };
+        document.head.appendChild(script);
+      });
+    }
+    hljsLoader.then(function () {
+      ensureHljsReady(done);
+    }).catch(function () { /* highlighting stays unavailable */ });
+  }
+
+  var HLJS_ALIASES = {
+    "c++": "cpp", "cxx": "cpp", "cc": "cpp", "hpp": "cpp", "h": "cpp",
+    "c#": "cs", "csharp": "cs",
+    "js": "javascript", "node": "javascript",
+    "ts": "typescript",
+    "py": "python", "py3": "python",
+    "rb": "ruby", "golang": "go", "rs": "rust",
+    "sh": "shell", "zsh": "shell", "shell-script": "shell",
+    "yml": "yaml", "md": "markdown", "html": "xml", "htm": "xml", "xhtml": "xml", "vue": "xml",
+    "kt": "kotlin", "objc": "objectivec", "make": "makefile", "toml": "ini",
+    "dotnet": "vbnet", "vb": "vbnet", "ps1": "powershell", "posh": "powershell",
+    "asm": "x86asm", "nasm": "x86asm",
+  };
+
+  window.__mdDebugHljs = function () {
+    return { aliases: typeof HLJS_ALIASES, keys: typeof HLJS_ALIASES === "object" ? Object.keys(HLJS_ALIASES).length : -1, loader: typeof hljsLoader };
+  };
+
+  function hljsLanguageFor(rawInfo) {
+    var match = String(rawInfo || "").trim().match(/^([A-Za-z0-9_+#-]+)/);
+    var name = match ? match[1].toLowerCase() : "";
+    if (!name || name === "text" || name === "txt" || name === "plaintext") return "";
+    return HLJS_ALIASES[name] || name;
+  }
+
+  function codeFenceInfoOf(pre) {
+    return decodeDataAttr(pre.getAttribute("data-md-code-info-source") || "") ||
+      decodeDataAttr(pre.getAttribute("data-md-code-info") || "") ||
+      pre.getAttribute("data-lang") || "";
+  }
+
+  // Split hljs HTML into per-line fragments, re-opening unclosed spans so the
+  // line-number rows keep their structure (multi-line comments/strings stay colored).
+  function splitHighlightedLines(html) {
+    var lines = [""];
+    var stack = [];
+    var tokens = String(html || "").match(/<[^>]+>|[^<]+/g) || [];
+    for (var i = 0; i < tokens.length; i += 1) {
+      var token = tokens[i];
+      if (token.charAt(0) === "<") {
+        if (token.charAt(1) === "/") stack.pop();
+        else stack.push(token);
+        lines[lines.length - 1] += token;
+        continue;
+      }
+      var parts = token.split("\n");
+      for (var j = 0; j < parts.length; j += 1) {
+        if (j > 0) {
+          for (var k = 0; k < stack.length; k += 1) lines[lines.length - 1] += "</span>";
+          lines.push("");
+          for (var m = 0; m < stack.length; m += 1) lines[lines.length - 1] += stack[m];
+        }
+        if (parts[j]) lines[lines.length - 1] += parts[j];
+      }
+    }
+    return lines;
+  }
+
+  function highlightCodeBlocksInPreview() {
+    var blocks = preview.querySelectorAll("pre[data-lang]:not([data-hl-state])");
+    if (!blocks.length) return;
+    var needsLoad = false;
+    Array.prototype.forEach.call(blocks, function (pre) {
+      var mapped = hljsLanguageFor(codeFenceInfoOf(pre));
+      if (!mapped) {
+        pre.setAttribute("data-hl-state", "unsupported");
+        return;
+      }
+      if (!window.hljs) needsLoad = true;
+    });
+    if (needsLoad && !window.hljs) {
+      ensureHljsReady(function () {
+        highlightCodeBlocksInPreview();
+      });
+      return;
+    }
+    Array.prototype.forEach.call(blocks, function (pre) {
+      if (pre.getAttribute("data-hl-state")) return;
+      var mapped = hljsLanguageFor(codeFenceInfoOf(pre));
+      if (!mapped || !window.hljs.getLanguage(mapped)) {
+        pre.setAttribute("data-hl-state", "unsupported");
+        return;
+      }
+      var code = pre.querySelector("code");
+      var lineEls = code ? code.querySelectorAll(".code-line") : [];
+      if (!lineEls.length) {
+        pre.setAttribute("data-hl-state", "unsupported");
+        return;
+      }
+      var source = Array.prototype.map.call(lineEls, function (el) {
+        return el.textContent || "";
+      }).join("\n").replace(/[\n ]+$/, "");
+      var cacheKey = mapped + "\u0000" + source;
+      var html = hljsRenderCache[cacheKey];
+      if (html === undefined) {
+        try {
+          var result = window.hljs.highlight(mapped, source, true);
+          html = result && typeof result.value === "string" ? result.value : (typeof result === "string" ? result : "");
+        } catch (error) {
+          html = "";
+        }
+        if (Object.keys(hljsRenderCache).length > 200) hljsRenderCache = {};
+        hljsRenderCache[cacheKey] = html;
+      }
+      var perLine = html ? splitHighlightedLines(html) : [];
+      if (!perLine.length) {
+        pre.setAttribute("data-hl-state", "unsupported");
+        return;
+      }
+      while (perLine.length < lineEls.length) perLine.push(" ");
+      Array.prototype.forEach.call(lineEls, function (el, index) {
+        var value = perLine[index];
+        el.innerHTML = value === "" ? " " : value;
+      });
+      pre.setAttribute("data-hl-state", "done");
+    });
   }
 
   function renderMathInPreview() {
@@ -10904,6 +11044,13 @@
       "  font-size: 0.9em;",
       "}",
       "code { background: #f3f4f4; border-radius: 3px; padding: 0.08em 0.3em; }",
+      ".hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag { color: #a626a4; }",
+      ".hljs-built_in, .hljs-type, .hljs-class .hljs-title { color: #c18401; }",
+      ".hljs-string, .hljs-regexp, .hljs-addition { color: #50a14f; }",
+      ".hljs-number, .hljs-symbol, .hljs-bullet, .hljs-attribute, .hljs-attr { color: #986801; }",
+      ".hljs-variable, .hljs-template-variable, .hljs-deletion { color: #e45649; }",
+      ".hljs-title, .hljs-function .hljs-title, .hljs-section, .hljs-name { color: #4078f2; }",
+      ".hljs-comment, .hljs-quote { color: #a0a1a7; font-style: italic; }",
       "kbd { margin: 0 0.1em; padding: 0.1em 0.6em; color: #242729; background: #fff; border: 1px solid #adb3b9; border-radius: 3px; box-shadow: 0 1px 0 rgba(12,13,14,.2), 0 0 0 2px #fff inset; }",
       "pre { overflow: auto; background: var(--code); border: 1px solid #e7eaed; border-radius: 3px; padding: 8px 0 6px; }",
       ".code-row { display: grid; grid-template-columns: 42px 1fr; min-height: 22px; font-family: Consolas, 'Courier New', monospace; font-size: 13px; }",
@@ -11835,4 +11982,9 @@
   function safeFileName(value) {
     return String(value || "document").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "-").toLowerCase();
   }
+  // init() must run AFTER every top-level assignment in this IIFE: it renders
+  // the welcome document, whose json fence immediately drives
+  // highlightCodeBlocksInPreview through top-level tables (HLJS_ALIASES and
+  // friends) that would still be undefined at an earlier call site.
+  init();
 })();

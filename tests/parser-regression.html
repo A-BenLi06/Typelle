@@ -772,6 +772,29 @@ Below
         numberingSelect.value = "none";
         numberingSelect.dispatchEvent(new Event("change", { bubbles: true }));
 
+        step("code fence syntax highlighting");
+        const cppFence = "\n```C++\nint main() {\n  // greet\n  return 0;\n}\n```\n";
+        await setMarkdown(doc, source, write, split, cppFence);
+        const cppPre = preview.querySelector('pre[data-lang="C"], pre[data-lang="cpp"]');
+        assert(cppPre, "C++ fence should keep its language tag");
+        const hljsReady = await new Promise((resolve) => {
+          let tries = 0;
+          const timer = setInterval(() => {
+            tries += 1;
+            if (cppPre.getAttribute("data-hl-state") || tries > 40) {
+              clearInterval(timer);
+              resolve(cppPre.getAttribute("data-hl-state"));
+            }
+          }, 60);
+        });
+        assert(hljsReady === "done", "C++ block should reach highlighted state, got " + hljsReady);
+        const cppKeyword = cppPre.querySelector(".code-line .hljs-keyword");
+        assert(cppKeyword && cppKeyword.textContent === "int", "C++ keywords should highlight via hljs");
+        const cppComment = cppPre.querySelector(".hljs-comment");
+        assert(cppComment && cppComment.textContent.includes("greet"), "C++ comments should highlight");
+        await syncFromPreview(win);
+        assert(normalize(source.value).includes("int main()"), "highlighted code should round-trip as plain text");
+
         step("live render: caret block shows raw source");
         await setMarkdown(doc, source, write, split, "\n# Head One\n\nPara with **bold** inside.\n");
         const livePara = Array.from(preview.querySelectorAll("[data-md-line]")).find((n) => n.textContent.indexOf("bold") !== -1);

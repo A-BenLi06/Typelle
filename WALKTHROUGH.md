@@ -308,3 +308,24 @@
 - 坑: PIT-006 证据补充: source 模式塌缩是同族问题的新变体（block 化 stage 让 .source-pane 失去 flex 高度参照），修复为显式 height:100% 而非 withPreviewEditingSuspended
 - next: 真机解锁后人工验证源码模式高度与即时渲染手感；后续可给 math 源码块加 Typora 同款实时预览 tooltip
 
+### WT-031 · 2026-09-15T18:02:19Z · live render 落地（6228378，自主 WT-030/PIT-031）；第二次补登其漏掉的索引行（PIT-031）
+- agent: ZCode
+- local: 2026-09-16 02:02:19 +0800
+- commits: 6228378
+- done: 开发会话提交 6228378: 修复源码模式 pane 塌缩(block 化 stage 使 .source-pane 失 flex 高度参照, 显式 height:100% 修复)并实现 Typora 即时渲染——光标塌缩进入白名单块(paragraph/heading/math)就地显示原始 Markdown, 离开重渲染, 非塌缩选区不触发/合成操作 450ms hold 窗口/游离节点 contains 校验三闸; parser-regression 新增 live render 步, 门禁全绿, 真机已部署。其 WT-030 完整覆盖本次增量并登记 PIT-031。台账维护: PIT-031 又漏索引行(与 024~030 同款疏漏, 累计两批), 已补登; 补行时遇文件并发修改报错, 按纪律重读后成功。流水 verify 30 条通过。
+- next: 真机人工验证源码模式高度与即时渲染手感(归开发会话); 观察其是否再漏索引行, 若成惯性可在 AGENTS.md 登记条目时强制自查清单; 常规增量监控
+
+### WT-032 · 2026-09-16T15:21:36Z · 开发会话集成代码块语法高亮：vendor highlight.js + app.js +148/styles +73 在途，deploy 脚本已适配
+- agent: ZCode
+- local: 2026-09-16 23:21:36 +0800
+- done: 无新提交。开发会话新 WIP: 代码围栏语法高亮——新增未跟踪 vendor/highlight/highlight.min.js(注释注明内容不随版本变化故不入版本化文件名, MSBuild vendor glob 与 deploy 双路径覆盖), tools/deploy-www.py +8 把该目录拷入 AppX; app.js +148(高亮管线)/styles.css +73(高亮主题)/tests/parser-regression.html +23(高亮往返用例); tools/hl-probe.mjs(C++ 围栏取证探针)。归开发会话, 在途。
+- next: 高亮库为 vendored 第三方, 落地时留意门禁与包体积; 常规增量监控
+
+### WT-033 · 2026-09-16T15:37:01Z · 代码围栏语法高亮落地：vendored highlight.js v9.18.5（ES5），C++/40+语言别名映射，主题感知配色，逐行拆分保留行号；顺带排掉 init() 前置引发的半库未初始化大雷（PIT-032）
+- agent: ZCode
+- local: 2026-09-16 23:37:01 +0800
+- done: 用户要求 ```C++ 围栏用 C++ 高亮。实现: vendor/highlight/highlight.min.js（v9.18.5 IIFE/ES5，含 cpp/js/python 等 26+ 常用语言，73KB，EdgeHTML 兼容）；app.js 懒加载 ensureHljsReady（仿 mermaid 模式）+ HLJS_ALIASES 别名表（c++→cpp、c#→cs、js/py/ts/golang/rust/yaml/ps1 等 40+ 映射，语言未知时回落纯文本）+ splitHighlightedLines（把 hljs 输出按换行拆分并重新接续未闭合 span——多行注释/字符串跨行保持着色且行号结构不变）+ highlightCodeBlocksInPreview（updateAll 通道，data-hl-state 防重入，200 条渲染缓存，异常回落纯文本）；序列化 collectVisualCode 按 textContent 收集故往返不受影响；导出 HTML 附带浅色调色板；styles.css 增加 light/night 两套 hljs token 配色；deploy-www.py 显式拷贝 vendor（MSBuild 通配符本也覆盖）。测试: parser-regression 新增 code fence syntax highlighting 步（C++ 围栏 → data-hl-state=done、hljs-keyword=int、hljs-comment=greet、往返纯文本）。重大附带修复: 排查中探针发现 IIFE 加载即抛 'reading json'——init() 历史性地写在 IIFE 第 529 行，而欢迎文档自带 json 围栏，init→updateAll→高亮读取 2095 行才赋值的 HLJS_ALIASES 时 undefined，异常把 IIFE 拦腰打断，529 行之后所有顶层赋值（EMOJI_MAP、hljsRenderCache、prefsSearch 等）在加载期永不执行，应用呈函数提升维持的半可用假象。修复: init() 移至 IIFE 末尾；LOAD-ERRORS 清零。门禁: 回归+冒烟+命令清点(0失败)+六目标打包全绿，已部署真机（vendor 随部署拷贝）。
+- 坑: PIT-032 新登记: IIFE 内 init() 前置使下半部顶层 var 在加载期全部未初始化, 症状为依赖这些变量的功能随机炸且呈半可用假象; 对策=init() 移至 IIFE 末尾, 新增顶层可变状态放 init 调用点之前
+- 坑: PIT-012 证据补充: vendor 下非版本化文件（mermaid/highlight）内容不随部署变化, 懒加载 URL 不 bump 亦安全; 版本化只针对会变的 shell 资源
+- next: 真机解锁后看 C++/JS/Python 围栏观感; 可考虑按语言懒加载 hljs 语言包进一步减体积
+

@@ -40,6 +40,7 @@
 | PIT-028 | localStorage 自动保存的脏草稿掩盖已部署修复（修了代码没修数据） | 模式 | 已解决（从磁盘重载的验证流程） |
 | PIT-029 | 截图展示栅格与脚本物理坐标比例不一致，点击落点错位 | 环境特有 | 已规避（工具坐标规范） |
 | PIT-030 | 偏好面板不能滚动/各页宽度不一：min() 函数 + grid 隐式行两个 EdgeHTML 陷阱叠加 | 项目特有 | 已解决（纯值+calc 两段式，block 布局，3720834） |
+| PIT-031 | selectionchange 驱动 UI 状态机三坑：结构化块误转换 / 合成操作光标竞态 / 游离节点拼接 | 模式 | 已解决（白名单+hold 窗口+contains 校验，6228378） |
 
 ## 条目
 
@@ -325,5 +326,14 @@
 - 根因: selectionchange 在合成 DOM 操作、选区扩展的中间态都会连发；块级 data-md-line 包装节点在整页重渲染后必然换新，旧引用即刻失义。
 - 对策: (1) 块类型白名单——只对 paragraph/heading/math 塌缩光标源码化，表格/列表/代码/警报框/引用保留结构化编辑器；(2) 非塌缩选区（拖选/双击/粘贴覆盖）不触发 + 合成操作设 450ms sourceViewHoldUntil 抑制窗口；(3) 任何拼接前 preview.contains 校验，setPreviewHtml 后清理游离追踪。冒烟既有断言"tab past the last cell"、"pasting a URL over a selection"、"enter inside a quote"三例正好构成回归闸。
 - 证据: 本次提交 app.js（state.sourceBlock 族 + 三闸）与 tools/live-render-probe.mjs 全链路取证（进入→raw 显示、编辑、移开→重渲染且源码同步）。
+- 类型: 模式
+- 状态: 已解决（本次提交）
+
+### PIT-032 · IIFE 内 init() 前置：下半部顶层 var 在加载期全部未初始化
+- 发现: 2026-09-15（新增代码高亮读 HLJS_ALIASES 报 undefined，追出全库性隐患）
+- 现象: init() 在 IIFE 第 529 行被调用，而新增的顶层赋值（HLJS_ALIASES、hljsRenderCache、EMOJI_MAP 等）位于 2000+ 行——加载欢迎文档（含 json 围栏）立即触发高亮读取，读到 undefined 且异常把 IIFE 执行拦腰打断，529 行之后的全部顶层赋值永不执行（应用靠函数声明提升呈"半可用"假象，症状随机）。
+- 根因: init() 的调用点写在文件前部，依赖"函数提升可用"但违背"顶层赋值时序"；本仓库历史顶层 var 多在 init 之前属侥幸，新增功能一旦把表/配置放到后面必踩。
+- 对策: init() 调用移至 IIFE 最末尾（所有顶层赋值之后）；新增顶层可变状态一律放在 init 调用点之前，或改为函数内惰性初始化。检验: probe 加载期 __loadErrs 清零 + 高亮链路 full pass。
+- 证据: 本次提交 app.js（init() 位置）+ tools/hl-probe.mjs（修复前 LOAD-ERRORS 含 json fence 报错、修复后为空且 hlState=done）。
 - 类型: 模式
 - 状态: 已解决（本次提交）
