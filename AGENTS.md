@@ -10,7 +10,7 @@ UWP Markdown 编辑器（Typora 范式，单窗口单文档）。产品代码：
    - **时间戳由工具用机器时钟生成 UTC（含秒），禁止手写/圆整时间戳。**
    - **含中文等非 ASCII 内容必须走 `--args-file`（UTF-8 JSON），命令行保持纯 ASCII**——本机 Bash 对非 ASCII 命令行一律 exit 127（见 docs/pitfalls.md PIT-020）。
 2. 流水 `WALKTHROUGH.md` **只增不改**：不编辑、不删除既有条目。
-3. 本窗口遇到的坑增量登记到 `docs/pitfalls.md`：编号顺延（PIT-0XX），写 现象/根因/对策/证据/类型/状态，**只增不改**；修正旧条目加 `证据补充:` 行。类型标注 `模式`（跨项目可迁移）或 `项目特有`/`环境特有`。
+3. 本窗口遇到的坑增量登记到 `docs/pitfalls.md`：编号顺延（PIT-0XX），写 现象/根因/对策/证据/类型/状态，**只增不改**；修正旧条目加 `证据补充:` 行。类型标注 `模式`（跨项目可迁移）或 `项目特有`/`环境特有`。**登记新坑时必须在文首索引表同步加一行**（历史漏登 PIT-024~032 共三批，均由巡检补登——提交前自查：`grep -c "^| PIT-" docs/pitfalls.md` 应等于最大 PIT 编号）。
 4. 每次会话动手前先读：`python tools/walkthrough.py latest 3` + `docs/pitfalls.md` 索引表，避免重踩已知的坑。
 5. 收尾跑 `python tools/walkthrough.py verify` 确认流水结构完好（ID 连续、时间戳单调）。
 
