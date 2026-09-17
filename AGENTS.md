@@ -23,6 +23,12 @@ UWP Markdown 编辑器（Typora 范式，单窗口单文档）。产品代码：
 - 改菜单/命令/快捷键必须跑 `node tools/command-sweep.mjs` 防幽灵入口（PIT-017）。
 - 解析/序列化改动必须先加 `tests/parser-regression.html` 用例再修（PIT-003）。
 
+## 跨线协调（与 obsidian 线并行）
+
+姊妹线工作区 `C:\Users\ben_l\Documents\Coding\obsidian-uwp-wt`（Obsidian 复刻，引擎同源），协调协议在中立目录
+`C:\Users\ben_l\Documents\Coding\md-lines-coordination\`（COORDINATION.md=协议 / CLAIMS.md=GUI 锁+留言板 / captures/=共享素材池）。
+**任何桌面级自动化（computer-use 拉起 Typora/Obsidian 参考、窗口置前、键鼠/截屏脚本）动手前必须先在 CLAIMS.md 抢 GUI-LOCK**：全机同一时刻至多一个 GUI 会话。不写对方仓库；跨线沟通走 CLAIMS.md 留言（@typo=本线，@obs=对线，@coord=协调）。
+
 ## 验证
 
 ```powershell

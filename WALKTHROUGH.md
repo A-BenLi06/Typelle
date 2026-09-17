@@ -343,3 +343,10 @@
 - done: 协调巡检轮(窗口内 00:11)。读流水 WT-032~034+坑索引: 索引自查 32=32 通过。发现 WT-034 台账维护(PIT-032 索引补登+AGENTS.md 登记流程第3条自查项+WT-034 条目)已完成但未提交; diff 逐文件核对与 WT-034 描述吻合, 产品代码自 8736403 后零漂移, 按轻量轮处理(免重跑全量门), walkthrough verify 通过(34 条 ID 连续时间单调), 遗留工作以 9a5d99d 落地。另发现 docs/project-status.md 标注 Date checked 2026-07-03, 相对九月增量(偏好面板重构/实时渲染/语法高亮)明显滞后, 未在本轮大改, 登记待办。EDITOR-SHARED-ENHANCEMENTS.md 为 typora 线技术共享文档, 非留言板, 无待处理事项。本轮无新坑。
 - next: 下个开发窗口更新 docs/project-status.md 至当前形态(截至 8736403); 继续观察 AGENTS.md 索引自查项是否被开发会话执行(WT-034 遗留观察项); 常规增量监控
 
+### WT-036 · 2026-09-17T16:32:25Z · 协调轮：建立 typora 线 × obsidian 线跨线协调体系（中立协调区+GUI 互斥锁+共享素材池）；受领夜班目标——全员干到 09:00，@coord 兼时间检查与监工
+- agent: ZCode-coord
+- local: 2026-09-18 00:32:25 +0800
+- commits: 01755a6
+- done: 用户指令: obsidian 主线 agent(工作区 obsidian-uwp-wt, Obsidian 复刻)与 typora agent(本仓库)都将用 computer-use 拉起对应参考应用, 指定 @coord 负责两线协调; 随后追加夜班目标: 所有 agent 干到早上 9 点, 每轮结束检查时间, 轮次落点越过 09:00 才停, @coord 兼时间检查与监工。落地: 新建中立协调区 C:/Users/ben_l/Documents/Coding/md-lines-coordination(独立 git, 01755a6), 五件套=COORDINATION.md(协议)/CLAIMS.md(GUI-LOCK 锁+线级登记+留言板)/captures/{typora,obsidian}/inventory.md(共享素材池)/PATROL.md(巡检日志)。核心机制: 两线共用同一桌面输入栈, 任何桌面级自动化(computer-use/窗口置前/键鼠/截屏脚本)前必须抢 GUI-LOCK, 全机同一时刻至多一个 GUI 会话; 抢锁 30 秒重读确认, 心跳 15 分钟, 落后 45 分钟仅 @coord 可判 stale 释放; 素材先查池再开应用; 不进对方仓库; 版本事实以可计算来源为准(取证: Typora 1.14.9 注册表 DisplayVersion, Obsidian 1.13.7.0 exe VersionInfo; Typora 安装根 version 文件 42.2.0 是内核组件版本勿混用)。本仓库 AGENTS.md 新增 跨线协调 节(本线每会话开工即见); obsidian 线无 AGENTS.md, 待用户在两线开工指令中转达一段指引。监工基线: 本仓库 9a5d99d/f4dde51 干净, obsidian 线最新 a83aed7(WT-018)且工作区有其自有 .codex-fence-* 临时目录(不碰)。此后进入夜班巡检循环: 每轮 时间检查+GUI 锁检查+两线流水尾部+门禁抽检+PATROL.md 追加。
+- next: 夜班巡检循环至 09:00 后收尾(晨间汇总+最终登记); 观察两线是否遵守 GUI-LOCK 与素材池查池规则; 两线开工指引需用户转达(obsidian 线无 AGENTS.md, 指引文本已写入 CLAIMS.md MSG-001)
+
