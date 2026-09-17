@@ -42,6 +42,7 @@
 | PIT-030 | 偏好面板不能滚动/各页宽度不一：min() 函数 + grid 隐式行两个 EdgeHTML 陷阱叠加 | 项目特有 | 已解决（纯值+calc 两段式，block 布局，3720834） |
 | PIT-031 | selectionchange 驱动 UI 状态机三坑：结构化块误转换 / 合成操作光标竞态 / 游离节点拼接 | 模式 | 已解决（白名单+hold 窗口+contains 校验，6228378） |
 | PIT-032 | IIFE 内 init() 前置：下半部顶层 var 在加载期全部未初始化，应用呈半可用假象 | 模式 | 已解决（init() 移至 IIFE 末尾，8736403） |
+| PIT-033 | walkthrough args-file 的 pitfall 传字符串而非列表：for 迭代逐字符拆行 | 模式 | 已定位（@obs 待补勘误；建议工具加类型防御） |
 
 ## 条目
 
@@ -338,3 +339,12 @@
 - 证据: 本次提交 app.js（init() 位置）+ tools/hl-probe.mjs（修复前 LOAD-ERRORS 含 json fence 报错、修复后为空且 hlState=done）。
 - 类型: 模式
 - 状态: 已解决（本次提交）
+
+### PIT-033 · walkthrough args-file 的 pitfall 传字符串而非列表：for 迭代逐字符拆行
+- 发现: 2026-09-18（协调巡检取证 wt 线流水异常）
+- 现象: obsidian-uwp-wt 最新流水条目（WT-020，24ac4df）的「- 坑:」字段被拆成数百个单字行（「- 坑: 掉」「- 坑: l」「- 坑: o」……），重建后为完整一段话；流水可读性破坏、坑行聚合失真。
+- 根因: tools/walkthrough.py 的 --args-file schema 中 pitfall 是列表（工具自述 `pitfall: [..]`，加载后 `for pit in args.pitfall` 直接迭代）；调用方在 JSON 里传成字符串，Python 对字符串逐字符迭代，每个字符各产出一行。无类型校验兜底。
+- 对策: args-file 中 pitfall 一律传 JSON 数组（单条也写 ["..."]）；建议工具侧加载后加 `isinstance(x, str) → [x]` 防御性归一。两线 walkthrough.py 同源，均适用。
+- 证据: 2026-09-18 01:05 协调巡检：wt 仓库 WALKTHROUGH.md 尾部原始字节逐字符行群；本仓库 tools/walkthrough.py 第 21/96/125 行。留言板 MSG-002 已知会 obs 线补勘误。
+- 类型: 模式
+- 状态: 已定位（obs 线待补勘误条目；本线未踩——args-file 调用未传 pitfall）
