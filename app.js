@@ -2025,6 +2025,13 @@
       state.sourceBlock = null;
       state.sourceBlockRange = null;
     }
+    if (state.sourceInline && !preview.contains(state.sourceInline)) {
+      state.sourceInline = null;
+      state.sourceInlineMeta = null;
+    }
+    if (state.sourceInlineCooldown && !preview.contains(state.sourceInlineCooldown.el)) {
+      state.sourceInlineCooldown = null;
+    }
   }
 
   // KaTeX's stylesheet is cached at startup so self-contained HTML exports can
@@ -5483,7 +5490,7 @@
   }
 
   function updateVisualInlineToolbar() {
-    if (state.sourceBlock) {
+    if (state.sourceBlock || state.sourceInline) {
       hideVisualInlineToolbar();
       return;
     }
@@ -6636,6 +6643,164 @@
     }
   }
 
+  // ---- Live render v2: the INLINE element under the caret shows raw source;
+  // headings and structured blocks (tables/lists/code) keep their rendered form.
+  var RAW_INLINE_SELECTOR = "strong, em, del, mark, u, sup, sub, code, a, img, .wiki-link, .md-mention, [data-md-escaped-punctuation], [data-md-html-entity]";
+
+  function inlineRawSource(el) {
+    var text = el.textContent || "";
+    var tag = el.tagName ? el.tagName.toLowerCase() : "";
+    if (el.hasAttribute && el.hasAttribute("data-md-escaped-punctuation")) {
+      return { source: "\\" + el.getAttribute("data-md-escaped-punctuation"), prefix: 0, suffix: 0 };
+    }
+    if (el.hasAttribute && el.hasAttribute("data-md-html-entity")) {
+      return { source: "&" + el.getAttribute("data-md-html-entity") + ";", prefix: 0, suffix: 0 };
+    }
+    if (el.classList && el.classList.contains("inline-math")) {
+      return { source: "$" + (el.getAttribute("data-md-inline-math") || text) + "$", prefix: 1, suffix: 1 };
+    }
+    if (tag === "img") {
+      var src = el.getAttribute("src") || "";
+      var alt = el.getAttribute("alt") || "";
+      var title = el.getAttribute("title") || "";
+      return { source: "![" + alt + "](" + src + (title ? " \"" + title + "\"" : "") + ")", prefix: 2, suffix: 1 };
+    }
+    if (el.classList && el.classList.contains("wiki-link")) {
+      var target = el.getAttribute("data-md-wiki-target") || "";
+      var alias = el.getAttribute("data-md-wiki-alias") || "";
+      return { source: "[[" + target + (alias ? "|" + alias : "") + "]]", prefix: 2, suffix: 2 };
+    }
+    if (el.classList && el.classList.contains("md-mention")) {
+      return { source: text, prefix: 0, suffix: 0 };
+    }
+    if (el.hasAttribute && el.hasAttribute("data-md-footnote-ref")) {
+      return { source: "[^" + el.getAttribute("data-md-footnote-ref") + "]", prefix: 0, suffix: 0 };
+    }
+    if (tag === "strong") {
+      var smarker = el.getAttribute("data-md-strong-marker") || "**";
+      return { source: smarker + text + smarker, prefix: smarker.length, suffix: smarker.length };
+    }
+    if (tag === "em") {
+      var emarker = el.getAttribute("data-md-em-marker") || "*";
+      return { source: emarker + text + emarker, prefix: emarker.length, suffix: emarker.length };
+    }
+    if (tag === "del") return { source: "~~" + text + "~~", prefix: 2, suffix: 2 };
+    if (tag === "mark") return { source: "==" + text + "==", prefix: 2, suffix: 2 };
+    if (tag === "u") return { source: "<u>" + text + "</u>", prefix: 3, suffix: 4 };
+    if (tag === "sup" || tag === "sub") {
+      var caret = tag === "sup" ? "^" : "~";
+      return { source: caret + text + caret, prefix: 1, suffix: 1 };
+    }
+    if (tag === "code") {
+      var fenceCount = Number(el.getAttribute("data-md-code-fence")) || 1;
+      var raw = el.hasAttribute("data-md-code-raw") ? decodeDataAttr(el.getAttribute("data-md-code-raw")) : text;
+      var fence = "";
+      for (var f = 0; f < fenceCount; f += 1) fence += "`";
+      var pad = raw.charAt(0) === "`" || raw.charAt(raw.length - 1) === "`" ? " " : "";
+      var open = fence + pad;
+      return { source: open + raw + pad + fence, prefix: open.length, suffix: fence.length + pad.length };
+    }
+    if (tag === "a") {
+      if (el.getAttribute("data-md-autolink") === "true") {
+        return { source: text, prefix: 0, suffix: 0 };
+      }
+      var href = el.getAttribute("href") || "";
+      var aTitle = el.getAttribute("title") || "";
+      return { source: "[" + text + "](" + href + (aTitle ? " \"" + aTitle + "\"" : "") + ")", prefix: 1, suffix: 1 };
+    }
+    return null;
+  }
+
+  function rawifyInline(el) {
+    var rawInfo = inlineRawSource(el);
+    if (!rawInfo) return false;
+    var raw = rawInfo.source;
+    var block = el.closest ? el.closest("[data-md-line]") : null;
+    if (!block || !preview.contains(block)) return false;
+    var caretOffset = caretTextOffsetIn(el);
+    var preRange = document.createRange();
+    preRange.selectNodeContents(block);
+    try {
+      preRange.setEnd(el, 0);
+    } catch (error) {
+      return false;
+    }
+    var preLen = preRange.toString().length;
+    state.sourceInline = el;
+    state.sourceInlineMeta = {
+      block: block,
+      preLen: preLen,
+      prefixLen: rawInfo.prefix,
+      suffixLen: rawInfo.suffix,
+      spanLen: raw.length,
+    };
+    var span = document.createElement("span");
+    span.className = "md-raw-inline";
+    span.setAttribute("data-md-raw-inline", "true");
+    span.textContent = raw;
+    withPreviewEditingSuspended(function () {
+      el.parentNode.replaceChild(span, el);
+    });
+    // The replaceChild destroyed the caret's anchor; the browser would reset
+    // the selection outside the preview and our handler would instantly
+    // commit. Park the caret inside the raw span synchronously.
+    placeCaretAtTextOffset(span, Math.max(0, Math.min(caretOffset + rawInfo.prefix, raw.length)));
+    return true;
+  }
+
+  function caretInlineRestoreOffset() {
+    var span = state.sourceInline;
+    var meta = state.sourceInlineMeta;
+    if (!span || !meta) return null;
+    var block = meta.block;
+    var caretInBlock = preview.contains(span) ? caretTextOffsetIn(block) : meta.preLen + meta.spanLen;
+    var rel = caretInBlock - meta.preLen;
+    var bodyLen = meta.spanLen - meta.prefixLen - meta.suffixLen;
+    var mapped;
+    if (rel < 0) mapped = caretInBlock;
+    else if (rel <= meta.spanLen) {
+      var bodyPos = rel - meta.prefixLen;
+      mapped = meta.preLen + Math.min(Math.max(bodyPos, bodyLen > 0 ? 1 : 0), bodyLen);
+    } else {
+      mapped = meta.preLen + bodyLen + (rel - meta.spanLen);
+    }
+    return { block: block, offset: mapped };
+  }
+
+  function commitSourceInline() {
+    var span = state.sourceInline;
+    if (!span) return false;
+    var meta = state.sourceInlineMeta;
+    var restore = caretInlineRestoreOffset();
+    var preLen = meta ? meta.preLen : 0;
+    var bodyLen = meta ? Math.max(0, meta.spanLen - meta.prefixLen - meta.suffixLen) : 0;
+    state.sourceInline = null;
+    state.sourceInlineMeta = null;
+    syncMarkdownFromPreview();
+    updateAll();
+    state.sourceInlineCooldown = null;
+    if (restore && restore.block) {
+      var line = restore.block.getAttribute("data-md-line");
+      var fresh = line !== null ? preview.querySelector('[data-md-line="' + String(line).replace(/"/g, "") + '"]') : null;
+      var dest = fresh || restore.block;
+      if (preview.contains(dest)) {
+        placeCaretAtTextOffset(dest, restore.offset);
+        var selAfter = window.getSelection();
+        var anchorEl = null;
+        if (selAfter && selAfter.rangeCount) {
+          var sc = selAfter.getRangeAt(0).startContainer;
+          var se = sc.nodeType === Node.ELEMENT_NODE ? sc : sc.parentElement;
+          anchorEl = se && se.closest ? se.closest(RAW_INLINE_SELECTOR) : null;
+          if (anchorEl && !preview.contains(anchorEl)) anchorEl = null;
+        }
+        if (anchorEl) {
+          state.sourceInlineCooldown = { el: anchorEl, active: true };
+        }
+      }
+    }
+    return true;
+  }
+
   function handleSelectionChange() {
     if (state.sourceSwapping || state.rendering) return;
     if (state.mode !== "write") return;
@@ -6644,6 +6809,7 @@
     if (!selection || !selection.rangeCount) return;
     var container = selection.getRangeAt(0).startContainer;
     if (!container || !preview.contains(container)) {
+      if (state.sourceInline) commitSourceInline();
       if (state.sourceBlock) transitionSourceView(null);
       return;
     }
@@ -6651,28 +6817,66 @@
     var element = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement;
     var block = element && element.closest ? element.closest("[data-md-line]") : null;
     if (!block || !preview.contains(block)) {
+      if (state.sourceInline) commitSourceInline();
       if (state.sourceBlock) transitionSourceView(null);
       return;
     }
-    // Live render only applies to plain text blocks; tables, lists, code and
-    // callouts keep their structured editors (caret moves inside them must
-    // not flatten the whole block to source).
     var blockType = block.getAttribute("data-md-block-type") || "";
-    if (!/^(paragraph|heading|math)/.test(blockType)) {
-      if (state.sourceBlock && state.sourceBlock !== block) transitionSourceView(null);
+
+    // math blocks keep the whole-block source view
+    if (/^math/.test(blockType)) {
+      if (state.sourceInline) commitSourceInline();
+      if (block !== state.sourceBlock) transitionSourceView(block);
       return;
     }
-    if (block === state.sourceBlock) return;
-    // A live selection (drag, double-click, paste-over) keeps the rendered
-    // view; only a collapsed caret flips the block to source. Structured edit
-    // operations (paste wrapping, checkbox toggles, ...) hold the window so
-    // the caret they leave behind does not wipe their inserted nodes.
-    if (!selection.isCollapsed) {
+
+    // headings and structured blocks stay fully rendered
+    if (blockType === "heading" || !/^(paragraph|quote|list|callout)/.test(blockType)) {
+      if (state.sourceInline) commitSourceInline();
+      if (state.sourceBlock) transitionSourceView(null);
+      return;
+    }
+
+    if (selection && !selection.isCollapsed) {
+      if (state.sourceInline) commitSourceInline();
       if (state.sourceBlock && state.sourceBlock !== block) transitionSourceView(null);
       return;
     }
     if (Date.now() < (state.sourceViewHoldUntil || 0)) return;
-    transitionSourceView(block);
+
+    // staying inside the current raw inline span?
+    var inRaw = element && element.closest ? element.closest(".md-raw-inline") : null;
+    if (inRaw && inRaw === state.sourceInline) return;
+
+    // a just-committed element stays quiet while the caret remains inside it;
+    // leaving and re-entering re-arms the source view (Typora semantics)
+    var caretEl = element && element.closest ? element.closest(RAW_INLINE_SELECTOR) : null;
+    if (state.sourceInlineCooldown) {
+      if (state.sourceInlineCooldown.active && caretEl === state.sourceInlineCooldown.el) {
+        return;
+      }
+      state.sourceInlineCooldown = null;
+    }
+
+    // find the innermost rawable inline element under the caret
+    var target = null;
+    var walker = element;
+    while (walker && walker !== block.parentElement) {
+      if (walker.matches && walker.matches(RAW_INLINE_SELECTOR)) {
+        if (inlineRawSource(walker) !== null) { target = walker; break; }
+      }
+      walker = walker.parentElement;
+    }
+    if (!target || preview.contains(target) === false) {
+      if (state.sourceInline) commitSourceInline();
+      return;
+    }
+    if (target === state.sourceInline) return;
+    if (state.sourceInline) {
+      commitSourceInline();
+    }
+    if (state.sourceBlock) transitionSourceView(null);
+    rawifyInline(target);
   }
 
   function spliceSourceBlockText() {
@@ -6716,6 +6920,10 @@
 
   function handleVisualBlur() {
     if (state.mode !== "write") return;
+    if (state.sourceInline) {
+      commitSourceInline();
+      return;
+    }
     if (state.sourceBlock) {
       transitionSourceView(null);
       return;
@@ -9770,6 +9978,9 @@
     }
     function walk(node) {
       if (node && node.nodeType === Node.ELEMENT_NODE && node.classList && node.classList.contains("eq-no")) return "";
+      if (node && node.nodeType === Node.ELEMENT_NODE && node.classList && node.classList.contains("md-raw-inline")) {
+        return node.textContent || "";
+      }
       if (node.nodeType === Node.TEXT_NODE) return node.nodeValue || "";
       if (node.nodeType !== Node.ELEMENT_NODE) return "";
       var tag = node.tagName.toLowerCase();
@@ -10290,6 +10501,9 @@
 
   function setMode(mode) {
     var wasWrite = state.mode === "write";
+    if (wasWrite && mode !== "write" && state.sourceInline) {
+      commitSourceInline();
+    }
     if (wasWrite && mode !== "write" && state.sourceBlock) {
       transitionSourceView(null);
     }

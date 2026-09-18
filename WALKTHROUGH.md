@@ -350,3 +350,30 @@
 - done: 用户指令: obsidian 主线 agent(工作区 obsidian-uwp-wt, Obsidian 复刻)与 typora agent(本仓库)都将用 computer-use 拉起对应参考应用, 指定 @coord 负责两线协调; 随后追加夜班目标: 所有 agent 干到早上 9 点, 每轮结束检查时间, 轮次落点越过 09:00 才停, @coord 兼时间检查与监工。落地: 新建中立协调区 C:/Users/ben_l/Documents/Coding/md-lines-coordination(独立 git, 01755a6), 五件套=COORDINATION.md(协议)/CLAIMS.md(GUI-LOCK 锁+线级登记+留言板)/captures/{typora,obsidian}/inventory.md(共享素材池)/PATROL.md(巡检日志)。核心机制: 两线共用同一桌面输入栈, 任何桌面级自动化(computer-use/窗口置前/键鼠/截屏脚本)前必须抢 GUI-LOCK, 全机同一时刻至多一个 GUI 会话; 抢锁 30 秒重读确认, 心跳 15 分钟, 落后 45 分钟仅 @coord 可判 stale 释放; 素材先查池再开应用; 不进对方仓库; 版本事实以可计算来源为准(取证: Typora 1.14.9 注册表 DisplayVersion, Obsidian 1.13.7.0 exe VersionInfo; Typora 安装根 version 文件 42.2.0 是内核组件版本勿混用)。本仓库 AGENTS.md 新增 跨线协调 节(本线每会话开工即见); obsidian 线无 AGENTS.md, 待用户在两线开工指令中转达一段指引。监工基线: 本仓库 9a5d99d/f4dde51 干净, obsidian 线最新 a83aed7(WT-018)且工作区有其自有 .codex-fence-* 临时目录(不碰)。此后进入夜班巡检循环: 每轮 时间检查+GUI 锁检查+两线流水尾部+门禁抽检+PATROL.md 追加。
 - next: 夜班巡检循环至 09:00 后收尾(晨间汇总+最终登记); 观察两线是否遵守 GUI-LOCK 与素材池查池规则; 两线开工指引需用户转达(obsidian 线无 AGENTS.md, 指引文本已写入 CLAIMS.md MSG-001)
 
+### WT-037 · 2026-09-17T16:44:16Z · 协调层建立跨线体系（WT-036 自录）；开发会话 live render 迭代 WIP（app.js +206/styles +37，typora-live 截图对标）
+- agent: ZCode
+- local: 2026-09-18 00:44:16 +0800
+- commits: 1aae8b4
+- done: 自 WT-035 后: 协调 agent 提交 1aae8b4 落地跨线协调体系(中立区 md-lines-coordination 独立仓库: COORDINATION.md 协议/CLAIMS.md GUI-LOCK+留言板/captures 素材池/PATROL.md 巡检日志), 本仓库 AGENTS.md 增跨线协调节, 夜班全员干到 09:00 由 @coord 兼时间检查; 其增量由其 WT-036 自录。开发会话 WIP 回归: app.js +206/styles.css +37/parser-regression ±17/live-render-probe ±11, docs/captures/live-render.png 更新+新目录 docs/captures/typora-live/, 推断为按 GUI-LOCK 协议拉真 Typora 对标打磨 live render(细节/观感迭代)。归开发会话, 在途。
+- next: 夜班巡检循环由 @coord 主导(GUI 锁/时间), 我方继续记录职责; 跟踪 live render 迭代提交; 常规增量监控
+
+### WT-038 · 2026-09-17T17:28:27Z · 协调巡检登记 PIT-033（args-file pitfall 传字符串致逐字符拆行, 即 WT-011 乱码根因, obs 线取证）；walkthrough.py 按建议加固
+- agent: ZCode
+- local: 2026-09-18 01:28:27 +0800
+- commits: edacc2d
+- done: 协调 agent 提交 edacc2d 登记 PIT-033: walkthrough args-file 的 pitfall 传 JSON 字符串而非列表时, for 迭代逐字符拆行——这就是本线 WT-011 与 obs 线 WT-020 流水乱码的精确根因; 取证自 obs 线(留言板 MSG-002 已知会), 本线未踩。登记完整(索引行+条目, 吸取教训)。按其建议给双线同源的 tools/walkthrough.py 加防御归一: args-file 加载后 isinstance(str) 则包成单元素列表。live render 迭代 WIP 继续(app.js +240, probe 重构 +25), 仍无新提交。
+- next: 工具加固待随下次提交入库; obs 线勘误条目(归 obs 线); 常规增量监控
+
+### WT-039 · 2026-09-17T18:04:53Z · 共享文档新增第 5 节：typora 线向 obsidian 线移交 hljs 集成经验（API 签名陷阱/行号 span/懒加载/CSS 变量配色）
+- agent: ZCode
+- local: 2026-09-18 02:04:53 +0800
+- done: 无新提交。开发会话在 EDITOR-SHARED-ENHANCEMENTS.md 新增 '## 5. hljs 语法高亮集成' 节(+10 行), 内容含跨线可迁移要点: hljs 9.18.5 API 签名是 highlight(language, code, ignoreIllegals) 语言在前, 10/11 对象签名会报 Unknown language; .code-row 行号 span 会进入 token 流, obs 线解法为写作模式摊平行结构+读模式逐行独立高亮(跨行 token 为已知近似); 懒加载 script 注入+onload 参考.ensureMermaidReady 模式, 缓存键 data-hljs-src; 配色用 CSS 变量按主题定义不用官方主题 CSS。live render 批量形状不变(app.js +240), 仍无新提交。
+- next: 跟踪 live render 批量提交落地; 共享文档跨线移交模式运转正常, 继续观察
+
+### WT-040 · 2026-09-18T02:35:14Z · 即时渲染重写为行内级（Typora/Obsidian Live Preview 语义：光标处 inline 元素显源码、标题不参与）+ 数学公式去框放大；真 Typora 实操受锁屏阻断改以用户截图为规格；门禁全绿已部署
+- agent: ZCode
+- local: 2026-09-18 10:35:14 +0800
+- done: 用户指出 v1 整块源码化与 Typora 不符（应为只显示光标所在 inline 片段的源码，标题不参与）且数学公式太小有框。computer-use 实操 Typora 时显示器休眠/会话锁定导致 CopyFromScreen 与 PrintWindow 双双失效（句柄无效/纯色帧），自动化键入也不稳定；改以用户提供的 4 张真 Typora 截图为规格权威（粗体只显 **粗体** 片段、标题不翻转、链接显 [label](url)、光标离开全渲染），并按 Obsidian Live Preview 同款语义实现（算法文档化供 uwp-obsidian 共享）。v2 实现: selectionchange 塌缩光标 → 最近 rawable 行内元素（strong/em/del/mark/u/sup/sub/code/inline-math/a/img/wiki-link/mention/转义符/实体/脚注引用，均从 data 属性重建原文）替换为 .md-raw-inline span（等宽），块内其余保持渲染；离开元素/失焦/切模式 → syncMarkdownFromPreview（htmlToMarkdown 对 .md-raw-inline 按原文输出）+ updateAll 重渲染 + 光标映射回渲染文本（前缀/后缀偏移校正，强制落在元素内部）；编辑时防抖同步源码不重渲染。三防: 非塌缩选区不触发；结构化块（表格/列表/代码/警报框/引用/标题）整体排除；粘贴/勾选 450ms hold 窗口。调试中借 scTrace 定位并修复两处竞态: (1) replaceChild 销毁光标锚点→浏览器重置选区到 preview 外→即时误提交，对策=替换后同步 park 光标进新 span；(2) 提交重渲染后光标落回已渲染元素内→再次源码化死循环翻转，对策=cooldown（记录刚提交元素，光标未离开前抑制重开，离开即重新武装）。数学公式: 行内 .inline-math 去点线下划线/accent 色（改 body ink），字号 1.05→1.15em；display 1.3em 无框居中保持。测试: regression 行内语义断言重写并通过；修复探针自身 doc 未定义 bug 后 live-render-probe 三断言（ENTER/LEAVE/HEADING）全过；冒烟+六目标打包门禁全绿；已部署真机。
+- 坑: PIT-031 证据补充: selectionchange 状态机新增两坑——(a) replaceChild 销毁光标锚点引发浏览器选区重置+即时误提交，对策=替换后同步 park 光标进新节点；(b) 提交重渲染把光标放回已渲染元素内会再次触发源码化形成翻转死循环，对策=cooldown（刚提交元素在光标离开前抑制重开）；冷却元素定位必须取自 placeCaret 后的实选区锚点（偏移数学在元素边界处归一化到父级导致定位失败）
+- next: 真机人工体验行内源码手感；obsidian 线可按 docs/typora-parity.md 的 v2 语义描述共享实现；数学字号若仍偏小可再调 1.15/1.3 两个值
+

@@ -795,7 +795,7 @@ Below
         await syncFromPreview(win);
         assert(normalize(source.value).includes("int main()"), "highlighted code should round-trip as plain text");
 
-        step("live render: caret block shows raw source");
+        step("live render: caret inline element shows raw source");
         await setMarkdown(doc, source, write, split, "\n# Head One\n\nPara with **bold** inside.\n");
         const livePara = Array.from(preview.querySelectorAll("[data-md-line]")).find((n) => n.textContent.indexOf("bold") !== -1);
         assert(livePara && livePara.querySelector("strong"), "paragraph should render before the caret enters");
@@ -807,9 +807,11 @@ Below
         liveSel.removeAllRanges();
         liveSel.addRange(liveRange);
         doc.dispatchEvent(new Event("selectionchange"));
-        await new Promise((resolve) => setTimeout(resolve, 80));
-        const liveRaw = preview.querySelector(".md-source-view");
-        assert(liveRaw && liveRaw.textContent.includes("**bold**"), "caret block should show raw Markdown source");
+        await new Promise((resolve) => setTimeout(resolve, 90));
+        const liveRaw = livePara.querySelector(".md-raw-inline");
+        assert(liveRaw, "caret inline element should flip to raw source");
+        assert(liveRaw.textContent.includes("**bold**"), "raw source should carry the ** markers");
+        assert(livePara.textContent.indexOf("Para with") === 0 && !livePara.textContent.startsWith("**"), "only the inline element shows source; the rest of the paragraph stays rendered");
         const headBlock = Array.from(preview.querySelectorAll("[data-md-line]")).find((n) => n.textContent.indexOf("Head One") !== -1);
         const headRange = doc.createRange();
         headRange.selectNodeContents(headBlock);
@@ -817,8 +819,11 @@ Below
         liveSel.removeAllRanges();
         liveSel.addRange(headRange);
         doc.dispatchEvent(new Event("selectionchange"));
-        await new Promise((resolve) => setTimeout(resolve, 80));
-        assert(!preview.querySelector("strong") || preview.textContent.includes("bold"), "left block should re-render after the caret moves on");
+        await new Promise((resolve) => setTimeout(resolve, 90));
+        assert(!preview.querySelector(".md-raw-inline"), "raw span commits when the caret leaves");
+        assert(preview.querySelector("strong") && preview.querySelector("strong").textContent === "bold", "left element re-renders after the caret moves on");
+        const headingBlock = preview.querySelector("[data-md-block-type='heading']");
+        assert(headingBlock && !headingBlock.querySelector(".md-raw-inline"), "headings never flip to source view");
 
         step("setext headings");
         const setextMarkdown = `

@@ -3304,3 +3304,40 @@ textarea:focus-visible {
 [data-theme="night"] .code-line .hljs-quote { color: #7f848e; }
 
 [data-theme="night"] .code-line .hljs-meta { color: #61afef; }
+
+/* --- Live render v2: inline raw source span -------------------------------- */
+
+.md-raw-inline {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  white-space: pre-wrap;
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+[data-theme="night"] .md-raw-inline {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+/* --- Math: Typora-style frameless, larger ---------------------------------- */
+
+/* inline math: no chip, no dotted underline, body ink color */
+code.inline-math {
+  border-bottom: 0;
+  color: var(--ink);
+  cursor: text;
+}
+
+code.inline-math.inline-math-rendered .katex {
+  font-size: 1.15em;
+}
+
+/* display math: frameless, generous */
+.md-math.math-rendered .math-render {
+  padding: 4px 0;
+}
+
+.md-math.math-rendered .math-render .katex {
+  font-size: 1.3em;
+}

@@ -41,6 +41,16 @@ contenteditable 下在块内打字/回车会产生落在 .code-row 结构之外�
 typora 线接入时注意：渲染出的 .code-row 行号 span 会进入 hljs 的 token 流，接入前需
 按行拆分或去掉行号结构。
 
+## 5. hljs 语法高亮集成（typora 线已在 vendor，obsidian 线已接入读模式）
+
+- hljs 9.18.5 的 API 签名是 `hljs.highlight(language, code, ignoreIllegals)`——语言在前；
+  10/11 的 `highlight(code, {language})` 对象签名会报 Unknown language: <代码本身>
+- 渲染出的 .code-row 行号 span 会进入 hljs 的 token 流；obsidian 线的解法是写作模式摊平
+  行结构、读模式对每个 .code-line 逐行独立高亮（跨行 token 为已知近似）
+- 懒加载：script 标签注入 + onload 回调（参考 ensureMermaidReady 模式），缓存键
+  data-hljs-src = source + \u0000 + language 防重复
+- token 配色用 CSS 变量（--hljs-keyword 等）按主题定义，不用 hljs 官方主题 CSS
+
 ## 锚点核对清单（typora 线移植时逐一确认存在）
 
 - `handleVisualKeydown` 内 `event.key === " " && runVisualMarkdownShortcut()` 触发行

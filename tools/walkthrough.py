@@ -95,6 +95,10 @@ def cmd_add(args: argparse.Namespace) -> int:
                 setattr(args, key, data.get(key))
         if not args.pitfall:
             args.pitfall = data.get("pitfall") or []
+        if isinstance(args.pitfall, str):
+            # PIT-033: a bare string would be char-iterated into one entry per
+            # character; normalize defensively (both lines share this tool).
+            args.pitfall = [args.pitfall]
         args.retro = args.retro or bool(data.get("retro"))
     if not args.summary:
         print("FAIL: --summary is required (directly or via --args-file)")
