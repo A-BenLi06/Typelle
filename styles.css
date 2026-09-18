@@ -1679,7 +1679,6 @@ mark.search-hit {
 .visual-inline-toolbar,
 .visual-block-toolbar,
 .visual-table-toolbar,
-.visual-link-popover,
 .visual-wiki-popover,
 .visual-kbd-popover,
 .visual-reference-popover,
@@ -1754,7 +1753,6 @@ mark.search-hit {
 .visual-inline-toolbar,
 .visual-block-toolbar,
 .visual-table-toolbar,
-.visual-link-popover,
 .visual-wiki-popover,
 .visual-kbd-popover,
 .visual-reference-popover,
@@ -1801,15 +1799,6 @@ mark.search-hit {
   margin-left: 4px;
 }
 
-.visual-link-popover {
-  z-index: 10;
-  display: grid;
-  grid-template-columns: 120px 1fr auto;
-  width: 560px;
-  max-width: calc(100% - 16px);
-  padding: 10px;
-  font-family: var(--sans);
-}
 
 .visual-wiki-popover {
   z-index: 10;
@@ -1910,7 +1899,6 @@ mark.search-hit {
   font-family: var(--sans);
 }
 
-.visual-link-popover label,
 .visual-wiki-popover label,
 .visual-kbd-popover label,
 .visual-reference-popover label,
@@ -1923,7 +1911,6 @@ mark.search-hit {
   display: grid;
 }
 
-.visual-link-popover label > * + *,
 .visual-wiki-popover label > * + *,
 .visual-kbd-popover label > * + *,
 .visual-reference-popover label > * + *,
@@ -1946,7 +1933,6 @@ mark.search-hit {
   width: 130px;
 }
 
-.visual-link-popover span,
 .visual-wiki-popover span,
 .visual-kbd-popover span,
 .visual-reference-popover span,
@@ -1962,7 +1948,6 @@ mark.search-hit {
   font-weight: 700;
 }
 
-.visual-link-popover input,
 .visual-wiki-popover input,
 .visual-kbd-popover input,
 .visual-reference-popover input,
@@ -1986,7 +1971,6 @@ mark.search-hit {
   padding: 0 8px;
 }
 
-.visual-link-popover input,
 .visual-wiki-popover input,
 .visual-kbd-popover input,
 .visual-reference-popover input,
@@ -2019,7 +2003,6 @@ mark.search-hit {
   line-height: 1.45;
 }
 
-.link-popover-actions,
 .wiki-popover-actions,
 .kbd-popover-actions,
 .reference-popover-actions,
@@ -2034,7 +2017,6 @@ mark.search-hit {
   flex-wrap: wrap;
 }
 
-.link-popover-actions > * + *,
 .wiki-popover-actions > * + *,
 .kbd-popover-actions > * + *,
 .reference-popover-actions > * + *,
@@ -2047,7 +2029,6 @@ mark.search-hit {
   margin-left: 4px;
 }
 
-.visual-link-popover button,
 .visual-wiki-popover button,
 .visual-kbd-popover button,
 .visual-reference-popover button,
@@ -2073,7 +2054,6 @@ mark.search-hit {
   cursor: pointer;
 }
 
-.visual-link-popover button:hover,
 .visual-wiki-popover button:hover,
 .visual-kbd-popover button:hover,
 .visual-reference-popover button:hover,
@@ -2386,7 +2366,7 @@ mark.search-hit {
   border: 0;
   background: transparent;
   padding: 0;
-  text-align: center;
+  text-align: left;
 }
 
 .md-math.math-rendered .math-title {
@@ -2957,8 +2937,7 @@ input[type="range"] {
     font-size: 1.85em;
   }
 
-  .visual-link-popover,
-  .visual-wiki-popover,
+    .visual-wiki-popover,
   .visual-kbd-popover,
   .visual-reference-popover,
   .visual-frontmatter-popover,
@@ -3013,8 +2992,7 @@ input[type="range"] {
   .visual-inline-toolbar,
   .visual-block-toolbar,
   .visual-table-toolbar,
-  .visual-link-popover,
-  .visual-wiki-popover,
+    .visual-wiki-popover,
   .visual-kbd-popover,
   .visual-reference-popover,
   .visual-frontmatter-popover,
@@ -3308,6 +3286,7 @@ textarea:focus-visible {
 /* --- Live render v2: inline raw source span -------------------------------- */
 
 .md-raw-inline {
+  position: relative;
   font-family: var(--mono);
   font-size: 0.92em;
   white-space: pre-wrap;
@@ -3318,6 +3297,79 @@ textarea:focus-visible {
 
 [data-theme="night"] .md-raw-inline {
   background: rgba(255, 255, 255, 0.09);
+}
+
+/* links: Typora hides the square brackets while the caret is inside */
+.md-raw-inline .md-raw-hidden {
+  display: none;
+}
+
+.md-raw-inline .md-raw-link-label {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.md-raw-inline .md-raw-link-url {
+  color: #6b7683;
+}
+
+/* inline math: gray $ delimiters, Typora magenta body */
+.md-raw-inline.md-raw-math {
+  color: #a626a4;
+}
+
+.md-raw-inline .md-raw-delimiter {
+  color: #9aa2ab;
+}
+
+[data-theme="night"] .md-raw-inline.md-raw-math {
+  color: #d66fd6;
+}
+
+[data-theme="night"] .md-raw-inline .md-raw-delimiter {
+  color: #7f848e;
+}
+
+[data-theme="night"] .md-raw-inline .md-raw-link-url {
+  color: #9aa2ab;
+}
+
+/* Typora floats the rendered formula in a dark tooltip above the raw math */
+.md-raw-inline .md-math-tooltip {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 60;
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: #262626;
+  color: #f5f5f5;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.md-raw-inline .md-math-tooltip::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: #262626;
+}
+
+.md-raw-inline .md-math-tooltip .katex {
+  color: #f5f5f5;
+  font-size: 1.15em;
+}
+
+[data-theme="night"] .md-raw-inline .md-math-tooltip {
+  background: #000;
+  border: 1px solid #333;
+}
+
+[data-theme="night"] .md-raw-inline .md-math-tooltip::after {
+  border-top-color: #000;
 }
 
 /* --- Math: Typora-style frameless, larger ---------------------------------- */

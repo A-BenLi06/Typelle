@@ -106,9 +106,6 @@
   var visualSlashMenu = document.getElementById("visualSlashMenu");
   var visualBlockToolbar = document.getElementById("visualBlockToolbar");
   var visualTableToolbar = document.getElementById("visualTableToolbar");
-  var visualLinkPopover = document.getElementById("visualLinkPopover");
-  var visualLinkText = document.getElementById("visualLinkText");
-  var visualLinkHref = document.getElementById("visualLinkHref");
   var visualWikiPopover = document.getElementById("visualWikiPopover");
   var visualWikiTarget = document.getElementById("visualWikiTarget");
   var visualWikiAlias = document.getElementById("visualWikiAlias");
@@ -928,6 +925,26 @@
     preview.addEventListener("mouseup", queueTypewriterScroll);
     preview.addEventListener("paste", handleVisualPaste);
     preview.addEventListener("mouseup", updateVisualInlineToolbar);
+    // A click bursts several intermediate selectionchanges; committing the raw
+    // view on one of those transients leaves a stale cooldown that blocks the
+    // settled caret from ever rawifying. Hold the handler while the button is
+    // down and judge the settled selection on mouseup (Typora rawifies on
+    // every re-entry, keyboard included).
+    preview.addEventListener("mousedown", function () {
+      state.sourceClickSelecting = true;
+      state.sourceInlineCooldown = null;
+    });
+    preview.addEventListener("keydown", function () {
+      state.sourceInlineCooldown = null;
+    });
+    document.addEventListener("mouseup", function () {
+      if (!state.sourceClickSelecting) return;
+      state.sourceClickSelecting = false;
+      // let the browser's final caret placement land first
+      window.setTimeout(function () {
+        handleSelectionChange();
+      }, 0);
+    });
     preview.addEventListener("contextmenu", handleVisualContextMenu);
     input.addEventListener("contextmenu", handleSourceContextMenu);
     preview.addEventListener("keyup", updateVisualInlineToolbar);
@@ -939,7 +956,6 @@
       if (handleVisualFrontmatterClick(event)) return;
       if (handleVisualFootnoteClick(event)) return;
       if (handleVisualReferenceClick(event)) return;
-      if (handleVisualLinkClick(event)) return;
       if (handleVisualWikiClick(event)) return;
       if (handleVisualKbdClick(event)) return;
       if (handleVisualImageClick(event)) return;
@@ -947,7 +963,6 @@
       if (handleVisualDiagramClick(event)) return;
       if (handleVisualCalloutClick(event)) return;
       closeMenusExcept();
-      hideVisualLinkPopover();
       hideVisualFrontmatterPopover();
       hideVisualFootnotePopover();
       hideVisualCalloutPopover();
@@ -971,12 +986,6 @@
       event.preventDefault();
     });
     visualTableToolbar.addEventListener("click", handleVisualTableAction);
-    visualLinkPopover.addEventListener("mousedown", function (event) {
-      event.stopPropagation();
-    });
-    visualLinkPopover.addEventListener("click", handleVisualLinkAction);
-    visualLinkText.addEventListener("keydown", handleVisualLinkKeydown);
-    visualLinkHref.addEventListener("keydown", handleVisualLinkKeydown);
     visualWikiPopover.addEventListener("mousedown", function (event) {
       event.stopPropagation();
     });
@@ -1495,7 +1504,6 @@
       hideVisualInlineToolbar();
       hideVisualBlockToolbar();
       hideVisualTableToolbar();
-      hideVisualLinkPopover();
       hideVisualWikiPopover();
       hideVisualKbdPopover();
       hideVisualReferencePopover();
@@ -1769,7 +1777,6 @@
     if (!options.preservePreview) {
       hideVisualBlockToolbar();
       hideVisualTableToolbar();
-      hideVisualLinkPopover();
       hideVisualWikiPopover();
       hideVisualKbdPopover();
       hideVisualReferencePopover();
@@ -2346,7 +2353,6 @@
       hideVisualBlockToolbar();
       hideVisualTableToolbar();
       hideContextMenu();
-      hideVisualLinkPopover();
       hideVisualWikiPopover();
       hideVisualKbdPopover();
       hideVisualReferencePopover();
@@ -5505,7 +5511,6 @@
     visualInlineToolbar.classList.remove("hidden");
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
     hideVisualFrontmatterPopover();
@@ -6554,7 +6559,10 @@
     var remaining = Math.max(0, offset);
     while ((node = walker.nextNode())) {
       var len = node.nodeValue.length;
-      if (remaining <= len) {
+      // hidden helper text (e.g. a link's invisible brackets) cannot host a
+      // caret: consume its length but place at the nearest visible node
+      var hiddenHost = node.parentNode && node.parentNode.classList && node.parentNode.classList.contains("md-raw-hidden");
+      if (!hiddenHost && remaining <= len) {
         var range = document.createRange();
         range.setStart(node, remaining);
         range.collapse(true);
@@ -6711,6 +6719,14 @@
     return null;
   }
 
+  function appendRawPart(parent, cls, text) {
+    var node = document.createElement("span");
+    node.className = cls;
+    node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
+
   function rawifyInline(el) {
     var rawInfo = inlineRawSource(el);
     if (!rawInfo) return false;
@@ -6726,7 +6742,6 @@
       return false;
     }
     var preLen = preRange.toString().length;
-    state.sourceInline = el;
     state.sourceInlineMeta = {
       block: block,
       preLen: preLen,
@@ -6734,10 +6749,32 @@
       suffixLen: rawInfo.suffix,
       spanLen: raw.length,
     };
+    var tag = el.tagName ? el.tagName.toLowerCase() : "";
+    var isMathSpan = el.classList && el.classList.contains("inline-math");
+    var isLinkSpan = tag === "a" && el.getAttribute("data-md-autolink") !== "true";
     var span = document.createElement("span");
     span.className = "md-raw-inline";
     span.setAttribute("data-md-raw-inline", "true");
-    span.textContent = raw;
+    if (isMathSpan) {
+      // Typora raw math: gray $ delimiters around the TeX body
+      span.classList.add("md-raw-math");
+      appendRawPart(span, "md-raw-delimiter", "$");
+      span.appendChild(document.createTextNode(raw.slice(1, raw.length - 1)));
+      appendRawPart(span, "md-raw-delimiter", "$");
+    } else if (isLinkSpan) {
+      // Typora hides a link's square brackets while active: label(href)
+      span.classList.add("md-raw-link");
+      var label = el.textContent || "";
+      appendRawPart(span, "md-raw-hidden", "[");
+      appendRawPart(span, "md-raw-link-label", label);
+      appendRawPart(span, "md-raw-hidden", "]");
+      appendRawPart(span, "md-raw-link-url", raw.slice(rawInfo.prefix + 1 + label.length));
+    } else {
+      span.textContent = raw;
+    }
+    // Track the raw span itself (not the detached original element): the
+    // stay-in-span check compares it against element.closest(".md-raw-inline").
+    state.sourceInline = span;
     withPreviewEditingSuspended(function () {
       el.parentNode.replaceChild(span, el);
     });
@@ -6745,6 +6782,17 @@
     // the selection outside the preview and our handler would instantly
     // commit. Park the caret inside the raw span synchronously.
     placeCaretAtTextOffset(span, Math.max(0, Math.min(caretOffset + rawInfo.prefix, raw.length)));
+    if (isMathSpan) {
+      // Typora floats the rendered formula in a dark tooltip above the raw span
+      var tooltip = document.createElement("span");
+      tooltip.className = "md-math-tooltip";
+      tooltip.setAttribute("data-md-tooltip", "true");
+      if (katexRenderCached(raw.slice(1, raw.length - 1), tooltip, false)) {
+        withPreviewEditingSuspended(function () {
+          span.appendChild(tooltip);
+        });
+      }
+    }
     return true;
   }
 
@@ -6767,6 +6815,14 @@
     return { block: block, offset: mapped };
   }
 
+  function selectionInside(node) {
+    var selection = window.getSelection();
+    if (!selection || !selection.rangeCount || !node) return false;
+    var range = selection.getRangeAt(0);
+    var container = range.startContainer;
+    return node === container || (node.contains && node.contains(container.nodeType === Node.ELEMENT_NODE ? container : container.parentNode));
+  }
+
   function commitSourceInline() {
     var span = state.sourceInline;
     if (!span) return false;
@@ -6774,12 +6830,16 @@
     var restore = caretInlineRestoreOffset();
     var preLen = meta ? meta.preLen : 0;
     var bodyLen = meta ? Math.max(0, meta.spanLen - meta.prefixLen - meta.suffixLen) : 0;
+    var caretStillInSpan = preview.contains(span) && selectionInside(span);
     state.sourceInline = null;
     state.sourceInlineMeta = null;
     syncMarkdownFromPreview();
     updateAll();
     state.sourceInlineCooldown = null;
-    if (restore && restore.block) {
+    // Only pin the caret (and arm the flip-loop cooldown) when the commit is
+    // caret-preserving; when the caret already moved on, the browser's own
+    // placement must stand so the new element can rawify immediately.
+    if (caretStillInSpan && restore && restore.block) {
       var line = restore.block.getAttribute("data-md-line");
       var fresh = line !== null ? preview.querySelector('[data-md-line="' + String(line).replace(/"/g, "") + '"]') : null;
       var dest = fresh || restore.block;
@@ -6804,6 +6864,7 @@
   function handleSelectionChange() {
     if (state.sourceSwapping || state.rendering) return;
     if (state.mode !== "write") return;
+    if (state.sourceClickSelecting) return;
     if (state.settings && state.settings.showBlockSource === false) return;
     var selection = window.getSelection();
     if (!selection || !selection.rangeCount) return;
@@ -6873,7 +6934,31 @@
     }
     if (target === state.sourceInline) return;
     if (state.sourceInline) {
+      // the commit rebuilds the preview and invalidates every node reference
+      // captured above; preserve the caret target across the rebuild by
+      // re-locating it in the fresh DOM (same tag, same position) and re-run
+      // against the settled selection instead of rawifying a detached element
+      var staleTag = target.tagName ? target.tagName.toLowerCase() : null;
+      var staleIndex = -1;
+      if (staleTag && block) {
+        staleIndex = Array.prototype.indexOf.call(block.querySelectorAll(staleTag), target);
+      }
+      var lineAttr = block ? block.getAttribute("data-md-line") : null;
       commitSourceInline();
+      if (lineAttr !== null && lineAttr !== undefined && staleTag && staleIndex >= 0) {
+        var freshBlock = preview.querySelector('[data-md-line="' + String(lineAttr).replace(/"/g, "") + '"]');
+        var freshEl = freshBlock ? freshBlock.querySelectorAll(staleTag)[staleIndex] : null;
+        if (freshEl && preview.contains(freshEl)) {
+          var park = document.createRange();
+          park.selectNodeContents(freshEl);
+          park.collapse(true);
+          var parkSel = window.getSelection();
+          parkSel.removeAllRanges();
+          parkSel.addRange(park);
+        }
+      }
+      handleSelectionChange();
+      return;
     }
     if (state.sourceBlock) transitionSourceView(null);
     rawifyInline(target);
@@ -6979,120 +7064,6 @@
     return true;
   }
 
-  function handleVisualLinkClick(event) {
-    var link = event.target && event.target.closest ? event.target.closest("a") : null;
-    if (!link || !preview.contains(link)) return false;
-    if (link.getAttribute("data-md-reference-id")) return false;
-    if (state.mode !== "write") return false;
-    event.preventDefault();
-    event.stopPropagation();
-    showVisualLinkPopover(link);
-    hideVisualInlineToolbar();
-    hideVisualBlockToolbar();
-    hideVisualTableToolbar();
-    hideVisualFrontmatterPopover();
-    hideVisualFootnotePopover();
-    hideVisualCalloutPopover();
-    hideVisualImagePopover();
-    hideVisualReferencePopover();
-    hideVisualWikiPopover();
-    hideVisualKbdPopover();
-    hideVisualCodeToolbar();
-    hideVisualMathPopover();
-    hideVisualDiagramPopover();
-    closeMenusExcept();
-    return true;
-  }
-
-  function showVisualLinkPopover(link) {
-    state.visualLink = link;
-    visualLinkText.value = link.textContent.trim();
-    visualLinkHref.value = link.getAttribute("href") || "";
-    positionVisualLinkPopover(link);
-    visualLinkPopover.classList.remove("hidden");
-    visualLinkHref.focus();
-    visualLinkHref.select();
-  }
-
-  function positionVisualLinkPopover(link) {
-    var pane = preview.parentElement;
-    var linkRect = link.getBoundingClientRect();
-    var paneRect = pane.getBoundingClientRect();
-    var width = visualLinkPopover.offsetWidth || 560;
-    var left = Math.max(8, Math.min(paneRect.width - width - 8, linkRect.left - paneRect.left));
-    var top = linkRect.bottom - paneRect.top + pane.scrollTop + 8;
-    visualLinkPopover.style.left = left + "px";
-    visualLinkPopover.style.top = Math.max(8, top) + "px";
-  }
-
-  function hideVisualLinkPopover() {
-    visualLinkPopover.classList.add("hidden");
-    state.visualLink = null;
-  }
-
-  function handleVisualLinkKeydown(event) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      applyVisualLinkEdit();
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
-      hideVisualLinkPopover();
-      preview.focus();
-    }
-  }
-
-  function handleVisualLinkAction(event) {
-    var button = event.target && event.target.closest ? event.target.closest("[data-link-action]") : null;
-    if (!button) return;
-    event.preventDefault();
-    var action = button.getAttribute("data-link-action");
-    if (action === "apply") applyVisualLinkEdit();
-    if (action === "unlink") unlinkVisualLink();
-    if (action === "open") openVisualLink();
-  }
-
-  function applyVisualLinkEdit() {
-    var link = state.visualLink;
-    if (!link || !preview.contains(link)) return;
-    var label = visualLinkText.value.trim() || link.textContent.trim() || visualLinkHref.value.trim() || "link";
-    var href = visualLinkHref.value.trim();
-    link.textContent = label;
-    if (href) {
-      link.setAttribute("href", href);
-    } else {
-      link.setAttribute("href", "#");
-    }
-    link.setAttribute("target", "_blank");
-    link.setAttribute("rel", "noopener noreferrer");
-    if (isAutolinkEquivalent(label, href)) {
-      link.setAttribute("data-md-autolink", "true");
-    } else {
-      link.removeAttribute("data-md-autolink");
-    }
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
-    positionVisualLinkPopover(link);
-    saveState.textContent = "Edited";
-    flushHistory("visual-link");
-  }
-
-  function unlinkVisualLink() {
-    var link = state.visualLink;
-    if (!link || !preview.contains(link)) return;
-    var text = document.createTextNode(link.textContent);
-    link.replaceWith(text);
-    hideVisualLinkPopover();
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
-    saveState.textContent = "Edited";
-    flushHistory("visual-unlink");
-  }
-
-  function openVisualLink() {
-    var href = visualLinkHref.value.trim() || (state.visualLink && state.visualLink.getAttribute("href"));
-    openExternalLink(href);
-  }
 
   function handleExternalLinkClick(event) {
     var link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
@@ -7141,7 +7112,6 @@
     hideVisualInlineToolbar();
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualFrontmatterPopover();
     hideVisualFootnotePopover();
@@ -7256,7 +7226,6 @@
     hideVisualInlineToolbar();
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualWikiPopover();
     hideVisualFrontmatterPopover();
@@ -7348,7 +7317,6 @@
     hideVisualInlineToolbar();
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
     hideVisualFrontmatterPopover();
@@ -7451,7 +7419,6 @@
     if (visualReferenceText.value.trim()) link.textContent = normalizeMarkdownInlineText(visualReferenceText.value);
     forgetReferenceDefinition(oldId);
     hideVisualReferencePopover();
-    state.visualLink = link;
     syncMarkdownFromPreview();
     updateAll({ preservePreview: true });
     saveState.textContent = "Edited";
@@ -7501,7 +7468,6 @@
     hideVisualInlineToolbar();
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
@@ -7627,7 +7593,6 @@
     hideVisualInlineToolbar();
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
@@ -7763,7 +7728,6 @@
     hideVisualInlineToolbar();
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
@@ -7936,7 +7900,6 @@
     hideVisualInlineToolbar();
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
@@ -7954,13 +7917,17 @@
     var math = event.target && event.target.closest ? event.target.closest(".md-math, .inline-math") : null;
     if (!math || !preview.contains(math)) return false;
     if (state.mode !== "write") return false;
+    if (math.classList && math.classList.contains("inline-math") && !math.classList.contains("md-math")) {
+      // Typora: clicking inline math plants the caret so the inline source
+      // view plus the rendered tooltip take over (no popover).
+      return false;
+    }
     event.preventDefault();
     event.stopPropagation();
     showVisualMathPopover(math, true);
     hideVisualInlineToolbar();
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
@@ -8088,7 +8055,6 @@
     hideVisualInlineToolbar();
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
@@ -8351,7 +8317,6 @@
     }
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
@@ -8377,7 +8342,6 @@
     }
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
@@ -8399,7 +8363,6 @@
     state.visualCodeBlock = pre;
     visualCodeLang.value = pre.getAttribute("data-lang") || "text";
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
@@ -9207,7 +9170,6 @@
     focusVisualBlock(next);
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
@@ -9572,7 +9534,6 @@
     if (!block || !isVisualAtEmptyBlock()) return;
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
-    hideVisualLinkPopover();
     hideVisualReferencePopover();
     hideVisualWikiPopover();
     hideVisualKbdPopover();
@@ -9979,7 +9940,16 @@
     function walk(node) {
       if (node && node.nodeType === Node.ELEMENT_NODE && node.classList && node.classList.contains("eq-no")) return "";
       if (node && node.nodeType === Node.ELEMENT_NODE && node.classList && node.classList.contains("md-raw-inline")) {
-        return node.textContent || "";
+        // the math preview tooltip lives inside the raw span but must not leak
+        // into the serialized markdown
+        if (!node.querySelector || !node.querySelector(".md-math-tooltip")) return node.textContent || "";
+        var rawSpanText = "";
+        for (var ri = 0; ri < node.childNodes.length; ri += 1) {
+          var rc = node.childNodes[ri];
+          if (rc.nodeType === Node.ELEMENT_NODE && rc.classList && rc.classList.contains("md-math-tooltip")) continue;
+          rawSpanText += rc.nodeType === Node.TEXT_NODE ? (rc.nodeValue || "") : (rc.textContent || "");
+        }
+        return rawSpanText;
       }
       if (node.nodeType === Node.TEXT_NODE) return node.nodeValue || "";
       if (node.nodeType !== Node.ELEMENT_NODE) return "";
@@ -11557,7 +11527,6 @@
     if (state.mode !== "write") return;
     event.preventDefault();
     closeMenuBarMenus();
-    hideVisualLinkPopover();
     hideVisualFrontmatterPopover();
     hideVisualFootnotePopover();
     hideVisualCalloutPopover();

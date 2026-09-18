@@ -43,6 +43,8 @@
 | PIT-031 | selectionchange 驱动 UI 状态机三坑：结构化块误转换 / 合成操作光标竞态 / 游离节点拼接 | 模式 | 已解决（白名单+hold 窗口+contains 校验，6228378） |
 | PIT-032 | IIFE 内 init() 前置：下半部顶层 var 在加载期全部未初始化，应用呈半可用假象 | 模式 | 已解决（init() 移至 IIFE 末尾，8736403） |
 | PIT-033 | walkthrough args-file 的 pitfall 传字符串而非列表：for 迭代逐字符拆行 | 模式 | 已定位（@obs 待补勘误；建议工具加类型防御） |
+| PIT-034 | 即时渲染 v2 点击路径整体失效：状态引用原元素 + 点击串发瞬态提交 + 冷却锚死新元素 | 模式 | 已解决（跟踪替换后 span + 按下抑制/抬起评估 + 手势清冷却，本次提交） |
+| PIT-035 | 锁屏桌面 GUI 自动化：GDI 截屏与注入全废，PrintWindow + PostMessage 到渲染子窗口可用 | 环境特有 | 已验证（真机 Typora 全程实操取证，本次提交） |
 
 ## 条目
 
@@ -348,3 +350,21 @@
 - 证据: 2026-09-18 01:05 协调巡检：wt 仓库 WALKTHROUGH.md 尾部原始字节逐字符行群；本仓库 tools/walkthrough.py 第 21/96/125 行。留言板 MSG-002 已知会 obs 线补勘误。
 - 类型: 模式
 - 状态: 已定位（obs 线待补勘误条目；本线未踩——args-file 调用未传 pitfall）
+
+### PIT-034 · 即时渲染 v2 点击路径整体失效：状态引用原元素 + 点击串发瞬态提交 + 冷却锚死新元素
+- 发现: 2026-09-18（真机 Typora 对齐验证：合成探针全绿但真实点击从不源码化）
+- 现象: 三层叠加。其一，光标点进粗体/数学永远不显源码——rawifyInline 把「原元素」记进 state.sourceInline，随后 DOM 里是替换后的 span，下次 selectionchange 的「仍在原 span 内」比较（inRaw === state.sourceInline）永假，处理器判定光标游离立即提交回渲染；同一 eval 内设置选区+查询的合成探针完全看不到（查询发生在异步 selectionchange 之前），LEAVE 断言又恰需要提交，假绿。其二，真实点击的一次 mousedown..mouseup 串发多个中间 selectionchange，瞬态选区触发提交→updateAll 重建→冷却锚定在光标最终落点的新元素上，此后光标不出元素就永远被抑制（点进去只渲染不显源码，与 Typora 相反）。其三，commitSourceInline 在光标已移到同块其他元素时仍强制回置光标到刚提交的元素，把浏览器放好的点击落点冲掉。
+- 根因: 状态机跟踪的是被替换前的节点引用而非替换后的存活节点；selectionchange 的连发特性（PIT-031 同源）在点击路径产生瞬态中间态；冷却机制把「防翻转」扩大成「防再入」。
+- 对策: (1) state.sourceInline 改记替换后的 span（存活节点），stay 比较天然成立；(2) mousedown 置 sourceClickSelecting 抑制处理器、document mouseup + setTimeout(0) 待浏览器落定光标后再评估，键盘手势清除冷却；(3) commitSourceInline 仅当光标仍在被提交 span 内才回置光标并武装冷却（防 PIT-031 翻转环），否则不碰光标；(4) 提交引发重建后处理器内所有节点引用作废——对点击新目标的路径，按 tag+序号在新块重新定位元素放光标后再入处理器。检验: tools/visual-states-probe.mjs（真鼠标点击 bold/link/math 三态各自 rawify 且持续）+ tests/smoke.html 视觉链接/行内数学步骤重写。
+- 证据: 本次提交 app.js（rawifyInline span 追踪、sourceClickSelecting、selectionInside 门控）+ docs/captures/typora-live/s1/s6（真机 Typora 对照）+ docs/captures/our-live-*.png（本应用三态截图，数学 raw 态黑色 tooltip 与 Typora 一致）。
+- 类型: 模式
+- 状态: 已解决（本次提交）
+
+### PIT-035 · 锁屏桌面 GUI 自动化：GDI 截屏与注入全废，PrintWindow + PostMessage 到渲染子窗口可用
+- 发现: 2026-09-18（窗口期恢复真机 Typora 验证时屏已锁：CopyFromScreen「句柄无效」、SetCursorPos 后 GetCursorPos 恒 (0,0)）
+- 现象: 会话锁定/RDP 断开后，GDI CopyFromScreen 报「句柄无效」；SendInput/SetCursorPos/mouse_event 静默失效（GetCursorPos 回读 (0,0)）；keybd_event 同理——真实用户级输入全死。但 Electron/Chromium 窗口内容可完整取证与驱动。
+- 根因: 输入注入与 GDI 屏幕拷贝都要求可交互的输入桌面/显示面；而窗口消息路由与窗口自身的渲染面不依赖桌面状态——PrintWindow(PW_RENDERFULLCONTENT) 让窗口自己画进 DC（Chromium 合成器保持有效），PostMessage 直接投递到目标窗口过程。
+- 对策: 截图用 PrintWindow flag=2（PW_RENDERFULLCONTENT）截顶层或 Chrome_RenderWidgetHostHWND 子窗口；点击用 PostMessage WM_MOUSEMOVE→WM_LBUTTONDOWN(MK_LBUTTON)→WM_LBUTTONUP，lparam=客户区坐标（相对子窗口 GetWindowRect）；键盘 PostMessage WM_KEYDOWN/WM_KEYUP（VK 传 wp）。注意 PostMessage 点击不触发窗口激活，焦点敏感的路径先 SetForegroundWindow；本机 Bash 对非 ASCII 命令行 exit 127（PIT-020）、heredoc 不可用（PIT-023），驱动脚本一律 Write 工具落盘再 -File 执行。工具: Temp/typora-step.ps1、typora-post.ps1（窗口期遗留可复用）。
+- 证据: docs/captures/typora-live/ 全套 17 张（锁屏态 PostMessage 点击粗体→s1 即显 **加粗** 源码、键盘 End+Left 走入删除线/链接→s5/s6 raw 形态、行内数学 tooltip→s10/s11），GDI/CopyFromScreen 与 SendInput 的失败输出见 walkthrough 论证链。
+- 类型: 环境特有（PrintWindow/PostMessage 手法跨项目可迁移）
+- 状态: 已验证（本次提交）

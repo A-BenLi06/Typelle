@@ -902,7 +902,6 @@
         referenceLink.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         const referencePopover = doc.getElementById("visualReferencePopover");
         assert(!referencePopover.classList.contains("hidden"), "visual reference popover should open on reference link click");
-        assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "reference click should not open normal link popover");
         const referenceText = doc.getElementById("visualReferenceText");
         const referenceId = doc.getElementById("visualReferenceId");
         const referenceHref = doc.getElementById("visualReferenceHref");
@@ -941,7 +940,6 @@
         wikiAlias.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         const wikiPopover = doc.getElementById("visualWikiPopover");
         assert(!wikiPopover.classList.contains("hidden"), "visual wiki popover should open on wiki link click");
-        assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "wiki click should not open normal link popover");
         const wikiTarget = doc.getElementById("visualWikiTarget");
         const wikiAliasInput = doc.getElementById("visualWikiAlias");
         wikiTarget.value = "Architecture Notes";
@@ -981,22 +979,50 @@
         await new Promise((resolve) => setTimeout(resolve, 120));
         assert(source.value.includes("$E = mc^2$"), "inline math should survive visual sync as dollar syntax");
         assert(source.value.includes("`code`"), "ordinary inline code should stay code while inline math is preserved");
-        inlineMath.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-        const inlineMathPopover = doc.getElementById("visualMathPopover");
-        assert(!inlineMathPopover.classList.contains("hidden"), "visual math popover should open on inline math click");
-        const inlineMathSource = doc.getElementById("visualMathSource");
-        inlineMathSource.value = "\\alpha + \\beta";
-        input(inlineMathSource);
-        inlineMathPopover.querySelector('[data-math-action="apply"]').click();
+        // Typora parity: clicking inline math flips it to an inline raw source
+        // span with a rendered tooltip; the popover is for display blocks.
+        const mathSel = win.getSelection();
+        const mathRange = doc.createRange();
+        mathRange.selectNodeContents(inlineMath);
+        mathRange.collapse(true);
+        mathSel.removeAllRanges();
+        mathSel.addRange(mathRange);
+        doc.dispatchEvent(new Event("selectionchange"));
+        console.log("SCLOG", JSON.stringify((win.__scLog || []).slice(-6)));
+        const mathParaNow = Array.from(preview.querySelectorAll("[data-md-line]"))
+          .find((n) => n.querySelector && (n.querySelector(".md-raw-inline") || n.querySelector("code.inline-math")));
+        const mathRaw = mathParaNow ? mathParaNow.querySelector(".md-raw-inline") : null;
+        assert(mathRaw && mathRaw.childNodes[1] && mathRaw.childNodes[1].nodeType === 3 && mathRaw.childNodes[1].nodeValue === "E = mc^2", "inline math click should show the raw dollar source");
+        assert(mathRaw && mathRaw.querySelectorAll(".md-raw-delimiter").length === 2, "inline math raw source should show both dollar delimiters");
+        assert(mathRaw && mathRaw.querySelector(".md-math-tooltip .katex"), "inline math raw span should carry a rendered tooltip");
+        assert(doc.getElementById("visualMathPopover").classList.contains("hidden"), "math popover should not open on inline math click");
+        mathRaw.childNodes[1].nodeValue = "\\alpha + \\beta";
+        input(mathRaw);
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        assert(source.value.includes("$\\alpha + \\beta$"), "editing inline math raw source should sync dollar math syntax");
+        mathSel.removeAllRanges();
+        const awayRange = doc.createRange();
+        awayRange.selectNodeContents(mathRaw.closest("[data-md-line]"));
+        awayRange.collapse(false);
+        mathSel.addRange(awayRange);
+        doc.dispatchEvent(new Event("selectionchange"));
         await new Promise((resolve) => setTimeout(resolve, 120));
-        assert(source.value.includes("$\\alpha + \\beta$"), "visual inline math edit should sync dollar math syntax");
         const editedInlineMath = Array.from(doc.querySelectorAll("#preview .inline-math"))
           .find((node) => node.getAttribute("data-md-inline-math") === "\\alpha + \\beta");
-        assert(editedInlineMath && editedInlineMath.getAttribute("data-md-inline-math") === "\\alpha + \\beta", "visual inline math edit should keep rendered formula metadata");
-        editedInlineMath.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-        doc.getElementById("visualMathPopover").querySelector('[data-math-action="paragraph"]').click();
+        assert(editedInlineMath && editedInlineMath.getAttribute("data-md-inline-math") === "\\alpha + \\beta", "leaving inline math raw source should re-render the formula");
+
+        step("visual display math popover");
+        split.click();
+        source.value += "\n\n$$\n\\Gamma\n$$\n";
+        input(source);
+        write.click();
         await new Promise((resolve) => setTimeout(resolve, 120));
-        assert(source.value.includes("Use \\alpha + \\beta beside `code`."), "visual inline math text conversion should remove only dollar syntax");
+        const blockMath = doc.querySelector("#preview section.md-math");
+        assert(blockMath, "display math block should render");
+        blockMath.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        const blockMathPopover = doc.getElementById("visualMathPopover");
+        assert(!blockMathPopover.classList.contains("hidden"), "visual math popover should open on display math click");
+        blockMathPopover.classList.add("hidden");
 
         step("visual keyboard key");
         split.click();
@@ -1011,7 +1037,6 @@
         kbd.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         const kbdPopover = doc.getElementById("visualKbdPopover");
         assert(!kbdPopover.classList.contains("hidden"), "visual kbd popover should open on keyboard key click");
-        assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "kbd click should not open link popover");
         const kbdText = doc.getElementById("visualKbdText");
         kbdText.value = "Ctrl+Shift+P";
         input(kbdText);
@@ -1036,7 +1061,6 @@
         frontmatter.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         const frontmatterPopover = doc.getElementById("visualFrontmatterPopover");
         assert(!frontmatterPopover.classList.contains("hidden"), "visual frontmatter popover should open on frontmatter click");
-        assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "frontmatter click should not open link popover");
         const frontmatterFence = doc.getElementById("visualFrontmatterFence");
         const frontmatterRaw = doc.getElementById("visualFrontmatterRaw");
         frontmatterFence.value = "---";
@@ -1056,7 +1080,6 @@
         footnoteRef.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         const footnotePopover = doc.getElementById("visualFootnotePopover");
         assert(!footnotePopover.classList.contains("hidden"), "visual footnote popover should open on footnote reference click");
-        assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "footnote click should not open normal link popover");
         const footnoteLabel = doc.getElementById("visualFootnoteLabel");
         const footnoteText = doc.getElementById("visualFootnoteText");
         footnoteLabel.value = "edited";
@@ -1097,7 +1120,6 @@
         callout.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         const calloutPopover = doc.getElementById("visualCalloutPopover");
         assert(!calloutPopover.classList.contains("hidden"), "visual callout popover should open on callout click");
-        assert(doc.getElementById("visualLinkPopover").classList.contains("hidden"), "callout click should not open link popover");
         const calloutKind = doc.getElementById("visualCalloutKind");
         const calloutTitle = doc.getElementById("visualCalloutTitle");
         const calloutFold = doc.getElementById("visualCalloutFold");
@@ -1123,20 +1145,48 @@
         step("visual link");
         const link = doc.querySelector('#preview a[href="https://example.com/old"]');
         assert(link, "link should render");
+        // Typora parity: a plain click plants the caret and flips the link to
+        // its inline raw source with the square brackets hidden.
         link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-        const linkPopover = doc.getElementById("visualLinkPopover");
-        assert(!linkPopover.classList.contains("hidden"), "visual link popover should open on link click");
-        const linkText = doc.getElementById("visualLinkText");
-        const linkHref = doc.getElementById("visualLinkHref");
-        linkText.value = "New link";
-        input(linkText);
-        linkHref.value = "https://example.com/new";
-        input(linkHref);
-        linkPopover.querySelector('[data-link-action="apply"]').click();
-        await new Promise((resolve) => setTimeout(resolve, 80));
-        assert(link.textContent === "New link", "visual link popover should update link text");
-        assert(link.getAttribute("href") === "https://example.com/new", "visual link popover should update href");
-        assert(source.value.includes("[New link](https://example.com/new)"), "visual link edit should sync markdown");
+        const linkSel = win.getSelection();
+        const linkRange = doc.createRange();
+        linkRange.selectNodeContents(link);
+        linkRange.collapse(true);
+        linkSel.removeAllRanges();
+        linkSel.addRange(linkRange);
+        doc.dispatchEvent(new Event("selectionchange"));
+        const linkBlockNow = Array.from(preview.querySelectorAll("[data-md-line]"))
+          .find((n) => n.querySelector && (n.querySelector(".md-raw-inline") || n.querySelector('a[href="https://example.com/old"]')));
+        const linkRaw = linkBlockNow ? linkBlockNow.querySelector(".md-raw-inline") : null;
+        assert(linkRaw && linkRaw.classList.contains("md-raw-link"), "link click should show the inline raw link source");
+        assert(linkRaw && linkRaw.querySelectorAll(".md-raw-hidden").length === 2, "link raw source should hide both square brackets");
+        assert(linkRaw && linkRaw.querySelector(".md-raw-link-url").textContent === "(https://example.com/old)", "link raw source should show the parenthesized URL");
+        // editing the raw label flows straight back into the markdown source
+        const linkLabel = linkRaw.querySelector(".md-raw-link-label");
+        linkLabel.textContent = "New link";
+        const linkUrlSpan = linkRaw.querySelector(".md-raw-link-url");
+        linkUrlSpan.textContent = "(https://example.com/new)";
+        input(linkRaw);
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        assert(source.value.includes("[New link](https://example.com/new)"), "link raw edit should sync markdown");
+        // leaving the raw span re-renders the link
+        linkSel.removeAllRanges();
+        const linkAway = doc.createRange();
+        linkAway.selectNodeContents(linkRaw.closest("[data-md-line]"));
+        linkAway.collapse(false);
+        linkSel.addRange(linkAway);
+        doc.dispatchEvent(new Event("selectionchange"));
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        const liveLink = doc.querySelector('#preview a[href="https://example.com/new"]');
+        assert(liveLink && liveLink.textContent === "New link", "leaving link raw source should re-render the link");
+        // restore the fixture document so later undo steps see one edit per step
+        split.click();
+        source.value = "# Smoke\n\n- [x] Toggle me\n\n[Old link](https://example.com/old)\n\n![Old image](data:image/gif;base64,R0lGODlhAQABAAAAACw= \"Old title\")\n\nParagraph";
+        input(source);
+        write.click();
+        // let the debounced history queue flush so the undo below lands on the
+        // fixture state rather than coalescing with the image edit
+        await new Promise((resolve) => setTimeout(resolve, 450));
 
         step("visual image");
         const image = doc.querySelector('#preview img[alt="Old image"]');
@@ -1179,24 +1229,30 @@
         await new Promise((resolve) => setTimeout(resolve, 120));
         assert(source.value.includes("Visit https://example.com/raw and mailto:hello@example.com."), "autolink visual sync should preserve bare URL syntax");
         assert(!source.value.includes("[https://example.com/raw](https://example.com/raw)"), "autolink visual sync should not wrap bare URL as Markdown link");
-        autoLink.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-        assert(!linkPopover.classList.contains("hidden"), "visual link popover should open on autolink click");
-        linkText.value = "https://example.com/raw";
-        input(linkText);
-        linkHref.value = "https://example.com/raw";
-        input(linkHref);
-        linkPopover.querySelector('[data-link-action="apply"]').click();
-        await new Promise((resolve) => setTimeout(resolve, 120));
-        assert(source.value.includes("Visit https://example.com/raw and mailto:hello@example.com."), "unchanged autolink edit should remain bare URL syntax");
-        const editedAutoLink = doc.querySelector('#preview a[data-md-autolink="true"][href="https://example.com/raw"]');
-        editedAutoLink.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-        linkText.value = "Example site";
-        input(linkText);
-        linkHref.value = "https://example.com/raw";
-        input(linkHref);
-        linkPopover.querySelector('[data-link-action="apply"]').click();
-        await new Promise((resolve) => setTimeout(resolve, 120));
+        // Typora parity: autolinks rawify as the bare URL; typing an explicit
+        // label over it converts to a regular Markdown link
+        const autoSel = win.getSelection();
+        const autoRange = doc.createRange();
+        autoRange.selectNodeContents(autoLink);
+        autoRange.collapse(true);
+        autoSel.removeAllRanges();
+        autoSel.addRange(autoRange);
+        doc.dispatchEvent(new Event("selectionchange"));
+        const autoRawBlock = Array.from(preview.querySelectorAll("[data-md-line]"))
+          .find((n) => n.querySelector && (n.querySelector(".md-raw-inline") || n.querySelector('a[data-md-autolink="true"]')));
+        const autoRaw = autoRawBlock ? autoRawBlock.querySelector(".md-raw-inline") : null;
+        assert(autoRaw && autoRaw.textContent === "https://example.com/raw", "autolink click should rawify as the bare URL");
+        autoRaw.textContent = "[Example site](https://example.com/raw)";
+        input(autoRaw);
+        await new Promise((resolve) => setTimeout(resolve, 400));
         assert(source.value.includes("[Example site](https://example.com/raw)"), "renamed autolink should convert to explicit Markdown link");
+        autoSel.removeAllRanges();
+        const autoAway = doc.createRange();
+        autoAway.selectNodeContents(autoRaw.closest("[data-md-line]"));
+        autoAway.collapse(false);
+        autoSel.addRange(autoAway);
+        doc.dispatchEvent(new Event("selectionchange"));
+        await new Promise((resolve) => setTimeout(resolve, 120));
         assert(!doc.querySelector('#preview a[data-md-autolink="true"][href="https://example.com/raw"]'), "renamed autolink should drop autolink metadata");
         split.click();
         source.value = "# Smoke\n\n- [x] Toggle me\n\nParagraph";
