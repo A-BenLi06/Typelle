@@ -377,3 +377,12 @@
 - 坑: PIT-031 证据补充: selectionchange 状态机新增两坑——(a) replaceChild 销毁光标锚点引发浏览器选区重置+即时误提交，对策=替换后同步 park 光标进新节点；(b) 提交重渲染把光标放回已渲染元素内会再次触发源码化形成翻转死循环，对策=cooldown（刚提交元素在光标离开前抑制重开）；冷却元素定位必须取自 placeCaret 后的实选区锚点（偏移数学在元素边界处归一化到父级导致定位失败）
 - next: 真机人工体验行内源码手感；obsidian 线可按 docs/typora-parity.md 的 v2 语义描述共享实现；数学字号若仍偏小可再调 1.15/1.3 两个值
 
+### WT-041 · 2026-09-18T09:01:16Z · 真机 Typora 对齐验证完成：链接 raw 态改 label(href) 隐方括号、行内数学 raw 态加渲染 tooltip、修复点击不源码化的冷却锚死 bug、移除孤儿链接弹层、display 数学左对齐
+- agent: typo
+- local: 2026-09-18 17:01:16 +0800
+- commits: d72d517
+- done: 用 PrintWindow+PostMessage 在锁屏桌面全程实操真机 Typora（17 张截图入 docs/captures/typora-live/），逐元素对照本应用行内源码行为：粗体 **x**、斜体 *x*、行内码 `x`、删除线 ~~x~~ 原样显源码 ✓；标题/列表/任务/引用不参与 ✓；差异两处——链接 raw 态 Typora 显示 label(href) 隐去方括号（本应用原样 [label](href)），行内数学 raw 态 Typora 在上方浮黑色 tooltip 显示渲染公式（本应用无）。已修：链接 raw span 以隐藏方括号+label+URL 三段构造，序列化仍走 textContent 全量；rawifyInline 对行内数学挂 .md-math-tooltip（katexRenderCached 渲染），序列化器排除 tooltip 子树；display 数学 text-align 改 left 对齐 Typora。更重要：排查出 v2 点击路径整体失效——(1) state.sourceInline 误记被替换的原元素致 stay 比较永假每次选区变化即提交；(2) 点击串发瞬态 selectionchange 触发提交并把冷却锚死在光标落点新元素，此后点进去永不源码化；(3) commitSourceInline 在光标已离开 span 时仍强制回置光标。修法：跟踪替换后的 span、mousedown..mouseup 抑制处理器并在 mouseup+0ms 评估、手势清冷却、提交仅光标仍在 span 内才回置+武装冷却、提交重建后按 tag+序号重定位点击目标再入处理器。行内数学/链接点击不再开弹层（Typora 语义），display 数学弹层保留；孤儿 visualLinkPopover（无任何触发路径）连同 CSS 一并移除。冒烟 visual link / inline math / autolink 三步骤重写为新语义，探针新增 LINK-ENTER/LEAVE、MATH-ENTER/LEAVE 断言
+- 坑: PIT-034：状态机跟踪被替换前元素+点击串发瞬态提交+冷却锚死，合成同 eval 探针完全掩盖，真实点击永不源码化
+- 坑: PIT-035：锁屏桌面 GDI 截屏/输入注入全废，PrintWindow(PW_RENDERFULLCONTENT)+向 Chrome_RenderWidgetHostHWND PostMessage 可完整取证与驱动
+- next: 真机 UWP 复核（部署 stamp 1789721892 已重启）；与 obsidian 线共享行内源码语义结论（captures/typora-live 可复用）；每轮收尾查时间
+
