@@ -386,3 +386,11 @@
 - 坑: PIT-035：锁屏桌面 GDI 截屏/输入注入全废，PrintWindow(PW_RENDERFULLCONTENT)+向 Chrome_RenderWidgetHostHWND PostMessage 可完整取证与驱动
 - next: 真机 UWP 复核（部署 stamp 1789721892 已重启）；与 obsidian 线共享行内源码语义结论（captures/typora-live 可复用）；每轮收尾查时间
 
+### WT-042 · 2026-09-19T09:58:45Z · 真机对照修复讲义类文档渲染：解析 \[ \] 块级显示数学（语法保真往返）、LaTeX 定界符默认开启（settingsVersion=2 一次性迁移）、display 数学居中、大纲剥离数学定界符
+- agent: typo
+- local: 2026-09-19 17:58:45 +0800
+- commits: 3c39961
+- done: 用户报告 D:\Downloads\线性代数B期末复习讲义.md（40 节线性代数讲义，229 行源码里 207 个 \[ \] 数学块、\( \) 行内数学遍布正文与标题）渲染破损。双窗口 PrintWindow 对照（docs/captures/typora-live/lecture-typora.png vs lecture-our-before.png）定位三个根因：① 解析器只认 $$ 块，\[ 行被当转义方括号输出字面量，整段 TeX 裸奔；② \( \) 行内数学依赖 latexDelims 设置但出厂默认 false；③ 上一轮把 display 数学改左对齐是误判——Typora 的 $$/\[ 块是居中的，左对齐的是单 $ 段落。修复：块解析新增 \[ 开 \] 闭（含单行形态）分支，section.md-math 记 data-md-math-syntax/data-md-math-open，序列化按原语法回写不做 $$ 改写；行内 \( \)/\[ \] 打 data-md-inline-syntax 标记，序列化/rawify 源码态/tooltip 全链路按定界符回写；行内 \[ \] 加 TeX 特征门槛（\^_{}=+）避免吞掉转义方括号（既有回归用例守着）；latexDelims 默认翻 true 并加 settingsVersion=2 一次性迁移（老存档显式 false 是遗留默认非用户选择）；display 居中还原；大纲条目剥离数学定界符。验证：新增回归步骤（\[ \] 块解析+KaTeX 渲染+标题/正文 \( \)+往返保真）全过，冒烟全过，六目标校验 EXIT 0；lecture-render-probe 加载真讲义 207/207 块 KaTeX 渲染零裸 TeX；部署 stamp 1789806705 重启后真机截屏行内公式全渲染
+- 坑: PIT-036：旧默认值随存档持久化吞掉新默认值——翻转设置默认必须配版本戳迁移，只改 normalize 表达式对有存档用户无效
+- next: 真机请用户复核该讲义滚动全文与编辑体验；outline 可进一步做渲染态数学；Typora 参照窗口保持打开便于后续对照
+
