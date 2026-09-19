@@ -732,6 +732,32 @@ Below
         latexDelimsToggle.checked = true;
         latexDelimsToggle.dispatchEvent(new Event("change", { bubbles: true }));
 
+        step("LaTeX bracket math delimiters");
+        const lectureMarkdown = [
+          "# 9.1 \\(AX=B\\)",
+          "",
+          "设 \\(D=|A|\\) 与 \\(n\\) 阶。",
+          "",
+          "\\[",
+          "R_i\\to R_i+kR_j",
+          "\\]",
+          "",
+          "含行内 \\[AB=BA=I\\] 单行。",
+        ].join("\n");
+        await setMarkdown(doc, source, write, split, lectureMarkdown);
+        const bracketSection = preview.querySelector("section.md-math[data-md-math-syntax='bracket']");
+        assert(bracketSection, "\\[ \\] block should parse as display math with bracket syntax");
+        assert(bracketSection.querySelector(".math-render .katex"), "\\[ \\] block should render through KaTeX");
+        assert(Array.from(preview.querySelectorAll("h1 code.inline-math")).some((n) => (n.getAttribute("data-md-inline-math") || "") === "AX=B"), "\\( \\) inside headings should render as inline math");
+        assert(Array.from(preview.querySelectorAll("p code.inline-math")).some((n) => (n.getAttribute("data-md-inline-math") || "") === "D=|A|"), "\\( \\) inline math should render by default");
+        await syncFromPreview(win);
+        const bracketRoundTrip = normalize(source.value);
+        assert(bracketRoundTrip.includes("\\[\nR_i\\to R_i+kR_j\n\\]"), "round trip should preserve bracket display delimiters");
+        assert(bracketRoundTrip.includes("\\[AB=BA=I\\]"), "round trip should preserve single-line bracket block");
+        assert(bracketRoundTrip.includes("\\(D=|A|\\)"), "round trip should preserve paren inline delimiters");
+        assert(bracketRoundTrip.includes("# 9.1 \\(AX=B\\)"), "round trip should preserve heading paren math");
+        await setMarkdown(doc, source, write, split, parityMarkdown);
+
         const gfmAlertsToggle = doc.getElementById("settingsGfmAlerts");
         gfmAlertsToggle.checked = false;
         gfmAlertsToggle.dispatchEvent(new Event("change", { bubbles: true }));

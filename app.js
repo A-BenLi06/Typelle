@@ -845,6 +845,14 @@
     state.uiStyle = stored.uiStyle === "obsidian" ? "obsidian" : "typora";
     state.mode = stored.mode === "split" ? "source" : (stored.mode || "write");
     state.focus = Boolean(stored.focus);
+    // Settings v2: LaTeX delimiters (\( \) and \[ \]) are now default-on. v1
+    // saves persisted latexDelims:false as the old default rather than a user
+    // choice, so migrate once; the setting still works afterwards.
+    if (!stored.settingsVersion) {
+      if (!stored.settings || typeof stored.settings !== "object") stored.settings = {};
+      stored.settings.latexDelims = true;
+      stored.settingsVersion = 2;
+    }
     state.settings = normalizeSettings(stored.settings);
     state.currentFileName = stored.fileName || "";
     state.nativeFileBound = false;
@@ -2649,7 +2657,7 @@
       codeIndent: clampNumber(settings.codeIndent, 2, 8, 4),
       defaultCodeLang: typeof settings.defaultCodeLang === "string" ? settings.defaultCodeLang.slice(0, 40) : "",
       autoLangWhen: ["md", "never"].indexOf(settings.autoLangWhen) !== -1 ? settings.autoLangWhen : "md",
-      latexDelims: settings.latexDelims === true,
+      latexDelims: settings.latexDelims !== false,
       codeBlockMath: settings.codeBlockMath !== false,
       physicsPkg: settings.physicsPkg === true,
       mathNumbering: ["none", "doc"].indexOf(settings.mathNumbering) !== -1 ? settings.mathNumbering : "none",
@@ -3333,6 +3341,7 @@
         mode: state.mode,
         focus: state.focus,
         settings: state.settings,
+        settingsVersion: 2,
         fileName: state.currentFileName,
         lastPersistedSignature: state.lastPersistedSignature,
         recentDocuments: state.recentDocuments,
@@ -3483,6 +3492,26 @@
         }
         if (i < lines.length) i += 1;
         addBlock("math", "Math", startLine, renderMathBlock(math.join("\n")));
+        continue;
+      }
+
+      // LaTeX-style display math (Typora renders it): a line that is exactly
+      // "\[" opens a display block closed by "\]", preserving the author's
+      // delimiter choice instead of forcing $$ rewriting.
+      if (trimmed === "\\[") {
+        var bracketMath = [];
+        i += 1;
+        while (i < lines.length && lines[i].trim() !== "\\]") {
+          bracketMath.push(lines[i]);
+          i += 1;
+        }
+        if (i < lines.length) i += 1;
+        addBlock("math", "Math", startLine, renderMathBlock(bracketMath.join("\n"), "bracket", "multi"));
+        continue;
+      }
+      if (/^\\\[.+\]$/.test(trimmed)) {
+        addBlock("math", "Math", startLine, renderMathBlock(trimmed.slice(2, -2), "bracket", "single"));
+        i += 1;
         continue;
       }
 
@@ -3765,8 +3794,12 @@
       "</div><pre><code>" + escapeHtml(code) + "</code></pre></section>";
   }
 
-  function renderMathBlock(code) {
-    return "<section class=\"md-math\"><div class=\"math-title\">Math</div><pre><code>" + escapeHtml(code) +
+  function renderMathBlock(code, syntax, openStyle) {
+    var attrs = "";
+    if (syntax === "bracket") {
+      attrs = " data-md-math-syntax=\"bracket\"" + (openStyle === "single" ? " data-md-math-open=\"single\"" : "");
+    }
+    return "<section class=\"md-math\"" + attrs + "><div class=\"math-title\">Math</div><pre><code>" + escapeHtml(code) +
       "</code></pre></section>";
   }
 
@@ -4281,10 +4314,13 @@
       var mathEnabled = state.settings && state.settings.syntaxInlineMath !== false;
       if (mathEnabled && state.settings.latexDelims) {
         text = text.replace(/\\\(([^$\n]+?)\\\)/g, function (_, math) {
-          return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\">" + escapeHtml(math) + "</code>");
+          return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\" data-md-inline-syntax=\"paren\">" + escapeHtml(math) + "</code>");
         });
-        text = text.replace(/\\\[([^]+?)\\\]/g, function (_, math) {
-          return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\">" + escapeHtml(math) + "</code>");
+        text = text.replace(/\\\[([^]+?)\\\]/g, function (match, math) {
+          // plain words in \[...\] are Markdown escaped brackets, not math;
+          // leave them for the escape pipeline (TeX cues gate the math path)
+          if (!/[\^_{}=+\\]/.test(math)) return match;
+          return hold("<code class=\"inline-math\" data-md-inline-math=\"" + escapeAttr(math) + "\" data-md-inline-syntax=\"bracket\">" + escapeHtml(math) + "</code>");
         });
       }
       var output = "";
@@ -5233,9 +5269,11 @@
       return;
     }
     outlinePanel.innerHTML = items.map(function (item) {
+      // math delimiters are noise in the sidebar; show the bare TeX instead
+      var outlineText = String(item.text || "").replace(/\\\$|\\\(|\\\)|\\\[|\\\]/g, "");
       return "<button class=\"outline-item\" data-line=\"" + item.line + "\" style=\"padding-left:" + (8 + item.level * 8) +
         "px\"><span class=\"outline-level\">H" + item.level + "</span><span class=\"outline-text\">" +
-        escapeHtml(item.text) + "</span></button>";
+        escapeHtml(outlineText) + "</span></button>";
     }).join("");
     outlinePanel.querySelectorAll("[data-line]").forEach(function (button) {
       button.addEventListener("click", function () {
@@ -6665,7 +6703,14 @@
       return { source: "&" + el.getAttribute("data-md-html-entity") + ";", prefix: 0, suffix: 0 };
     }
     if (el.classList && el.classList.contains("inline-math")) {
-      return { source: "$" + (el.getAttribute("data-md-inline-math") || text) + "$", prefix: 1, suffix: 1 };
+      var mathBody = el.getAttribute("data-md-inline-math") || text;
+      if (el.getAttribute("data-md-inline-syntax") === "paren") {
+        return { source: "\\(" + mathBody + "\\)", prefix: 2, suffix: 2 };
+      }
+      if (el.getAttribute("data-md-inline-syntax") === "bracket") {
+        return { source: "\\[" + mathBody + "\\]", prefix: 2, suffix: 2 };
+      }
+      return { source: "$" + mathBody + "$", prefix: 1, suffix: 1 };
     }
     if (tag === "img") {
       var src = el.getAttribute("src") || "";
@@ -6756,11 +6801,16 @@
     span.className = "md-raw-inline";
     span.setAttribute("data-md-raw-inline", "true");
     if (isMathSpan) {
-      // Typora raw math: gray $ delimiters around the TeX body
+      // Typora raw math: gray delimiters around the TeX body, preserving the
+      // author's delimiter style ($...$ or \(...\))
+      var mathSyntax = el.getAttribute("data-md-inline-syntax");
+      var openDelim = mathSyntax === "paren" ? "\\(" : "$";
+      var closeDelim = mathSyntax === "paren" ? "\\)" : "$";
+      var delimLen = openDelim.length;
       span.classList.add("md-raw-math");
-      appendRawPart(span, "md-raw-delimiter", "$");
-      span.appendChild(document.createTextNode(raw.slice(1, raw.length - 1)));
-      appendRawPart(span, "md-raw-delimiter", "$");
+      appendRawPart(span, "md-raw-delimiter", openDelim);
+      span.appendChild(document.createTextNode(raw.slice(delimLen, raw.length - delimLen)));
+      appendRawPart(span, "md-raw-delimiter", closeDelim);
     } else if (isLinkSpan) {
       // Typora hides a link's square brackets while active: label(href)
       span.classList.add("md-raw-link");
@@ -6787,7 +6837,8 @@
       var tooltip = document.createElement("span");
       tooltip.className = "md-math-tooltip";
       tooltip.setAttribute("data-md-tooltip", "true");
-      if (katexRenderCached(raw.slice(1, raw.length - 1), tooltip, false)) {
+      var tooltipTex = el.getAttribute("data-md-inline-math") || raw.slice(1, raw.length - 1);
+      if (katexRenderCached(tooltipTex, tooltip, false)) {
         withPreviewEditingSuspended(function () {
           span.appendChild(tooltip);
         });
@@ -10035,7 +10086,12 @@
 
       if (/md-math/.test(className)) {
         var mathCode = node.querySelector("pre");
-        return "$$\n" + cleanText(mathCode && mathCode.textContent) + "\n$$\n\n";
+        var mathTex = cleanText(mathCode && mathCode.textContent);
+        if (node.getAttribute("data-md-math-syntax") === "bracket") {
+          if (node.getAttribute("data-md-math-open") === "single") return "\n\\[" + mathTex + "\\]\n\n";
+          return "\n\\[\n" + mathTex + "\n\\]\n\n";
+        }
+        return "$$\n" + mathTex + "\n$$\n\n";
       }
 
       if (/md-footnotes/.test(className)) {
@@ -10110,6 +10166,9 @@
       if (tag === "code" && node.closest("pre")) return cleanText(node.textContent);
       if (tag === "code" && /\binline-math\b/.test(className)) {
         var inlineMath = cleanText(node.getAttribute("data-md-inline-math") || content || node.textContent);
+        var inlineSyntax = node.getAttribute("data-md-inline-syntax");
+        if (inlineSyntax === "paren") return "\\(" + normalizeInlineMathSource(inlineMath) + "\\)";
+        if (inlineSyntax === "bracket") return "\\[" + normalizeInlineMathSource(inlineMath) + "\\]";
         return "$" + normalizeInlineMathSource(inlineMath) + "$";
       }
       if (tag === "code") {

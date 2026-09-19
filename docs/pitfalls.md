@@ -45,6 +45,7 @@
 | PIT-033 | walkthrough args-file 的 pitfall 传字符串而非列表：for 迭代逐字符拆行 | 模式 | 已定位（@obs 待补勘误；建议工具加类型防御） |
 | PIT-034 | 即时渲染 v2 点击路径整体失效：状态引用原元素 + 点击串发瞬态提交 + 冷却锚死新元素 | 模式 | 已解决（跟踪替换后 span + 按下抑制/抬起评估 + 手势清冷却，本次提交） |
 | PIT-035 | 锁屏桌面 GUI 自动化：GDI 截屏与注入全废，PrintWindow + PostMessage 到渲染子窗口可用 | 环境特有 | 已验证（真机 Typora 全程实操取证，本次提交） |
+| PIT-036 | 旧默认值随存档持久化，吞掉新默认值：设置默认翻转对老用户无效 | 模式 | 已解决（settingsVersion 一次性迁移，本次提交） |
 
 ## 条目
 
@@ -368,3 +369,12 @@
 - 证据: docs/captures/typora-live/ 全套 17 张（锁屏态 PostMessage 点击粗体→s1 即显 **加粗** 源码、键盘 End+Left 走入删除线/链接→s5/s6 raw 形态、行内数学 tooltip→s10/s11），GDI/CopyFromScreen 与 SendInput 的失败输出见 walkthrough 论证链。
 - 类型: 环境特有（PrintWindow/PostMessage 手法跨项目可迁移）
 - 状态: 已验证（本次提交）
+
+### PIT-036 · 旧默认值随存档持久化，吞掉新默认值：设置默认翻转对老用户无效
+- 发现: 2026-09-19（D:\Downloads\线性代数B期末复习讲义.md 真机对照：修复部署后行内 \( \) 仍不渲染）
+- 现象: latexDelims（LaTeX 定界符渲染 \( \) \[ \]）出厂默认从 false 翻转为 true 并改了勾选框初始态，部署重启后老用户存档下依旧不生效——设置面板显示未勾选，新默认被无声覆盖。新装档案（无存档）则一切正常。
+- 根因: saveNow 把 normalizeSettings 之后的完整 settings 对象写进 localStorage，旧默认 era 保存的档案里存着显式 latexDelims:false；新代码用 `settings.latexDelims !== false` 读默认，读到的正是这条历史 false——「默认值翻转」对任何有存档的用户都不生效。与 PIT-028（脏草稿掩盖部署修复）同族：本地存档是应用状态的一部分，改代码不改数据等于没改。
+- 对策: 引入 settingsVersion 版本戳。init() 读档时若无 settingsVersion（v1 存档）视为遗留默认而非用户选择，一次性把 latexDelims 置 true 再 normalize，并写 settingsVersion=2；saveNow 持久化 settingsVersion=2，此后用户显式关掉的设置不再被迁移触碰。今后任何「翻转默认值」类改动必须配版本戳迁移，禁止只改 normalize 默认表达式。
+- 证据: 本次提交 app.js（init() 迁移块 + saveNow settingsVersion:2）+ docs/captures/typora-live/lecture-our-after-inline.png（迁移部署重启后真机截屏，\(n\)/\(\lambda\)/\(A^n\)/\(D=|A|\) 全部渲染）+ tools/lecture-render-probe.mjs（真讲义 207/207 \[ \] 块 KaTeX 渲染，语法保真往返）。
+- 类型: 模式
+- 状态: 已解决（本次提交）
