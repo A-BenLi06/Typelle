@@ -300,6 +300,9 @@ namespace MarkdownStudio.Uwp
                     case "openRecentMarkdown":
                         responsePayload = await OpenRecentMarkdownAsync(GetString(payload, "token"));
                         break;
+                    case "reloadCurrentMarkdown":
+                        responsePayload = await ReloadCurrentMarkdownAsync();
+                        break;
                     case "removeRecentMarkdown":
                         responsePayload = RemoveRecentMarkdown(GetString(payload, "token"));
                         break;
@@ -736,6 +739,22 @@ namespace MarkdownStudio.Uwp
             result["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(file));
             result["token"] = JsonValue.CreateStringValue(AddToRecentFiles(file));
             currentMarkdownFile = file;
+            return result;
+        }
+
+        private async Task<JsonObject> ReloadCurrentMarkdownAsync()
+        {
+            var result = new JsonObject();
+
+            if (currentMarkdownFile == null)
+            {
+                result["available"] = JsonValue.CreateBooleanValue(false);
+                return result;
+            }
+
+            result["available"] = JsonValue.CreateBooleanValue(true);
+            result["fileName"] = JsonValue.CreateStringValue(currentMarkdownFile.Name);
+            result["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(currentMarkdownFile));
             return result;
         }
 

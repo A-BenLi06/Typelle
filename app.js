@@ -329,6 +329,7 @@
   var commands = [
     { id: "newDocument", group: "文件", label: "新建", shortcut: "Ctrl+N", run: createNewDocument },
     { id: "openDocument", group: "文件", label: "打开", shortcut: "Ctrl+O", run: handleImportClick },
+    { id: "reloadFromDisk", group: "文件", label: "从磁盘重新加载", shortcut: "", run: reloadFromDisk },
     { id: "saveDocument", group: "文件", label: "保存", shortcut: "Ctrl+S", run: handleSaveClick },
     { id: "saveDocumentAs", group: "文件", label: "另存为", shortcut: "Ctrl+Shift+S", run: exportMarkdown },
     { id: "revealCurrentFile", group: "文件", label: "打开文件位置", shortcut: "", run: revealCurrentFileLocation },
@@ -5458,6 +5459,44 @@
         saveState.textContent = "Opened recent";
       }).catch(function (error) {
         saveState.textContent = error.message || "Recent file failed";
+      });
+    });
+  }
+
+  // Discard the in-memory buffer and re-read the bound file: recovery for
+  // drafts saved by older renderers (e.g. pre-bracket-math corruption). When
+  // the host has no live binding (fresh launch), fall back to the recent-files
+  // token for the same document.
+  function reloadFromDisk() {
+    if (!hasNativeBridge()) {
+      saveState.textContent = "Reload requires UWP";
+      return;
+    }
+    if (!state.currentFileName) {
+      saveState.textContent = "No file bound to reload";
+      return;
+    }
+    var recent = null;
+    Array.prototype.forEach.call(state.recentDocuments || [], function (item) {
+      if (!recent && item.fileName === state.currentFileName) recent = item;
+    });
+    confirmDiscardChanges().then(function (ok) {
+      if (!ok) return;
+      var request = recent
+        ? callNativeBridge("openRecentMarkdown", { token: recent.token })
+        : callNativeBridge("reloadCurrentMarkdown", {});
+      request.then(function (result) {
+        if (!result || result.canceled || result.available === false) {
+          saveState.textContent = "No file bound to reload";
+          return;
+        }
+        applyImportedMarkdown(result.markdown || "", result.fileName || state.currentFileName, {
+          skipConfirm: true,
+          token: result.token || (recent ? recent.token : ""),
+        });
+        saveState.textContent = "Reloaded from disk";
+      }).catch(function (error) {
+        saveState.textContent = error.message || "Reload failed";
       });
     });
   }
