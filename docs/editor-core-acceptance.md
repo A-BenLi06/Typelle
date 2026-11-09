@@ -2,6 +2,8 @@
 
 This continues the accepted [implementation plan](editor-core-plan.md). The first two batches remain documented in [editor-core-implementation.md](editor-core-implementation.md). Complete-plan acceptance remains open.
 
+This is the recorded syntax/source batch, not a fresh acceptance run. New work follows [editor-acceptance-workflow.md](editor-acceptance-workflow.md); the run counts and package results below describe only the recorded revision.
+
 ## Changes
 
 - Shared inline conversion uses each product's existing parser, including spaces in inline code, math and emphasis, links, images, wiki links and footnote references. Relative image and note destinations retain their existing safety checks.

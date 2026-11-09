@@ -2,6 +2,8 @@
 
 The accepted plan is preserved in [editor-core-plan.md](editor-core-plan.md). This batch establishes trustworthy acceptance, a shared ES5 module and the first input corrections in both products. It does not mark the complete plan or native release acceptance complete.
 
+This is a historical batch report. Later implementation and results are in [editor-core-acceptance.md](editor-core-acceptance.md); new work follows [editor-acceptance-workflow.md](editor-acceptance-workflow.md). Recorded run counts remain evidence for this batch, not future quotas.
+
 ## Implemented behavior
 
 - The browser runner uses browser-assigned DevTools ports, isolates profiles, rejects runtime exceptions and requires actual executed assertions. Negative controls cover empty execution, text/selection mismatches, timeout, launch failure and signal termination.
@@ -71,8 +73,8 @@ The shared module SHA-256 is `1cab0e99d9f39091c89d9581d5567b8aca7c86ed1659755f1d
 | Structures | Full Enter/Shift+Enter, cross-block selected replacement, Backspace/Delete merge, real nested indentation, fence and table boundary matrices. |
 | WYSIWYG | Replace legacy time-based holds and tag/line restoration with transaction identity; version-check asynchronous formula/diagram results. |
 | Multiple views | Independent split-view editing state, background updates and focus/scroll preservation across every activation path. |
-| Native evidence | Locked/versioned Typora and Obsidian reference replay, actual Microsoft Pinyin confirmation/cancellation, both Debug UWP apps, Release save/reopen, videos and screenshots. |
-| Release acceptance | All applicable combinations and 100 native repetitions of each critical sequence; full two-package core parity. ARM64 remains separately limited by installed UWP targets. |
+| Host observations | Select actual Windows input, EdgeHTML, reference or save/reopen observations according to the changed behavior and current workflow. |
+| Acceptance decision | Use the current workflow for relevant checks and scoped results. Recorded repetition counts do not impose new quotas; unavailable architectures are reported separately. |
 
 Device checks run on demand, with verification selected for the affected behavior. The user has retired the previous scheduling, reservation and mandatory recording workflows. Earlier result tables remain historical evidence.
 

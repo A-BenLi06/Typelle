@@ -18,6 +18,8 @@ Both `C:/Users/ben_l/Documents/Coding/obsidian-uwp` and `C:/Users/ben_l/Document
 
 Choose checks that verify the changed behavior. Use device testing when it helps diagnose EdgeHTML or Windows input behavior. Recording, repeated runs and the full package matrix are useful where warranted, rather than universal prerequisites for completing every change. Report actual results and remaining implementation work accurately.
 
+Use `docs/editor-acceptance-workflow.md` for the current acceptance process. Historical reports and pitfall entries retain technical evidence; their old prospective workflow requirements do not apply to new work.
+
 ## EdgeHTML implementation notes
 
 Full preview markup replacement temporarily suspends editing through `withPreviewEditingSuspended` to avoid the known layout failure. Flexbox and compatible CSS values support this host. Changed editor assets need matching resource version tokens, and native captions already include the application name.

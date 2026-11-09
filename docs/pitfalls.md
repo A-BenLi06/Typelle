@@ -1,10 +1,9 @@
 # 坑台账（Pitfalls Ledger）
 
-> 纪律（沿用 multi-agent-saas-dev 方法论）：
-> - **只增不改**：新坑编号顺延追加到文末；修正旧条目在条目内加一行 `证据补充:`，不重写原条目。
-> - **每条必须有证据**：commit hash、`文件:行号` 或文档路径；没有证据的坑先复现再登记。
-> - **类型**：`模式` = 换任何项目还会再遇到；`项目特有` = EdgeHTML/UWP/本机环境约束。
-> - 索引表的"状态"列是唯一允许原地更新的区域（其余内容不动）。
+> Technical observations and previous fixes are retained below as historical evidence.
+> The active process is [editor-acceptance-workflow.md](editor-acceptance-workflow.md).
+> Historical instructions about schedules, locks, agent roles or fixed acceptance quotas do not govern new work.
+> Add useful findings with enough context to reproduce and explain them; this ledger does not impose a separate skill workflow.
 
 ## 索引
 
