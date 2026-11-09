@@ -38,6 +38,8 @@
       const frame = document.getElementById("appFrame");
 
       function assert(condition, message) {
+        if (typeof message !== "string") throw new Error("Assertion requires a message after the condition");
+        result.setAttribute("data-assertions", String(Number(result.getAttribute("data-assertions")) + 1));
         if (!condition) throw new Error(message);
       }
 

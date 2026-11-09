@@ -46,6 +46,7 @@
 | PIT-034 | 即时渲染 v2 点击路径整体失效：状态引用原元素 + 点击串发瞬态提交 + 冷却锚死新元素 | 模式 | 已解决（跟踪替换后 span + 按下抑制/抬起评估 + 手势清冷却，本次提交） |
 | PIT-035 | 锁屏桌面 GUI 自动化：GDI 截屏与注入全废，PrintWindow + PostMessage 到渲染子窗口可用 | 环境特有 | 已验证（真机 Typora 全程实操取证，本次提交） |
 | PIT-036 | 旧默认值随存档持久化，吞掉新默认值：设置默认翻转对老用户无效 | 模式 | 已解决（settingsVersion 一次性迁移，本次提交） |
+| PIT-037 | Acceptance runners can pass after zero assertions or signal termination | 模式 | Fixed with fail-closed checks and negative controls |
 
 ## 条目
 
@@ -378,3 +379,10 @@
 - 证据: 本次提交 app.js（init() 迁移块 + saveNow settingsVersion:2）+ docs/captures/typora-live/lecture-our-after-inline.png（迁移部署重启后真机截屏，\(n\)/\(\lambda\)/\(A^n\)/\(D=|A|\) 全部渲染）+ tools/lecture-render-probe.mjs（真讲义 207/207 \[ \] 块 KaTeX 渲染，语法保真往返）。
 - 类型: 模式
 - 状态: 已解决（本次提交）
+### PIT-037 Acceptance runners must fail closed
+- Phenomenon: run-parser-regression.mjs converted a null exit code after signal termination into success; smoke accepted pass status without checking executed assertions.
+- Root cause: process termination and page status were treated as equivalent to tested behavior.
+- Countermeasure: require PASS, positive assertion count, no runtime exception or error log, and non-null successful child exit. Browser-assigned DevTools ports prevent collisions.
+- Evidence: tests/run-parser-regression.mjs; tests/run-smoke-cdp.mjs; tests/run-harness-regression.mjs.
+- 类型: 模式
+- Status: fixed; native interaction remains separately required.

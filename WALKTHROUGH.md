@@ -401,3 +401,10 @@
 - done: 用户截图对比 Typora：我们的应用在 2.3 节显示 [ |A| 裸文本行。诊断：应用内是自动恢复的草稿而非磁盘文件——草稿 15621 字符 vs 磁盘 15195，且草稿的 \[ 定界符已丢失（旧代码时代 visual sync 损坏，应用标题 * 脏标记），磁盘原件 207 个 \[ 块完好（mtime 早于本轮部署）。当前代码加载磁盘原件做全量往返（tools/lecture-roundtrip-probe.mjs）：唯一差异是 4 处行尾硬换行由空格规范化为反斜杠形式（语法等价，既有约定），数学块零丢失——损坏不会复发。恢复路径：新增 文件→从磁盘重新加载（命令面板同项）：确认放弃改动后优先走 reloadCurrentMarkdown 桥（C# 读 currentMarkdownFile），新启动实例无绑定时回退到最近文件 token 的 openRecentMarkdown（读盘+重绑），applyImportedMarkdown 后保持 nativeFileBound。验证：syntax OK、command-sweep 0 failures、回归+冒烟 PASS、六目标 MSBuild+ZIP EXIT 0（x64 pdb 被运行实例锁定，按自动保存设计先结束进程再重建）；部署 stamp 1789832124
 - next: 用户操作：文件菜单→从磁盘重新加载（确认放弃旧草稿）即可看到与 Typora 一致的渲染；后续可选：大纲渲染态数学、脏草稿与磁盘版本冲突提示
 
+### WT-044 · 2026-11-09T02:26:14Z · Stage 1: fail-closed acceptance harness and preserved implementation plan
+- agent: typo
+- local: 2026-11-09 10:26:14 +0800
+- done: Replaced random DevTools ports with browser-assigned ports; assert positive execution counts, PASS content and absence of runtime errors; child signal termination now fails. Negative controls cover zero assertions, wrong text/caret result, exception, timeout and missing browser. Existing Typora parser 408 assertions and smoke 746 assertions pass. Both worktrees receive the same harness. Native tests remain pending in the overnight GUI window.
+- 坑: PIT-037: page pass status and null process exit codes do not prove any behavior was tested
+- next: Shared editor transaction/selection module, event-driven composition and list split regression
+

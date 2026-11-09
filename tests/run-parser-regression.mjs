@@ -8,6 +8,7 @@ const child = childProcess.spawn(process.execPath, [path.join(workspaceRoot, "te
   cwd: workspaceRoot,
   env: {
     ...process.env,
+    SMOKE_URL: "",
     SMOKE_PATH: "/tests/parser-regression.html",
     SMOKE_TIMEOUT_MS: process.env.PARSER_REGRESSION_TIMEOUT_MS || process.env.SMOKE_TIMEOUT_MS || "70000",
   },
@@ -20,6 +21,6 @@ child.on("error", (error) => {
   process.exitCode = 1;
 });
 
-child.on("exit", (code) => {
-  process.exitCode = code || 0;
+child.on("exit", (code, signal) => {
+  process.exitCode = signal || code === null ? 1 : code;
 });

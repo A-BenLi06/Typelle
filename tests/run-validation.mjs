@@ -1454,6 +1454,7 @@ function writeToolchainReport(results) {
 }
 
 async function main() {
+  await runStep("Verify acceptance harness failure detection", process.execPath, [path.join(workspaceRoot, "tests", "run-harness-regression.mjs")]);
   await runStep("Check app.js syntax", process.execPath, ["--check", path.join(workspaceRoot, "app.js")]);
   await runStep("Check smoke runner syntax", process.execPath, ["--check", path.join(workspaceRoot, "tests", "run-smoke-cdp.mjs")]);
   await runStep("Check parser regression runner syntax", process.execPath, ["--check", path.join(workspaceRoot, "tests", "run-parser-regression.mjs")]);
