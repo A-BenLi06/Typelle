@@ -932,6 +932,10 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   });
 
   const indexHtml = appx.readEntryText("www/index.html");
+  if (appx.readEntryText("www/version.txt").trim() !== fs.readFileSync(path.join(workspaceRoot, "version.txt"), "utf8").trim()) throw new Error(`${configuration}|${platform} packaged editor version is stale`);
+  const coreBytes = appx.readEntryBuffer("www/shared/editor-core/editor-core.js");
+  if (sha256Buffer(coreBytes) !== sha256(path.join(workspaceRoot, "shared/editor-core/editor-core.js"))) throw new Error(`${configuration}|${platform} packaged editor core is stale`);
+  assertText(indexHtml, /shared\/editor-core\/editor-core\.js\?v=/, `${configuration}|${platform} packaged shared editor entry`);
   const appJs = appx.readEntryText("www/app.js");
   const styles = appx.readEntryText("www/styles.css");
   assertText(indexHtml, /<title>Typora Markdown Studio<\/title>/i, `${configuration}|${platform} packaged index title`);
@@ -1455,6 +1459,12 @@ function writeToolchainReport(results) {
 
 async function main() {
   await runStep("Verify acceptance harness failure detection", process.execPath, [path.join(workspaceRoot, "tests", "run-harness-regression.mjs")]);
+  await runStep("Verify shared editor hashes", process.execPath, [path.join(workspaceRoot, "tools", "sync-editor-core.mjs")]);
+  await runStep("Verify editor asset version", process.execPath, [path.join(workspaceRoot, "tools", "update-editor-version.mjs")]);
+  await runStep("Verify command registration and execution", process.execPath, [path.join(workspaceRoot, "tools", "command-sweep.mjs")]);
+  await runStep("Verify shared editor transactions", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-core-unit.mjs")]);
+  await runStep("Verify DOM selection mapping", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-selection.mjs")]);
+  await runStep("Replay editor text and selection", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-input.mjs")]);
   await runStep("Check app.js syntax", process.execPath, ["--check", path.join(workspaceRoot, "app.js")]);
   await runStep("Check smoke runner syntax", process.execPath, ["--check", path.join(workspaceRoot, "tests", "run-smoke-cdp.mjs")]);
   await runStep("Check parser regression runner syntax", process.execPath, ["--check", path.join(workspaceRoot, "tests", "run-parser-regression.mjs")]);

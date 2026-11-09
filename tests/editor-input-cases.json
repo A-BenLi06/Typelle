@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    { "id": "list-middle", "markdown": "- alpha\n- omega", "selector": "li", "index": 0, "anchor": 2, "focus": 2, "afterEnter": "- al\n- pha\n- omega", "afterProbe": "- al\n- Xpha\n- omega", "targetIndex": 1 },
+    { "id": "list-start", "markdown": "- alpha\n- omega", "selector": "li", "index": 0, "anchor": 0, "focus": 0, "afterEnter": "-\n- alpha\n- omega", "afterProbe": "-\n- Xalpha\n- omega", "targetIndex": 1 },
+    { "id": "ordered-middle", "markdown": "7) alpha\n8) omega", "selector": "li", "index": 0, "anchor": 2, "focus": 2, "afterEnter": "7) al\n8) pha\n8) omega", "afterProbe": "7) al\n8) Xpha\n8) omega", "targetIndex": 1 },
+    { "id": "list-backward-selection", "markdown": "- alpha\n- omega", "selector": "li", "index": 0, "anchor": 4, "focus": 1, "afterEnter": "- a\n- a\n- omega", "afterProbe": "- a\n- Xa\n- omega", "targetIndex": 1 },
+    { "id": "quote-middle", "markdown": "> alpha", "selector": "blockquote p", "index": 0, "anchor": 2, "focus": 2, "afterEnter": "> al\n>\n> pha", "afterProbe": "> al\n>\n> Xpha", "targetIndex": 1 }
+  ],
+  "nativeEvidence": "Pending: actual Windows IME and reference application replay in the overnight GUI window."
+}

@@ -10,6 +10,10 @@
   var PRODUCT_PACKAGE_TARGET = "Windows.Universal 10.0.10240+";
   var AUTO_SAVE_DELAY = 450;
   var HISTORY_LIMIT = 100;
+  var visualEditorCore = null;
+  var visualInputPending = false;
+  var visualCompositionHtml = null;
+  var sourceEditorCore = null;
   var RECENT_LIMIT = 8;
   var DEFAULT_TITLE = "Welcome";
   var THEME_IDS = ["github", "night", "newsprint", "pixyll"];
@@ -471,6 +475,7 @@
     clearRecentDocuments: clearRecentDocuments,
     resetWorkspace: resetWorkspace,
     newDocument: createNewDocument,
+    editorSnapshot: function () { return visualEditorCore ? visualEditorCore.snapshot() : null; },
     visualListEnter: handleVisualListEnter,
     visualListIndent: handleVisualListIndent,
     getMode: function () { return state.mode; },
@@ -669,6 +674,7 @@
   }
 
   function handleEmojiInput() {
+    if (sourceEditorCore && sourceEditorCore.isComposing()) return;
     if (expandEmojiBeforeCaret()) {
       updateAll();
       scheduleSave();
@@ -676,6 +682,7 @@
   }
 
   function handleSmartyInput(event) {
+    if (sourceEditorCore && sourceEditorCore.isComposing(event)) return;
     var settings = state.settings;
     if (!settings || settings.smartyMode === "off") return;
     var ch = event && event.data;
@@ -880,7 +887,9 @@
   }
 
   function bindEvents() {
+    initializeEditorCore();
     input.addEventListener("input", function () {
+      if (sourceEditorCore && sourceEditorCore.isComposing()) return;
       state.referenceEdits = {};
       updateAll();
       scheduleSave();
@@ -1825,6 +1834,8 @@
       title: docTitle.value,
       selectionStart: input.selectionStart || 0,
       selectionEnd: input.selectionEnd || input.selectionStart || 0,
+      sourceDirection: input.selectionDirection || "none",
+      visualSelection: state.mode === "write" ? window.EditorCore.selection.capture(preview) : null,
       reason: reason || "edit",
     };
   }
@@ -1871,7 +1882,10 @@
     updateAll();
     var start = Math.min(snapshot.selectionStart || 0, input.value.length);
     var end = Math.min(snapshot.selectionEnd == null ? start : snapshot.selectionEnd, input.value.length);
-    input.setSelectionRange(start, end);
+    input.setSelectionRange(start, end, snapshot.sourceDirection || "none");
+    if (state.mode === "write" && snapshot.visualSelection) {
+      window.EditorCore.selection.restore(preview, snapshot.visualSelection, true);
+    }
     updateCursor();
     state.historyPending = false;
     updateHistoryControls();
@@ -1880,6 +1894,7 @@
   }
 
   function undoHistory() {
+    flushEditorInput();
     flushHistory("undo-boundary");
     if (state.historyIndex <= 0) {
       updateHistoryControls();
@@ -1890,6 +1905,7 @@
   }
 
   function redoHistory() {
+    flushEditorInput();
     if (state.historyIndex >= state.history.length - 1) {
       updateHistoryControls();
       return;
@@ -2034,6 +2050,8 @@
   }
 
   function setPreviewHtml(html) {
+    visualInputPending = false;
+    visualCompositionHtml = null;
     withPreviewEditingSuspended(function () {
       preview.innerHTML = html;
     });
@@ -2377,21 +2395,11 @@
   }
 
   function ensureTrailingParagraph() {
-    preview.querySelectorAll(".trailing-paragraph").forEach(function (node) {
-      if (node.textContent.trim()) {
-        node.classList.remove("trailing-paragraph");
-        node.removeAttribute("data-placeholder");
-      } else {
-        node.remove();
-      }
-    });
     preview.classList.toggle("is-empty", !input.value.trim());
-    if (state.mode !== "write") return;
-    var tail = document.createElement("p");
-    tail.className = "trailing-paragraph";
-    tail.setAttribute("data-placeholder", input.value.trim() ? "" : "Start writing");
-    tail.appendChild(document.createElement("br"));
-    preview.appendChild(tail);
+    window.EditorCore.ensureTrailingParagraph(preview, {
+      editable: state.mode === "write",
+      placeholder: input.value.trim() ? "" : "Start writing"
+    });
   }
 
   function storageDiagnostic(status, detail) {
@@ -3332,6 +3340,7 @@
   }
 
   function saveNow() {
+    flushEditorInput();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         markdown: markdownForSave(),
@@ -6411,6 +6420,7 @@
   }
 
   function handleSourceAutoPair(event) {
+    if (sourceEditorCore && sourceEditorCore.isComposing(event)) return;
     if (!state.settings) return;
     var opener = event.key;
     if (!(opener.length === 1)) return;
@@ -6439,6 +6449,7 @@
   }
 
   function handleKeydown(event) {
+    if (sourceEditorCore && sourceEditorCore.isComposing(event)) return;
     var mod = event.ctrlKey || event.metaKey;
     if (!slashMenu.classList.contains("hidden")) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -6952,6 +6963,7 @@
   }
 
   function handleSelectionChange() {
+    if (visualEditorCore && visualEditorCore.isComposing()) return;
     if (state.sourceSwapping || state.rendering) return;
     if (state.mode !== "write") return;
     if (state.sourceClickSelecting) return;
@@ -7055,6 +7067,7 @@
   }
 
   function spliceSourceBlockText() {
+    visualInputPending = false;
     var block = state.sourceBlock;
     var range = state.sourceBlockRange;
     if (!block || !range) return false;
@@ -7077,6 +7090,8 @@
   }
 
   function handleVisualInput() {
+    if (visualEditorCore && visualEditorCore.isComposing()) return;
+    visualInputPending = true;
     if (state.rendering || state.mode !== "write") return;
     if (state.sourceBlock) {
       window.clearTimeout(state.visualTimer);
@@ -7094,6 +7109,7 @@
   }
 
   function handleVisualBlur() {
+    if (visualEditorCore) visualEditorCore.flush("boundary");
     if (state.mode !== "write") return;
     if (state.sourceInline) {
       commitSourceInline();
@@ -8945,6 +8961,7 @@
   }
 
   function handleVisualKeydown(event) {
+    if (visualEditorCore && visualEditorCore.isComposing(event)) return;
     if (!visualSlashMenu.classList.contains("hidden")) {
       if (event.key === "ArrowDown") {
         event.preventDefault();
@@ -9241,6 +9258,7 @@
       next = document.createElement("h" + marker.length);
     } else if (/^(?:[-+*])$/.test(marker)) {
       next = createVisualBlock("bullet");
+      next.querySelector("li").setAttribute("data-md-marker", marker);
     } else if (/^\d+[.)]$/.test(marker)) {
       next = createVisualBlock("ordered");
       setVisualOrderedListStart(next, marker);
@@ -9256,6 +9274,7 @@
       next = createVisualBlock("codeblock");
     }
     if (!next) return false;
+    var editableLeaf = /^(P|H[1-6]|LI|PRE|TD|TH)$/.test(next.tagName) ? next : next.querySelector("p, li, pre, td, th");
     block.replaceWith(next);
     focusVisualBlock(next);
     hideVisualBlockToolbar();
@@ -9273,6 +9292,7 @@
     hideVisualInlineToolbar();
     syncMarkdownFromPreview();
     updateAll({ preservePreview: true });
+    if (editableLeaf) window.EditorCore.selection.place(preview, editableLeaf, 0);
     saveState.textContent = "Edited";
     flushHistory("visual-shortcut");
     return true;
@@ -9373,28 +9393,116 @@
     return item.parentElement && item.parentElement.tagName.toLowerCase() === "ol" ? "1." : "-";
   }
 
+  function rememberEditorSelection() {
+    var current = state.history[state.historyIndex];
+    if (!current || current.markdown !== input.value) return;
+    current.selectionStart = input.selectionStart || 0;
+    current.selectionEnd = input.selectionEnd || 0;
+    current.sourceDirection = input.selectionDirection || "none";
+    if (state.mode === "write") current.visualSelection = window.EditorCore.selection.capture(preview);
+  }
+
+  function initializeEditorCore() {
+    if (!window.EditorCore) throw new Error("EditorCore asset missing");
+    visualEditorCore = window.EditorCore.create({
+      root: preview,
+      sourceAdapter: {
+        read: function () { return input.value; },
+        beforeEdit: function (reason) {
+          flushHistory(reason + "-before"); rememberEditorSelection();
+          if (reason === "composition") visualCompositionHtml = getPreviewHtmlForMarkdown();
+        },
+        cancelPending: function () { visualInputPending = true; window.clearTimeout(state.visualTimer); window.clearTimeout(state.historyTimer); window.clearTimeout(state.saveTimer); },
+        flush: function () {
+          window.clearTimeout(state.visualTimer);
+          if (visualCompositionHtml !== null) {
+            var compositionChanged = visualCompositionHtml !== getPreviewHtmlForMarkdown();
+            visualCompositionHtml = null;
+            if (!compositionChanged) { visualInputPending = false; return; }
+          }
+          if (state.mode !== "write" || state.rendering || !visualInputPending) return;
+          if (state.sourceBlock) spliceSourceBlockText();
+          else syncMarkdownFromPreview();
+        }
+      },
+      onCommit: function (snapshot, reason) {
+        if (reason === "composition") { updateAll({ preservePreview: true }); flushHistory("composition"); }
+      }
+    });
+    sourceEditorCore = window.EditorCore.create({
+      root: input,
+      sourceAdapter: {
+        read: function () { return input.value; },
+        beforeEdit: function (reason) { flushHistory(reason + "-before"); rememberEditorSelection(); },
+        cancelPending: function () { window.clearTimeout(state.historyTimer); window.clearTimeout(state.saveTimer); },
+        flush: function () {}
+      },
+      onCommit: function (snapshot, reason) {
+        if (reason === "composition") { updateAll(); scheduleSave(); flushHistory("composition"); }
+      }
+    });
+    preview.addEventListener("keydown", function (event) {
+      if (!visualEditorCore.isComposing(event)) rememberEditorSelection();
+    }, true);
+    input.addEventListener("keydown", function (event) {
+      if (!sourceEditorCore.isComposing(event)) rememberEditorSelection();
+    }, true);
+    preview.addEventListener("beforeinput", function (event) {
+      if (!visualEditorCore.isComposing(event)) rememberEditorSelection();
+    });
+  }
+
+  function flushEditorInput() {
+    if (visualEditorCore) visualEditorCore.flush("boundary");
+    if (sourceEditorCore) sourceEditorCore.flush("boundary");
+  }
+
+  function finishVisualStructure(reason, target, offset) {
+    syncMarkdownFromPreview();
+    updateAll({ preservePreview: true });
+    if (target && preview.contains(target)) window.EditorCore.selection.place(preview, target, offset || 0);
+    saveState.textContent = "Edited";
+    flushHistory(reason);
+  }
+
   function handleVisualListEnter() {
+    return visualEditorCore.dispatch("list-enter", applyVisualListEnter);
+  }
+
+  function applyVisualListEnter() {
     var item = getVisualListItemFromSelection();
     if (!item) return false;
     var list = item.parentElement;
     if (!list || !/^(UL|OL)$/i.test(list.nodeName)) return false;
+    var selection = window.getSelection();
+    if (!selection || !selection.rangeCount) return false;
+    var range = selection.getRangeAt(0);
+    if (!item.contains(range.startContainer) || !item.contains(range.endContainer)) return false;
+    var target;
     if (!getVisualListItemText(item)) {
-      var parent = list.parentNode;
-      var reference = list.nextSibling;
-      var paragraph = makeVisualElement("p", "");
-      item.remove();
-      if (!list.querySelector("li")) list.remove();
-      parent.insertBefore(paragraph, reference);
-      focusVisualBlock(paragraph);
+      // Preserve following items when exiting in the middle of a list.
+      var remainder = list.cloneNode(false);
+      while (item.nextSibling) remainder.appendChild(item.nextSibling);
+      var parentItem = list.parentElement;
+      if (parentItem && parentItem.tagName === "LI") {
+        target = createVisualListItemLike(parentItem);
+        parentItem.parentNode.insertBefore(target, parentItem.nextSibling);
+        if (remainder.childNodes.length) target.appendChild(remainder);
+        item.remove();
+        if (!list.children.length) list.remove();
+      } else {
+        var parent = list.parentNode;
+        target = makeVisualElement("p", "");
+        parent.insertBefore(target, list.nextSibling);
+        if (remainder.childNodes.length) parent.insertBefore(remainder, target.nextSibling);
+        item.remove();
+        if (!list.children.length) list.remove();
+      }
     } else {
-      var nextItem = createVisualListItemLike(item);
-      list.insertBefore(nextItem, item.nextSibling);
-      focusVisualBlock(nextItem);
+      target = createVisualListItemLike(item);
+      if (!window.EditorCore.splitLeaf(preview, item, target)) return false;
     }
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
-    saveState.textContent = "Edited";
-    flushHistory("visual-list-enter");
+    finishVisualStructure("visual-list-enter", target, 0);
     return true;
   }
 
@@ -9464,34 +9572,30 @@
     return true;
   }
 
-  function handleVisualQuoteEnter() {    if (state.mode !== "write") return false;
-    var block = getVisualBlockFromSelection();
-    if (!block || !preview.contains(block)) return false;
-    var quote = block.closest ? block.closest("blockquote") : null;
-    if (!quote || !preview.contains(quote)) return false;
-    if (block.closest("li, table, pre")) return false;
-    var selection = window.getSelection();
-    if (!selection || !selection.isCollapsed || !selection.anchorNode || !block.contains(selection.anchorNode)) return false;
-    var next;
-    if (!getVisualListItemText(block)) {
-      next = makeVisualElement("p", "");
-      block.remove();
-      if (!quote.querySelector("p, h1, h2, h3, h4, h5, h6, ul, ol, pre, blockquote")) quote.remove();
-      (quote.parentNode || preview).insertBefore(next, quote.nextSibling);
-    } else {
-      var range = document.createRange();
-      range.setStart(selection.anchorNode, selection.anchorOffset);
-      range.setEnd(block, block.childNodes.length);
-      next = document.createElement(/^(H[1-6])$/i.test(block.nodeName) ? block.nodeName : "p");
-      next.appendChild(range.extractContents());
-      block.parentNode.insertBefore(next, block.nextSibling);
-    }
-    focusVisualBlock(next);
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
-    saveState.textContent = "Edited";
-    flushHistory("visual-quote-enter");
-    return true;
+  function handleVisualQuoteEnter() {
+    return visualEditorCore.dispatch("quote-enter", function () {
+      if (state.mode !== "write") return false;
+      var block = getVisualBlockFromSelection();
+      if (!block || !preview.contains(block) || block.closest("li, table, pre")) return false;
+      var quote = block.closest("blockquote");
+      if (!quote || !preview.contains(quote)) return false;
+      var target;
+      if (!getVisualListItemText(block)) {
+        target = makeVisualElement("p", "");
+        var remainder = quote.cloneNode(false);
+        while (block.nextSibling) remainder.appendChild(block.nextSibling);
+        var parent = quote.parentNode;
+        parent.insertBefore(target, quote.nextSibling);
+        if (remainder.childNodes.length) parent.insertBefore(remainder, target.nextSibling);
+        block.remove();
+        if (!quote.children.length) quote.remove();
+      } else {
+        target = document.createElement(/^(H[1-6])$/i.test(block.nodeName) ? block.nodeName : "p");
+        if (!window.EditorCore.splitLeaf(preview, block, target)) return false;
+      }
+      finishVisualStructure("visual-quote-enter", target, 0);
+      return true;
+    });
   }
 
   function handleVisualListIndent(outdent) {    var item = getVisualListItemFromSelection();
@@ -9567,6 +9671,7 @@
   }
 
   function syncMarkdownFromPreview() {
+    visualInputPending = false;
     if (state.rendering) return;
     var markdown = htmlToMarkdown(getPreviewHtmlForMarkdown());
     markdown = appendPreservedMarkdownDefinitions(markdown, state.lastParse);
@@ -10568,6 +10673,7 @@
   }
 
   function setMode(mode) {
+    flushEditorInput();
     var wasWrite = state.mode === "write";
     if (wasWrite && mode !== "write" && state.sourceInline) {
       commitSourceInline();

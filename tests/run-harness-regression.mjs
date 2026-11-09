@@ -28,3 +28,9 @@ const missingBrowser = childProcess.spawnSync(process.execPath, ['tests/run-smok
   cwd: root, env: { ...process.env, CHROME_PATH: path.join(root, 'missing-browser.exe') }, encoding: 'utf8', windowsHide: true, timeout: 10000
 });
 assert.equal(missingBrowser.status, 1); console.log('PASS harness browser launch failure');
+const signalFixture = `import cp from 'node:child_process'; import { EventEmitter } from 'node:events';
+  cp.spawn = () => { const child = new EventEmitter(); setImmediate(() => child.emit('exit', null, 'SIGTERM')); return child; };
+  await import('./tests/run-parser-regression.mjs');`;
+const terminated = childProcess.spawnSync(process.execPath, ['--input-type=module', '-e', signalFixture], { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 5000 });
+assert.equal(terminated.status, 1, 'Signal termination cannot pass');
+console.log('PASS harness signal termination');

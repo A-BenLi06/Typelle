@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Editor selection regression</title></head>
+<body><pre id="result">Running...</pre><div id="root" contenteditable="true"></div>
+<script src="../shared/editor-core/editor-core.js"></script>
+<script>
+(function () {
+  var result = document.getElementById('result'), root = document.getElementById('root'), count = 0;
+  function assert(condition, message) { count++; result.setAttribute('data-assertions', String(count)); if (!condition) throw new Error(message); }
+  try {
+    root.innerHTML = '<ul><li><input type="checkbox"><span class="code-line-no">99</span>ab<strong>\ud83d\ude00</strong><br>e\u0301<span class="md-math-tooltip">ignored text</span>z</li></ul>';
+    var leaf = root.querySelector('li');
+    assert(EditorCore.selection.textLength(leaf) === 8, 'Decorations do not contribute to offsets; BR counts once and UTF-16 is preserved');
+    for (var i = 0; i <= 8; i++) {
+      var point = EditorCore.selection.pointAt(leaf, i);
+      assert(EditorCore.selection.offsetAt(leaf, point.node, point.offset) === i, 'DOM position round trip at UTF-16 offset ' + i);
+    }
+    var anchor = EditorCore.selection.pointAt(leaf, 7), focus = EditorCore.selection.pointAt(leaf, 2);
+    getSelection().setBaseAndExtent(anchor.node, anchor.offset, focus.node, focus.offset);
+    var saved = EditorCore.selection.capture(root);
+    assert(saved.anchor.offset === 7 && saved.focus.offset === 2, 'Backward selection retains both endpoints');
+    root.innerHTML = '<ul><li><input type="checkbox"><span class="code-line-no">99</span>ab<strong>\ud83d\ude00</strong><br>e\u0301<span class="md-math-tooltip">ignored text</span>z</li></ul>';
+    assert(!EditorCore.selection.restore(root, saved, false), 'A stale identity cannot restore against an unrelated view');
+    root.querySelector('li').appendChild(document.createTextNode('different'));
+    assert(!EditorCore.selection.restore(root, saved, true), 'A changed history projection cannot use an old structural path');
+    root.querySelector('li').lastChild.remove();
+    assert(EditorCore.selection.restore(root, saved, true), 'Exact history document can restore via structural path');
+    var restored = EditorCore.selection.capture(root);
+    assert(restored.anchor.offset === 7 && restored.focus.offset === 2, 'Direction survives DOM replacement');
+    var selection = getSelection(), nativeSet = selection.setBaseAndExtent;
+    selection.setBaseAndExtent = undefined;
+    assert(EditorCore.selection.restore(root, restored, false), 'Selection.extend fallback restores the view');
+    var fallback = EditorCore.selection.capture(root);
+    assert(fallback.anchor.offset === 7 && fallback.focus.offset === 2, 'Backward direction survives Selection.extend fallback');
+    var nativeExtend = selection.extend; selection.extend = undefined;
+    assert(EditorCore.selection.restore(root, fallback, false), 'Range fallback restores both boundaries');
+    var forward = EditorCore.selection.capture(root);
+    assert(forward.anchor.offset === 2 && forward.focus.offset === 7, 'Without a directional API, the same range is retained in document order');
+    selection.setBaseAndExtent = nativeSet; selection.extend = nativeExtend;
+    EditorCore.selection.place(root, root.querySelector('li'), 4);
+    assert(getSelection().isCollapsed && EditorCore.selection.capture(root).anchor.offset === 4, 'Explicit caret destination follows the emoji');
+    root.innerHTML = '';
+    var tail = EditorCore.ensureTrailingParagraph(root, { editable: true, placeholder: 'write' });
+    EditorCore.selection.place(root, tail, 0);
+    for (var iteration = 0; iteration < 5; iteration++) {
+      assert(EditorCore.ensureTrailingParagraph(root, { editable: true }) === tail, 'Repeated updates preserve the empty editable tail');
+      assert(tail.contains(getSelection().anchorNode), 'Repeated updates preserve the caret in the tail');
+    }
+    tail.textContent = '  ';
+    EditorCore.ensureTrailingParagraph(root, { editable: true });
+    assert(root.firstElementChild === tail && tail.textContent === '  ', 'Whitespace input is retained');
+    result.className = 'pass'; result.textContent = 'PASS\nSelection mapping, decorations, hard breaks, Unicode and history restoration';
+  } catch (error) { result.className = 'fail'; result.textContent = 'FAIL\n' + (error.stack || error); }
+}());
+</script></body></html>

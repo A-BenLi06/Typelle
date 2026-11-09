@@ -15,8 +15,13 @@ import re
 import subprocess
 import shutil
 import time
+import argparse
+from pathlib import Path
 
-root = r"C:\Users\ben_l\Documents\Coding\obsidian-uwp"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--no-relaunch", action="store_true", help="Update loose assets without desktop automation")
+options = parser.parse_args()
+root = str(Path(__file__).resolve().parent.parent)
 appx = os.path.join(root, "uwp", "MarkdownStudio.Uwp", "bin", "x64", "Debug", "AppX", "www")
 katex_vendor = os.path.join(root, "vendor", "katex")
 
@@ -28,10 +33,16 @@ with open(os.path.join(root, "index.html"), encoding="utf-8") as f:
 # versioned filenames for the mutable assets
 shutil.copy(os.path.join(root, "app.js"), os.path.join(appx, "app." + stamp + ".js"))
 shutil.copy(os.path.join(root, "styles.css"), os.path.join(appx, "styles." + stamp + ".css"))
+core_source = os.path.join(root, "shared", "editor-core")
+core_target = os.path.join(appx, "shared", "editor-core")
+shutil.copytree(core_source, core_target, dirs_exist_ok=True)
+core_stamped_name = "editor-core." + stamp + ".js"
+shutil.copy(os.path.join(core_source, "editor-core.js"), os.path.join(core_target, core_stamped_name))
 shutil.copy(os.path.join(katex_vendor, "katex.min.css"), os.path.join(appx, "vendor", "katex", "katex." + stamp + ".min.css"))
 shutil.copy(os.path.join(katex_vendor, "katex.min.js"), os.path.join(appx, "vendor", "katex", "katex." + stamp + ".min.js"))
 
 main_html = main_html.replace("./app.js?v=", "./app." + stamp + ".js?")
+main_html = main_html.replace("./shared/editor-core/editor-core.js?v=", "./shared/editor-core/" + core_stamped_name + "?")
 main_html = main_html.replace("./styles.css?v=", "./styles." + stamp + ".css?")
 main_html = main_html.replace("./vendor/katex/katex.min.js", "./vendor/katex/katex." + stamp + ".min.js")
 
@@ -92,9 +103,10 @@ shutil.copy(
     os.path.join(root, "vendor", "highlight", "highlight.min.js"),
     os.path.join(vendor_hl_dir, "highlight.min.js"))
 
-subprocess.run(["powershell", "-NoProfile", "-Command",
+if not options.no_relaunch:
+    subprocess.run(["powershell", "-NoProfile", "-Command",
     "Get-Process -Name MarkdownStudio.Uwp -ErrorAction SilentlyContinue | Stop-Process -Force; "
     "Start-Sleep -Seconds 2; "
     "explorer.exe 'shell:AppsFolder\\MarkdownStudio.Uwp_br028s3c2nkdt!App'; "
     "Start-Sleep -Seconds 7"], check=False)
-print("relaunched")
+    print("relaunched")

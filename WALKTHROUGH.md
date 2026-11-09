@@ -408,3 +408,11 @@
 - 坑: PIT-037: page pass status and null process exit codes do not prove any behavior was tested
 - next: Shared editor transaction/selection module, event-driven composition and list split regression
 
+### WT-045 · 2026-11-09T03:16:53Z · Stage 2: shared input transactions, selection/history, composition and packaged core
+- agent: typo
+- local: 2026-11-09 11:16:53 +0800
+- done: Added shared ES5 core and both product adapters; list/quote Enter preserves split content and exact selection; stable tails and explicit shortcut destinations prevent jumping input. Browser candidate confirmation and cancellation preserve one-step undo and untouched-document dirty state. Final gate exited zero: 408 parser, 746 smoke and 31 selection assertions; six x86/x64/ARM Debug/Release targets and ZIP/core/version checks passed. Five list/quote replay cases completed 100 rounds each (500 sequences). Shared core parity checked against the sister worktree. Existing Obsidian legacy diagnostic remains 7 pass / 9 fail; native evidence and full-plan acceptance remain pending.
+- 坑: PIT-038: empty destinations and stale wrapper restoration require actual insertion probes
+- 坑: PIT-039: untouched visual flush and cancelled composition must not normalize source or mark a seeded note dirty
+- next: Finish source intervals, remaining structure/WYSIWYG contracts and independent split-view state. Run fixed Typora/Obsidian references, Windows Pinyin and UWP Release save/reopen evidence inside the GUI-LOCK overnight window. ARM64 remains limited by installed UWP targets.
+

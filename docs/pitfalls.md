@@ -47,6 +47,8 @@
 | PIT-035 | 锁屏桌面 GUI 自动化：GDI 截屏与注入全废，PrintWindow + PostMessage 到渲染子窗口可用 | 环境特有 | 已验证（真机 Typora 全程实操取证，本次提交） |
 | PIT-036 | 旧默认值随存档持久化，吞掉新默认值：设置默认翻转对老用户无效 | 模式 | 已解决（settingsVersion 一次性迁移，本次提交） |
 | PIT-037 | Acceptance runners can pass after zero assertions or signal termination | 模式 | Fixed with fail-closed checks and negative controls |
+| PIT-038 | An empty caret destination may look correct while the next insertion moves to another paragraph | 模式 | Fixed with stable editable leaves and insertion probes |
+| PIT-039 | Flushing an unedited visual document can mark a newly seeded note dirty | 模式 | Fixed by flushing only pending visual input |
 
 ## 条目
 
@@ -386,3 +388,21 @@
 - Evidence: tests/run-parser-regression.mjs; tests/run-smoke-cdp.mjs; tests/run-harness-regression.mjs.
 - 类型: 模式
 - Status: fixed; native interaction remains separately required.
+- 证据补充: tools/command-sweep.mjs used fixed ports 9348/4173 and returned success after enumerating zero menu items. It now serves its own page, checks nonempty registry/UI coverage, executes safe command entries and rejects runtime errors.
+### PIT-038 Empty editable leaves and insertion destinations
+- Phenomenon: a real CDP H6 shortcut showed an H6 selection at offset zero, but the next character was inserted into a separate paragraph. Empty trailing paragraphs were also removed and recreated on every view update.
+- Root cause: empty headings did not have a caret line box; transient placeholder replacement invalidated the selected editing leaf.
+- Countermeasure: keep an existing empty tail, preserve whitespace input, add a BR to empty editable destinations, and place the caret after local updates. Acceptance must actually insert a probe character after checking raw selection.
+- Evidence: tests/editor-shortcut-cases.json (heading-6); tests/run-editor-input.mjs; tests/editor-selection.html; shared/editor-core/editor-core.js.
+- 类型: 模式
+- Status: fixed in Chromium replay; native EdgeHTML verification remains pending.
+- 证据补充: Obsidian retained setBlockCaretOffset(next, savedOffset) after the new leaf placement. For a list wrapper it restored the caret to UL offset 1 and overrode the correct LI destination. The old restore call is removed; tests/run-editor-input.mjs detected the invalid wrapper endpoint before the probe insertion.
+
+### PIT-039 Flush user input without rewriting an untouched document
+- Phenomenon: Obsidian smoke rejected the freshly seeded home note because it was marked dirty before any user edit.
+- Root cause: the new transaction boundary always serialized the visual DOM on adopt/save. Rendering normalization was consequently treated as a source edit.
+- Countermeasure: track pending visual input; rendering and successful source synchronization clear it. Composition marks it pending and its final boundary flushes it. An untouched view is not serialized merely because a document or save boundary occurs.
+- Evidence: app.js (visualInputPending, initializeEditorCore and syncMarkdownFromPreview); sister tests/smoke.html:170 and :1041; artifacts/editor-validation-obsidian.log in the sister worktree records the final passing seed/reset assertions.
+- 类型: 模式
+- Status: corrected in both adapters; fresh-seed smoke and actual insertion/composition replay passed.
+- 证据补充: Real browser candidate cancellation on the untouched seeded home reproduced a second normalization path (beforeDirty=false, afterDirty=true). Capture the visual HTML at composition start and skip serialization when it is unchanged at the final boundary. tests/run-editor-input.mjs now checks cancellation against exact Markdown, dirty state and transaction version; sister artifacts/editor-input-cancel-before.log contains the failing control and both artifacts/editor-input-cancel-after.log contain the passing correction.

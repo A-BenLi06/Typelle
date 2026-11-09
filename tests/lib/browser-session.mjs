@@ -82,6 +82,7 @@ export async function withBrowser(root, run) {
     }
     if (server) await new Promise(resolve => server.close(resolve));
     // The target is the exact temporary directory created by mkdtemp above.
+    if (path.dirname(path.resolve(profile)) !== path.resolve(root)) throw new Error('Temporary profile escaped the workspace');
     for (let attempt = 0; attempt < 5; attempt++) {
       try { fs.rmSync(profile, { recursive: true, force: true }); break; } catch (_) { await sleep(100); }
     }

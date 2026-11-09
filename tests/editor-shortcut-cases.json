@@ -1,0 +1,7 @@
+[
+  { "id": "heading-1", "marker": "#", "trigger": " ", "selector": "h1", "markdown": "# X" },
+  { "id": "heading-6", "marker": "######", "trigger": " ", "selector": "h6", "markdown": "###### X" },
+  { "id": "bullet-plus", "marker": "+", "trigger": " ", "selector": "li", "markdown": "+ X" },
+  { "id": "ordered-start", "marker": "7)", "trigger": " ", "selector": "li", "markdown": "7) X" },
+  { "id": "quote", "marker": ">", "trigger": " ", "selector": "blockquote p", "markdown": "> X" }
+]
