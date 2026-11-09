@@ -1,0 +1,40 @@
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { withBrowser, sleep } from './lib/browser-session.mjs';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
+  await send('Page.navigate', { url: baseUrl + '/index.html?async-regression=' + Date.now() });
+  for (let attempt = 0; attempt < 100 && !await evaluate('!!window.__MarkdownStudioTest'); attempt++) await sleep(50);
+  assert.ok(await evaluate('!!window.__MarkdownStudioTest'), 'Editor initialized');
+  await evaluate(`(() => {
+    window.deferredRenders = [];
+    window.deferredMermaid = { initialize() {}, render(id, source, done) { deferredRenders.push({source, done}); } };
+    window.mermaid = deferredMermaid;
+    const source = document.getElementById('markdownInput');
+    source.value = ${JSON.stringify('```mermaid\ngraph TD\nA-->B\n```')}; source.dispatchEvent(new Event('input', {bubbles:true}));
+    window.oldSection = document.querySelector('#preview .md-diagram');
+    window.oldRender = deferredRenders[deferredRenders.length - 1];
+    if (!oldRender) throw new Error('Delayed diagram render was not requested');
+    source.value = 'new document'; source.dispatchEvent(new Event('input', {bubbles:true}));
+    oldRender.done('<svg data-stale="true"></svg>');
+  })()`);
+  assert.equal(await evaluate('!!oldSection.querySelector("svg")'), false, 'Detached document rejects its delayed diagram');
+  assert.equal(await evaluate('document.getElementById("markdownInput").value'), 'new document', 'Delayed diagram does not change the new document');
+  await evaluate(`(() => {
+    window.mermaid = deferredMermaid;
+    const source = document.getElementById('markdownInput');
+    source.value = ${JSON.stringify('```mermaid\ngraph TD\nC-->D\n```')}; source.dispatchEvent(new Event('input', {bubbles:true}));
+    window.currentSection = document.querySelector('#preview .md-diagram');
+    window.firstRender = deferredRenders[deferredRenders.length - 1];
+    window.__MarkdownStudioTest.syncPreview();
+    window.latestRender = deferredRenders[deferredRenders.length - 1];
+    if (firstRender === latestRender) throw new Error('Second render version was not scheduled');
+    firstRender.done('<svg data-stale="true"></svg>');
+  })()`);
+  assert.equal(await evaluate('!!currentSection.querySelector("svg")'), false, 'Superseded render of the same node is rejected');
+  await evaluate(`latestRender.done('<svg data-current="true"></svg>')`);
+  assert.equal(await evaluate('!!currentSection.querySelector("svg[data-current]")'), true, 'Current render version is accepted');
+  assert.ok(!logs.some(log => log.type === 'exception' || log.type === 'console' && log.level === 'error'), JSON.stringify(logs));
+  console.log('PASS async renderer: detached document, superseded node version and current result');
+});

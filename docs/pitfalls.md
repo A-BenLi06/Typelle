@@ -49,6 +49,9 @@
 | PIT-037 | Acceptance runners can pass after zero assertions or signal termination | 模式 | Fixed with fail-closed checks and negative controls |
 | PIT-038 | An empty caret destination may look correct while the next insertion moves to another paragraph | 模式 | Fixed with stable editable leaves and insertion probes |
 | PIT-039 | Flushing an unedited visual document can mark a newly seeded note dirty | 模式 | Fixed by flushing only pending visual input |
+| PIT-040 | Immediate redo can overwrite a fresh branch of pending input | 模式 | Fixed by flushing redo history boundaries |
+| PIT-041 | A space after inline code lets later native typing inherit its formatting | 模式 | Fixed by retaining outside typing ownership |
+| PIT-042 | Editing one block or saving a mode change normalizes unrelated source | 模式 | Source intervals and pending-input save guard verified |
 
 ## 条目
 
@@ -406,3 +409,27 @@
 - 类型: 模式
 - Status: corrected in both adapters; fresh-seed smoke and actual insertion/composition replay passed.
 - 证据补充: Real browser candidate cancellation on the untouched seeded home reproduced a second normalization path (beforeDirty=false, afterDirty=true). Capture the visual HTML at composition start and skip serialization when it is unchanged at the final boundary. tests/run-editor-input.mjs now checks cancellation against exact Markdown, dirty state and transaction version; sister artifacts/editor-input-cancel-before.log contains the failing control and both artifacts/editor-input-cancel-after.log contain the passing correction.
+
+### PIT-040 Immediate redo must commit pending input
+- Phenomenon: after undo, typing Y and immediately pressing Ctrl+Y restored the obsolete X branch.
+- Root cause: redo flushed visual source but did not commit the queued history entry, leaving the old redo stack available until the idle timer.
+- Countermeasure: flushHistory("redo-boundary") before checking redo availability; new input truncates the obsolete branch. Replays establish an idle checkpoint before testing one-character undo, then test immediate redo without waiting for the idle history timer.
+- Evidence: app.js (redoHistory); tests/run-editor-syntax.mjs (bracket-pair, afterDiscardedRedo); artifacts/editor-syntax/replay.json.
+- 类型: 模式
+- Status: corrected in both adapters; browser regression passed.
+
+### PIT-041 Continuous input outside an inline token
+- Phenomenon: fast typing prefix `inline code` suffix produced prefix `inline codesuffix`; all ten isolated before-fix rounds failed on the Obsidian line.
+- Root cause: the outside typing boundary was discarded after inserting the first space, so later native input inherited the adjacent code formatting.
+- Countermeasure: retain the actual outside text node and offset across continuous plain input; release ownership when a delimiter begins a new Markdown run. Keyboard fallback also handles delimiters without depending on beforeinput.
+- Evidence: tests/editor-syntax-cases.json (inline-code-prefix-suffix, adjacent-inline-formats); sister artifacts/editor-syntax-suffix-before.log (10 failures), artifacts/editor-syntax-suffix-after.log (10 passes); shared/editor-core/editor-core.js (plainInput).
+- 类型: 模式
+- Status: corrected; fast input, undo branches and no-beforeinput probes passed.
+
+### PIT-042 Preserve unrelated source when committing one edit
+- Phenomenon: appending X to editable moved an interleaved reference definition and normalized other heading markers and blank separators. Obsidian also normalized the document during a mode-change save before any edit.
+- Root cause: every visual synchronization serialized the whole view; Obsidian storeActiveDocContent also invoked the serializer without checking pending visual input.
+- Countermeasure: attach UTF-16 source intervals to parsed blocks; validate a projection against node identity and serializer output; replace only changed intervals and rebase offsets. Structural identity changes use the established serializer fallback. The Obsidian save helper serializes only pending input.
+- Evidence: tests/parser-regression.html (editing preserves unrelated source intervals); artifacts/editor-source-before.log and artifacts/editor-source-after.log; shared/editor-core/editor-core.js (createSourceProjection); app.js (addBlock, createVisualSourceProjection, storeActiveDocContent on Obsidian).
+- 类型: 模式
+- Status: repeated-edit preservation passed on both products; full structural source retention remains pending.

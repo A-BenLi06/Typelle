@@ -48,6 +48,41 @@
     tail.textContent = '  ';
     EditorCore.ensureTrailingParagraph(root, { editable: true });
     assert(root.firstElementChild === tail && tail.textContent === '  ', 'Whitespace input is retained');
+    root.innerHTML = '<p>first</p>';
+    var original = root.firstElementChild; EditorCore.selection.place(root, original, 2);
+    var originalId = EditorCore.selection.capture(root).anchor.id;
+    var cloned = original.cloneNode(true); root.appendChild(cloned); EditorCore.selection.place(root, cloned, 2);
+    var cloneId = EditorCore.selection.capture(root).anchor.id;
+    assert(originalId !== cloneId, 'Native cloned paragraphs must not share a stable identity');
+    assert(original.getAttribute('data-editor-node') === originalId, 'A clone cannot steal the original paragraph identity');
+    root.innerHTML = '<p><strong>abc</strong></p>';
+    EditorCore.selection.afterInline(root, root.querySelector('strong'));
+    var outsideBold = EditorCore.selection.capture(root);
+    assert(outsideBold.anchor.edge && outsideBold.anchor.edge.side === 'after', 'Inline boundary ownership is part of the selection bookmark');
+    root.innerHTML = '<p><strong>abc</strong></p>';
+    assert(EditorCore.selection.restore(root, outsideBold, true), 'Exact history restores the outside edge of formatting');
+    assert(getSelection().anchorNode.parentElement === root.firstElementChild, 'Restored outside caret belongs to the paragraph instead of bold text');
+    root.innerHTML = '<ul><li>task</li></ul>';
+    EditorCore.selection.place(root, root.querySelector('li'), 4);
+    var beforeWrapper = EditorCore.selection.capture(root);
+    root.innerHTML = '<div><ul><li>task</li></ul></div>';
+    assert(EditorCore.selection.restore(root, beforeWrapper, true), 'Exact history can restore a unique semantic leaf through a new presentation wrapper');
+    assert(EditorCore.selection.capture(root).anchor.offset === 4, 'Presentation wrappers do not move a restored list caret');
+    root.innerHTML = '<pre><code><span class="code-row"><span class="code-line-no">1</span><span class="code-line">abc</span></span><span class="code-row"><span class="code-line-no">2</span><span class="code-line"><br data-editor-linebox="true"></span></span><span class="code-row"><span class="code-line-no">3</span><span class="code-line">de</span></span></code></pre>';
+    var pre = root.firstElementChild;
+    assert(EditorCore.selection.textLength(pre) === 7, 'Code rows contribute semantic newlines and blank line boxes contribute no source character');
+    for (var codeOffset = 0; codeOffset <= 7; codeOffset++) {
+      var codePoint = EditorCore.selection.pointAt(pre, codeOffset);
+      assert(EditorCore.selection.offsetAt(pre, codePoint.node, codePoint.offset) === codeOffset, 'Code row position round trip ' + codeOffset);
+    }
+    root.innerHTML = '<p><code class="inline-math" data-md-inline-math="x + y">x+y</code>tail</p>';
+    var formula = root.querySelector('code');
+    EditorCore.selection.afterInline(root, formula);
+    var formulaBoundary = EditorCore.selection.capture(root);
+    assert(formulaBoundary.anchor.offset === 5, 'Formula boundaries use the LaTeX source length instead of rendered glyph text');
+    formula.innerHTML = '<span contenteditable="false">different renderer decorations</span>';
+    assert(EditorCore.selection.restore(root, formulaBoundary, true), 'Formula decorations cannot invalidate the outside boundary');
+    assert(EditorCore.selection.capture(root).anchor.offset === 5, 'Formula source offset is stable across renderer changes');
     result.className = 'pass'; result.textContent = 'PASS\nSelection mapping, decorations, hard breaks, Unicode and history restoration';
   } catch (error) { result.className = 'fail'; result.textContent = 'FAIL\n' + (error.stack || error); }
 }());

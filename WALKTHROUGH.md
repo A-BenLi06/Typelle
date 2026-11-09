@@ -416,3 +416,12 @@
 - 坑: PIT-039: untouched visual flush and cancelled composition must not normalize source or mark a seeded note dirty
 - next: Finish source intervals, remaining structure/WYSIWYG contracts and independent split-view state. Run fixed Typora/Obsidian references, Windows Pinyin and UWP Release save/reopen evidence inside the GUI-LOCK overnight window. ARM64 remains limited by installed UWP targets.
 
+### WT-046 · 2026-11-09T04:35:38Z · Shared syntax conversion, outside typing ownership, source intervals and deferred render acceptance
+- agent: typo
+- local: 2026-11-09 12:35:38 +0800
+- done: Completed both authorized worktrees with identical ES5 core 1.2.0. Inline syntax, task markers, fences, table and display-math creation preserve insertion destinations; outside-format bookmarks and continuous typing prevent inherited code formatting. Redo commits a pending new branch before using the old redo stack. Parsed UTF-16 source intervals replace only changed validated blocks and retain unrelated source; the Obsidian save helper does not serialize an untouched mode change. Inline math uses source-based offsets; deferred diagrams check live document/node/render version. Final full gate exited zero: 425 parser and 746 smoke, 50 selection assertions, 24 isolated syntax and 24 no-beforeinput cases, 400 syntax stress and 500 split/probe/undo/redo sequences. All six x86/x64/ARM Debug/Release packages and ZIP/core/asset checks passed. Core SHA-256 860184024867aaa42af614831261b8ed988c0fc39682d4486f2001d10d7c5bb4. The legacy Obsidian diagnostic remains 14 passing / 2 unverified trigger expectations. Evidence and exact remaining scope are in docs/editor-core-acceptance.md.
+- 坑: PIT-040: see the incremental ledger and regression evidence
+- 坑: PIT-041: see the incremental ledger and regression evidence
+- 坑: PIT-042: see the incremental ledger and regression evidence
+- next: Complete structural deletion/nesting/table matrices, source/display transitions and independent editable splits; collect fixed native references, Microsoft Pinyin and UWP Release save/reopen evidence during the UTC+8 23:00-09:00 GUI-LOCK window. Overall plan remains open; ARM64 UWP targets remain unavailable.
+

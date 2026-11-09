@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    { "id": "heading-h1", "text": "# Heading", "selector": "h1", "markdown": "# Heading", "probeMarkdown": "# HeadingX" },
+    { "id": "heading-h6", "text": "###### Heading", "selector": "h6", "markdown": "###### Heading", "probeMarkdown": "###### HeadingX" },
+    { "id": "strong-spaces", "text": "**bold text**", "selector": "strong", "markdown": "**bold text**", "probeMarkdown": "**bold text**X" },
+    { "id": "emphasis-spaces", "text": "*italic text*", "selector": "em", "markdown": "*italic text*", "probeMarkdown": "*italic text*X" },
+    { "id": "inline-code-spaces", "text": "`inline code`", "selector": "p code", "markdown": "`inline code`", "probeMarkdown": "`inline code`X" },
+    { "id": "inline-code-prefix-suffix", "text": "prefix `inline code` suffix", "selector": "p code", "markdown": "prefix `inline code` suffix", "probeMarkdown": "prefix `inline code` suffixX" },
+    { "id": "adjacent-inline-formats", "text": "**bold** `code`", "selector": "p strong + code", "markdown": "**bold** `code`", "probeMarkdown": "**bold** `code`X" },
+    { "id": "inline-math-spaces", "text": "$x + y$", "selector": "[data-md-inline-math='x + y']", "markdown": "$x + y$", "probeMarkdown": "$x + y$X" },
+    { "id": "strike-spaces", "text": "~~strike text~~", "selector": "del", "markdown": "~~strike text~~", "probeMarkdown": "~~strike text~~X" },
+    { "id": "inline-link", "text": "[my link](https://example.com)", "selector": "p a[href='https://example.com']", "markdown": "[my link](https://example.com)", "probeMarkdown": "[my link](https://example.com)X" },
+    { "id": "inline-image", "text": "![alt](pixel.png)", "selector": "p img[alt='alt']", "markdown": "![alt](pixel.png)", "probeMarkdown": "![alt](pixel.png)X" },
+    { "id": "wiki-link", "text": "[[some page]]", "selector": "[data-md-wiki-target='some page']", "markdown": "[[some page]]", "probeMarkdown": "[[some page]]X" },
+    { "id": "footnote-ref", "text": "Text[^1]", "selector": "[data-md-footnote-ref='1']", "markdown": "Text[^1]", "probeMarkdown": "Text[^1]X" },
+    { "id": "task-unchecked", "text": "- [ ] task", "selector": "li input[type='checkbox']:not(:checked)", "markdown": "- [ ] task", "probeMarkdown": "- [ ] taskX" },
+    { "id": "task-checked", "text": "- [x] task", "selector": "li input[type='checkbox']:checked", "markdown": "- [x] task", "probeMarkdown": "- [x] taskX" },
+    { "id": "fence-body", "text": "```\ncode", "selector": "pre[data-md-code-fence]", "markdown": "```\ncode\n```", "probeMarkdown": "```\ncodeX\n```" },
+    { "id": "tilde-fence-body", "text": "~~~js\nconst x = 1;", "selector": "pre[data-md-code-fence]", "markdown": "~~~js\nconst x = 1;\n~~~", "probeMarkdown": "~~~js\nconst x = 1;X\n~~~" },
+    { "id": "fence-newline-indent", "text": "```\none\n\ttwo", "selector": "pre[data-md-code-fence]", "markdown": "```\none\n    two\n```", "probeMarkdown": "```\none\n    twoX\n```" },
+    { "id": "bracket-pair", "text": "(value)", "selector": "p", "markdown": "(value)", "probeMarkdown": "(value)X" },
+    { "id": "apostrophe-word", "text": "don't", "selector": "p", "markdown": "don't", "probeMarkdown": "don'tX" },
+    { "id": "rule-enter", "text": "---\n", "selector": "hr", "markdown": "---", "probeMarkdown": "---\n\nX" },
+    { "id": "typed-table", "text": "| a | b |\n| --- | --- |\n", "selector": "table", "markdown": "| a | b |\n| --- | --- |\n|  |  |", "probeMarkdown": "| a | b |\n| --- | --- |\n| X |  |" },
+    { "id": "display-math", "text": "$$\nE=mc^2\n$$\n", "selector": ".md-math", "markdown": "$$\nE=mc^2\n$$", "probeMarkdown": "$$\nE=mc^2\n$$\n\nX" },
+    { "id": "single-line-display-math", "text": "$$E=mc^2$$\n", "selector": ".md-math", "markdown": "$$\nE=mc^2\n$$", "probeMarkdown": "$$\nE=mc^2\n$$\n\nX" }
+  ],
+  "nativeReferenceStatus": "Pending fixed Typora/Obsidian reference recordings; browser cases enforce text and insertion invariants."
+}

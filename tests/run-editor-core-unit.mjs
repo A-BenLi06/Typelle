@@ -7,7 +7,7 @@ let value = 'initial', commits = [], boundaries = [], flushes = 0;
 const listeners = {};
 const root = {
   ownerDocument: { defaultView: { getSelection: () => null } },
-  addEventListener(type, handler) { listeners[type] = handler; },
+  addEventListener(type, handler) { const previous = listeners[type]; listeners[type] = event => { if (previous) previous(event); handler(event); }; },
   removeEventListener(type) { delete listeners[type]; }
 };
 const editor = core.create({ root, sourceAdapter: {
@@ -43,4 +43,19 @@ const expected = { markdown: 'text', anchor: { index: 0, offset: 3 }, focus: { i
 assertEditor(expected, expected, 'positive control');
 assert.throws(() => assertEditor({ ...expected, markdown: 'wrong' }, expected, 'negative text'));
 assert.throws(() => assertEditor({ ...expected, anchor: { index: 0, offset: 4 } }, expected, 'negative caret'));
+const original = '**keep**\n\nalpha\n\n[ref]: /r\n\nomega';
+const leaves = ['keep', 'alpha', 'omega'].map(rendered => ({ rendered, classList: { contains: () => false } }));
+const sourceRoot = { children: leaves };
+const sourceBlocks = ['**keep**', 'alpha', 'omega'].map((raw, index) => ({ sourceStart: original.indexOf(raw), sourceEnd: original.indexOf(raw) + raw.length, rendered: leaves[index].rendered }));
+const projection = core.source.createProjection(sourceRoot, original, sourceBlocks, node => typeof node === 'string' ? node : node.rendered);
+assert.ok(projection, 'A validated source projection binds all original leaves');
+leaves[1].rendered = '\ud83d\ude00alphaZ';
+const edited = original.replace('alpha', '\ud83d\ude00alphaZ');
+assert.equal(projection.patch(original), edited, 'An edited interval retains raw markers, separators and invisible interleaved definitions');
+leaves[2].rendered = 'omegaXY';
+const editedAgain = edited.replace('omega', 'omegaXY');
+assert.equal(projection.patch(edited), editedAgain, 'UTF-16 length changes rebase later intervals before the next edit');
+assert.equal(projection.patch(original), null, 'A source projection cannot patch a stale document');
+sourceRoot.children = [leaves[2], leaves[1], leaves[0]];
+assert.equal(projection.patch(editedAgain), null, 'Structural reorder falls back instead of applying stale intervals');
 console.log('PASS editor core: transaction deduplication, composition boundaries/cancellation, 229 fallback, document switch, disposal and negative text/caret controls');

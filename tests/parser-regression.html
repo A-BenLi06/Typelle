@@ -210,6 +210,45 @@ $$
         assert(preview.querySelector(".md-diagram .diagram-title").textContent === "mermaid", "diagram fence should render as a diagram block");
         assert(preview.querySelector(".md-math").textContent.includes("E = mc^2"), "display math should render as a math block");
 
+        step("single-line display math");
+        await setMarkdown(doc, source, write, split, "$$E=mc^2$$");
+        assert(preview.querySelector(".md-math pre") && preview.querySelector(".md-math pre").textContent.includes("E=mc^2"), "single-line double-dollar delimiters must form a display block");
+        await syncFromPreview(win);
+        assert(normalize(source.value) === "$$\nE=mc^2\n$$", "single-line display math keeps its equation and display delimiters");
+
+        step("task selection excludes its display separator");
+        await setMarkdown(doc, source, write, split, "- [ ] task");
+        assert(win.EditorCore.selection.textLength(preview.querySelector("li")) === 4, "the task checkbox separator is display decoration, not a source character");
+        await syncFromPreview(win);
+        assert(normalize(source.value) === "- [ ] task", "task display separation must preserve the Markdown marker");
+
+        step("relative resources and empty code line boxes");
+        await setMarkdown(doc, source, write, split, "![Local](pixel.png)\n\n[Local note](notes/example.md)");
+        assert(preview.querySelector('img[alt="Local"]') && preview.querySelector('img[alt="Local"]').getAttribute("src") === "pixel.png", "bare relative image destinations must render safely");
+        assert(preview.querySelector('a[href="notes/example.md"]'), "relative note destinations must render safely");
+        await syncFromPreview(win);
+        assert(source.value.includes("![Local](pixel.png)") && source.value.includes("[Local note](notes/example.md)"), "relative destinations must survive serialization");
+        await setMarkdown(doc, source, write, split, "```\n\n```");
+        const emptyCodeLine = preview.querySelector(".code-line");
+        assert(emptyCodeLine && emptyCodeLine.textContent === "", "empty code line boxes must not introduce a space into the document");
+        assert(emptyCodeLine.querySelector("br"), "empty code needs an editable line box");
+        await syncFromPreview(win);
+        assert(normalize(source.value) === "```\n\n```", "empty code must round trip without placeholder text");
+
+        step("editing preserves unrelated source intervals");
+        const preservedSource = "# Keep ###\n\n\nParagraph  with  **bold**.\n\n    code\n\n[ref]: <https://example.com> 'Title'\n\neditable";
+        await setMarkdown(doc, source, write, split, preservedSource);
+        const editableParagraph = Array.from(preview.querySelectorAll("p")).find(node => node.textContent === "editable");
+        assert(editableParagraph, "source-preservation test has its editing leaf");
+        editableParagraph.appendChild(doc.createTextNode("X"));
+        input(preview);
+        await wait(350);
+        assert(source.value === preservedSource + "X", "editing one paragraph must preserve other blocks, blank separators and interleaved reference definitions exactly");
+        editableParagraph.appendChild(doc.createTextNode("Y"));
+        input(preview);
+        await wait(350);
+        assert(source.value === preservedSource + "XY", "repeated edits must update source intervals without normalizing untouched fragments");
+
         step("Unicode heading anchors");
         const unicodeHeadingMarkdown = `
 # 国际化
