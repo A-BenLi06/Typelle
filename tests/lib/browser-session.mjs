@@ -11,6 +11,23 @@ export async function bounded(promise, ms, label) {
   })]); } finally { clearTimeout(timer); }
 }
 
+export async function waitForDevToolsPort(file, options = {}) {
+  const deadline = options.deadline ?? Date.now() + 15000;
+  const read = options.read || (() => fs.readFileSync(file, 'utf8'));
+  const wait = options.wait || sleep;
+  for (;;) {
+    if (options.checkFailure) options.checkFailure();
+    if (Date.now() >= deadline) throw new Error('Browser did not publish a readable DevToolsActivePort');
+    try {
+      const firstLine = read().split('\n')[0].trim();
+      if (/^[0-9]+$/.test(firstLine) && Number(firstLine) > 0 && Number(firstLine) <= 65535) return firstLine;
+    } catch (error) {
+      if (!['ENOENT', 'EBUSY', 'EACCES'].includes(error.code)) throw error;
+    }
+    await wait(50);
+  }
+}
+
 export async function withBrowser(root, run) {
   const profile = fs.mkdtempSync(path.join(root, '.codex-cdp-'));
   let server, browser, socket, fatal;
@@ -40,12 +57,7 @@ export async function withBrowser(root, run) {
     browser.once('exit', (code, signal) => fail(new Error(`Browser exited (${code}, ${signal})`)));
     const deadline = Date.now() + Number(process.env.BROWSER_START_TIMEOUT_MS || 15000);
     const activePort = path.join(profile, 'DevToolsActivePort');
-    while (!fs.existsSync(activePort)) {
-      if (fatal) throw fatal;
-      if (Date.now() > deadline) throw new Error('Browser did not publish DevToolsActivePort');
-      await sleep(50);
-    }
-    const port = fs.readFileSync(activePort, 'utf8').split('\n')[0];
+    const port = await waitForDevToolsPort(activePort, { deadline, checkFailure() { if (fatal) throw fatal; } });
     const tabs = await bounded(fetch(`http://127.0.0.1:${port}/json`).then(r => r.json()), 5000, 'DevTools discovery');
     const tab = tabs.find(t => t.type === 'page');
     if (!tab) throw new Error('Browser has no page target');

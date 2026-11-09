@@ -3,8 +3,18 @@ import childProcess from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateResult } from './run-smoke-cdp.mjs';
+import { waitForDevToolsPort } from './lib/browser-session.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const valid = { className: 'pass', text: 'PASS\nchecked', assertions: 1 };
+let portReads = 0;
+assert.equal(await waitForDevToolsPort('fixture', {
+  read() { portReads++; if (portReads === 1) throw Object.assign(new Error('Sharing violation'), { code: 'EBUSY' }); return portReads === 2 ? '' : '49877\n/devtools/browser/fixture'; },
+  wait: async () => {}
+}), '49877');
+assert.equal(portReads, 3, 'A locked and then partial port file is retried until valid');
+await assert.rejects(waitForDevToolsPort('fixture', { deadline: Date.now() - 1 }), /readable DevToolsActivePort/);
+await assert.rejects(waitForDevToolsPort('fixture', { read() { throw Object.assign(new Error('Unexpected file failure'), { code: 'EIO' }); } }), /Unexpected file failure/);
+console.log('PASS harness bounded port-file sharing/partial-write recovery and failures');
 validateResult(valid, []);
 for (const result of [null, { ...valid, assertions: 0 }, { ...valid, className: 'fail' }, { ...valid, text: 'unexpected' }]) assert.throws(() => validateResult(result, []));
 assert.throws(() => validateResult(valid, [{ type: 'exception' }]));

@@ -6,7 +6,7 @@ The two products share input, selection, transaction and history mechanisms whil
 
 Both worktrees are authorized for shared-editor implementation and commits. The main worktree maintains the shared ES5 core; the sister worktree retains its Obsidian adapter and UI. Use the synchronization tool and hashes to keep the shared copies identical.
 
-The initial harness, transaction, list/quote splitting, selection/history, composition lifecycle, syntax conversion and stable-block source preservation batches are implemented. The [implementation report](editor-core-implementation.md) and [syntax/source report](editor-core-acceptance.md) contain the checks actually run. Those results do not establish complete structural, multi-view or native-input coverage.
+The initial harness, transaction, list/quote splitting, selection/history, composition lifecycle, syntax conversion and stable-block source preservation batches are implemented. Core 1.3.0 adds real list indentation/promotion, table navigation/body-row extension and paragraph split/soft-break/join, with 20 structural cases passing through both adapters. Obsidian write/read mode changes preserve untouched source and retain empty code lines. The [implementation report](editor-core-implementation.md), [syntax/source report](editor-core-acceptance.md) and [structural report](editor-structure-acceptance.md) contain the checks actually run. Those results do not establish complete structural, multi-view or native-input coverage.
 
 Reference material includes [Typedown/Muya source](https://github.com/byxiaozhi/Typedown/tree/a1baeae39041b63a4950e5504e80fda650761d71/Dev/Typedown.Editor/src/components/Muya/lib). Prior reference observations used Typora 1.14.9 and Obsidian 1.13.7. When resolving a new behavior difference, record the actual installed version and relevant settings rather than requiring those versions for every task.
 
@@ -46,7 +46,7 @@ Product-specific triggers and display behavior use existing settings and explici
 
 | Batch | Work to finish | Focused acceptance examples |
 | --- | --- | --- |
-| Structural editing | Shift+Enter, cross-block ranges, deletion/merge, real nested indentation and table navigation/boundaries | Forward/backward selection replacement; paragraph/list joins; nested promotion/demotion; final-cell Tab and cell newline; exact text plus next insertion |
+| Structural editing | Cross-block/cross-item ranges, paragraph start/end and trailing breaks, list continuation/deletion/merge and table cell newline | Forward/backward replacement across blocks; list joins and continuation-item indentation; boundary breaks; exact text, next insertion and history |
 | Source preservation | Source mapping across structural replacements and rendered footnote sections | Edit one structure while retaining untouched separators, definitions and surrounding source; successive edits and save/reopen |
 | Editing transitions | Inline source/display transitions; remaining commands and paste through transactions; replace legacy tag/line caret fallbacks and timers | Enter/leave formatted boundaries through keys and pointer gestures; unfinished markers; paste/command followed immediately by undo, save or mode switch |
 | Independent views | Editable split-view selection, composition, document history and background updates | Two views of one document and different documents; switching during pending input; inactive-view refresh without focus theft or source overwrite |

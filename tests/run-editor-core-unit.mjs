@@ -58,4 +58,12 @@ assert.equal(projection.patch(edited), editedAgain, 'UTF-16 length changes rebas
 assert.equal(projection.patch(original), null, 'A source projection cannot patch a stale document');
 sourceRoot.children = [leaves[2], leaves[1], leaves[0]];
 assert.equal(projection.patch(editedAgain), null, 'Structural reorder falls back instead of applying stale intervals');
+const tableRaw = '| A | B |\n| :--- | ---: |\n| cat | dog |';
+const tableNode = { tagName: 'TABLE', rendered: tableRaw.replace(':---', '---'), classList: { contains: () => false } };
+const tableProjection = core.source.createProjection({ children: [tableNode] }, tableRaw, [{ sourceStart: 0, sourceEnd: tableRaw.length, rendered: tableNode.rendered }], node => typeof node === 'string' ? node : node.rendered);
+tableNode.rendered += '\n|  |  |';
+const tableAppended = tableRaw + '\n|  |  |';
+assert.equal(tableProjection.patch(tableRaw), tableAppended, 'Appending a table body row preserves unchanged source header and alignment spelling');
+tableNode.rendered = tableNode.rendered.replace('|  |  |', '| X |  |');
+assert.equal(tableProjection.patch(tableAppended), tableRaw + '\n| X |  |', 'A subsequent body edit retains canonical comparison and original header source');
 console.log('PASS editor core: transaction deduplication, composition boundaries/cancellation, 229 fallback, document switch, disposal and negative text/caret controls');

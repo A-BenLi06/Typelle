@@ -9063,6 +9063,9 @@
       return;
     }
     if (!mod && runVisualBlockInput(event)) { event.preventDefault(); return; }
+    if (!mod && !event.altKey && /^(Enter|Backspace|Delete)$/.test(event.key) && handleVisualParagraphKey(event)) {
+      event.preventDefault(); return;
+    }
     if (!mod && event.key === "Enter" && !event.shiftKey && handleVisualListEnter()) {
       event.preventDefault();
       return;
@@ -9602,51 +9605,10 @@
     });
   }
 
-  function handleVisualTableTab(moveForward) {
-    if (state.mode !== "write") return false;
-    var cell = getVisualTableCellFromSelection();
-    if (!cell) return false;
-    var row = cell.parentElement;
-    var table = cell.closest("table");
-    if (!row || !table) return false;
-    var cells = getVisualTableRowCells(row);
-    var rows = Array.prototype.slice.call(table.querySelectorAll("tr"));
-    var cellIndex = cells.indexOf(cell);
-    var rowIndex = rows.indexOf(row);
-    if (cellIndex < 0 || rowIndex < 0) return false;
-    var target = null;
-    if (!moveForward) {
-      if (cellIndex < cells.length - 1) {
-        target = cells[cellIndex + 1];
-      } else if (rowIndex < rows.length - 1) {
-        var nextRowCells = getVisualTableRowCells(rows[rowIndex + 1]);
-        target = nextRowCells[0] || null;
-      } else {
-        var newRow = document.createElement("tr");
-        cells.forEach(function (sourceCell) {
-          var newCell = document.createElement(sourceCell.nodeName.toLowerCase());
-          newCell.appendChild(document.createTextNode(""));
-          newRow.appendChild(newCell);
-        });
-        var tableBody = table.tBodies && table.tBodies[0] ? table.tBodies[0] : table;
-        tableBody.appendChild(newRow);
-        target = getVisualTableRowCells(newRow)[0] || null;
-      }
-    } else {
-      if (cellIndex > 0) {
-        target = cells[cellIndex - 1];
-      } else if (rowIndex > 0) {
-        var previousRowCells = getVisualTableRowCells(rows[rowIndex - 1]);
-        target = previousRowCells[previousRowCells.length - 1] || null;
-      }
-    }
-    if (!target) return false;
-    focusVisualBlock(target);
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
-    saveState.textContent = "Edited";
-    flushHistory("visual-table-tab");
-    return true;
+  function handleVisualTableTab(backwards) {
+    return visualEditorCore.dispatch("table-tab", function () {
+      return applyVisualStructureResult(window.EditorCore.structures.tableTab(preview, backwards), "visual-table-tab");
+    });
   }
 
   function handleVisualQuoteEnter() {
@@ -9675,18 +9637,30 @@
     });
   }
 
-  function handleVisualListIndent(outdent) {    var item = getVisualListItemFromSelection();
-    if (!item) return false;
-    var indent = getVisualListIndent(item);
-    var next = outdent ? Math.max(0, indent - 1) : Math.min(8, indent + 1);
-    if (next !== indent) {
-      setVisualListIndent(item, next);
+  function handleVisualListIndent(outdent) {
+    return visualEditorCore.dispatch("list-indent", function () {
+      return applyVisualStructureResult(window.EditorCore.structures.listIndent(preview, outdent), "visual-list-indent");
+    });
+  }
+
+  function handleVisualParagraphKey(event) {
+    return visualEditorCore.dispatch("paragraph-" + event.key.toLowerCase(), function () {
+      return applyVisualStructureResult(window.EditorCore.structures.paragraphKey(preview, event), "visual-paragraph-key");
+    });
+  }
+
+  function applyVisualStructureResult(result, reason) {
+    if (!result) return false;
+    if (result.changed) {
       syncMarkdownFromPreview();
       updateAll({ preservePreview: true });
-      saveState.textContent = "Edited";
-      flushHistory("visual-list-indent");
     }
-    focusVisualBlock(item);
+    if (result.bookmark) window.EditorCore.selection.restore(preview, result.bookmark);
+    if (result.target) window.EditorCore.selection.place(preview, result.target, result.offset || 0);
+    if (result.changed) {
+      saveState.textContent = "Edited";
+      flushHistory(reason);
+    }
     return true;
   }
 

@@ -8,6 +8,11 @@
   var typingBoundaries = new WeakMap();
 
   function ignored(node) {
+    if (node.nodeType === 3 && !node.data.trim()) {
+      var previous = node.previousSibling, next = node.nextSibling;
+      var blocks = /^(P|H[1-6]|UL|OL|LI|BLOCKQUOTE|PRE|TABLE|DIV|SECTION)$/;
+      if ((previous && previous.nodeType === 1 && blocks.test(previous.tagName)) || (next && next.nodeType === 1 && blocks.test(next.tagName))) return true;
+    }
     return node.nodeType === 1 && node.matches && node.matches(decorationSelector);
   }
 
@@ -163,7 +168,7 @@
           return { node: token.parentNode, offset: Array.prototype.indexOf.call(token.parentNode.childNodes, token) + 1, afterInline: token };
         }
       }
-      return leaf && value.offset !== null ? pointAt(leaf, value.offset) : null;
+      return leaf && value.offset !== null ? editablePoint(root, leaf, value.offset) : null;
     }
     var anchor = endpoint(bookmark.anchor), focus = endpoint(bookmark.focus);
     if (!anchor || !focus) return false;
@@ -188,11 +193,24 @@
     return true;
   }
 
-  function place(root, leaf, offset) {
-    if (textLength(leaf) === 0 && /^(P|H[1-6]|LI|TD|TH)$/.test(leaf.tagName) && !leaf.querySelector("br")) {
-      var linebox = root.ownerDocument.createElement("br"); linebox.setAttribute("data-editor-linebox", "true"); leaf.appendChild(linebox);
+  function editablePoint(root, leaf, offset) {
+    var emptyBody = textLength(leaf) === 0, linebox = null;
+    if (leaf.tagName === "LI") {
+      var body = leaf.cloneNode(true);
+      Array.prototype.forEach.call(body.querySelectorAll("ul, ol, [data-md-list-continuation]"), function (node) { node.parentNode.removeChild(node); });
+      emptyBody = textLength(body) === 0;
     }
-    var point = pointAt(leaf, offset), selection = root.ownerDocument.defaultView.getSelection();
+    if (emptyBody && /^(P|H[1-6]|LI|TD|TH)$/.test(leaf.tagName)) {
+      for (var i = 0; i < leaf.childNodes.length; i++) if (leaf.childNodes[i].nodeName === "BR") { linebox = leaf.childNodes[i]; break; }
+      if (!linebox) {
+        linebox = root.ownerDocument.createElement("br"); linebox.setAttribute("data-editor-linebox", "true"); leaf.insertBefore(linebox, leaf.firstChild);
+      }
+    }
+    return linebox ? { node: leaf, offset: Array.prototype.indexOf.call(leaf.childNodes, linebox) } : pointAt(leaf, offset);
+  }
+
+  function place(root, leaf, offset) {
+    var point = editablePoint(root, leaf, offset), selection = root.ownerDocument.defaultView.getSelection();
     var range = root.ownerDocument.createRange();
     range.setStart(point.node, point.offset); range.collapse(true);
     root.focus(); selection.removeAllRanges(); selection.addRange(range);
@@ -222,6 +240,101 @@
     // The outside edge of an inline token owns subsequent plain typing. Native
     // contenteditable otherwise inherits formatting from the token on the left.
     typingBoundaries.set(root, { node: text, offset: 0 });
+  }
+
+  function listIndent(root, outdent) {
+    var selection = root.ownerDocument.defaultView.getSelection();
+    if (!selection || !selection.rangeCount) return null;
+    var range = selection.getRangeAt(0), item = leafOf(root, range.startContainer);
+    if (!item || item.tagName !== "LI" || leafOf(root, range.endContainer) !== item || item.closest("table, pre, .md-footnotes")) return null;
+    var list = item.parentElement, parentItem = list && list.parentElement;
+    if (!list || !/^(UL|OL)$/.test(list.tagName)) return null;
+    var bookmark = capture(root), oldDepth = Number(item.getAttribute("data-md-indent")) || 0;
+    if (outdent) {
+      if (!parentItem || parentItem.tagName !== "LI") return { changed: false };
+      // Following siblings remain children of the promoted item, preserving order.
+      var following = list.cloneNode(false);
+      while (item.nextSibling) following.appendChild(item.nextSibling);
+      parentItem.parentNode.insertBefore(item, parentItem.nextSibling);
+      if (following.children.length) item.appendChild(following);
+      if (!list.children.length) list.parentNode.removeChild(list);
+    } else {
+      var previous = item.previousElementSibling;
+      if (!previous || previous.tagName !== "LI") return { changed: false };
+      var nested = previous.lastElementChild;
+      if (!nested || nested.tagName !== list.tagName) {
+        nested = list.cloneNode(false);
+        if (nested.tagName === "OL") {
+          var marker = item.getAttribute("data-md-marker") || "", number = /^([0-9]+)[.)]$/.exec(marker);
+          if (number) nested.setAttribute("start", number[1]);
+        }
+        previous.appendChild(nested);
+      }
+      nested.appendChild(item);
+    }
+    function depth(node) {
+      var value = 0;
+      for (var parent = node.parentElement; parent && parent !== root; parent = parent.parentElement) if (parent.tagName === "LI") value++;
+      return value;
+    }
+    var delta = depth(item) - oldDepth;
+    Array.prototype.forEach.call(item.querySelectorAll("[data-md-list-continuation]"), function (node) {
+      node.setAttribute("data-md-indent", String(Math.max(0, (Number(node.getAttribute("data-md-indent")) || 0) + delta)));
+    });
+    [item].concat(Array.prototype.slice.call(item.querySelectorAll("li"))).forEach(function (node) {
+      node.setAttribute("data-md-indent", String(depth(node))); node.style.marginLeft = "";
+    });
+    return { changed: true, bookmark: bookmark };
+  }
+
+  function tableTab(root, backwards) {
+    var selection = root.ownerDocument.defaultView.getSelection();
+    if (!selection || !selection.rangeCount) return null;
+    var cell = leafOf(root, selection.anchorNode);
+    if (!cell || !/^(TD|TH)$/.test(cell.tagName) || cell.closest(".md-footnotes, .md-frontmatter")) return null;
+    var table = cell.closest("table"), cells = Array.prototype.filter.call(table.querySelectorAll("td, th"), function (node) { return node.closest("table") === table; });
+    var index = cells.indexOf(cell), target = cells[index + (backwards ? -1 : 1)];
+    if (target) return { changed: false, target: target, offset: 0 };
+    if (backwards) return { changed: false };
+    var row = root.ownerDocument.createElement("tr"), sourceCells = cell.parentElement.children;
+    Array.prototype.forEach.call(sourceCells, function (sourceCell) {
+      var next = root.ownerDocument.createElement("td");
+      ["style", "align", "data-md-align"].forEach(function (attribute) { if (sourceCell.hasAttribute(attribute)) next.setAttribute(attribute, sourceCell.getAttribute(attribute)); });
+      row.appendChild(next);
+    });
+    var body = table.tBodies[0];
+    if (!body) { body = root.ownerDocument.createElement("tbody"); table.appendChild(body); }
+    body.appendChild(row);
+    return { changed: true, target: row.firstElementChild, offset: 0 };
+  }
+
+  function paragraphKey(root, event) {
+    var selection = root.ownerDocument.defaultView.getSelection();
+    if (!selection || !selection.rangeCount) return null;
+    var range = selection.getRangeAt(0), leaf = leafOf(root, range.startContainer);
+    if (!leaf || leaf.tagName !== "P" || leaf.closest("li, table, pre, .md-footnotes, .md-frontmatter") || leafOf(root, range.endContainer) !== leaf) return null;
+    var offset = offsetAt(leaf, range.startContainer, range.startOffset);
+    if (event.key === "Enter") {
+      if (!event.shiftKey && leaf.closest("blockquote")) return null;
+      if (event.shiftKey) {
+        range.deleteContents();
+        var br = root.ownerDocument.createElement("br"); range.insertNode(br);
+        return { changed: true, target: leaf, offset: offset + 1 };
+      }
+      var next = root.ownerDocument.createElement("p");
+      if (!splitLeaf(root, leaf, next)) return null;
+      return { changed: true, target: next, offset: 0 };
+    }
+    if (!selection.isCollapsed) return null;
+    var previous, following;
+    if (event.key === "Backspace" && offset === 0) { previous = leaf.previousElementSibling; following = leaf; }
+    else if (event.key === "Delete" && offset === textLength(leaf)) { previous = leaf; following = leaf.nextElementSibling; }
+    if (!previous || !following || previous.tagName !== "P" || following.tagName !== "P") return null;
+    var joinOffset = textLength(previous);
+    Array.prototype.forEach.call(previous.querySelectorAll("br[data-editor-linebox]"), function (node) { node.parentNode.removeChild(node); });
+    while (following.firstChild) previous.appendChild(following.firstChild);
+    following.parentNode.removeChild(following);
+    return { changed: true, target: previous, offset: joinOffset };
   }
 
   function textRun(root) {
@@ -336,8 +449,15 @@
           var entry = entries[n];
           if (entry.node !== current[n]) return null;
           var value = serialize(current[n]);
-          replacements.push({ start: entry.start, end: entry.end, value: value, changed: value !== entry.rendered });
-          if (value !== entry.rendered) changed = true;
+          var rendered = value, isChanged = rendered !== entry.rendered;
+          if (isChanged && current[n].tagName === "TABLE") {
+            var beforeLines = entry.rendered.split("\n"), afterLines = value.split("\n"), rawLines = source.slice(entry.start, entry.end).split("\n");
+            // Body edits do not rewrite unchanged header/align source spelling.
+            for (var headerLine = 0; headerLine < 2; headerLine++) if (beforeLines[headerLine] === afterLines[headerLine] && rawLines[headerLine] !== undefined) afterLines[headerLine] = rawLines[headerLine];
+            value = afterLines.join("\n");
+          }
+          replacements.push({ start: entry.start, end: entry.end, value: value, rendered: rendered, changed: isChanged });
+          if (isChanged) changed = true;
         }
         // Explicit no-edit serializer probes retain their existing contract.
         if (!changed) return null;
@@ -350,7 +470,7 @@
           item.start += delta;
           if (edit.changed) {
             item.end = item.start + edit.value.length;
-            item.rendered = edit.value;
+            item.rendered = edit.rendered;
             delta += edit.value.length - (edit.end - edit.start);
           } else item.end += delta;
         }
@@ -451,7 +571,7 @@
     };
   }
 
-  var api = { version: "1.2.0", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
+  var api = { version: "1.3.0", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, structures: { listIndent: listIndent, tableTab: tableTab, paragraphKey: paragraphKey }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else host.EditorCore = api;
 }(typeof window !== "undefined" ? window : this));

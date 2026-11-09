@@ -66,6 +66,7 @@ node tests/run-harness-regression.mjs
 node tests/run-editor-core-unit.mjs
 node tests/run-editor-selection.mjs
 node tests/run-editor-input.mjs
+node tests/run-editor-structure.mjs
 node tests/run-editor-syntax.mjs
 node tests/run-editor-async.mjs
 node tests/run-parser-regression.mjs
@@ -83,7 +84,9 @@ node tools/sync-editor-core.mjs --target C:/Users/ben_l/Documents/Coding/obsidia
 
 Input replay supports `EDITOR_INPUT_CASE` and `EDITOR_INPUT_ROUNDS`. Syntax replay supports `EDITOR_SYNTAX_CASE` (comma-separated IDs), `EDITOR_SYNTAX_ROUNDS`, `EDITOR_SYNTAX_KEY_DELAY_MS` and `EDITOR_SYNTAX_BEFOREINPUT=0`. Obtain IDs from the existing JSON case files, and confirm the requested cases actually executed. The default runners perform one round; more rounds are a targeted diagnostic choice.
 
-The existing broad runner remains available. It checks the harness, shared manifest, assets, commands, core, selection, input, syntax, async, host source, browser and parser before building packages. It also performs ARM64 toolchain preflight. The following commands isolate environment choices in a child PowerShell process and propagate the runner's exit status:
+Structural replay supports `EDITOR_STRUCTURE_CASE` with comma-separated IDs from `tests/editor-structure-cases.json`. Omit the variable for the complete matrix; empty or unknown IDs fail. It verifies real keyboard integration, exact text, independent selection, next insertion and history.
+
+The existing broad runner remains available. It checks the harness, shared manifest, assets, commands, core, selection, input, structure, syntax, async, host source, browser and parser before building packages. It also performs ARM64 toolchain preflight. The following commands isolate environment choices in a child PowerShell process and propagate the runner's exit status:
 
 ```powershell
 # Broad automated checks without building packages; this is not native acceptance.
@@ -112,4 +115,4 @@ Decision: accepted scope, remaining claim or defect, and next implementation ste
 
 Record machine-generated UTC and local offset with `tools/walkthrough.py add`, then commit the completed batch as `A-BenLi06 <ben_li06@outlook.com>` for both author and committer. Retain old run results as history; link this workflow wherever an old report contained prospective acceptance requirements.
 
-The next implementation scopes are structural editing, source/display transitions and remaining transaction entry points, followed by independent editable views. Their specific cases are described in the [implementation plan](editor-core-plan.md). The [previous batch report](editor-core-acceptance.md) is historical evidence, not a new acceptance run.
+The next implementation scopes are remaining structural boundaries, source/display transitions and remaining transaction entry points, followed by independent editable views. Their specific cases are described in the [implementation plan](editor-core-plan.md). The [structural batch report](editor-structure-acceptance.md) and [previous syntax/source report](editor-core-acceptance.md) record their actual verification scope.

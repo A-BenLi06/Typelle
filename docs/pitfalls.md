@@ -51,6 +51,10 @@
 | PIT-040 | Immediate redo can overwrite a fresh branch of pending input | 模式 | Fixed by flushing redo history boundaries |
 | PIT-041 | A space after inline code lets later native typing inherit its formatting | 模式 | Fixed by retaining outside typing ownership |
 | PIT-042 | Editing one block or saving a mode change normalizes unrelated source | 模式 | Source intervals and pending-input save guard verified |
+| PIT-043 | Visual indentation and table navigation can hide incorrect DOM and transaction behavior | 模式 | Implemented and browser verified; broader cross-item, continuation and deletion coverage remains open. |
+| PIT-044 | Write/read transitions can normalize soft lines and destroy empty code editing leaves | 模式 | Obsidian browser parser, input, syntax, mode roundtrip and HTML export checks passed. |
+| PIT-045 | A parent list item's empty body and pretty-print whitespace can misplace restored input | 模式 | Parent insertion and exact-document history verified in Chromium; native EdgeHTML observation not run. |
+| PIT-046 | DevToolsActivePort existence does not establish that its port is readable | 模式 | Regression controls and both final broad gates passed. |
 
 ## 条目
 
@@ -432,3 +436,35 @@
 - Evidence: tests/parser-regression.html (editing preserves unrelated source intervals); artifacts/editor-source-before.log and artifacts/editor-source-after.log; shared/editor-core/editor-core.js (createSourceProjection); app.js (addBlock, createVisualSourceProjection, storeActiveDocContent on Obsidian).
 - 类型: 模式
 - Status: repeated-edit preservation passed on both products; full structural source retention remains pending.
+
+### PIT-043 Structural commands must move nodes and restore selection before history
+- Phenomenon: List Tab changed indentation metadata without moving the item; table navigation serialized content, and structural history could record the wrong insertion destination.
+- Root cause: Presentation metadata and generic block focusing were used in place of explicit structural operations and transaction results.
+- Countermeasure: Move real list nodes, retain subtrees and following siblings, return navigation versus content-change results, restore the selection after synchronization and before history, and preserve raw table header/alignment source during body edits.
+- Evidence: tests/editor-structure-cases.json; tests/run-editor-structure.mjs; artifacts/editor-structure-before.json (13/14 failed); artifacts/editor-structure-validation.log (20 passed per adapter); artifacts/editor-table-source-before.log.
+- 类型: 模式
+- Status: Implemented and browser verified; broader cross-item, continuation and deletion coverage remains open.
+
+### PIT-044 Separate editable and reading projections without rewriting untouched source
+- Phenomenon: Obsidian joined soft lines while editing and rewrote source on an unedited mode change. Entering write mode flattened an empty fenced code block and removed its CODE/line structure.
+- Root cause: The reading paragraph projection was reused for editing, setMode serialized unconditionally, and a legacy code-flattening path ran after rendering.
+- Countermeasure: Use an explicit preserveSoftBreaks rendering option for write mode, flush only pending edits, rerender on both mode transitions, collapse soft breaks for HTML export before removing metadata, and retain the shared code-line structure.
+- Evidence: Obsidian tests/parser-regression.html; artifacts/editor-structure-validation-before-mode.log; artifacts/editor-soft-break-parser-before.log; artifacts/editor-empty-code-mode.log; final parser 372 assertions.
+- 类型: 模式
+- Status: Obsidian browser parser, input, syntax, mode roundtrip and HTML export checks passed.
+
+### PIT-045 Empty parent list items need an editing leaf independent of their children
+- Phenomenon: Nested empty-item exit appeared correct until X input landed in its child; undo/redo could not restore the empty parent endpoint after reparsing.
+- Root cause: Nonempty descendant text masked the parent's empty editable body, and inter-block formatting whitespace changed document offsets used for exact history matching.
+- Countermeasure: Detect the LI's own empty body separately, provide its line box in both placement and history restoration, and exclude presentation whitespace between blocks from selection mapping.
+- Evidence: tests/editor-structure-cases.json (nested-empty-enter-exit); artifacts/editor-nested-exit-current.log; final 20-case text, insertion and undo/redo matrix in both worktrees.
+- 类型: 模式
+- Status: Parent insertion and exact-document history verified in Chromium; native EdgeHTML observation not run.
+
+### PIT-046 A published DevTools port file may still be locked or partially written
+- Phenomenon: The browser runner failed with EBUSY after DevToolsActivePort appeared.
+- Root cause: File existence was treated as write completion; Windows sharing and partial-file publication races were not handled.
+- Countermeasure: Retry only transient missing/sharing/access errors or invalid partial contents until the existing deadline; accept a valid port and propagate unexpected errors and timeout.
+- Evidence: artifacts/editor-cdp-sharing-before.log; tests/lib/browser-session.mjs (waitForDevToolsPort); tests/run-harness-regression.mjs sharing/partial-write, deadline and EIO controls.
+- 类型: 模式
+- Status: Regression controls and both final broad gates passed.
