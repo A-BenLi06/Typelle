@@ -74,7 +74,7 @@ The shared module SHA-256 is `1cab0e99d9f39091c89d9581d5567b8aca7c86ed1659755f1d
 | Native evidence | Locked/versioned Typora and Obsidian reference replay, actual Microsoft Pinyin confirmation/cancellation, both Debug UWP apps, Release save/reopen, videos and screenshots. |
 | Release acceptance | All applicable combinations and 100 native repetitions of each critical sequence; full two-package core parity. ARM64 remains separately limited by installed UWP targets. |
 
-Desktop tests follow the GUI lock and UTC+8 23:00–09:00 window. Missing native evidence stays pending; successful browser and build checks are reported separately.
+Device checks run on demand, with verification selected for the affected behavior. The user has retired the previous scheduling, reservation and mandatory recording workflows. Earlier result tables remain historical evidence.
 
 ## Legacy diagnostic result
 

@@ -1,9 +1,8 @@
-# Walkthrough 流水（append-only）
+# Walkthrough
 
-> Agent 在每个工作窗口（每晚 23:00 到次日 09:00）结束前记录。
-> `python tools/walkthrough.py add` 是唯一写入入口；时间戳一律机器生成 UTC
-> （含秒），条目只增不改。踩坑详情与对策见 `docs/pitfalls.md`，
-> 记录协议见 `AGENTS.md` 的 Walkthrough 协议。
+> Changes and reasoning are recorded per completed batch.
+> The helper generates UTC timestamps with seconds and records the local offset.
+> Existing entries are retained as historical records.
 
 ## Entries
 ### WT-001 · 2026-09-11T20:37:46Z · [回填] 项目历史三阶段回填：UWP 基线、解析器往返冲刺、Typora 范式重建
@@ -424,4 +423,10 @@
 - 坑: PIT-041: see the incremental ledger and regression evidence
 - 坑: PIT-042: see the incremental ledger and regression evidence
 - next: Complete structural deletion/nesting/table matrices, source/display transitions and independent editable splits; collect fixed native references, Microsoft Pinyin and UWP Release save/reopen evidence during the UTC+8 23:00-09:00 GUI-LOCK window. Overall plan remains open; ARM64 UWP targets remain unavailable.
+
+### WT-047 · 2026-11-09T05:14:30Z · Retire scheduling and imposed acceptance workflows at the user request
+- agent: typo
+- local: 2026-11-09 13:14:30 +0800
+- done: Removed the obsolete scheduled work window, GUI reservation/waiting protocol, mandated skill workflow, mandatory recordings and universal fixed repetition counts from active project instructions and shared editor planning. Device checks can run on demand, and verification is selected for the changed behavior. Updated the walkthrough helper documentation and log introduction so they no longer impose the retired schedule. Existing walkthrough entries and all executable input cases are preserved exactly. Retained the user identity A-BenLi06 <ben_li06@outlook.com>, per-batch commits, English defaults, correct implementation logic and timestamped reasoning records. Validation: active-policy text checks passed, Python AST parsing passed, JSON case equivalence passed, historical log bodies were preserved, and walkthrough verification passed.
+- next: Continue the shared editor implementation directly. Select relevant regressions and device checks on demand; finish structural editing, source/display transitions and independent editable views without scheduling or skill-imposed pauses.
 

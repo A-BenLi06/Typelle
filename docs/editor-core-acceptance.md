@@ -60,5 +60,5 @@ The retained Obsidian legacy diagnostic now reports 14 passing and 2 failing exp
 - Source mapping through arbitrary structural operations and all inline source/display transitions; remaining command and paste transaction entry points.
 - Replace the legacy inline source-view timers and tag/line fallbacks with gesture and transaction identity.
 - Independent editable split-view state, document history, composition and background updates without overwriting another view or stealing focus.
-- Fixed-version Typora/Obsidian recordings, actual Microsoft Pinyin, Debug UWP observations and Release input/save/reopen evidence. These follow the project's UTC+8 23:00–09:00 desktop window and GUI lock.
-- Native 100-round critical sequences and complete coverage evidence. Missing native evidence keeps the overall plan open.
+- Compare Typora/Obsidian and Windows input behavior when needed to resolve remaining differences. On-device checks run whenever useful; use screenshots, recordings and package save/reopen checks where they address the change.
+- Choose relevant regression and continuity checks for each completed feature. Fixed repetition counts, mandatory recording and skill-specific workflows are no longer completion gates; the implementation items above still need to be finished.

@@ -74,7 +74,7 @@
 - 初始 Markdown、模式、设置和初始选区；
 - 按键、鼠标、粘贴或输入法操作序列；
 - 每一步预期文本、选区、块结构和撤销结果；
-- 对应原版的关键帧或录屏依据。
+- Reference observations when needed to resolve behavior differences; screenshots or recordings where useful.
 
 覆盖矩阵按“产品 × 模式 × 语法 × 操作 × 光标边界 × 选区类型 × 输入方式”登记适用组合。嵌套和连续操作增加固定种子的生成测试，不用用例数量代替覆盖说明。
 
@@ -89,19 +89,19 @@
 
 在两个实际 UWP 包中回放同一批用例：
 
-- 使用 `computer-use` 的真实 Windows 键鼠输入；中文测试通过微软拼音实际选词，不能用粘贴中文替代合成过程。
+- Choose a suitable Windows input tool. Use actual input-method composition when checking candidate behavior; pasted text alone does not demonstrate composition.
 - Debug 宿主通过 `InvokeScriptAsync`／`ScriptNotify` 提供测试准备和只读观察接口。交互步骤不直接调用被测编辑函数。
-- 原版与 UWP 分别录制窗口视频，保存关键帧；按步骤关联输入事件、内容版本、原始 DOM 选区、逻辑选区、滚动位置及源码差异。
+- Inspect text, selection and scrolling in the relevant app. Collect events, screenshots or recordings when they explain a discrepancy; recording every run is optional.
 - 验证部署包和共享内核哈希，使用隔离测试文档及草稿，避免旧资源或旧草稿影响结论。
-- 遵守 GUI-LOCK 和 UTC+8 的工作窗口。未实际执行的真机项目保持未验收状态。
+- Run device comparisons on demand. No work-hour restriction, external reservation or skill-specific workflow applies. Report which checks actually ran.
 
 ### 放行条件
 
-- 两产品全部适用必测项通过；标题、列表、换行、行内显隐和撤销关键序列各连续运行 100 轮，无丢字、重复或跳位。
-- 光标逻辑位置精确匹配预期；视频与关键帧确认可见光标、选区和滚动行为正确。
-- 现有解析、冒烟和命令门禁通过；x86/x64/ARM 的 Debug、Release 六目标构建及包校验通过。ARM64 工具链检查单独报告。
+- Verify the affected behavior in both products. Use focused repetition where a timing or continuity risk warrants it; a fixed run count is not a blanket completion requirement.
+- Check text and actual insertion destinations; inspect visible selection and scrolling when those behaviors change.
+- Run relevant parser, smoke and command checks. Verify packages when editor assets or host code change, and use the architecture matrix where warranted. Report actual toolchain availability separately.
 - Release 包完成关键输入、保存重开和资源版本复核；两包共享内核内容一致。
-- 任一必测项失败或缺证据，整体不标记完成。
+- Resolve relevant failures and report implementation scope accurately. Optional recordings or unrelated checks do not delay a completed fix.
 
 ## 5. 实施顺序与交付
 
@@ -117,5 +117,5 @@
 
 交付包含共享内核、两线适配、可重复执行的用例、覆盖矩阵、录屏与事件证据、包版本及剩余问题清单。新增项目文档和测试描述默认英文。
 
-每批改动使用 **A-BenLi06 <ben_li06@outlook.com>** 提交；通过 walkthrough 工具追加机器生成的 UTC 时间戳和本地偏移记录，新增坑同步追加索引，收尾运行流水完整性校验。
+Commit completed batches as **A-BenLi06 <ben_li06@outlook.com>** and record changes and reasoning in the root walkthrough with machine UTC and local offset. Use focused checks appropriate to the change.
 
