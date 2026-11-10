@@ -67,6 +67,8 @@ node tests/run-editor-core-unit.mjs
 node tests/run-editor-selection.mjs
 node tests/run-editor-input.mjs
 node tests/run-editor-structure.mjs
+node tests/run-editor-code.mjs
+node tests/run-editor-performance.mjs
 node tests/run-editor-syntax.mjs
 node tests/run-editor-async.mjs
 node tests/run-parser-regression.mjs
@@ -86,7 +88,9 @@ Input replay supports `EDITOR_INPUT_CASE` and `EDITOR_INPUT_ROUNDS`. Syntax repl
 
 Structural replay supports `EDITOR_STRUCTURE_CASE` with comma-separated IDs from `tests/editor-structure-cases.json`. Omit the variable for the complete matrix; empty or unknown IDs fail. It verifies real keyboard integration, exact text, independent selection, next insertion and history.
 
-The existing broad runner remains available. It checks the harness, shared manifest, assets, commands, core, selection, input, structure, syntax, async, host source, browser and parser before building packages. It also performs ARM64 toolchain preflight. The following commands isolate environment choices in a child PowerShell process and propagate the runner's exit status:
+Code replay supports `EDITOR_CODE_CASE` with comma-separated IDs from `tests/editor-code-cases.json` and `EDITOR_CODE_BEFOREINPUT=0` for fallback routing. It rejects empty/unknown selections and verifies literal paste, code structure, independent selection, insertion, history and mode transitions. `run-editor-performance.mjs` asserts source serialization work counts and cache invalidation/lifecycle behavior; its timings are diagnostic. `EDITOR_PERF_BASELINE=<revision>` selects a diagnostic baseline rather than an acceptance run.
+
+The existing broad runner remains available. It checks the harness, shared manifest, assets, commands, core, selection, input, structure, code, source-work bounds, syntax, async, host source, browser and parser before building packages. It also performs ARM64 toolchain preflight. The following commands isolate environment choices in a child PowerShell process and propagate the runner's exit status:
 
 ```powershell
 # Broad automated checks without building packages; this is not native acceptance.
@@ -115,4 +119,4 @@ Decision: accepted scope, remaining claim or defect, and next implementation ste
 
 Record machine-generated UTC and local offset with `tools/walkthrough.py add`, then commit the completed batch as `A-BenLi06 <ben_li06@outlook.com>` for both author and committer. Retain old run results as history; link this workflow wherever an old report contained prospective acceptance requirements.
 
-The next implementation scopes are remaining structural boundaries, source/display transitions and remaining transaction entry points, followed by independent editable views. Their specific cases are described in the [implementation plan](editor-core-plan.md). The [structural batch report](editor-structure-acceptance.md) and [previous syntax/source report](editor-core-acceptance.md) record their actual verification scope.
+The next implementation scopes are remaining structural boundaries, source/display transitions and remaining transaction entry points, followed by independent editable views. Their specific cases are described in the [implementation plan](editor-core-plan.md). The [code/core review](editor-code-core-review.md), [structural batch report](editor-structure-acceptance.md) and [previous syntax/source report](editor-core-acceptance.md) record their actual verification scope. The reusable [sample document](samples/editor-cases.md) complements the exact regression fixtures.

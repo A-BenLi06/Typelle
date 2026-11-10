@@ -286,6 +286,7 @@
     visualCallout: null,
     visualImage: null,
     visualCodeBlock: null,
+    visualCodeSelection: null,
     visualMathBlock: null,
     visualInlineMath: null,
     visualDiagram: null,
@@ -428,8 +429,8 @@
   };
 
   window.__MarkdownStudioTest = {
-    syncPreview: function () {
-      syncMarkdownFromPreview();
+    syncPreview: function (options) {
+      syncMarkdownFromPreview(Boolean(options && options.serialize));
       updateAll({ preservePreview: true });
     },
     isDirty: function () {
@@ -938,6 +939,7 @@
     preview.addEventListener("input", handleVisualInput);
     preview.addEventListener("blur", handleVisualBlur);
     preview.addEventListener("keydown", handleVisualKeydown);
+    preview.addEventListener("click", updateVisualCodeToolbar);
     preview.addEventListener("keyup", function (event) {
       if (event.key === "Shift" || event.key === "Control" || event.key === "Alt" || event.key === "Meta") return;
       queueTypewriterScroll();
@@ -1053,7 +1055,8 @@
     visualImageSrc.addEventListener("keydown", handleVisualImageKeydown);
     visualImageTitle.addEventListener("keydown", handleVisualImageKeydown);
     visualCodeToolbar.addEventListener("mousedown", function (event) {
-      event.preventDefault();
+      state.visualCodeSelection = window.EditorCore.selection.capture(preview) || state.visualCodeSelection;
+      if (event.target.closest("button")) event.preventDefault();
     });
     visualCodeToolbar.addEventListener("click", handleVisualCodeAction);
     visualCodeLang.addEventListener("keydown", handleVisualCodeKeydown);
@@ -2014,6 +2017,7 @@
     if (rt) rt.classList.toggle("hidden", !statsOn);
     input.style.fontSize = Math.max(12, fontSize - 2) + "px";
     input.style.tabSize = String(state.settings.indentSize || 2);
+    preview.style.tabSize = String(state.settings.codeIndent);
   }
 
   // EdgeHTML can keep a stale layout viewport after the host window moves or
@@ -2114,7 +2118,6 @@
 
   // ---- Syntax highlighting for fenced code (vendored highlight.js v9) ----
   var hljsLoader = null;
-  var hljsRenderCache = {};
 
   function ensureHljsReady(done) {
     if (window.hljs) {
@@ -2166,90 +2169,26 @@
       pre.getAttribute("data-lang") || "";
   }
 
-  // Split hljs HTML into per-line fragments, re-opening unclosed spans so the
-  // line-number rows keep their structure (multi-line comments/strings stay colored).
-  function splitHighlightedLines(html) {
-    var lines = [""];
-    var stack = [];
-    var tokens = String(html || "").match(/<[^>]+>|[^<]+/g) || [];
-    for (var i = 0; i < tokens.length; i += 1) {
-      var token = tokens[i];
-      if (token.charAt(0) === "<") {
-        if (token.charAt(1) === "/") stack.pop();
-        else stack.push(token);
-        lines[lines.length - 1] += token;
-        continue;
-      }
-      var parts = token.split("\n");
-      for (var j = 0; j < parts.length; j += 1) {
-        if (j > 0) {
-          for (var k = 0; k < stack.length; k += 1) lines[lines.length - 1] += "</span>";
-          lines.push("");
-          for (var m = 0; m < stack.length; m += 1) lines[lines.length - 1] += stack[m];
-        }
-        if (parts[j]) lines[lines.length - 1] += parts[j];
-      }
-    }
-    return lines;
-  }
+
 
   function highlightCodeBlocksInPreview() {
+    if (visualEditorCore && visualEditorCore.isComposing()) return;
     var blocks = preview.querySelectorAll("pre[data-lang]:not([data-hl-state])");
     if (!blocks.length) return;
     var needsLoad = false;
     Array.prototype.forEach.call(blocks, function (pre) {
-      var mapped = hljsLanguageFor(codeFenceInfoOf(pre));
-      if (!mapped) {
-        pre.setAttribute("data-hl-state", "unsupported");
-        return;
-      }
-      if (!window.hljs) needsLoad = true;
+      if (!hljsLanguageFor(codeFenceInfoOf(pre))) pre.setAttribute("data-hl-state", "unsupported");
+      else if (!window.hljs) needsLoad = true;
     });
-    if (needsLoad && !window.hljs) {
-      ensureHljsReady(function () {
-        highlightCodeBlocksInPreview();
-      });
-      return;
-    }
+    if (needsLoad) { ensureHljsReady(highlightCodeBlocksInPreview); return; }
     Array.prototype.forEach.call(blocks, function (pre) {
-      if (pre.getAttribute("data-hl-state")) return;
-      var mapped = hljsLanguageFor(codeFenceInfoOf(pre));
-      if (!mapped || !window.hljs.getLanguage(mapped)) {
-        pre.setAttribute("data-hl-state", "unsupported");
-        return;
-      }
-      var code = pre.querySelector("code");
-      var lineEls = code ? code.querySelectorAll(".code-line") : [];
-      if (!lineEls.length) {
-        pre.setAttribute("data-hl-state", "unsupported");
-        return;
-      }
-      var source = Array.prototype.map.call(lineEls, function (el) {
-        return el.textContent || "";
-      }).join("\n").replace(/[\n ]+$/, "");
-      var cacheKey = mapped + "\u0000" + source;
-      var html = hljsRenderCache[cacheKey];
-      if (html === undefined) {
-        try {
-          var result = window.hljs.highlight(mapped, source, true);
-          html = result && typeof result.value === "string" ? result.value : (typeof result === "string" ? result : "");
-        } catch (error) {
-          html = "";
-        }
-        if (Object.keys(hljsRenderCache).length > 200) hljsRenderCache = {};
-        hljsRenderCache[cacheKey] = html;
-      }
-      var perLine = html ? splitHighlightedLines(html) : [];
-      if (!perLine.length) {
-        pre.setAttribute("data-hl-state", "unsupported");
-        return;
-      }
-      while (perLine.length < lineEls.length) perLine.push(" ");
-      Array.prototype.forEach.call(lineEls, function (el, index) {
-        var value = perLine[index];
-        el.innerHTML = value === "" ? " " : value;
+      if (pre.hasAttribute("data-hl-state")) return;
+      var language = hljsLanguageFor(codeFenceInfoOf(pre));
+      var supported = window.hljs && window.hljs.getLanguage(language);
+      var rendered = supported && window.EditorCore.code.highlight(preview, pre, language, function (source) {
+        return window.hljs.highlight(language, source, true).value;
       });
-      pre.setAttribute("data-hl-state", "done");
+      pre.setAttribute("data-hl-state", rendered ? "done" : "unsupported");
     });
   }
 
@@ -3476,7 +3415,7 @@
         var lang = getMarkdownFenceLanguage(fenceInfo);
         i += 1;
         while (i < lines.length && !isMarkdownFenceClose(lines[i], fence.marker)) {
-          code.push(lines[i]);
+          code.push(fence.indent ? lines[i].replace(new RegExp("^ {0," + fence.indent + "}"), "") : lines[i]);
           i += 1;
         }
         if (i < lines.length) i += 1;
@@ -3801,7 +3740,7 @@
     var rows = code.split("\n").map(function (line, index) {
       var lineNumber = index + 1;
       return "<span class=\"code-row" + (highlights[lineNumber] ? " is-highlighted" : "") +
-        "\"><span class=\"code-line-no\">" + lineNumber +
+        "\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">" + lineNumber +
         "</span><span class=\"code-line\">" + (line ? escapeHtml(line) : "<br data-editor-linebox=\"true\">") + "</span></span>";
     }).join("");
     var attrs = " data-lang=\"" + escapeAttr(lang) + "\"";
@@ -3915,7 +3854,7 @@
         var lang = getMarkdownFenceLanguage(fenceInfo);
         i += 1;
         while (i < lines.length && !isMarkdownFenceClose(lines[i], fence.marker)) {
-          code.push(lines[i]);
+          code.push(fence.indent ? lines[i].replace(new RegExp("^ {0," + fence.indent + "}"), "") : lines[i]);
           i += 1;
         }
         if (i < lines.length) i += 1;
@@ -5248,7 +5187,7 @@
     var marker = match[2];
     var info = match[3] || "";
     if (marker.charAt(0) === "`" && /`/.test(info)) return null;
-    return { marker: marker, info: info };
+    return { marker: marker, info: info, indent: match[1].length };
   }
 
   function isMarkdownFenceClose(line, marker) {
@@ -6996,6 +6935,12 @@
     }
     if (Date.now() < (state.sourceViewHoldUntil || 0)) return;
     var element = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement;
+    var code = element && element.closest ? element.closest("pre") : null;
+    if (code && !code.closest(".md-math, .md-diagram")) {
+      if (state.sourceInline) commitSourceInline();
+      if (state.sourceBlock) transitionSourceView(null);
+      return;
+    }
     var block = element && element.closest ? element.closest("[data-md-line]") : null;
     if (!block || !preview.contains(block)) {
       if (state.sourceInline) commitSourceInline();
@@ -7111,6 +7056,8 @@
     if (visualEditorCore && visualEditorCore.isComposing()) return;
     visualInputPending = true;
     if (state.rendering || state.mode !== "write") return;
+    var code = caretInsideVisualFence();
+    if (code) code.removeAttribute("data-hl-state");
     if (state.sourceBlock) {
       window.clearTimeout(state.visualTimer);
       state.visualTimer = window.setTimeout(function () {
@@ -8485,6 +8432,7 @@
       return;
     }
     state.visualCodeBlock = pre;
+    state.visualCodeSelection = window.EditorCore.selection.capture(preview);
     visualCodeLang.value = pre.getAttribute("data-lang") || "text";
     hideVisualTableToolbar();
     hideVisualReferencePopover();
@@ -8515,6 +8463,7 @@
   function hideVisualCodeToolbar() {
     visualCodeToolbar.classList.add("hidden");
     state.visualCodeBlock = null;
+    state.visualCodeSelection = null;
   }
 
   function handleVisualCodeKeydown(event) {
@@ -8542,48 +8491,50 @@
   function applyVisualCodeLanguage() {
     var pre = state.visualCodeBlock;
     if (!pre || !preview.contains(pre)) return;
-    var lang = normalizeCodeLanguage(visualCodeLang.value);
-    pre.setAttribute("data-lang", lang);
-    pre.removeAttribute("data-md-code-style");
-    pre.removeAttribute("data-md-code-info");
-    pre.setAttribute("data-md-code-info-source", encodeDataAttr(lang));
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
-    positionVisualCodeToolbar(pre);
-    saveState.textContent = "Edited";
-    flushHistory("visual-code");
+    var lang = normalizeCodeLanguage(visualCodeLang.value), bookmark = state.visualCodeSelection;
+    if (bookmark) window.EditorCore.selection.restore(preview, bookmark);
+    else window.EditorCore.selection.place(preview, pre, 0);
+    visualEditorCore.dispatch("code-language", function () {
+      var info = decodeDataAttr(pre.getAttribute("data-md-code-info-source") || pre.getAttribute("data-md-code-info") || "");
+      info = /^[A-Za-z0-9_+#-]+/.test(info) ? info.replace(/^[A-Za-z0-9_+#-]+/, lang) : lang + (info ? " " + info : "");
+      pre.setAttribute("data-lang", lang);
+      pre.removeAttribute("data-md-code-style"); pre.removeAttribute("data-hl-state");
+      if (!pre.hasAttribute("data-md-code-fence")) pre.setAttribute("data-md-code-fence", encodeDataAttr("```"));
+      pre.setAttribute("data-md-code-info", encodeDataAttr(info));
+      pre.setAttribute("data-md-code-info-source", encodeDataAttr(info));
+      applyVisualStructureResult({ changed: true, bookmark: window.EditorCore.selection.capture(preview) }, "visual-code-language");
+      positionVisualCodeToolbar(pre);
+      state.visualCodeSelection = window.EditorCore.selection.capture(preview);
+      return true;
+    });
   }
 
   function copyVisualCodeBlock() {
     var pre = state.visualCodeBlock;
-    if (!pre || !preview.contains(pre) || !navigator.clipboard) return;
-    navigator.clipboard.writeText(collectVisualCode(pre)).then(function () {
-      saveState.textContent = "Copied";
-    }).catch(function () {
-      saveState.textContent = "Copy failed";
-    });
+    if (!pre || !preview.contains(pre)) return Promise.resolve(false);
+    rememberEditorSelection();
+    return copyTextToClipboard(collectVisualCode(pre), "Copied");
   }
 
   function convertVisualCodeToParagraph() {
     var pre = state.visualCodeBlock;
     if (!pre || !preview.contains(pre)) return;
-    var paragraph = document.createElement("p");
-    paragraph.textContent = collectVisualCode(pre).split("\n").join(" ");
-    pre.replaceWith(paragraph);
-    hideVisualCodeToolbar();
-    focusVisualBlock(paragraph);
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
-    saveState.textContent = "Edited";
-    flushHistory("visual-code-paragraph");
+    if (state.visualCodeSelection) window.EditorCore.selection.restore(preview, state.visualCodeSelection);
+    var context = window.EditorCore.code.context(preview), offset = context ? Math.min(context.anchor, context.focus) : 0;
+    visualEditorCore.dispatch("code-paragraph", function () {
+      var paragraph = document.createElement("p");
+      collectVisualCode(pre).split("\n").forEach(function (line, index) {
+        if (index) paragraph.appendChild(document.createElement("br"));
+        paragraph.appendChild(document.createTextNode(line));
+      });
+      pre.parentNode.replaceChild(paragraph, pre);
+      hideVisualCodeToolbar();
+      return applyVisualStructureResult({ changed: true, target: paragraph, offset: offset }, "visual-code-paragraph");
+    });
   }
 
   function collectVisualCode(pre) {
-    var rows = pre.querySelectorAll(".code-line");
-    if (rows.length) {
-      return Array.prototype.map.call(rows, function (row) { return row.textContent || ""; }).join("\n");
-    }
-    return pre.textContent || "";
+    return window.EditorCore.code.text(pre);
   }
 
   function cleanVisualText(value) {
@@ -9062,6 +9013,7 @@
       openSettings();
       return;
     }
+    if (runVisualCodeKey(event)) { event.preventDefault(); return; }
     if (!mod && runVisualBlockInput(event)) { event.preventDefault(); return; }
     if (!mod && !event.altKey && /^(Enter|Backspace|Delete)$/.test(event.key) && handleVisualParagraphKey(event)) {
       event.preventDefault(); return;
@@ -9215,13 +9167,6 @@
 
   function runVisualBlockInput(event) {
     if (state.mode !== "write" || event.ctrlKey || event.metaKey || event.altKey) return false;
-    var pre = caretInsideVisualFence();
-    if (pre && (event.key === "Enter" || event.key === "Tab")) {
-      return visualEditorCore.dispatch("code-input", function () {
-        insertIntoVisualFence(event.key === "Enter" ? "\n" : "    ");
-        flushHistory("visual-code-input"); return true;
-      });
-    }
     if (event.key !== "Enter" || event.shiftKey) return false;
     var block = getVisualBlockFromSelection();
     if (!block || !/^(P|DIV)$/.test(block.tagName) || !isSelectionAtVisualBlockEnd(block)) return false;
@@ -9272,36 +9217,23 @@
   }
 
   function caretInsideVisualFence() {
-    var selection = window.getSelection();
-    if (!selection || !selection.rangeCount) return null;
-    var node = selection.anchorNode, element = node.nodeType === 1 ? node : node.parentElement;
-    var pre = element && element.closest("pre[data-md-code-fence]");
-    return pre && preview.contains(pre) && !pre.closest(".md-math, .md-diagram") ? pre : null;
+    var context = window.EditorCore.code.context(preview);
+    return context ? context.pre : null;
   }
 
   function insertIntoVisualFence(text) {
-    var pre = caretInsideVisualFence(), selection = window.getSelection();
-    if (!pre || !selection || !selection.rangeCount) return false;
-    var bookmark = window.EditorCore.selection.capture(preview);
-    var rows = Array.prototype.slice.call(pre.querySelectorAll(".code-line"));
-    function offset(node, value) {
-      var line = (node.nodeType === 1 ? node : node.parentElement).closest(".code-line");
-      if (!line) return window.EditorCore.selection.offsetAt(pre, node, value);
-      var count = 0;
-      for (var i = 0; i < rows.indexOf(line); i++) count += rows[i].textContent.length + 1;
-      return count + window.EditorCore.selection.offsetAt(line, node, value);
-    }
-    bookmark.anchor.offset = offset(selection.anchorNode, selection.anchorOffset);
-    bookmark.focus.offset = offset(selection.focusNode, selection.focusOffset);
-    if (rows.length) {
-      var source = collectVisualCode(pre);
-      withPreviewEditingSuspended(function () { while (pre.firstChild) pre.removeChild(pre.firstChild); pre.appendChild(document.createTextNode(source)); });
-      window.EditorCore.selection.restore(preview, bookmark);
-    }
-    var range = selection.getRangeAt(0), inserted = document.createTextNode(text);
-    range.deleteContents(); range.insertNode(inserted); range.setStart(inserted, text.length); range.collapse(true);
-    selection.removeAllRanges(); selection.addRange(range);
-    syncMarkdownFromPreview(); scheduleSave(); return true;
+    return visualEditorCore.dispatch("code-paste", function () {
+      return applyVisualStructureResult(window.EditorCore.code.insert(preview, text), "visual-code-paste");
+    });
+  }
+
+  function runVisualCodeKey(event) {
+    if (state.mode !== "write" || !/^(Enter|Tab|Backspace|Delete|ArrowUp|ArrowDown)$/.test(event.key) || !caretInsideVisualFence()) return false;
+    return visualEditorCore.dispatch("code-" + event.key.toLowerCase(), function () {
+      return applyVisualStructureResult(window.EditorCore.code.key(preview, event, {
+        indentSize: state.settings && state.settings.codeIndent
+      }), "visual-code-key");
+    });
   }
 
   function runVisualInlineAutoConvert(trigger) {
@@ -9478,7 +9410,10 @@
     current.selectionStart = input.selectionStart || 0;
     current.selectionEnd = input.selectionEnd || 0;
     current.sourceDirection = input.selectionDirection || "none";
-    if (state.mode === "write") current.visualSelection = window.EditorCore.selection.capture(preview);
+    if (state.mode === "write") {
+      var selection = window.EditorCore.selection.capture(preview);
+      if (selection) current.visualSelection = selection;
+    }
   }
 
   function initializeEditorCore() {
@@ -9499,6 +9434,8 @@
             var compositionChanged = visualCompositionHtml !== getPreviewHtmlForMarkdown();
             visualCompositionHtml = null;
             if (!compositionChanged) { visualInputPending = false; return; }
+            var code = caretInsideVisualFence();
+            if (code) code.removeAttribute("data-hl-state");
           }
           if (state.mode !== "write" || state.rendering || !visualInputPending) return;
           if (state.sourceBlock) spliceSourceBlockText();
@@ -9645,7 +9582,7 @@
 
   function handleVisualParagraphKey(event) {
     return visualEditorCore.dispatch("paragraph-" + event.key.toLowerCase(), function () {
-      return applyVisualStructureResult(window.EditorCore.structures.paragraphKey(preview, event), "visual-paragraph-key");
+      return applyVisualStructureResult(window.EditorCore.structures.tableKey(preview, event) || window.EditorCore.structures.paragraphKey(preview, event), "visual-structure-key");
     });
   }
 
@@ -9661,6 +9598,9 @@
       saveState.textContent = "Edited";
       flushHistory(reason);
     }
+    // Navigation and empty insertion boundaries may change only the caret.
+    // Preserve that destination even when the next input has no beforeinput.
+    rememberEditorSelection();
     return true;
   }
 
@@ -9681,6 +9621,12 @@
     if (!clipboard) return;
     var html = clipboard.getData("text/html");
     var text = clipboard.getData("text/plain");
+    if (caretInsideVisualFence()) {
+      if (visualEditorCore.isComposing(event)) return;
+      event.preventDefault();
+      insertIntoVisualFence(text);
+      return;
+    }
     if (html) return;
     if (!text) return;
     if (isPlainUrlText(text)) {
@@ -9721,13 +9667,14 @@
     handleVisualInput();
   }
 
-  function syncMarkdownFromPreview() {
+  function syncMarkdownFromPreview(forceSerialize) {
     visualInputPending = false;
     if (state.rendering) return;
-    var markdown = visualSourceProjection && !Object.keys(state.referenceEdits || {}).length ? visualSourceProjection.patch(input.value) : null;
+    var markdown = forceSerialize !== true && visualSourceProjection && !Object.keys(state.referenceEdits || {}).length ? visualSourceProjection.patch(input.value) : null;
     if (markdown === null || markdown === false) {
       markdown = htmlToMarkdown(getPreviewHtmlForMarkdown());
       markdown = appendPreservedMarkdownDefinitions(markdown, state.lastParse);
+      if (visualSourceProjection) visualSourceProjection.dispose();
       visualSourceProjection = null;
     }
     state.referenceEdits = {};
@@ -9745,18 +9692,20 @@
       queueHistory("visual");
       if (!visualSourceProjection) visualSourceProjection = createVisualSourceProjection();
     }
+    highlightCodeBlocksInPreview();
   }
 
   function createVisualSourceProjection() {
     if (!state.lastParse || !window.EditorCore.source) return null;
-    return window.EditorCore.source.createProjection(preview, input.value, state.lastParse.blocks, function (value) {
+    var blocks = state.lastParse.blocks.filter(function (block) { return block.type !== "footnote"; });
+    return window.EditorCore.source.createProjection(preview, input.value, blocks, function (value) {
       if (typeof value === "string") return htmlToMarkdown(value);
       var clone = value.cloneNode(true), checks = value.querySelectorAll('input[type="checkbox"]');
       clone.querySelectorAll('input[type="checkbox"]').forEach(function (checkbox, index) {
         if (checks[index].checked) checkbox.setAttribute("checked", ""); else checkbox.removeAttribute("checked");
       });
       return htmlToMarkdown(clone.outerHTML);
-    });
+    }, { isAuxiliary: function (node) { return node.classList.contains("md-footnotes"); } });
   }
 
   function getPreviewHtmlForMarkdown() {
@@ -10128,6 +10077,24 @@
     return value;
   }
 
+  function normalizeSerializedMarkdown(value) {
+    var output = [], fence = null;
+    String(value).split("\n").forEach(function (line) {
+      var content = line.replace(/^(?: {0,3}>[ \t]?)+/, "");
+      if (fence) {
+        output.push(line);
+        if (isMarkdownFenceClose(content, fence)) fence = null;
+        return;
+      }
+      var opening = parseMarkdownFenceStart(content);
+      if (opening) { fence = opening.marker; output.push(line); return; }
+      if (!line.trim() || !/^(?: {4}|\t)/.test(line)) line = line.replace(/[ \t]+$/, "");
+      if (line || output.length && output[output.length - 1] !== "") output.push(line);
+    });
+    while (output.length && output[output.length - 1] === "") output.pop();
+    return output.join("\n");
+  }
+
   function htmlToMarkdown(html) {
     var doc = new DOMParser().parseFromString(html, "text/html");
     function cleanText(value) {
@@ -10137,7 +10104,7 @@
       return escapeMarkdownTableCell(cleanMarkdownTableCellText(Array.prototype.map.call(node.childNodes, tableCellChildMarkdown).join("")));
     }
     function tableCellChildMarkdown(node) {
-      if (node && node.nodeType === Node.ELEMENT_NODE && node.tagName && node.tagName.toLowerCase() === "br") return "<br>";
+      if (node && node.nodeType === Node.ELEMENT_NODE && node.tagName && node.tagName.toLowerCase() === "br") return node.hasAttribute("data-editor-linebox") ? "" : "<br>";
       return walk(node);
     }
     function cleanMarkdownTableCellText(value) {
@@ -10493,11 +10460,12 @@
         return "\n" + (parseMarkdownThematicBreak(rule) ? rule : "---") + "\n\n";
       }
       if (tag === "p" || tag === "div" || tag === "section") return "\n" + cleanText(content) + "\n\n";
+      if (tag === "br" && node.hasAttribute("data-editor-linebox")) return "";
       if (tag === "br" && node.hasAttribute("data-md-hard-break")) return "\\\n";
       if (tag === "br") return "\n";
       return content;
     }
-    return Array.prototype.map.call(doc.body.childNodes, walk).join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    return normalizeSerializedMarkdown(Array.prototype.map.call(doc.body.childNodes, walk).join(""));
   }
 
   function insertAtCursor(text) {
@@ -11059,6 +11027,7 @@
 
   function copyTextWithSelectionFallback(text, statusText) {
     var active = document.activeElement;
+    var bookmark = active === preview || preview.contains(active) ? window.EditorCore.selection.capture(preview) : null;
     var activeSelection = null;
     if (active && typeof active.selectionStart === "number" && typeof active.selectionEnd === "number") {
       activeSelection = {
@@ -11093,6 +11062,7 @@
       }
     }
 
+    if (bookmark) window.EditorCore.selection.restore(preview, bookmark);
     saveState.textContent = copied ? statusText : "Clipboard unavailable";
     return copied;
   }
@@ -12092,7 +12062,7 @@
   }
 
   function getMarkdownFenceLanguage(info) {
-    var match = String(info || "").match(/^([A-Za-z0-9_-]+)/);
+    var match = String(info || "").match(/^([A-Za-z0-9_+#-]+)/);
     return match ? match[1] : "";
   }
 

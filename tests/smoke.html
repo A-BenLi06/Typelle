@@ -1115,8 +1115,12 @@
         assert(callout.getAttribute("data-md-callout-kind") === "WARNING", "callout kind should normalize while keeping metadata");
         assert(callout.getAttribute("data-md-callout-title") === "Risk title", "callout title should render as metadata");
         assert(callout.getAttribute("data-md-callout-fold") === "-", "callout fold marker should persist into write mode");
+        const uneditedCallout = source.value;
         syncPreview(win, preview);
         await new Promise((resolve) => setTimeout(resolve, 160));
+        assert(source.value === uneditedCallout, "unedited callout synchronization should preserve the exact original source");
+        win.__MarkdownStudioTest.syncPreview({ serialize: true });
+        assert(source.value === uneditedCallout.replace("[!warning]", "[!WARNING]"), "explicit callout serialization should canonicalize its kind without changing other source");
         assert(source.value.includes("> [!WARNING]- Risk title"), "callout round-trip should preserve collapsed marker and explicit title");
         assert(source.value.includes("> First line\n> Second **line**"), "callout round-trip should preserve body lines and inline markdown");
         callout.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));

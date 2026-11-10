@@ -81,7 +81,8 @@
 
       async function syncFromPreview(win) {
         assert(win.__MarkdownStudioTest && typeof win.__MarkdownStudioTest.syncPreview === "function", "test sync API should be available");
-        win.__MarkdownStudioTest.syncPreview();
+        // These are explicit serializer round trips, not automatic no-edit synchronization.
+        win.__MarkdownStudioTest.syncPreview({ serialize: true });
         await wait(80);
       }
 
@@ -842,7 +843,7 @@ Below
         step("code fence syntax highlighting");
         const cppFence = "\n```C++\nint main() {\n  // greet\n  return 0;\n}\n```\n";
         await setMarkdown(doc, source, write, split, cppFence);
-        const cppPre = preview.querySelector('pre[data-lang="C"], pre[data-lang="cpp"]');
+        const cppPre = preview.querySelector('pre[data-lang="C++"]');
         assert(cppPre, "C++ fence should keep its language tag");
         const hljsReady = await new Promise((resolve) => {
           let tries = 0;

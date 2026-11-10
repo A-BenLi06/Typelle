@@ -1466,6 +1466,8 @@ async function main() {
   await runStep("Verify DOM selection mapping", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-selection.mjs")]);
   await runStep("Replay editor text and selection", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-input.mjs")]);
   await runStep("Replay structural editing and navigation", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-structure.mjs")]);
+  await runStep("Replay code editing and literal clipboard input", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-code.mjs")]);
+  await runStep("Verify source projection work bounds", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-performance.mjs")]);
   await runStep("Replay syntax, insertion ownership and undo branches", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-syntax.mjs")]);
   await runStep("Verify delayed diagram render ownership", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-async.mjs")]);
   await runStep("Check app.js syntax", process.execPath, ["--check", path.join(workspaceRoot, "app.js")]);

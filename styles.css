@@ -1266,8 +1266,7 @@ select {
 /* Code blocks with line numbers */
 
 .code-row {
-  display: grid;
-  grid-template-columns: 42px 1fr;
+  display: flex;
   min-height: 22px;
   font-family: var(--mono);
   font-size: 13px;
@@ -1275,6 +1274,8 @@ select {
 }
 
 .code-line-no {
+  flex: 0 0 42px;
+  -ms-user-select: none;
   color: var(--muted);
   text-align: right;
   padding: 0 10px 0 0;
@@ -1283,6 +1284,8 @@ select {
 }
 
 .code-line {
+  flex: 1 1 auto;
+  min-width: 0;
   padding-left: 12px;
   white-space: pre;
 }
@@ -3112,7 +3115,7 @@ input[type="range"] {
 }
 
 .markdown-body.code-wrap pre code,
-.markdown-body.code-wrap .code-row code {
+.markdown-body.code-wrap .code-line {
   white-space: pre-wrap;
   word-break: break-all;
 }

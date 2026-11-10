@@ -47,14 +47,14 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
       source.dispatchEvent(new Event('input', {bubbles:true}));
       const mode = document.querySelector('button[data-mode="write"]'); if (mode) mode.click();
       const root = document.getElementById('preview'); root.focus();
-      const element = root.querySelectorAll(${JSON.stringify(test.selector)})[${test.index}];
-      if (!element) throw new Error('Missing initial structure');
-      function point(offset) {
+      const elements = root.querySelectorAll(${JSON.stringify(test.selector)});
+      if (!elements[${test.index}] || !elements[${test.focusIndex ?? test.index}]) throw new Error('Missing initial structure');
+      function point(element, offset) {
         const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, { acceptNode(node) { return node.parentElement.closest('input,button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
         let node; while (node = walker.nextNode()) { if (offset <= node.length) return [node, offset]; offset -= node.length; }
         return [element, element.childNodes.length];
       }
-      const a = point(${test.anchor}), f = point(${test.focus}); getSelection().setBaseAndExtent(a[0], a[1], f[0], f[1]);
+      const a = point(elements[${test.index}], ${test.anchor}), f = point(elements[${test.focusIndex ?? test.index}], ${test.focus}); getSelection().setBaseAndExtent(a[0], a[1], f[0], f[1]);
     })()`);
     await sleep(50);
   }
@@ -77,7 +77,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
       assertEditor(result.undoInsertion, destination, test.id + ': undo insertion');
       if (test.after !== test.markdown) {
         await key('z', 2); await sleep(50);
-        assertEditor(await observe(test.selector), { markdown: test.markdown, anchor: { index: test.index, offset: test.anchor }, focus: { index: test.index, offset: test.focus } }, test.id + ': undo operation');
+        assertEditor(await observe(test.selector), { markdown: test.markdown, anchor: { index: test.index, offset: test.anchor }, focus: { index: test.focusIndex ?? test.index, offset: test.focus } }, test.id + ': undo operation');
         await key('y', 2); await sleep(50);
         assertEditor(await observe(test.selector), destination, test.id + ': redo operation');
       }

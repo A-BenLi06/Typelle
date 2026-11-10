@@ -1,0 +1,145 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {withBrowser, sleep} from './lib/browser-session.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let result;
+const baseline = process.env.EDITOR_PERF_BASELINE;
+const baselineCore = baseline ? execFileSync('git',['show',baseline + ':shared/editor-core/editor-core.js'],{cwd:root,encoding:'utf8',windowsHide:true}) : null;
+await withBrowser(root, async ({send, evaluate, baseUrl}) => {
+  await send('Page.navigate',{url:baseUrl + '/tests/editor-selection.html'});
+  for (let i=0;i<100;i++) {if (await evaluate('!!window.EditorCore')) break; await sleep(50);}
+  if (baselineCore) await evaluate(baselineCore);
+  result = await evaluate(`(() => {
+    const root = document.createElement('div'); document.body.appendChild(root);
+    const blocks = [], source = [], count = 1000; let position = 0, calls = 0;
+    for (let i = 0; i < count; i++) {
+      const text = 'Paragraph ' + i + ': ' + 'unchanged words '.repeat(12);
+      const paragraph = document.createElement('p'); paragraph.textContent = text; root.appendChild(paragraph);
+      blocks.push({sourceStart:position,sourceEnd:position + text.length,rendered:text});
+      source.push(text); position += text.length + 2;
+    }
+    const markdown = source.join('\\n\\n');
+    const projection = EditorCore.source.createProjection(root,markdown,blocks,node => {
+      calls++;
+      // Exercise a DOM-backed block serializer; timing a textContent getter
+      // alone would omit the parsing work that the adapters actually perform.
+      return typeof node === 'string' ? node : new DOMParser().parseFromString(node.outerHTML,'text/html').body.textContent;
+    });
+    if (!projection) throw new Error('Missing performance projection');
+    calls = 0; root.lastChild.firstChild.appendData('X');
+    const start = performance.now(), edited = projection.patch(markdown), elapsedMs = performance.now() - start;
+    const editCalls = calls; calls = 0;
+    const same = projection.patch(edited), unchangedCalls = calls; calls = 0;
+    root.firstChild.setAttribute('data-editor-node','selection-only');
+    const decoration = projection.patch(edited), decorationCalls = calls;
+    if (projection.dispose) projection.dispose();
+    root.remove();
+    return {paragraphs:count,characters:markdown.length,elapsedMs,editCalls,unchangedCalls,decorationCalls,
+      exact:edited === markdown + 'X',unchanged:same === edited,decorationUnchanged:decoration === edited};
+  })()`);
+  if (!baseline) result.invalidationChecks = await evaluate(`(() => {
+    const root = document.createElement('div'); document.body.appendChild(root);
+    const source = 'before\\n\\n- [ ] task\\n\\n__after__';
+    const checkedSource = 'before\\n\\n- [x] task\\n\\n__after__';
+    const blocks = [
+      {sourceStart:0,sourceEnd:6,rendered:'before'},
+      {sourceStart:8,sourceEnd:18,rendered:'- [ ] task'},
+      {sourceStart:20,sourceEnd:29,rendered:'after'}
+    ];
+    const checks = []; let calls = 0;
+    function check(value, message) { if (!value) throw new Error(message); checks.push(message); }
+    function reset() { root.innerHTML = '<p>before</p><ul><li><input type="checkbox"> task</li></ul><p>after</p>'; }
+    function serialize(node) {
+      calls++;
+      if (typeof node === 'string') return node;
+      const checkbox = node.querySelector('input');
+      return checkbox ? '- [' + (checkbox.checked ? 'x' : ' ') + '] task' : node.textContent;
+    }
+    function create() { return EditorCore.source.createProjection(root,source,blocks,serialize); }
+    reset(); let projection = create();
+    check(!!projection, 'Create a projection with noncanonical untouched source');
+    root.querySelector('input').checked = true; calls = 0;
+    check(projection.patch(source) === checkedSource, 'Observe checkbox property changes without an attribute mutation');
+    check(calls === 1, 'Serialize only the changed checkbox block');
+    root.querySelector('input').checked = false; calls = 0;
+    check(projection.patch(checkedSource) === source, 'Observe a successive checkbox toggle');
+    check(calls === 1, 'Refresh checkbox state after a commit');
+    calls = 0;
+    check(projection.patch(source) === source && calls === 0, 'Do not rescan the serializer after an unchanged checkbox');
+    root.firstChild.firstChild.data = 'earlier'; calls = 0;
+    const firstEdit = 'earlier\\n\\n- [ ] task\\n\\n__after__';
+    check(projection.patch(source) === firstEdit && calls === 1, 'Patch a text mutation and retain untouched source spelling');
+    root.lastChild.firstChild.data = 'later'; calls = 0;
+    const secondEdit = 'earlier\\n\\n- [ ] task\\n\\nlater';
+    check(projection.patch(firstEdit) === secondEdit && calls === 1, 'Shift later source intervals after a preceding edit');
+    root.firstChild.classList.add('presentation'); calls = 0;
+    check(projection.patch(secondEdit) === secondEdit && calls === 1, 'A presentation change does not rewrite source');
+    calls = 0;
+    check(projection.patch(secondEdit) === secondEdit && calls === 0, 'Clear a dirty block even when its serialized text is unchanged');
+    root.replaceChild(root.lastChild.cloneNode(true),root.lastChild);
+    check(projection.patch(secondEdit) === null, 'Reject replaced block identities');
+    projection.dispose();
+    check(projection.patch(secondEdit) === null, 'Disposed projections cannot patch');
+    reset(); projection = create(); const replacement = create();
+    check(projection.patch(source) === null, 'Replacing a projection disposes the previous observer');
+    check(replacement.patch(source) === source, 'A replacement projection owns the current document');
+    root.appendChild(document.createElement('p'));
+    check(replacement.patch(source) === null, 'Reject structural changes that invalidate source intervals');
+    replacement.dispose(); reset(); projection = create();
+    check(EditorCore.source.createProjection(root,source,[],serialize) === null, 'Reject an invalid replacement projection');
+    check(projection.patch(source) === null, 'An invalid replacement cannot leave a stale active projection');
+    const nativeObserver = window.MutationObserver;
+    try {
+      window.MutationObserver = undefined; projection = create();
+      root.lastChild.textContent = 'fallback';
+      check(projection.patch(source) === 'before\\n\\n- [ ] task\\n\\nfallback', 'Retain exact behavior without MutationObserver');
+    } finally { window.MutationObserver = nativeObserver; if (projection) projection.dispose(); }
+    reset();
+    const editor = EditorCore.create({root,sourceAdapter:{read:() => source}});
+    projection = create(); editor.dispose();
+    check(projection.patch(source) === null, 'Disposing the editor also disposes its source projection');
+    const auxiliarySource = source + '\\n\\n[^note]: original';
+    const options = {isAuxiliary:node => node.hasAttribute('data-generated')};
+    function withAuxiliary(content = 'note') {
+      reset(); const section = document.createElement('section'); section.setAttribute('data-generated','true');
+      section.innerHTML = content; root.appendChild(section);
+      return EditorCore.source.createProjection(root,auxiliarySource,blocks,serialize,options);
+    }
+    projection = withAuxiliary();
+    check(!!projection, 'Bind mapped blocks alongside generated auxiliary content');
+    calls = 0;
+    check(projection.patch(auxiliarySource) === auxiliarySource && calls === 0, 'Preserve exact no-op source with auxiliary content');
+    root.firstChild.firstChild.data = 'earlier'; calls = 0;
+    const auxiliaryEdit = 'earlier\\n\\n- [ ] task\\n\\n__after__\\n\\n[^note]: original';
+    check(projection.patch(auxiliarySource) === auxiliaryEdit && calls === 1, 'Patch a mapped block without rewriting unchanged auxiliary definitions');
+    root.lastChild.firstChild.data = 'changed';
+    check(projection.patch(auxiliaryEdit) === null, 'Changed auxiliary content must request full serialization');
+    projection = withAuxiliary(); root.replaceChild(root.lastChild.cloneNode(true),root.lastChild);
+    check(projection.patch(auxiliarySource) === null, 'Replaced auxiliary identities invalidate the projection');
+    projection = withAuxiliary(); root.lastChild.remove();
+    check(projection.patch(auxiliarySource) === null, 'Removed auxiliary content invalidates the projection');
+    projection = withAuxiliary(); root.appendChild(root.lastChild.cloneNode(true));
+    check(projection.patch(auxiliarySource) === null, 'New auxiliary content invalidates the projection');
+    projection = withAuxiliary('<input type="checkbox"> task'); root.lastChild.querySelector('input').checked = true;
+    check(projection.patch(auxiliarySource) === null, 'Auxiliary checkbox property changes cannot be ignored');
+    projection.dispose();
+    root.remove(); return checks;
+  })()`);
+});
+fs.mkdirSync(path.join(root,'artifacts/editor-performance'),{recursive:true});
+fs.writeFileSync(path.join(root,'artifacts/editor-performance/projection' + (baseline ? '-baseline' : '') + '.json'),JSON.stringify({utc:new Date().toISOString(),baseline:baseline || null,...result},null,2));
+console.log(JSON.stringify(result));
+if (baseline) {
+  console.log('BASELINE ' + baseline + ': diagnostic measurement, not an acceptance pass');
+} else {
+assert.ok(result.exact && result.unchanged && result.decorationUnchanged,'Source must survive edit/no-op/selection-only changes exactly');
+assert.equal(result.editCalls,1,'An isolated edit must serialize only the affected paragraph');
+assert.equal(result.unchangedCalls,0,'An unchanged projection must not serialize the document again');
+assert.equal(result.decorationCalls,0,'Selection metadata must not invalidate source');
+console.log('PASS source projection work scales with edited blocks (timings are diagnostic, not a host speed threshold)');
+console.log('PASS ' + result.invalidationChecks.length + ' source invalidation and lifecycle checks');
+}
