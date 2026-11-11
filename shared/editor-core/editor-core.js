@@ -272,6 +272,10 @@
     if (!selection || !selection.rangeCount) return false;
     var range = selection.getRangeAt(0);
     if (!leaf.contains(range.startContainer) || !leaf.contains(range.endContainer)) return false;
+    var originalEmpty = new WeakMap();
+    Array.prototype.forEach.call(leaf.querySelectorAll("strong, b, em, i, del, s, mark, code, a, sup, sub"), function (node) {
+      if (!textLength(node)) originalEmpty.set(node, true);
+    });
     range.deleteContents();
     var tail = range.cloneRange();
     tail.setEnd(leaf, leaf.childNodes.length);
@@ -283,7 +287,7 @@
       var inline = part.querySelectorAll("strong, b, em, i, del, s, mark, code, a, sup, sub");
       for (var i = inline.length - 1; i >= 0; i--) {
         var node = inline[i];
-        if (!textLength(node) && !node.querySelector("img, [data-md-inline-math]") && !node.hasAttribute("id")) node.parentNode.removeChild(node);
+        if (!originalEmpty.has(node) && !textLength(node) && !node.querySelector("img, [data-md-inline-math]") && !node.hasAttribute("id")) node.parentNode.removeChild(node);
       }
     });
     if (textLength(leaf) === 0) editablePoint(root, leaf, 0);
@@ -892,7 +896,9 @@
     if (previousProjection) previousProjection.dispose();
     function nodes(auxiliary) {
       return Array.prototype.filter.call(root.children, function (node) {
-        if (node.tagName === "P" && !textLength(node) && !node.querySelector("img, [data-md-inline-math]")) return false;
+        // Only bare editing lineboxes are source-neutral. An empty link or
+        // authored inline element still owns Markdown even without text.
+        if (node.tagName === "P" && !textLength(node) && !node.querySelector(":not(br)")) return false;
         return !!(options && options.isAuxiliary && options.isAuxiliary(node)) === !!auxiliary;
       });
     }
@@ -1113,7 +1119,7 @@
     };
   }
 
-  var api = { version: "1.6.0", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, structures: { listIndent: listIndent, listKey: listKey, tableTab: tableTab, tableKey: tableKey, paragraphKey: paragraphKey }, code: { context: codeContext, text: codeText, key: codeKey, insert: insertCodeText, reconcile: reconcileCode, highlight: highlightCode }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
+  var api = { version: "1.6.1", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, structures: { listIndent: listIndent, listKey: listKey, tableTab: tableTab, tableKey: tableKey, paragraphKey: paragraphKey }, code: { context: codeContext, text: codeText, key: codeKey, insert: insertCodeText, reconcile: reconcileCode, highlight: highlightCode }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else host.EditorCore = api;
 }(typeof window !== "undefined" ? window : this));

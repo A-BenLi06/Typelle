@@ -42,6 +42,18 @@
       "source": "commonmark/506",
       "markdown": "[link](/url \"title \\\"&quot;\")\n",
       "html": "<p><a href=\"/url\" title=\"title &quot;&quot;\">link</a></p>\n"
+    },
+    {
+      "id": "repro/empty-link-label",
+      "source": "commonmark/484",
+      "markdown": "[](./target.md)\n",
+      "html": "<p><a href=\"./target.md\"></a></p>\n"
+    },
+    {
+      "id": "repro/empty-link",
+      "source": "commonmark/487",
+      "markdown": "[]()\n",
+      "html": "<p><a href=\"\"></a></p>\n"
     }
   ]
 }

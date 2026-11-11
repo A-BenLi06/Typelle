@@ -67,3 +67,5 @@ There is no night-only window, external GUI reservation, prescribed agent arrang
 Deliver the implementation, meaningful reusable cases, actual check results and remaining scope. Include package identities or visual evidence when relevant to the claim. Keep workflow requirements out of the product UI.
 
 Commit completed batches as **A-BenLi06 <ben_li06@outlook.com>** for both author and committer. Record changes, reasoning and checks in the root walkthrough with machine-generated UTC and local offset.
+
+Core 1.6.1 keeps source-bearing empty inline elements in paragraph projections. Split cleanup retains pre-existing empty inline nodes while removing empty wrappers created by the split. Empty-link source, paragraph splitting, caret, probe and undo are covered by the Sandbox extension regression.

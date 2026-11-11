@@ -3356,6 +3356,10 @@
     var frontmatter = null;
     var slugCounts = Object.create(null);
     var renderContext = createMarkdownRenderContext();
+    normalized.replace(/\[\^([^\]]+)\]/g, function (_, id) {
+      renderContext.reservedFootnoteIds[id] = true;
+      return _;
+    });
     var i = 0;
     var sourceOffsets = [0];
     for (var sourceLine = 0; sourceLine < lines.length; sourceLine++) sourceOffsets.push(sourceOffsets[sourceLine] + lines[sourceLine].length + 1);
@@ -3444,23 +3448,10 @@
         continue;
       }
 
-      // Typora parity: a single line wholly wrapped in $$...$$ is display math
-      // (e.g. "$$\frac{a+b}{c+d}$$"), not an inline span.
-      if (/^\$\$.+\$\$$/.test(trimmed)) {
-        addBlock("math", "Math", startLine, renderMathBlock(trimmed.slice(2, -2)));
-        i += 1;
-        continue;
-      }
-
-      if (trimmed === "$$") {
-        var math = [];
-        i += 1;
-        while (i < lines.length && lines[i].trim() !== "$$") {
-          math.push(lines[i]);
-          i += 1;
-        }
-        if (i < lines.length) i += 1;
-        addBlock("math", "Math", startLine, renderMathBlock(math.join("\n")));
+      var dollarMath = collectDollarMathBlock(lines, i);
+      if (dollarMath) {
+        i = dollarMath.next;
+        addBlock("math", "Math", startLine, renderMathBlock(dollarMath.code));
         continue;
       }
 
@@ -3579,7 +3570,7 @@
       addBlock("paragraph", stripMarkdown(paragraph.join(" ")), startLine, renderParagraph(paragraph, references, footnotes, renderContext));
     }
 
-    if (Object.keys(footnotes).length) {
+    if (Object.keys(footnotes).length || renderContext.inlineFootnotes.length) {
       html.push(renderFootnotes(footnotes, references, footnoteDefinitions, renderContext));
       Object.keys(footnotes).forEach(function (id) {
         var definition = footnoteDefinitions[id];
@@ -3766,6 +3757,24 @@
       "</div><pre><code>" + escapeHtml(code) + "</code></pre></section>";
   }
 
+  function collectDollarMathBlock(lines, start) {
+    var opening = String(lines[start] || "").trim();
+    if (opening.slice(0, 2) !== "$$") return null;
+    var body = [];
+    for (var index = start; index < lines.length; index += 1) {
+      var line = index === start ? opening.slice(2) : lines[index];
+      var end = line.replace(/\s+$/, "");
+      if (end.slice(-2) === "$$" && !isEscapedMarkdownPosition(end, end.length - 2)) {
+        if (end.length > 2) body.push(end.slice(0, -2));
+        return { code: body.join("\n"), next: index + 1 };
+      }
+      if (index !== start || line) body.push(line);
+    }
+    // Keep the existing standalone unclosed block behavior. A content-bearing
+    // opener without a closing delimiter remains ordinary paragraph source.
+    return opening === "$$" ? { code: body.join("\n"), next: lines.length } : null;
+  }
+
   function renderMathBlock(code, syntax, openStyle) {
     var attrs = "";
     if (syntax === "bracket") {
@@ -3794,6 +3803,8 @@
     return {
       footnoteRefCounts: Object.create(null),
       footnoteBackrefs: Object.create(null),
+      reservedFootnoteIds: Object.create(null),
+      inlineFootnotes: [],
     };
   }
 
@@ -3874,22 +3885,10 @@
         }
         continue;
       }
-      if (line.trim() === "$$") {
-        var math = [];
-        i += 1;
-        while (i < lines.length && lines[i].trim() !== "$$") {
-          math.push(lines[i]);
-          i += 1;
-        }
-        if (i < lines.length) i += 1;
-        html.push(renderMathBlock(math.join("\n")));
-        continue;
-      }
-      // Typora parity: single-line $$...$$ is display math inside quotes too.
-      var quoteSingleLineMath = String(line || "").trim();
-      if (/^\$\$.+\$\$$/.test(quoteSingleLineMath)) {
-        html.push(renderMathBlock(quoteSingleLineMath.slice(2, -2)));
-        i += 1;
+      var dollarMath = collectDollarMathBlock(lines, i);
+      if (dollarMath) {
+        i = dollarMath.next;
+        html.push(renderMathBlock(dollarMath.code));
         continue;
       }
       if (isIndentedCodeLine(line)) {
@@ -3971,7 +3970,7 @@
     var line = lines[index] || "";
     return Boolean(parseMarkdownAtxHeading(line)) ||
       Boolean(parseMarkdownFenceStart(line)) ||
-      line.trim() === "$$" ||
+      Boolean(collectDollarMathBlock(lines, index)) ||
       isIndentedCodeLine(line) ||
       /^>/.test(line) ||
       isMarkdownListLine(line) ||
@@ -4056,13 +4055,14 @@
     if (!match) return null;
     var marker = match ? match[2] : "-";
     var text = match ? (match[3] || "") : String(line || "");
-    var task = text.match(/^\[([ xX])\](?:\s+(.*))?$/);
+    var task = text.match(/^\[([^\s\[\]\\]| )\](?:\s+(.*))?$/);
     if (task) text = task[2] || "";
     return {
       indent: match ? Math.floor((match[1] || "").replace(/\t/g, "  ").length / 2) : 0,
       marker: marker,
       ordered: /^\d+[.)]$/.test(marker),
-      task: task ? task[1].toLowerCase() === "x" : false,
+      task: task ? task[1] !== " " : false,
+      taskMarker: task ? task[1] : " ",
       isTask: Boolean(task),
       text: text,
       children: [],
@@ -4184,7 +4184,7 @@
     var taskHtml = "";
     if (item.isTask) {
       taskHtml = "<input class=\"task-check\" type=\"checkbox\"" + (state.mode === "write" ? "" : " disabled") +
-        (item.task ? " checked" : "") + ">";
+        (item.task ? " checked" : "") + " data-md-task-marker=\"" + escapeAttr(item.taskMarker) + "\">";
     }
     return "<li" + (item.isTask ? " class=\"task-item\"" : "") +
       " data-md-indent=\"" + item.indent +
@@ -4198,6 +4198,39 @@
       Number(block.indent || 0) + "\">" +
       renderQuoteBlocks(block.lines || [], references, footnotes, {}, renderContext) +
       "</div>";
+  }
+
+  function findInlineFootnoteEnd(text, start) {
+    var depth = 0;
+    for (var index = start; index < text.length; index += 1) {
+      var character = text.charAt(index);
+      if (character === "\\") { index += 1; continue; }
+      if (character === "`") {
+        var length = countMarkdownBacktickRun(text, index);
+        var end = findMarkdownCodeSpanEnd(text, index + length, length);
+        if (end !== -1) { index = end + length - 1; continue; }
+      }
+      if (character === "[") depth += 1;
+      if (character === "]") {
+        if (!depth) return index;
+        depth -= 1;
+      }
+    }
+    return -1;
+  }
+
+  function renderInlineFootnote(body, renderContext) {
+    var ordinal = renderContext.inlineFootnotes.length + 1;
+    var id = "inline-" + ordinal;
+    while (renderContext.reservedFootnoteIds[id]) id += "-";
+    renderContext.reservedFootnoteIds[id] = true;
+    renderContext.inlineFootnotes.push({ id: id, body: body });
+    var ref = registerFootnoteReference(id, renderContext);
+    return "<sup id=\"" + escapeAttr(ref.anchor) +
+      "\" data-md-footnote-ref=\"" + escapeAttr(id) +
+      "\" data-md-footnote-index=\"" + ref.index +
+      "\" data-md-inline-footnote=\"" + encodeDataAttr(body) +
+      "\"><a href=\"#fn-" + escapeAttr(id) + "\">" + ordinal + "</a></sup>";
   }
 
   function registerFootnoteReference(id, renderContext) {
@@ -4238,6 +4271,13 @@
         renderFootnoteBody(footnotes[id], references, footnotes) +
         "</div>" + renderFootnoteBackrefs(id, renderContext) + "</li>";
     }).join("");
+    (renderContext && renderContext.inlineFootnotes || []).forEach(function (note) {
+      // The inline source owns this generated body. Edit it through its reference
+      // popover; it must never become a separate serialized definition.
+      items += "<li id=\"fn-" + escapeAttr(note.id) + "\" data-md-footnote-id=\"" + escapeAttr(note.id) +
+        "\" data-md-inline-footnote-definition=\"true\" contenteditable=\"false\"><div class=\"footnote-body\">" +
+        renderFootnoteBody(note.body, references, footnotes) + "</div>" + renderFootnoteBackrefs(note.id, renderContext) + "</li>";
+    });
     return "<section class=\"md-footnotes\"><strong>Footnotes</strong><ol>" + items + "</ol></section>";
   }
 
@@ -4308,6 +4348,14 @@
             var normalizedBody = normalizeMarkdownCodeSpanBody(escapeHtml(rawBody));
             output += renderMarkdownCodeSpan(fenceLength, escapeHtml(rawBody), normalizedBody, hold);
             cursor = end + fenceLength;
+            continue;
+          }
+        }
+        if (ch === "^" && text.charAt(cursor + 1) === "[" && renderContext && !isEscapedMarkdownPosition(text, cursor)) {
+          var noteEnd = findInlineFootnoteEnd(text, cursor + 2);
+          if (noteEnd !== -1) {
+            output += hold(renderInlineFootnote(text.slice(cursor + 2, noteEnd), renderContext));
+            cursor = noteEnd + 1;
             continue;
           }
         }
@@ -5082,7 +5130,7 @@
       Boolean(parseMarkdownFenceStart(line)) ||
       isMarkdownCommentStart(line) ||
       isMarkdownHtmlBlockStart(line) ||
-      /^\$\$\s*$/.test(line.trim()) ||
+      Boolean(collectDollarMathBlock(lines, index)) ||
       /^>/.test(line) ||
       isMarkdownListLine(line) ||
       Boolean(parseMarkdownReferenceDefinition(line)) ||
@@ -5771,7 +5819,7 @@
   }
 
   function createMarkdownLink(label, url, title) {
-    var text = normalizeMarkdownInlineText(label || "link") || "link";
+    var text = label == null ? "link" : normalizeMarkdownInlineText(label);
     var href = normalizeMarkdownDestination(url || "");
     var cleanTitle = escapeMarkdownTitle(title || "");
     return cleanTitle
@@ -6751,6 +6799,9 @@
     }
     if (el.classList && el.classList.contains("md-mention")) {
       return { source: text, prefix: 0, suffix: 0 };
+    }
+    if (el.hasAttribute && el.hasAttribute("data-md-inline-footnote")) {
+      return { source: "^[" + decodeDataAttr(el.getAttribute("data-md-inline-footnote")) + "]", prefix: 2, suffix: 1 };
     }
     if (el.hasAttribute && el.hasAttribute("data-md-footnote-ref")) {
       return { source: "[^" + el.getAttribute("data-md-footnote-ref") + "]", prefix: 0, suffix: 0 };
@@ -7837,8 +7888,10 @@
   function showVisualFootnotePopover(ref) {
     state.visualFootnoteRef = ref;
     var id = getVisualFootnoteRefId(ref);
-    visualFootnoteLabel.value = id;
-    visualFootnoteText.value = getVisualFootnoteDefinitionText(id);
+    var inline = ref.hasAttribute("data-md-inline-footnote");
+    visualFootnoteLabel.disabled = inline;
+    visualFootnoteLabel.value = inline ? ref.textContent : id;
+    visualFootnoteText.value = inline ? decodeDataAttr(ref.getAttribute("data-md-inline-footnote")) : getVisualFootnoteDefinitionText(id);
     positionVisualFootnotePopover(ref);
     visualFootnotePopover.classList.remove("hidden");
     visualFootnoteText.focus();
@@ -7889,6 +7942,16 @@
     var oldId = getVisualFootnoteRefId(ref);
     var nextId = normalizeMarkdownLabel(visualFootnoteLabel.value || oldId);
     var text = normalizeDefinitionBody(visualFootnoteText.value || "");
+    if (ref.hasAttribute("data-md-inline-footnote")) {
+      ref.setAttribute("data-md-inline-footnote", encodeDataAttr(text));
+      syncMarkdownFromPreview();
+      updateAll();
+      var updated = preview.querySelector('[data-md-footnote-ref="' + cssEscape(oldId) + '"]');
+      if (updated) showVisualFootnotePopover(updated); else hideVisualFootnotePopover();
+      saveState.textContent = "Edited";
+      flushHistory("visual-footnote");
+      return;
+    }
     ref.setAttribute("data-md-footnote-ref", nextId);
     ref.id = "fnref-" + nextId;
     ref.setAttribute("data-md-footnote-index", "1");
@@ -7922,11 +7985,12 @@
   function removeVisualFootnoteReference() {
     var ref = state.visualFootnoteRef;
     if (!ref || !preview.contains(ref)) return;
+    var inline = ref.hasAttribute("data-md-inline-footnote");
     var text = document.createTextNode("");
     ref.replaceWith(text);
     hideVisualFootnotePopover();
     syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    updateAll({ preservePreview: !inline });
     saveState.textContent = "Edited";
     flushHistory("visual-footnote-remove");
   }
@@ -10192,7 +10256,9 @@
       var line = "";
       if (checkbox) {
         var taskMarker = /^\d+[.)]$/.test(marker) ? marker : "-";
-        line = prefix + taskMarker + " [" + (checkbox.checked ? "x" : " ") + "]" + (text ? " " + text : "") + "\n";
+        var originalTaskMarker = checkbox.getAttribute("data-md-task-marker") || " ";
+        var checkedMarker = originalTaskMarker !== " " ? originalTaskMarker : "x";
+        line = prefix + taskMarker + " [" + (checkbox.checked ? checkedMarker : " ") + "]" + (text ? " " + text : "") + "\n";
       } else {
         line = prefix + marker + (text ? " " + text : "") + "\n";
       }
@@ -10312,7 +10378,8 @@
       }
 
       if (/md-footnotes/.test(className)) {
-        return Array.prototype.map.call(node.querySelectorAll("li"), function (item) {
+        return Array.prototype.map.call(node.querySelectorAll("li[data-md-footnote-id]"), function (item) {
+          if (item.hasAttribute("data-md-inline-footnote-definition")) return "";
           var id = item.getAttribute("data-md-footnote-id") || (item.id || "").replace(/^fn-/, "") || "note";
           var text = getRenderedFootnoteBodyMarkdown(item, walk);
           var raw = decodeDataAttr(item.getAttribute("data-md-raw") || "");
@@ -10336,6 +10403,9 @@
         if (!isSafeInlineHtmlTag(htmlTag)) return content;
         if (htmlTag === "br") return "<br>";
         return "<" + htmlTag + ">" + content + "</" + htmlTag + ">";
+      }
+      if (tag === "sup" && node.hasAttribute("data-md-inline-footnote")) {
+        return "^[" + decodeDataAttr(node.getAttribute("data-md-inline-footnote")) + "]";
       }
       if (tag === "sup" && node.getAttribute("data-md-footnote-ref")) {
         return "[^" + normalizeMarkdownLabel(node.getAttribute("data-md-footnote-ref")) + "]";

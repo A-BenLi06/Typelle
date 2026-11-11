@@ -17,7 +17,9 @@ const fixtures=[
   {source:'obsidian/Task.md',selector:'.md-list-block input[type="checkbox"]',expected:6},
   {source:'obsidian/Footnote.md',selector:'[data-md-footnote-ref]',expected:3}
 ];
-const results=[],out=path.join(root,'artifacts/upstream-markdown');
+const run=process.env.UPSTREAM_RUN;
+assert.ok(run===undefined||/^[a-z0-9_-]+$/.test(run),'Invalid run name');
+const results=[],out=path.join(root,'artifacts/upstream-markdown',...(run?['runs',run]:[]));
 fs.mkdirSync(path.join(out,'screenshots'),{recursive:true});
 await withBrowser(root,async({send,evaluate,baseUrl,logs})=>{
   await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});

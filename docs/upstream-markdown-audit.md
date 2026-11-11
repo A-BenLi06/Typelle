@@ -2,6 +2,8 @@
 
 Audit date: 2026-11-11 (UTC+08:00). Both editors completed 917 upstream cases/documents. The audit found reproducible parser hangs and source corruption; it does **not** establish editor acceptance. This batch adds testing and evidence, with no product-code changes. The [current acceptance workflow](editor-acceptance-workflow.md) still applies to subsequent fixes.
 
+Follow-up repairs and current verification are recorded in the [fix report](upstream-markdown-fixes.md). The findings below retain the original audit results.
+
 ## Environment and sources
 
 | Product adapter | Repository | Tested revision | Asset identity |
