@@ -154,6 +154,23 @@ Tab moves through cells and extends the last row. Enter moves to the same column
 
 Toggle a task, edit surrounding text, then undo. The checkbox's current state must survive synchronization even when the browser changes its property without changing its HTML attribute.
 
+### List ranges and continuation lines
+
+- alpha
+  - This child is inside a selection from alpha to beta.
+- beta
+  - This child follows the selection and should remain.
+- omega
+
+Select from after `al` in alpha to after `be` in beta. Delete produces one `alta` item with beta's child. Enter produces separate `al` and `ta` items. Typing `q` produces `alqta`. Repeat with a backward selection and undo.
+
+- First item
+- Second item
+  Continuation text
+- Last item
+
+Tab in the continuation indents its entire item. Shift+Tab promotes it. Enter in the middle of the continuation makes its suffix a new item head. Shift+Enter in an item head starts a continuation; typing and undo should keep the caret on that line.
+
 ## Surrounding source and inline examples
 
 Setext title

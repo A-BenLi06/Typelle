@@ -9378,7 +9378,7 @@
       checkbox.type = "checkbox";
       checkbox.className = "task-check";
       next.appendChild(checkbox);
-      next.appendChild(document.createTextNode(" "));
+      next.appendChild(document.createTextNode(""));
     } else {
       next.appendChild(document.createTextNode(""));
     }
@@ -9582,7 +9582,7 @@
 
   function handleVisualParagraphKey(event) {
     return visualEditorCore.dispatch("paragraph-" + event.key.toLowerCase(), function () {
-      return applyVisualStructureResult(window.EditorCore.structures.tableKey(preview, event) || window.EditorCore.structures.paragraphKey(preview, event), "visual-structure-key");
+      return applyVisualStructureResult(window.EditorCore.structures.listKey(preview, event, { createItem: createVisualListItemLike }) || window.EditorCore.structures.tableKey(preview, event) || window.EditorCore.structures.paragraphKey(preview, event), "visual-structure-key");
     });
   }
 

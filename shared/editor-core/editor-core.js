@@ -139,6 +139,11 @@
         previous: leaf.previousElementSibling ? textFingerprint(leaf.previousElementSibling) : null,
         next: leaf.nextElementSibling ? textFingerprint(leaf.nextElementSibling) : null
       } : null;
+      if (gap && leaf.parentNode.getAttribute("data-md-list-continuation") === "true" && leaf.parentNode.children.length === 1) {
+        var container = leaf.parentNode, owner = container.parentNode;
+        gap.container = { parent: nodePath(root, owner), index: Array.prototype.indexOf.call(owner.childNodes, container),
+          fingerprint: textFingerprint(owner), indent: container.getAttribute("data-md-indent") };
+      }
       var emptyBefore = 0, sibling = leaf.previousElementSibling;
       while (sibling && sibling.tagName === "P" && textLength(sibling) === 0) { emptyBefore++; sibling = sibling.previousElementSibling; }
       return { id: leaf.getAttribute("data-editor-node"), path: nodePath(root, leaf), position: position, offset: offsetAt(leaf, node, offset), fingerprint: textFingerprint(leaf), edge: edge, gap: gap, emptyBefore: emptyBefore };
@@ -166,7 +171,19 @@
         // An empty paragraph is an insertion boundary before it has Markdown
         // content. History may need to reconstruct it between unchanged blocks.
         if (!leaf && value.gap) {
-          var parent = pathNode(root, value.gap.parent), next = parent && parent.children[value.gap.index];
+          var parent = pathNode(root, value.gap.parent);
+          if (parent && parent.nodeType !== 1) parent = null;
+          // An empty list continuation is a view insertion boundary, just like
+          // an empty paragraph. Its wrapper has no serialized source yet.
+          if (value.gap.container && (!parent || !parent.hasAttribute("data-md-list-continuation"))) {
+            var saved = value.gap.container, owner = pathNode(root, saved.parent);
+            if (owner && owner.tagName === "LI" && textFingerprint(owner) === saved.fingerprint) {
+              parent = root.ownerDocument.createElement("div"); parent.className = "md-list-continuation";
+              parent.setAttribute("data-md-list-continuation", "true"); parent.setAttribute("data-md-indent", saved.indent);
+              owner.insertBefore(parent, owner.childNodes[saved.index] || null);
+            }
+          }
+          var next = parent && parent.children[value.gap.index];
           var previous = parent && (next ? next.previousElementSibling : parent.lastElementChild);
           if (parent && (previous ? textFingerprint(previous) : null) === value.gap.previous && (next ? textFingerprint(next) : null) === value.gap.next) {
             leaf = root.ownerDocument.createElement("p"); parent.insertBefore(leaf, next || null);
@@ -277,11 +294,49 @@
     typingBoundaries.set(root, { node: text, offset: 0 });
   }
 
+  function listContext(root, node) {
+    var leaf = leafOf(root, node), item = leaf.closest && leaf.closest("li");
+    if (!item || !root.contains(item) || leaf.closest("table, pre, .md-footnotes") || !/^(UL|OL)$/.test(item.parentNode.tagName)) return null;
+    if (leaf !== item && !(leaf.tagName === "P" && leaf.parentNode.getAttribute("data-md-list-continuation") === "true" && leaf.parentNode.parentNode === item)) return null;
+    return { leaf: leaf, item: item };
+  }
+
+  function listChild(node) {
+    return node.nodeType === 1 && (node.matches("ul, ol") || node.hasAttribute("data-md-list-continuation"));
+  }
+
+  function listBodyEnd(item) {
+    for (var i = 0; i < item.childNodes.length; i++) if (listChild(item.childNodes[i])) return i;
+    return item.childNodes.length;
+  }
+
+  function listBodyLength(item) {
+    return offsetAt(item, item, listBodyEnd(item));
+  }
+
+  function hasListRange(root, range) {
+    var start = listContext(root, range.startContainer), end = listContext(root, range.endContainer);
+    return !!(start && end && start.item !== end.item && start.leaf === start.item && end.leaf === end.item && start.item.parentNode === end.item.parentNode);
+  }
+
+  function updateListDepths(root, item, delta) {
+    Array.prototype.forEach.call(item.querySelectorAll("[data-md-list-continuation]"), function (node) {
+      node.setAttribute("data-md-indent", String(Math.max(0, (Number(node.getAttribute("data-md-indent")) || 0) + delta)));
+    });
+    [item].concat(Array.prototype.slice.call(item.querySelectorAll("li"))).forEach(function (node) {
+      if (node.tagName !== "LI") return;
+      var depth = 0;
+      for (var parent = node.parentElement; parent && parent !== root; parent = parent.parentElement) if (parent.tagName === "LI") depth++;
+      node.setAttribute("data-md-indent", String(depth)); node.style.marginLeft = "";
+    });
+  }
+
   function listIndent(root, outdent) {
     var selection = root.ownerDocument.defaultView.getSelection();
     if (!selection || !selection.rangeCount) return null;
-    var range = selection.getRangeAt(0), item = leafOf(root, range.startContainer);
-    if (!item || item.tagName !== "LI" || leafOf(root, range.endContainer) !== item || item.closest("table, pre, .md-footnotes")) return null;
+    var range = selection.getRangeAt(0), start = listContext(root, range.startContainer), end = listContext(root, range.endContainer);
+    if (!start || !end || start.item !== end.item) return null;
+    var item = start.item;
     var list = item.parentElement, parentItem = list && list.parentElement;
     if (!list || !/^(UL|OL)$/.test(list.tagName)) return null;
     var bookmark = capture(root), oldDepth = Number(item.getAttribute("data-md-indent")) || 0;
@@ -313,13 +368,124 @@
       return value;
     }
     var delta = depth(item) - oldDepth;
-    Array.prototype.forEach.call(item.querySelectorAll("[data-md-list-continuation]"), function (node) {
-      node.setAttribute("data-md-indent", String(Math.max(0, (Number(node.getAttribute("data-md-indent")) || 0) + delta)));
-    });
-    [item].concat(Array.prototype.slice.call(item.querySelectorAll("li"))).forEach(function (node) {
-      node.setAttribute("data-md-indent", String(depth(node))); node.style.marginLeft = "";
-    });
+    updateListDepths(root, item, delta);
     return { changed: true, bookmark: bookmark };
+  }
+
+  function listKey(root, event, options) {
+    var selection = root.ownerDocument.defaultView.getSelection();
+    if (!selection || !selection.rangeCount || !/^(Enter|Backspace|Delete)$/.test(event.key)) return null;
+    var range = selection.getRangeAt(0), start = listContext(root, range.startContainer), end = listContext(root, range.endContainer);
+    if (!start || !end) return null;
+    var item = start.item, leaf = start.leaf, doc = root.ownerDocument;
+    var offset = offsetAt(leaf, range.startContainer, range.startOffset), tail, target, wrapper;
+    function result(node, position) { return { changed: true, target: node, offset: position }; }
+    function newItem() { return options.createItem(item); }
+    function clearLineboxes(node) {
+      Array.prototype.forEach.call(node.querySelectorAll("br[data-editor-linebox]"), function (br) {
+        if (leafOf(root, br) === node) br.parentNode.removeChild(br);
+      });
+    }
+    function headInto(from, to) {
+      while (from.firstChild && !listChild(from.firstChild)) {
+        var child = from.firstChild;
+        if (ignored(child)) from.removeChild(child); else to.appendChild(child);
+      }
+    }
+    function softTail(fragment) {
+      var paragraph = doc.createElement("p"), continuation = doc.createElement("div");
+      continuation.className = "md-list-continuation"; continuation.setAttribute("data-md-list-continuation", "true");
+      continuation.setAttribute("data-md-indent", String((Number(item.getAttribute("data-md-indent")) || 0) + 1));
+      headInto(fragment, paragraph); continuation.appendChild(paragraph); item.appendChild(continuation); item.appendChild(fragment);
+      editablePoint(root, item, 0);
+      return result(paragraph, 0);
+    }
+    if (start.item !== end.item) {
+      // Item heads in one list own the range. Delete selected subtrees and keep
+      // the ending item's unselected descendants, without native DOM merging.
+      if (leaf !== item || end.leaf !== end.item || item.parentNode !== end.item.parentNode) return null;
+      var last = end.item, after = range.cloneRange(); after.setEnd(last, last.childNodes.length); after.setStart(range.endContainer, range.endOffset);
+      tail = after.extractContents();
+      var head = range.cloneRange(); head.setEnd(item, item.childNodes.length); head.deleteContents();
+      var cursor = item.nextSibling;
+      while (cursor) { var next = cursor.nextSibling; cursor.parentNode.removeChild(cursor); if (cursor === last) break; cursor = next; }
+      if (event.key === "Enter" && event.shiftKey) return softTail(tail);
+      if (event.key === "Enter") {
+        target = newItem(); target.appendChild(tail); item.parentNode.insertBefore(target, item.nextSibling);
+        editablePoint(root, item, 0); return result(target, 0);
+      }
+      item.appendChild(tail); return result(item, offset);
+    }
+    if (leaf !== end.leaf) return null;
+    if (event.key === "Enter") {
+      if (leaf === item) {
+        if (!event.shiftKey) return null;
+        range.deleteContents();
+        var remaining = range.cloneRange(); remaining.setEnd(item, item.childNodes.length);
+        return softTail(remaining.extractContents());
+      }
+      if (event.shiftKey) {
+        range.deleteContents(); range.insertNode(doc.createElement("br")); return result(leaf, offset + 1);
+      }
+      range.deleteContents();
+      var remainder = range.cloneRange(); remainder.setEnd(leaf, leaf.childNodes.length);
+      target = newItem(); target.appendChild(remainder.extractContents());
+      wrapper = leaf.parentNode;
+      var following = wrapper.cloneNode(false);
+      while (leaf.nextSibling) following.appendChild(leaf.nextSibling);
+      if (following.childNodes.length) target.appendChild(following);
+      while (wrapper.nextSibling) target.appendChild(wrapper.nextSibling);
+      item.parentNode.insertBefore(target, item.nextSibling);
+      if (textLength(leaf) === 0) {
+        wrapper.removeChild(leaf); if (!wrapper.children.length) item.removeChild(wrapper);
+      }
+      return result(target, 0);
+    }
+    if (!selection.isCollapsed) return null;
+    var previous, followingLeaf;
+    if (leaf !== item) {
+      wrapper = leaf.parentNode;
+      if (event.key === "Backspace" && offset === 0) {
+        previous = leaf.previousElementSibling || (wrapper === item.childNodes[listBodyEnd(item)] ? item : null);
+        followingLeaf = leaf;
+      } else if (event.key === "Delete" && offset === textLength(leaf)) {
+        previous = leaf; followingLeaf = leaf.nextElementSibling;
+      }
+    } else {
+      var bodyEnd = listBodyEnd(item), child = item.childNodes[bodyEnd];
+      if (event.key === "Backspace" && offset === 0) {
+        if (item.parentNode.parentNode.tagName === "LI") return listIndent(root, true);
+        previous = item.previousElementSibling; followingLeaf = item;
+        if (!previous) {
+          target = doc.createElement("p"); headInto(item, target);
+          var list = item.parentNode, container = list.parentNode.matches(".md-list-block") ? list.parentNode : list, parent = container.parentNode;
+          parent.insertBefore(target, container);
+          while (item.firstChild) { var extra = item.firstChild; parent.insertBefore(extra, container); updateListDepths(root, extra, -1); }
+          item.parentNode.removeChild(item);
+          if (!list.children.length) parent.removeChild(container);
+          else if (list.tagName === "OL") {
+            var number = /^([0-9]+)[.)]$/.exec(list.firstElementChild.getAttribute("data-md-marker") || "");
+            if (number) list.setAttribute("start", number[1]);
+          }
+          return result(target, 0);
+        }
+        if (listBodyEnd(previous) !== previous.childNodes.length) return null;
+      } else if (event.key === "Delete" && offset === listBodyLength(item)) {
+        previous = item;
+        if (child && child.nodeType === 1 && child.hasAttribute("data-md-list-continuation")) followingLeaf = child.firstElementChild;
+        else if (!child) followingLeaf = item.nextElementSibling;
+      }
+    }
+    if (!previous || !followingLeaf || !/^(LI|P)$/.test(followingLeaf.tagName)) return null;
+    var position = previous.tagName === "LI" ? listBodyLength(previous) : textLength(previous);
+    clearLineboxes(previous);
+    var insertion = previous.tagName === "LI" ? previous.childNodes[listBodyEnd(previous)] : null;
+    var content = doc.createDocumentFragment(); headInto(followingLeaf, content);
+    previous.insertBefore(content, insertion || null);
+    if (followingLeaf.tagName === "LI") while (followingLeaf.firstChild) previous.appendChild(followingLeaf.firstChild);
+    wrapper = followingLeaf.parentNode; wrapper.removeChild(followingLeaf);
+    if (wrapper.hasAttribute("data-md-list-continuation") && !wrapper.children.length) wrapper.parentNode.removeChild(wrapper);
+    return result(previous, position);
   }
 
   function tableTab(root, backwards) {
@@ -876,13 +1042,19 @@
     }, true);
     function plainInput(text, event) {
       var boundary = typingBoundaries.get(root), selection = root.ownerDocument.defaultView.getSelection();
-      if (!boundary || composing(event) || !selection || !selection.isCollapsed || selection.anchorNode !== boundary.node || selection.anchorOffset !== boundary.offset || !root.contains(boundary.node)) return false;
+      if (composing(event) || !selection || !selection.rangeCount) return false;
+      var listRange = !selection.isCollapsed && hasListRange(root, selection.getRangeAt(0));
+      if (!listRange && (!boundary || !selection.isCollapsed || selection.anchorNode !== boundary.node || selection.anchorOffset !== boundary.offset || !root.contains(boundary.node))) return false;
       dispatch("plain-input", function () {
+        if (listRange) {
+          var removed = listKey(root, { key: "Delete" });
+          place(root, removed.target, removed.offset);
+        }
         var range = selection.getRangeAt(0), node = root.ownerDocument.createTextNode(text);
         range.insertNode(node); range.setStart(node, text.length); range.collapse(true); selection.removeAllRanges(); selection.addRange(range);
         // A delimiter begins a new editable Markdown run. Its later closing
         // key must reach the product's conversion handler.
-        if (/^[*~`=$]$/.test(text)) typingBoundaries.delete(root);
+        if (listRange || /^[*~`=$]$/.test(text)) typingBoundaries.delete(root);
         else typingBoundaries.set(root, { node: node, offset: text.length });
         if (adapter.didInput) adapter.didInput();
       });
@@ -902,7 +1074,7 @@
     };
   }
 
-  var api = { version: "1.4.0", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, structures: { listIndent: listIndent, tableTab: tableTab, tableKey: tableKey, paragraphKey: paragraphKey }, code: { context: codeContext, text: codeText, key: codeKey, insert: insertCodeText, reconcile: reconcileCode, highlight: highlightCode }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
+  var api = { version: "1.5.0", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, structures: { listIndent: listIndent, listKey: listKey, tableTab: tableTab, tableKey: tableKey, paragraphKey: paragraphKey }, code: { context: codeContext, text: codeText, key: codeKey, insert: insertCodeText, reconcile: reconcileCode, highlight: highlightCode }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else host.EditorCore = api;
 }(typeof window !== "undefined" ? window : this));

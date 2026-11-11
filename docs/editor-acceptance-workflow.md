@@ -67,6 +67,8 @@ node tests/run-editor-core-unit.mjs
 node tests/run-editor-selection.mjs
 node tests/run-editor-input.mjs
 node tests/run-editor-structure.mjs
+# Check list transactions when beforeinput does not reach the editor.
+pwsh -NoProfile -Command '$env:EDITOR_STRUCTURE_BEFOREINPUT = "0"; node tests/run-editor-structure.mjs; exit $LASTEXITCODE'
 node tests/run-editor-code.mjs
 node tests/run-editor-performance.mjs
 node tests/run-editor-syntax.mjs
@@ -119,4 +121,4 @@ Decision: accepted scope, remaining claim or defect, and next implementation ste
 
 Record machine-generated UTC and local offset with `tools/walkthrough.py add`, then commit the completed batch as `A-BenLi06 <ben_li06@outlook.com>` for both author and committer. Retain old run results as history; link this workflow wherever an old report contained prospective acceptance requirements.
 
-The next implementation scopes are remaining structural boundaries, source/display transitions and remaining transaction entry points, followed by independent editable views. Their specific cases are described in the [implementation plan](editor-core-plan.md). The [code/core review](editor-code-core-review.md), [structural batch report](editor-structure-acceptance.md) and [previous syntax/source report](editor-core-acceptance.md) record their actual verification scope. The reusable [sample document](samples/editor-cases.md) complements the exact regression fixtures.
+The next implementation scopes are remaining structural boundaries, source/display transitions and remaining transaction entry points, followed by independent editable views. Their specific cases are described in the [implementation plan](editor-core-plan.md). The [list range/continuation report](editor-list-acceptance.md), [code/core review](editor-code-core-review.md), [structural batch report](editor-structure-acceptance.md) and [previous syntax/source report](editor-core-acceptance.md) record their actual verification scope. The reusable [sample document](samples/editor-cases.md) complements the exact regression fixtures.

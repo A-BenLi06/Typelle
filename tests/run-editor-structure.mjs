@@ -12,15 +12,17 @@ const requested = selection === undefined ? [] : selection.split(',').map(id => 
 assert.ok(allCases.length && requested.every(id => id && allCases.some(test => test.id === id)), 'Empty or unknown structure cases');
 const cases = allCases.filter(test => !requested.length || requested.includes(test.id));
 const results = [];
+const beforeinput = process.env.EDITOR_STRUCTURE_BEFOREINPUT !== '0';
 
 await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await send('Page.navigate', { url: baseUrl + '/index.html?structure-test=' + Date.now() });
   let ready = false;
   for (let i = 0; i < 100; i++) { if (await evaluate('!!window.__MarkdownStudioTest')) { ready = true; break; } await sleep(50); }
   assert.ok(ready, 'Editor did not initialize');
+  if (!beforeinput) await evaluate(`document.addEventListener('beforeinput', event => event.stopImmediatePropagation(), true)`);
   async function key(key, modifiers = 0) {
     const code = { Enter: 13, Tab: 9, Backspace: 8, Delete: 46 }[key] || key.toUpperCase().charCodeAt(0);
-    await send('Input.dispatchKeyEvent', { type: 'keyDown', key, windowsVirtualKeyCode: code, modifiers, text: key === 'Enter' ? '\r' : '' });
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key, windowsVirtualKeyCode: code, modifiers, text: key === 'Enter' ? '\r' : key.length === 1 && modifiers === 0 ? key : '' });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code, modifiers });
   }
   const observe = selector => evaluate(`(() => {
@@ -83,6 +85,14 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
       }
       await key('y', 2); await sleep(50);
       assertEditor(await observe(test.selector), probeDestination, test.id + ': redo insertion');
+      await evaluate(`(() => {
+        const shell = document.querySelector('.app-shell'), read = document.querySelector('button[data-mode="read"]'), write = document.querySelector('button[data-mode="write"]');
+        if (!shell || !read || !write) throw new Error('Missing mode controls');
+        read.click(); if (shell.getAttribute('data-mode') !== 'read') throw new Error('Read mode was not entered');
+        write.click(); if (shell.getAttribute('data-mode') !== 'write') throw new Error('Write mode was not restored');
+      })()`);
+      result.roundTrip = await observe(test.selector);
+      assert.equal(result.roundTrip.markdown, test.probe, test.id + ': mode round trip');
       result.passed = true; console.log('PASS structure ' + test.id);
     } catch (error) { result.error = error.stack; console.log('FAIL structure ' + test.id + ': ' + error.message); }
     results.push(result);
@@ -90,6 +100,6 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.ok(!logs.some(log => log.type === 'exception' || (log.type === 'console' && log.level === 'error')), JSON.stringify(logs));
 });
 fs.mkdirSync(path.join(root, 'artifacts/editor-structure'), {recursive:true});
-fs.writeFileSync(path.join(root, 'artifacts/editor-structure/replay.json'), JSON.stringify({utc:new Date().toISOString(), results}, null, 2));
+fs.writeFileSync(path.join(root, 'artifacts/editor-structure/replay.json'), JSON.stringify({utc:new Date().toISOString(), beforeinput, results}, null, 2));
 assert.ok(results.length && results.every(result => result.passed), `${results.filter(result => !result.passed).length}/${results.length} structure cases failed`);
 console.log(`PASS ${results.length} structural cases: text, selection, insertion and history`);
