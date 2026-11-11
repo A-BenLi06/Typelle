@@ -958,7 +958,7 @@
     });
     preview.addEventListener("keydown", function () {
       state.sourceInlineCooldown = null;
-    });
+    }, true);
     document.addEventListener("mouseup", function () {
       if (!state.sourceClickSelecting) return;
       state.sourceClickSelecting = false;
@@ -1869,6 +1869,7 @@
     updateHistoryControls();
     window.clearTimeout(state.historyTimer);
     state.historyTimer = window.setTimeout(function () {
+      flushEditorInput();
       pushHistory(reason);
     }, 320);
   }
@@ -1890,6 +1891,7 @@
     input.setSelectionRange(start, end, snapshot.sourceDirection || "none");
     if (state.mode === "write" && snapshot.visualSelection) {
       window.EditorCore.selection.restore(preview, snapshot.visualSelection, true);
+      holdRenderedInlineAtSelection();
     }
     updateCursor();
     state.historyPending = false;
@@ -5095,9 +5097,15 @@
   function collectMarkdownListBlock(lines, start) {
     var blockLines = [];
     var index = start;
+    var firstItem = parseMarkdownListItem(lines[start]);
     var pendingBlankLines = [];
     while (index < lines.length) {
       var line = lines[index];
+      var item = parseMarkdownListItem(line);
+      // Adjacent top-level lists own separate source intervals, even when
+      // their nested items or source indentation use different spellings.
+      if (blockLines.length && item && item.indent <= firstItem.indent &&
+          (item.ordered !== firstItem.ordered || (item.ordered ? item.marker.slice(-1) !== firstItem.marker.slice(-1) : item.marker !== firstItem.marker))) break;
       if (isMarkdownListLine(line) || blockLines.length && isMarkdownListContinuationLine(line)) {
         while (pendingBlankLines.length) blockLines.push(pendingBlankLines.shift());
         blockLines.push(line);
@@ -5765,7 +5773,7 @@
   function createMarkdownLink(label, url, title) {
     var text = normalizeMarkdownInlineText(label || "link") || "link";
     var href = normalizeMarkdownDestination(url || "");
-    var cleanTitle = normalizeMarkdownTitle(title || "");
+    var cleanTitle = escapeMarkdownTitle(title || "");
     return cleanTitle
       ? "[" + text + "](" + href + " \"" + cleanTitle + "\")"
       : "[" + text + "](" + href + ")";
@@ -5775,7 +5783,7 @@
     var text = normalizeMarkdownInlineText(alt || "image") || "image";
     var href = normalizeMarkdownDestination(url || "");
     if (!href) return "![" + text + "]()";
-    var cleanTitle = normalizeMarkdownTitle(title || "");
+    var cleanTitle = escapeMarkdownTitle(title || "");
     return cleanTitle
       ? "![" + text + "](" + href + " \"" + cleanTitle + "\")"
       : "![" + text + "](" + href + ")";
@@ -6807,6 +6815,7 @@
     var preLen = preRange.toString().length;
     state.sourceInlineMeta = {
       block: block,
+      tag: el.tagName.toLowerCase(),
       preLen: preLen,
       prefixLen: rawInfo.prefix,
       suffixLen: rawInfo.suffix,
@@ -6877,7 +6886,7 @@
     if (rel < 0) mapped = caretInBlock;
     else if (rel <= meta.spanLen) {
       var bodyPos = rel - meta.prefixLen;
-      mapped = meta.preLen + Math.min(Math.max(bodyPos, bodyLen > 0 ? 1 : 0), bodyLen);
+      mapped = meta.preLen + Math.min(Math.max(bodyPos, 0), bodyLen);
     } else {
       mapped = meta.preLen + bodyLen + (rel - meta.spanLen);
     }
@@ -7067,6 +7076,8 @@
     if (visualEditorCore && visualEditorCore.isComposing()) return;
     visualInputPending = true;
     if (state.rendering || state.mode !== "write") return;
+    // History idle starts at input, not at the delayed DOM serialization.
+    queueHistory("visual");
     var code = caretInsideVisualFence();
     if (code) code.removeAttribute("data-hl-state");
     if (state.sourceBlock) {
@@ -9416,6 +9427,7 @@
   }
 
   function rememberEditorSelection() {
+    if (state.mode === "write" && visualInputPending) return;
     var current = state.history[state.historyIndex];
     if (!current || current.markdown !== input.value) return;
     current.selectionStart = input.selectionStart || 0;
@@ -9591,9 +9603,21 @@
     });
   }
 
+  function holdRenderedInlineAtSelection() {
+    var selection = window.getSelection();
+    var node = selection && selection.anchorNode;
+    var element = node && (node.nodeType === 1 ? node : node.parentElement);
+    var inline = element && element.closest(RAW_INLINE_SELECTOR);
+    state.sourceInlineCooldown = inline && preview.contains(inline) ? { el: inline, active: true } : null;
+  }
+
   function handleVisualParagraphKey(event) {
     return visualEditorCore.dispatch("paragraph-" + event.key.toLowerCase(), function () {
-      return applyVisualStructureResult(window.EditorCore.structures.listKey(preview, event, { createItem: createVisualListItemLike }) || window.EditorCore.structures.tableKey(preview, event) || window.EditorCore.structures.paragraphKey(preview, event), "visual-structure-key");
+      var formatted = event.key === "Enter" && !event.shiftKey && state.sourceInlineMeta && /^(strong|em|del|mark)$/.test(state.sourceInlineMeta.tag);
+      if (formatted) { commitSourceInline(); rememberEditorSelection(); }
+      var handled = applyVisualStructureResult(window.EditorCore.structures.listKey(preview, event, { createItem: createVisualListItemLike }) || window.EditorCore.structures.tableKey(preview, event) || window.EditorCore.structures.paragraphKey(preview, event), "visual-structure-key");
+      if (formatted && handled) holdRenderedInlineAtSelection();
+      return handled;
     });
   }
 
@@ -9682,6 +9706,7 @@
     visualInputPending = false;
     if (state.rendering) return;
     var markdown = forceSerialize !== true && visualSourceProjection && !Object.keys(state.referenceEdits || {}).length ? visualSourceProjection.patch(input.value) : null;
+    if (visualSourceProjection && visualSourceProjection.isDisposed()) visualSourceProjection = null;
     if (markdown === null || markdown === false) {
       markdown = htmlToMarkdown(getPreviewHtmlForMarkdown());
       markdown = appendPreservedMarkdownDefinitions(markdown, state.lastParse);
@@ -9700,9 +9725,11 @@
       updateStats();
       updateSearch(false);
       scheduleSave();
-      queueHistory("visual");
-      if (!visualSourceProjection) visualSourceProjection = createVisualSourceProjection();
+      if (!state.historyPending) queueHistory("visual");
     }
+    // A structural edit can leave the source unchanged (an empty paragraph),
+    // while still replacing mapped DOM nodes needed by the next insertion.
+    if (!visualSourceProjection) visualSourceProjection = createVisualSourceProjection();
     highlightCodeBlocksInPreview();
   }
 
@@ -12026,7 +12053,11 @@
   }
 
   function normalizeMarkdownTitle(value) {
-    return String(value || "").replace(/\r\n?|\n/g, " ").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    return String(value || "").replace(/\r\n?|\n/g, " ");
+  }
+
+  function escapeMarkdownTitle(value) {
+    return normalizeMarkdownTitle(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   }
 
   function normalizeMarkdownLabel(value) {
@@ -12220,7 +12251,7 @@
   function formatReferenceDefinition(id, href, title) {
     var label = normalizeMarkdownLabel(id);
     var destination = normalizeMarkdownDestination(href || "#") || "#";
-    var cleanTitle = normalizeMarkdownTitle(title || "");
+    var cleanTitle = escapeMarkdownTitle(title || "");
     return "[" + label + "]: " + destination + (cleanTitle ? " \"" + cleanTitle + "\"" : "");
   }
 

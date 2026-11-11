@@ -10,6 +10,8 @@ The initial harness, transaction, list/quote splitting, selection/history, compo
 
 Reference material includes [Typedown/Muya source](https://github.com/byxiaozhi/Typedown/tree/a1baeae39041b63a4950e5504e80fda650761d71/Dev/Typedown.Editor/src/components/Muya/lib). Prior reference observations used Typora 1.14.9 and Obsidian 1.13.7. When resolving a new behavior difference, record the actual installed version and relevant settings rather than requiring those versions for every task.
 
+Core 1.6.0 adds bounded source splices for structural replacements, projection rebinding for source-neutral empty boundaries and empty inline-wrapper cleanup. The adapters align history checkpoints with actual input and preserve adjacent list source intervals. The [upstream fixes report](upstream-markdown-fixes.md) records parser fixes and ten passing upstream interaction scenarios per adapter; it does not establish all remaining mixed-structure or native-input behavior.
+
 ## Shared architecture
 
 - Markdown document state is authoritative; DOM is an editable projection. Preserve untouched source using validated block and editable-leaf intervals.

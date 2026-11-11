@@ -197,7 +197,7 @@
           "Markdown link formatter should sanitize labels and destinations"
         );
         assert(
-          win.__MarkdownStudioTest.formatMarkdownImage("screen [1].png", "https://example.com/image (copy).png", "A \"title\"") === "![screen 1 .png](https://example.com/image%20%28copy%29.png \"A 'title'\")",
+          win.__MarkdownStudioTest.formatMarkdownImage("screen [1].png", "https://example.com/image (copy).png", "A \"title\"") === "![screen 1 .png](https://example.com/image%20%28copy%29.png \"A \\\"title\\\"\")",
           "Markdown image formatter should sanitize alt text, URLs, and titles"
         );
         source.value = "Before\n\nAfter";
@@ -209,7 +209,7 @@
         );
         assert(source.value.includes("## Rich Heading"), "rich HTML paste should convert headings to Markdown");
         assert(source.value.includes("**Bold** [link docs](https://example.com/a%20path/%28draft%29)"), "rich HTML paste should convert inline formatting and safe links to Markdown");
-        assert(source.value.includes("![screen 1 .png](https://example.com/image%20%28copy%29.png \"A 'title'\")"), "rich HTML paste should normalize image alt text, URLs, and titles");
+        assert(source.value.includes("![screen 1 .png](https://example.com/image%20%28copy%29.png \"A \\\"title\\\"\")"), "rich HTML paste should normalize image alt text, URLs, and titles");
 
         step("katex paste round-trip");
         source.value = "Before formulas\n\n";

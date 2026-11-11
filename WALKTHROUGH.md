@@ -470,3 +470,9 @@
 - done: Aligned block interruption with actual recognizers and made the paragraph fallback consume its first line. Moved entity markup after resource parsing; decoded attribute escapes/entities once, preserved empty destinations, and escaped title serialization. Kept significant trailing code spaces, parsed multiline inline code across paragraphs, and rejected whitespace-delimited emphasis. Both adapters: all 11 former timeouts complete without errors; all seven focused reproductions pass every audit check; existing parser regressions pass (Typora 425 / Obsidian 372 assertions). Regenerated asset tokens. See docs/upstream-markdown-fixes.md; no native-host claim.
 - next: Continue the isolated editing/source-boundary and history-selection fixes, then Sandbox extension gaps.
 
+### WT-054 · 2026-11-11T09:52:15Z · Preserve source and caret across upstream editing boundaries
+- agent: ZCode
+- local: 2026-11-11 17:52:15 +0800
+- done: Core 1.6.0 splices structural edits between stable blocks, preserves terminal newlines, removes empty inline split wrappers and rebinds disposed projections. Adapters isolate adjacent lists and capture text/caret history after flushing actual input. Typora inline Enter/history retains semantic boundary. Keep DOM title normalization separate from Markdown escaping. Both adapters pass 10/10 upstream editing cases, core/selection/input/structure/code/syntax/async regressions, 29 projection checks, browser smoke and parser regression. Initial startup timeout passed on rerun; obsolete replacement and quote-loss expectations were corrected while preserving negative controls. Evidence: docs/upstream-markdown-fixes.md and artifacts/upstream-markdown editor-validation, editor-performance-fixed, editor-smoke-fixed, editor-parser-fixed logs. No native EdgeHTML/IME or package claim.
+- next: Implement Sandbox multiline display math, custom tasks and inline footnotes; rerun pinned corpus.
+

@@ -7,7 +7,10 @@ import { withBrowser, sleep } from './lib/browser-session.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const sources=loadCorpus(root).cases;
-const fixtures=JSON.parse(fs.readFileSync(path.join(root,'tests/upstream-editor-cases.json'),'utf8')).cases;
+const allFixtures=JSON.parse(fs.readFileSync(path.join(root,'tests/upstream-editor-cases.json'),'utf8')).cases;
+const requested=process.env.UPSTREAM_EDIT_CASE===undefined?null:process.env.UPSTREAM_EDIT_CASE.split(',');
+assert.ok(!requested||requested.length&&requested.every(id=>id&&allFixtures.some(test=>test.id===id)),'Empty or unknown editing case');
+const fixtures=allFixtures.filter(test=>!requested||requested.includes(test.id));
 function replaceAt(text,needle,replacement,occurrence=0) {
   let index=-needle.length;
   for(let i=0;i<=occurrence;i++) {index=text.indexOf(needle,index+needle.length);assert.ok(index>=0,'Missing fixture replacement');}
@@ -21,7 +24,9 @@ const tests=fixtures.map(test=>{
     probe:test.replace.probe===undefined?null:replaceAt(markdown,test.replace.needle,test.replace.probe,test.replace.occurrence)};
 });
 assert.ok(tests.length,'Zero edit fixtures');
-const results=[],out=path.join(root,'artifacts/upstream-markdown');
+const run=process.env.UPSTREAM_RUN;
+assert.ok(run===undefined||/^[a-z0-9_-]+$/.test(run),'Invalid run name');
+const results=[],out=path.join(root,'artifacts/upstream-markdown',...(run?['runs',run]:[]));
 fs.mkdirSync(path.join(out,'screenshots'),{recursive:true});
 // Each editing scenario owns its document history and pending source input.
 // Never let undo reach the source seeding or edits from another fixture.
@@ -30,6 +35,7 @@ for(const test of tests) await withBrowser(root,async({send,evaluate,logs,baseUr
   await send('Page.navigate',{url:baseUrl+'/index.html?upstream-edit='+Date.now()});
   let ready=false;for(let i=0;i<100;i++){if(await evaluate('!!window.__MarkdownStudioTest')){ready=true;break;}await sleep(50);}assert.ok(ready);
   await evaluate(fs.readFileSync(path.join(root,'tests/lib/upstream-dom.js'),'utf8'));
+  await evaluate(`window.upstreamRestorations=[];const originalRestore=EditorCore.selection.restore;EditorCore.selection.restore=function(root,bookmark,exact){const result=originalRestore(root,bookmark,exact);upstreamRestorations.push({bookmark,exact,result,html:root.innerHTML});return result;}`);
   await send('Network.enable');await send('Network.setBlockedURLs',{urls:['http://*','https://*','file://*']});
   await evaluate(`window.upstreamEdit={
     text(node){
@@ -67,7 +73,9 @@ for(const test of tests) await withBrowser(root,async({send,evaluate,logs,baseUr
       await evaluate(`UpstreamTest.load(${JSON.stringify(test.markdown)});UpstreamTest.mode('write')`);await sleep(350);
       await evaluate(`(() => {const root=document.getElementById('preview'),el=root.querySelectorAll(${JSON.stringify(test.selector)})[${test.index}];if(!el)throw new Error('Missing operation target');el.scrollIntoView({block:'center'});root.focus();${test.action==='toggle'?'':`const a=upstreamEdit.point(el,${test.anchor}),f=upstreamEdit.point(el,${test.focus});getSelection().setBaseAndExtent(a[0],a[1],f[0],f[1]);`}})()`);
       await sleep(50);result.before=await observe(test.selector);result.checks.setupSource=result.before.markdown===test.markdown;
-      result.checks.setupSelection=test.action==='toggle'||pointEqual(result.before.anchor,test.index,test.anchor)&&pointEqual(result.before.focus,test.index,test.focus);
+      result.rawSetup=!!test.rawSelection&&await evaluate(`!!document.getElementById('preview').querySelectorAll(${JSON.stringify(test.selector)})[${test.index}].querySelector('.md-raw-inline')`);
+      const initialAnchor=result.rawSetup?test.rawSelection.anchor:test.anchor,initialFocus=result.rawSetup?test.rawSelection.focus:test.focus;
+      result.checks.setupSelection=test.action==='toggle'||pointEqual(result.before.anchor,test.index,initialAnchor)&&pointEqual(result.before.focus,test.index,initialFocus);
       // Source reveal can asynchronously replace the selected inline node.
       // Keep a changed setup as failure evidence; do not attribute keys at a
       // different offset to the requested editing scenario.
@@ -91,6 +99,7 @@ for(const test of tests) await withBrowser(root,async({send,evaluate,logs,baseUr
       await evaluate(`UpstreamTest.mode('read');UpstreamTest.mode('write')`);result.checks.modeRoundTrip=await evaluate('UpstreamTest.source()')===(test.probe||test.after);
     }catch(error){result.error=error.stack;}
     result.runtimeErrors=logs.slice(logStart).filter(log=>log.type==='exception'||log.type==='console'&&log.level==='error');
+    result.restorations=await evaluate('upstreamRestorations');
     result.passed=!result.error&&!result.runtimeErrors.length&&Object.values(result.checks).every(Boolean);
     results.push(result);console.log(`${result.passed?'PASS':'FAIL'} upstream edit ${test.id}: ${Object.keys(result.checks).filter(key=>!result.checks[key]).join(', ')}${result.error?' '+result.error.split('\n')[0]:''}`);
 });

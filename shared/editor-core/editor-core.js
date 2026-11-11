@@ -276,8 +276,17 @@
     var tail = range.cloneRange();
     tail.setEnd(leaf, leaf.childNodes.length);
     var contents = tail.extractContents();
-    if (textLength(leaf) === 0) editablePoint(root, leaf, 0);
     next.appendChild(contents);
+    // Range extraction clones inline ancestors at the split. Empty clones
+    // are insertion boundaries, not literal pairs of Markdown delimiters.
+    [leaf, next].forEach(function (part) {
+      var inline = part.querySelectorAll("strong, b, em, i, del, s, mark, code, a, sup, sub");
+      for (var i = inline.length - 1; i >= 0; i--) {
+        var node = inline[i];
+        if (!textLength(node) && !node.querySelector("img, [data-md-inline-math]") && !node.hasAttribute("id")) node.parentNode.removeChild(node);
+      }
+    });
+    if (textLength(leaf) === 0) editablePoint(root, leaf, 0);
     leaf.parentNode.insertBefore(next, leaf.nextSibling);
     return true;
   }
@@ -883,7 +892,7 @@
     if (previousProjection) previousProjection.dispose();
     function nodes(auxiliary) {
       return Array.prototype.filter.call(root.children, function (node) {
-        if (node.classList.contains("trailing-paragraph") && !node.textContent.length) return false;
+        if (node.tagName === "P" && !textLength(node) && !node.querySelector("img, [data-md-inline-math]")) return false;
         return !!(options && options.isAuxiliary && options.isAuxiliary(node)) === !!auxiliary;
       });
     }
@@ -920,6 +929,7 @@
       observer.observe(root, { subtree: true, childList: true, characterData: true, attributes: true });
     }
     var projection = {
+      isDisposed: function () { return disposed; },
       dispose: function () {
         disposed = true;
         if (observer) observer.disconnect();
@@ -929,7 +939,6 @@
         if (disposed || source !== markdown) return null;
         if (observer) mutations(observer.takeRecords());
         var current = nodes(), replacements = [], delta = 0, changed = false;
-        if (current.length !== entries.length) return null;
         var auxiliary = nodes(true);
         if (auxiliary.length !== auxiliaryEntries.length) return null;
         for (var a = 0; a < auxiliary.length; a++) {
@@ -937,9 +946,39 @@
           if (generated.node !== auxiliary[a]) return null;
           if ((!observer || dirty.has(generated.node) || controlsChanged(generated)) && serialize(generated.node) !== generated.rendered) return null;
         }
+        // Structural replacement is bounded by unchanged node identities.
+        // Splice only that source interval, retaining external definitions,
+        // separators and the original document's terminal newline.
+        if (current.length !== entries.length || entries.some(function (entry, index) { return entry.node !== current[index]; })) {
+          var previousIndex = -1;
+          for (var c = 0; c < current.length; c++) {
+            var known = -1;
+            for (var k = 0; k < entries.length; k++) if (entries[k].node === current[c]) { known = k; break; }
+            if (known !== -1) { if (known <= previousIndex) return null; previousIndex = known; }
+          }
+          var prefix = 0, suffix = 0;
+          while (prefix < entries.length && prefix < current.length && entries[prefix].node === current[prefix] && serialize(current[prefix]) === entries[prefix].rendered) prefix++;
+          while (suffix < entries.length - prefix && suffix < current.length - prefix) {
+            var oldIndex = entries.length - suffix - 1, newIndex = current.length - suffix - 1;
+            if (entries[oldIndex].node !== current[newIndex] || serialize(current[newIndex]) !== entries[oldIndex].rendered) break;
+            suffix++;
+          }
+          var removed = entries.length - prefix - suffix;
+          // Definitions between block intervals are not owned by either block.
+          // Keep the definition-aware fallback when a replacement crosses one.
+          for (var gap = prefix + 1; gap < entries.length - suffix; gap++) {
+            if (source.slice(entries[gap - 1].end, entries[gap].start).trim()) return null;
+          }
+          var start = removed ? entries[prefix].start : prefix ? entries[prefix - 1].end : 0;
+          var end = removed ? entries[entries.length - suffix - 1].end : start;
+          var value = current.slice(prefix, current.length - suffix).map(serialize).filter(function (text) { return text !== ""; }).join("\n\n");
+          if (!removed && value) value = (prefix ? "\n\n" : "") + value + (!prefix && suffix ? "\n\n" : "");
+          var result = source.slice(0, start) + value + source.slice(end);
+          projection.dispose();
+          return result;
+        }
         for (var n = 0; n < entries.length; n++) {
           var entry = entries[n];
-          if (entry.node !== current[n]) return null;
           var value = !observer || dirty.has(entry.node) || controlsChanged(entry) ? serialize(current[n]) : entry.rendered;
           var rendered = value, isChanged = rendered !== entry.rendered;
           if (isChanged && current[n].tagName === "TABLE") {
@@ -1074,7 +1113,7 @@
     };
   }
 
-  var api = { version: "1.5.0", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, structures: { listIndent: listIndent, listKey: listKey, tableTab: tableTab, tableKey: tableKey, paragraphKey: paragraphKey }, code: { context: codeContext, text: codeText, key: codeKey, insert: insertCodeText, reconcile: reconcileCode, highlight: highlightCode }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
+  var api = { version: "1.6.0", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, structures: { listIndent: listIndent, listKey: listKey, tableTab: tableTab, tableKey: tableKey, paragraphKey: paragraphKey }, code: { context: codeContext, text: codeText, key: codeKey, insert: insertCodeText, reconcile: reconcileCode, highlight: highlightCode }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else host.EditorCore = api;
 }(typeof window !== "undefined" ? window : this));

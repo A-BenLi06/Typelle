@@ -9,7 +9,7 @@
     {"id":"commonmark-tilde-shift-enter","source":"commonmark/120","selector":"pre","index":0,"anchor":3,"focus":3,"key":"Enter","shift":true,"targetIndex":0,"target":4,"replace":{"needle":"~~~\n<\n >\n~~~\n","after":"~~~\n<\n \n>\n~~~\n","probe":"~~~\n<\n \nX>\n~~~\n"}},
     {"id":"gfm-table-navigation","source":"gfm/extensions/1","selector":"td,th","index":2,"anchor":2,"focus":2,"key":"Tab","targetIndex":3,"target":0,"replace":{"needle":"| ghi | jkl |","after":"| ghi | jkl |","probe":"| ghi | Xjkl |"},"screenshot":true},
     {"id":"markdownit-table-navigation","source":"markdownit/tables/1","selector":"td,th","index":2,"anchor":2,"focus":2,"key":"Tab","targetIndex":3,"target":0,"replace":{"needle":"| Cell 1    | Cell 2\n| Cell 3    | Cell 4","after":"| Cell 1    | Cell 2\n| Cell 3    | Cell 4","probe":"| Cell 1 | XCell 2 |\n| Cell 3 | Cell 4 |"}},
-    {"id":"markdownit-strike-enter","source":"markdownit/strikethrough/1","selector":"p","index":0,"anchor":0,"focus":0,"key":"Enter","targetIndex":1,"target":0,"replace":{"needle":"~~Strikeout~~\n","after":"~~Strikeout~~\n","probe":"~~XStrikeout~~\n"}},
+    {"id":"markdownit-strike-enter","source":"markdownit/strikethrough/1","selector":"p","index":0,"anchor":0,"focus":0,"key":"Enter","targetIndex":1,"target":0,"replace":{"needle":"~~Strikeout~~\n","after":"~~Strikeout~~\n","probe":"~~XStrikeout~~\n"},"rawSelection":{"anchor":2,"focus":2}},
     {"id":"pandoc-hard-break-split","source":"pandoc/markdown-reader-more.txt","excerpt":"## Backslash newline\n\nhi\\\nthere\n","selector":"p","index":0,"anchor":1,"focus":1,"key":"Enter","targetIndex":1,"target":0,"replace":{"needle":"hi\\\nthere\n","after":"h\n\ni\\\nthere\n","probe":"h\n\nXi\\\nthere\n"}}
   ]
 }
