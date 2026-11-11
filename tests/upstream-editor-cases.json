@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {"id":"obsidian-code-enter","source":"obsidian/Code block.md","selector":"pre[data-lang='js']","index":0,"anchor":0,"focus":0,"key":"Enter","targetIndex":0,"target":1,"replace":{"needle":"\n\n```js\nfunction fancyAlert(arg) {","after":"\n\n```js\n\nfunction fancyAlert(arg) {","probe":"\n\n```js\n\nXfunction fancyAlert(arg) {"},"screenshot":true},
+    {"id":"obsidian-list-indent","source":"obsidian/Lists.md","selector":".md-list-block li","index":1,"anchor":3,"focus":3,"key":"Tab","targetIndex":1,"target":3,"replace":{"needle":"\n\n- Item 1\n- Item 2\n  - Item 2a\n  - Item 2b\n\n","after":"\n\n- Item 1\n  - Item 2\n    - Item 2a\n    - Item 2b\n\n","probe":"\n\n- Item 1\n  - IteXm 2\n    - Item 2a\n    - Item 2b\n\n"},"screenshot":true},
+    {"id":"obsidian-task-toggle","source":"obsidian/Task.md","action":"toggle","selector":".md-list-block input[type='checkbox']:not(:checked)","index":0,"replace":{"needle":"- [ ] this is an incomplete item","occurrence":1,"after":"- [x] this is an incomplete item"},"screenshot":true},
+    {"id":"obsidian-footnote-body-input","source":"obsidian/Footnote.md","selector":"#preview > p:not(.trailing-paragraph)","index":0,"anchor":0,"focus":0,"key":"q","targetIndex":0,"target":1,"replace":{"needle":"\n\nHere's a simple footnote,[^1]","after":"\n\nqHere's a simple footnote,[^1]","probe":"\n\nqXHere's a simple footnote,[^1]"},"screenshot":true},
+    {"id":"commonmark-backtick-enter","source":"commonmark/119","selector":"pre","index":0,"anchor":1,"focus":1,"key":"Enter","targetIndex":0,"target":2,"replace":{"needle":"```\n<\n >\n```\n","after":"```\n<\n\n >\n```\n","probe":"```\n<\nX\n >\n```\n"}},
+    {"id":"commonmark-tilde-shift-enter","source":"commonmark/120","selector":"pre","index":0,"anchor":3,"focus":3,"key":"Enter","shift":true,"targetIndex":0,"target":4,"replace":{"needle":"~~~\n<\n >\n~~~\n","after":"~~~\n<\n \n>\n~~~\n","probe":"~~~\n<\n \nX>\n~~~\n"}},
+    {"id":"gfm-table-navigation","source":"gfm/extensions/1","selector":"td,th","index":2,"anchor":2,"focus":2,"key":"Tab","targetIndex":3,"target":0,"replace":{"needle":"| ghi | jkl |","after":"| ghi | jkl |","probe":"| ghi | Xjkl |"},"screenshot":true},
+    {"id":"markdownit-table-navigation","source":"markdownit/tables/1","selector":"td,th","index":2,"anchor":2,"focus":2,"key":"Tab","targetIndex":3,"target":0,"replace":{"needle":"| Cell 1    | Cell 2\n| Cell 3    | Cell 4","after":"| Cell 1    | Cell 2\n| Cell 3    | Cell 4","probe":"| Cell 1 | XCell 2 |\n| Cell 3 | Cell 4 |"}},
+    {"id":"markdownit-strike-enter","source":"markdownit/strikethrough/1","selector":"p","index":0,"anchor":0,"focus":0,"key":"Enter","targetIndex":1,"target":0,"replace":{"needle":"~~Strikeout~~\n","after":"~~Strikeout~~\n","probe":"~~XStrikeout~~\n"}},
+    {"id":"pandoc-hard-break-split","source":"pandoc/markdown-reader-more.txt","excerpt":"## Backslash newline\n\nhi\\\nthere\n","selector":"p","index":0,"anchor":1,"focus":1,"key":"Enter","targetIndex":1,"target":0,"replace":{"needle":"hi\\\nthere\n","after":"h\n\ni\\\nthere\n","probe":"h\n\nXi\\\nthere\n"}}
+  ]
+}

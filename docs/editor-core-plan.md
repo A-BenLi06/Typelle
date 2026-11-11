@@ -44,6 +44,8 @@ Product-specific triggers and display behavior use existing settings and explici
 
 ## Remaining implementation batches
 
+The [2026-11-11 upstream sample audit](upstream-markdown-audit.md) adds concrete follow-ups from 917 inputs per adapter. Prioritize parser progress on invalid fence/reference prefixes and no-op link-title corruption, then significant code whitespace, unrelated list/link rewrites, inline transition boundaries and history selection. Sandbox display math, custom tasks and inline footnotes are compatibility gaps to resolve against the intended supported profile. The audit changed no product code and does not mark these fixes complete.
+
 | Batch | Work to finish | Focused acceptance examples |
 | --- | --- | --- |
 | Structural editing | Ranges across list depths/containers or continuation-to-item boundaries, multi-item indentation, joins across existing subtrees and mixed-structure/code selections | Forward/backward replacement across mixed lists/code/paragraphs; subtree-boundary joins and multi-item indentation; exact text, next insertion and history |

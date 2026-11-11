@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 1,
+  "description": "Pinned upstream data; retained unchanged in the ignored artifacts cache. Fetch with node tools/fetch-upstream-markdown.mjs.",
+  "files": [
+    {
+      "suite": "commonmark",
+      "revision": "0.31.2",
+      "path": "spec.json",
+      "url": "https://spec.commonmark.org/0.31.2/spec.json",
+      "sha256": "d431b29d97b6f73e69d547109cf5081578fac931e72afe95639ebe766c1b2a20",
+      "cases": 652
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Blockquote.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Blockquote.md",
+      "sha256": "a14331ae13f3fe85f31a8c7b19ece8e561f47041160fb11813614129825fc1af",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Callout.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Callout.md",
+      "sha256": "47a92d6fe03c1dbb01185a467b317321116864175150a0646e8be13fcdf62052",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Code block.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Code%20block.md",
+      "sha256": "140d6d6a4b3cae8ff1d490c965f6ccae7ad64720790516b960ce4a6c10b3542b",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Comment.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Comment.md",
+      "sha256": "b6675d30946bfbf16b5bb2519fb7ca87030119d3964e62ee7653c768637d2cd3",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Diagram.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Diagram.md",
+      "sha256": "ae63d3debf5b8b853cd3520e9a331d202a784ef46ad60ad7e543623a995f870b",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Embeds.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Embeds.md",
+      "sha256": "dcf078d86ca61f8e14a3744c4022868fe99561ae85b1165a4ae6f8c1c0c3fccb",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Emphasis.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Emphasis.md",
+      "sha256": "b3d4c77faaddc35be7928422aebcd38d8ecdbb5e4b0a267f67d689a120788b65",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Footnote.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Footnote.md",
+      "sha256": "b3d31043c50db127dd8101e24480276927f49c2a6d13669f456ba247d0b177e2",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Format your notes.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Format%20your%20notes.md",
+      "sha256": "8582f2b25a11a7be36910ff8461fdf668c72cb7d3bd0e28ddca29126b7596b23",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Heading.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Heading.md",
+      "sha256": "13eda6c9c67bdd759a13021c2a80c7ba0c4c06e6be809330a69858aef93debff",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Highlighting.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Highlighting.md",
+      "sha256": "4008ec65e19f548cd0a03db474ee48f9be634393d5884a0b4ce781f8287908cd",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Horizontal divider.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Horizontal%20divider.md",
+      "sha256": "4ad04c4aaf10b575e7397aaba308e4714d6a72757aad7cb4435963fa56f14452",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Images.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Images.md",
+      "sha256": "e639ef2fd5830d733c1c2992cb78466cce8e16627ea25d06cc7add8a40f61d43",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Inline code.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Inline%20code.md",
+      "sha256": "09386f42d5d1af162ab965e7af81f9e8fa7b1ce19ba47ac63e7db22b26ea04bd",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Internal link.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Internal%20link.md",
+      "sha256": "10022bda6a144ba086d3583fdbc904d8f866a115d3497773dd32b77904d94220",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Links.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Links.md",
+      "sha256": "61e08806721662cbf37ae3780f74c8a4060fb8ea2cdfb1228d6bebe78f1c51d0",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Lists.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Lists.md",
+      "sha256": "cbb5f1f177b899ba3d3b6e1fb8a0a1ad865bab1b0b1884f57e42b61720b94236",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Math.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Math.md",
+      "sha256": "5439cf3ab8cd987afa3660e9009b35aa6c7e49d870667a7524cbd8d10a2d8130",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Strikethrough.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Strikethrough.md",
+      "sha256": "8cd3e4ef711824c0090de96686eb38380f524208fb1484b19c172065ee3ac7d2",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Table.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Table.md",
+      "sha256": "7e5a8ad59b29610842272e3a530cf05acd5b835bd4c8d3241ce0d4242b3e0e00",
+      "cases": 1
+    },
+    {
+      "suite": "obsidian",
+      "repo": "obsidianmd/obsidian-help",
+      "revision": "24a31567c8a124aaaf95192fa49683bd35305dde",
+      "path": "Sandbox/Formatting/Task.md",
+      "url": "https://raw.githubusercontent.com/obsidianmd/obsidian-help/24a31567c8a124aaaf95192fa49683bd35305dde/Sandbox/Formatting/Task.md",
+      "sha256": "e86302b1b7c8e7d47ec980aae99bdd4792bdee88d5bbf9378c8cc8101ab737dc",
+      "cases": 1
+    },
+    {
+      "suite": "gfm",
+      "repo": "github/cmark-gfm",
+      "revision": "27d942c8b0a62d192f616e5bf3578f4b6a89e180",
+      "path": "test/extensions.txt",
+      "url": "https://raw.githubusercontent.com/github/cmark-gfm/27d942c8b0a62d192f616e5bf3578f4b6a89e180/test/extensions.txt",
+      "sha256": "a2a45e98be9fca95f564f927265a0f63beea6cae5369d1cf4bde44caa51b2a3a",
+      "cases": 30
+    },
+    {
+      "suite": "markdownit",
+      "repo": "markdown-it/markdown-it",
+      "revision": "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "path": "test/fixtures/markdown-it/commonmark_extras.txt",
+      "url": "https://raw.githubusercontent.com/markdown-it/markdown-it/a8c00d474ec9b304fad9b71c16d6fa8b4909279e/test/fixtures/markdown-it/commonmark_extras.txt",
+      "sha256": "c10b592aabcc26839e72077859d07451fd2d0ee2189edcdeeca598217b77861c",
+      "cases": 73
+    },
+    {
+      "suite": "markdownit",
+      "repo": "markdown-it/markdown-it",
+      "revision": "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "path": "test/fixtures/markdown-it/fatal.txt",
+      "url": "https://raw.githubusercontent.com/markdown-it/markdown-it/a8c00d474ec9b304fad9b71c16d6fa8b4909279e/test/fixtures/markdown-it/fatal.txt",
+      "sha256": "5d1d6981973344c15b199165e7d0bb9bde44c8f72f12e1bc02f02c9d5362045e",
+      "cases": 5
+    },
+    {
+      "suite": "markdownit",
+      "repo": "markdown-it/markdown-it",
+      "revision": "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "path": "test/fixtures/markdown-it/linkify.txt",
+      "url": "https://raw.githubusercontent.com/markdown-it/markdown-it/a8c00d474ec9b304fad9b71c16d6fa8b4909279e/test/fixtures/markdown-it/linkify.txt",
+      "sha256": "6651054d51c49492921ff401371c79a130f2632225bfd70c3d064f1f060b355f",
+      "cases": 19
+    },
+    {
+      "suite": "markdownit",
+      "repo": "markdown-it/markdown-it",
+      "revision": "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "path": "test/fixtures/markdown-it/normalize.txt",
+      "url": "https://raw.githubusercontent.com/markdown-it/markdown-it/a8c00d474ec9b304fad9b71c16d6fa8b4909279e/test/fixtures/markdown-it/normalize.txt",
+      "sha256": "a27703f5ff2066668268129d585054dfe78d6435f1f9287001f669576ebb313a",
+      "cases": 16
+    },
+    {
+      "suite": "markdownit",
+      "repo": "markdown-it/markdown-it",
+      "revision": "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "path": "test/fixtures/markdown-it/proto.txt",
+      "url": "https://raw.githubusercontent.com/markdown-it/markdown-it/a8c00d474ec9b304fad9b71c16d6fa8b4909279e/test/fixtures/markdown-it/proto.txt",
+      "sha256": "2a93fd3bbf7d10d1e56e849d4cf55e07250430530f3d6bf0d2b278085ae8df2c",
+      "cases": 2
+    },
+    {
+      "suite": "markdownit",
+      "repo": "markdown-it/markdown-it",
+      "revision": "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "path": "test/fixtures/markdown-it/smartquotes.txt",
+      "url": "https://raw.githubusercontent.com/markdown-it/markdown-it/a8c00d474ec9b304fad9b71c16d6fa8b4909279e/test/fixtures/markdown-it/smartquotes.txt",
+      "sha256": "15e4c2c138bd6a7427a1ca4ef03ca76b8fa8d5329b340472069dea41a32c7d82",
+      "cases": 19
+    },
+    {
+      "suite": "markdownit",
+      "repo": "markdown-it/markdown-it",
+      "revision": "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "path": "test/fixtures/markdown-it/strikethrough.txt",
+      "url": "https://raw.githubusercontent.com/markdown-it/markdown-it/a8c00d474ec9b304fad9b71c16d6fa8b4909279e/test/fixtures/markdown-it/strikethrough.txt",
+      "sha256": "dc875d186bc55db0e02909a3e90b72171602331e8cc24d5177b586d09592d675",
+      "cases": 15
+    },
+    {
+      "suite": "markdownit",
+      "repo": "markdown-it/markdown-it",
+      "revision": "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "path": "test/fixtures/markdown-it/tables.txt",
+      "url": "https://raw.githubusercontent.com/markdown-it/markdown-it/a8c00d474ec9b304fad9b71c16d6fa8b4909279e/test/fixtures/markdown-it/tables.txt",
+      "sha256": "81b5b1bc2956d478e715bf68e1ba7851bc45469674899cb9e4180ad7f020bf29",
+      "cases": 38
+    },
+    {
+      "suite": "markdownit",
+      "repo": "markdown-it/markdown-it",
+      "revision": "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "path": "test/fixtures/markdown-it/typographer.txt",
+      "url": "https://raw.githubusercontent.com/markdown-it/markdown-it/a8c00d474ec9b304fad9b71c16d6fa8b4909279e/test/fixtures/markdown-it/typographer.txt",
+      "sha256": "baea97d5211dee4031ce99313f76d05751c433d05c98e65eb8b398d2113a2c22",
+      "cases": 12
+    },
+    {
+      "suite": "markdownit",
+      "repo": "markdown-it/markdown-it",
+      "revision": "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "path": "test/fixtures/markdown-it/xss.txt",
+      "url": "https://raw.githubusercontent.com/markdown-it/markdown-it/a8c00d474ec9b304fad9b71c16d6fa8b4909279e/test/fixtures/markdown-it/xss.txt",
+      "sha256": "8333c873487c0e470dab14f673e0c5064670ae440bb453f5a42ed6f57c80bf21",
+      "cases": 13
+    },
+    {
+      "suite": "pandoc",
+      "repo": "jgm/pandoc",
+      "revision": "a78ad45a7b4e71048cee3e7799450d9f5f03837b",
+      "path": "test/markdown-reader-more.txt",
+      "url": "https://raw.githubusercontent.com/jgm/pandoc/a78ad45a7b4e71048cee3e7799450d9f5f03837b/test/markdown-reader-more.txt",
+      "sha256": "ddeaba9aaf046465a452df6c432fbea5aa2db438c5b27996cd0209108ec08fd2",
+      "cases": 1
+    },
+    {
+      "suite": "pandoc",
+      "repo": "jgm/pandoc",
+      "revision": "a78ad45a7b4e71048cee3e7799450d9f5f03837b",
+      "path": "test/tables.markdown",
+      "url": "https://raw.githubusercontent.com/jgm/pandoc/a78ad45a7b4e71048cee3e7799450d9f5f03837b/test/tables.markdown",
+      "sha256": "c7d4a2455fcff0700eb3fcc935917a48101ad4307d97cca0e4d6ddb418bd53e2",
+      "cases": 1
+    }
+  ]
+}

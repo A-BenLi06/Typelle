@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {"id":"repro/invalid-backtick-fence","source":"commonmark/138","markdown":"``` ```\n","html":"<p><code> </code></p>\n"},
+    {"id":"repro/incomplete-reference","source":"commonmark/195","markdown":"[x]:\n","html":"<p>[x]:</p>\n"},
+    {"id":"repro/indented-code-space","source":"obsidian/Code block.md","markdown":"    value \n","html":"<pre><code>value \n</code></pre>\n"},
+    {"id":"repro/empty-link-target","source":"obsidian/Task.md","markdown":"[link]()\n","html":"<p><a href=\"\">link</a></p>\n"},
+    {"id":"repro/emphasis-leading-space","source":"commonmark/351","markdown":"a * foo*\n","html":"<p>a * foo*</p>\n"},
+    {"id":"repro/multiline-code-span","source":"commonmark/121","markdown":"`a\nb`\n","html":"<p><code>a b</code></p>\n"}
+  ]
+}

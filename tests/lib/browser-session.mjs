@@ -89,7 +89,12 @@ export async function withBrowser(root, run) {
   } finally {
     if (socket) { socket.onclose = null; socket.close(); }
     if (browser && browser.exitCode === null && browser.pid) {
-      const exited = new Promise(resolve => browser.once('exit', resolve)); browser.kill();
+      const exited = new Promise(resolve => browser.once('exit', resolve));
+      // A renderer stuck in application JavaScript can survive killing only
+      // chrome.exe on Windows. This PID is the browser spawned for this test;
+      // terminate its descendants as well, never an unrelated browser session.
+      if (process.platform === 'win32') childProcess.spawnSync('taskkill', ['/PID', String(browser.pid), '/T', '/F'], {stdio:'ignore',windowsHide:true});
+      else browser.kill();
       await bounded(exited, 5000, 'Browser cleanup').catch(() => {});
     }
     if (server) await new Promise(resolve => server.close(resolve));
