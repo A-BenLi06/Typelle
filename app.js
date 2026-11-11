@@ -3555,8 +3555,11 @@
         continue;
       }
 
-      var paragraph = [];
-      while (i < lines.length && lines[i].trim() && !(paragraph.length && getSetextHeadingLevel(lines[i])) && !isBlockStarter(lines, i)) {
+      // Every recognized block has already consumed its opener. The remaining
+      // line starts a paragraph; only subsequent lines can interrupt it.
+      var paragraph = [line];
+      i += 1;
+      while (i < lines.length && lines[i].trim() && !definitions.skipLines[i] && !getSetextHeadingLevel(lines[i]) && !isBlockStarter(lines, i)) {
         paragraph.push(lines[i]);
         i += 1;
       }
@@ -3975,19 +3978,9 @@
   }
 
   function renderParagraph(lines, references, footnotes, renderContext) {
-    var softBr = !(state.settings && state.settings.showBr === false);
-    var parts = [];
-    (lines || []).forEach(function (line, index) {
-      var hardBreak = index < lines.length - 1 ? getMarkdownHardBreakKind(line) : "";
-      var text = hardBreak ? stripMarkdownHardBreak(line, hardBreak) : maybeUnicodePunct(line);
-      parts.push(renderInline(text, references, footnotes, renderContext));
-      if (index < lines.length - 1) {
-        parts.push(hardBreak
-          ? "<br data-md-hard-break=\"" + hardBreak + "\">"
-          : (softBr ? "<br data-md-soft-break=\"true\">" : " "));
-      }
-    });
-    return "<p>" + parts.join("") + "</p>";
+    var softBreaks = !(state.settings && state.settings.showBr === false);
+    var source = (lines || []).map(maybeUnicodePunct).join("\n");
+    return "<p>" + renderInline(source, references, footnotes, renderContext, softBreaks) + "</p>";
   }
 
   function getMarkdownHardBreakKind(line) {
@@ -4250,7 +4243,7 @@
     return renderQuoteBlocks(normalizeDefinitionBody(text).split("\n"), references, footnotes, { preserveSoftBreaks: true });
   }
 
-  function renderInline(source, references, footnotes, renderContext) {
+  function renderInline(source, references, footnotes, renderContext, softBreaks) {
     var stash = [];
     function hold(html) {
       var token = "\u0000" + stash.length + "\u0000";
@@ -4333,10 +4326,11 @@
     var text = holdCodeSpansAndMath(source);
     function renderInlineLabel(label) {
       var content = holdRawInlineMath(String(label || ""));
+      content = replaceMarkdownHtmlEntityTokens(content, hold);
       content = replaceEscapedMarkdownPunctuation(content, hold);
       content = content.replace(/\*\*([^*]+)\*\*/g, "<strong data-md-strong-marker=\"**\">$1</strong>");
       content = replaceMarkdownUnderscoreStrongTokens(content);
-      content = content.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em data-md-em-marker=\"*\">$2</em>");
+      content = content.replace(/(^|[^*])\*([^\s*](?:[^*]*[^\s*])?)\*/g, "$1<em data-md-em-marker=\"*\">$2</em>");
       content = replaceMarkdownUnderscoreEmphasisTokens(content);
       content = content.replace(/~~([^~]+)~~/g, "<del>$1</del>");
       if (state.settings && state.settings.syntaxHighlight !== false) content = content.replace(/==([^=]+)==/g, "<mark>$1</mark>");
@@ -4349,9 +4343,18 @@
       return resolveHeldTokens(content);
     }
 
+    if (softBreaks !== undefined) {
+      var inlineLines = text.split("\n");
+      text = inlineLines.map(function (line, index) {
+        if (index === inlineLines.length - 1) return line;
+        var hardBreak = getMarkdownHardBreakKind(line);
+        return (hardBreak ? stripMarkdownHardBreak(line, hardBreak) : line) + hold(hardBreak
+          ? '<br data-md-hard-break="' + hardBreak + '">'
+          : softBreaks ? '<br data-md-soft-break="true">' : " ");
+      }).join("");
+    }
     text = replaceSafeInlineHtmlTokens(text, hold);
     text = replaceMarkdownAngleAutolinkTokens(text, hold);
-    text = replaceMarkdownHtmlEntityTokens(text, hold);
     text = replaceMarkdownReferenceImageTokens(text, references, hold);
     text = replaceMarkdownResourceTokens(text, "![", function (alt, payload) {
       var parsed = parseMarkdownLinkPayload(payload);
@@ -4362,10 +4365,11 @@
     });
     text = replaceMarkdownResourceTokens(text, "[", function (label, payload) {
       var parsed = parseMarkdownLinkPayload(payload);
-      var safe = sanitizeUrl(parsed.destination) || "#";
+      var safe = parsed.destination === "" ? "" : sanitizeUrl(parsed.destination) || "#";
       return hold("<a href=\"" + safe + "\" title=\"" + escapeAttr(parsed.title || "") + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + renderInlineLabel(label) + "</a>");
     });
     text = replaceMarkdownReferenceTokens(text, references, hold, renderInlineLabel);
+    text = replaceMarkdownHtmlEntityTokens(text, hold);
     text = replaceEscapedMarkdownPunctuation(text, hold);
     text = text.replace(/!\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, function (_, target, alias) {
       return hold(renderWikiEmbedHtml(target, alias));
@@ -4407,7 +4411,7 @@
     });
     text = text.replace(/\*\*([^*]+)\*\*/g, "<strong data-md-strong-marker=\"**\">$1</strong>");
     text = replaceMarkdownUnderscoreStrongTokens(text);
-    text = text.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em data-md-em-marker=\"*\">$2</em>");
+    text = text.replace(/(^|[^*])\*([^\s*](?:[^*]*[^\s*])?)\*/g, "$1<em data-md-em-marker=\"*\">$2</em>");
     text = replaceMarkdownUnderscoreEmphasisTokens(text);
     text = text.replace(/~~([^~]+)~~/g, "<del>$1</del>");
     if (state.settings && state.settings.syntaxHighlight !== false) text = text.replace(/==([^=]+)==/g, "<mark>$1</mark>");
@@ -4849,16 +4853,24 @@
     return -1;
   }
 
+  function decodeMarkdownAttribute(value) {
+    // Remove the renderer's HTML escaping, then decode Markdown escapes and
+    // entities once. Escaped ampersands must not become entity syntax again.
+    return decodeHtmlText(value).replace(/\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])|&(?:#[xX][0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]+);/g, function (match, punctuation) {
+      return punctuation === undefined ? decodeHtmlText(match) : punctuation;
+    });
+  }
+
   function parseMarkdownLinkPayload(payload) {
     var text = String(payload || "").trim();
     var title = "";
     var titleMatch = text.match(/^(.*?)\s+(?:&quot;([\s\S]*)&quot;|&#39;([\s\S]*)&#39;|\(([^()]*)\))\s*$/);
     if (titleMatch) {
       text = titleMatch[1].trim();
-      title = titleMatch[2] || titleMatch[3] || titleMatch[4] || "";
+      title = decodeMarkdownAttribute(titleMatch[2] || titleMatch[3] || titleMatch[4] || "");
     }
     return {
-      destination: normalizeMarkdownLinkDestination(text),
+      destination: normalizeMarkdownLinkDestination(decodeMarkdownAttribute(text)),
       title: title,
     };
   }
@@ -5065,13 +5077,13 @@
   function isBlockStarter(lines, index) {
     var line = lines[index] || "";
     return Boolean(parseMarkdownAtxHeading(line)) ||
-      /^(```|~~~)/.test(line) ||
+      Boolean(parseMarkdownFenceStart(line)) ||
       isMarkdownCommentStart(line) ||
       isMarkdownHtmlBlockStart(line) ||
       /^\$\$\s*$/.test(line.trim()) ||
       /^>/.test(line) ||
       isMarkdownListLine(line) ||
-      /^\[\^?[^\]]+]:/.test(line) ||
+      Boolean(parseMarkdownReferenceDefinition(line)) ||
       Boolean(parseMarkdownThematicBreak(line)) ||
       isTableStart(lines, index);
   }
@@ -5753,7 +5765,6 @@
   function createMarkdownLink(label, url, title) {
     var text = normalizeMarkdownInlineText(label || "link") || "link";
     var href = normalizeMarkdownDestination(url || "");
-    if (!href) return text;
     var cleanTitle = normalizeMarkdownTitle(title || "");
     return cleanTitle
       ? "[" + text + "](" + href + " \"" + cleanTitle + "\")"
@@ -12015,7 +12026,7 @@
   }
 
   function normalizeMarkdownTitle(value) {
-    return String(value || "").replace(/[\r\n"]+/g, "'").replace(/\s+/g, " ").trim();
+    return String(value || "").replace(/\r\n?|\n/g, " ").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   }
 
   function normalizeMarkdownLabel(value) {
@@ -12214,7 +12225,7 @@
   }
 
   function appendPreservedMarkdownDefinitions(markdown, parse) {
-    var result = String(markdown || "").replace(/\s+$/g, "");
+    var result = String(markdown || "").replace(/\n+$/g, "");
     var existing = collectMarkdownDefinitions(result.split("\n"), 0);
     var referenceUses = collectMarkdownReferenceUses(result);
     var additions = [];
