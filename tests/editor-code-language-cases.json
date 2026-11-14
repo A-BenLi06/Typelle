@@ -1356,6 +1356,56 @@
       "after": "```csharp\nvar path = @\"a\\\"{};\n```",
       "probe": "```csharp\nvar path = @\"a\\\"{X};\n```",
       "target": 17
+    },
+    {
+      "id": "hill-r40-regex-brace-class",
+      "key": "Enter",
+      "markdown": "```js\nconst value = /{[/]/;\n```",
+      "anchor": 21,
+      "focus": 21,
+      "after": "```js\nconst value = /{[/]/;\n\n```",
+      "probe": "```js\nconst value = /{[/]/;\nX\n```",
+      "target": 22
+    },
+    {
+      "id": "hill-r40-regex-paren-class",
+      "key": "Enter",
+      "markdown": "```js\nconst value = /[(]/;\n```",
+      "anchor": 20,
+      "focus": 20,
+      "after": "```js\nconst value = /[(]/;\n\n```",
+      "probe": "```js\nconst value = /[(]/;\nX\n```",
+      "target": 21
+    },
+    {
+      "id": "hill-r40-division-call",
+      "key": "Enter",
+      "markdown": "```js\nconst value = total / fn(\n```",
+      "anchor": 25,
+      "focus": 25,
+      "after": "```js\nconst value = total / fn(\n    \n```",
+      "probe": "```js\nconst value = total / fn(\n    X\n```",
+      "target": 30
+    },
+    {
+      "id": "hill-r40-typescript-return-regex",
+      "key": "Enter",
+      "markdown": "```ts\nreturn /[(]/;\n```",
+      "anchor": 13,
+      "focus": 13,
+      "after": "```ts\nreturn /[(]/;\n\n```",
+      "probe": "```ts\nreturn /[(]/;\nX\n```",
+      "target": 14
+    },
+    {
+      "id": "hill-r40-postfix-division-call",
+      "key": "Enter",
+      "markdown": "```js\nconst value = total++ / fn(\n```",
+      "anchor": 27,
+      "focus": 27,
+      "after": "```js\nconst value = total++ / fn(\n    \n```",
+      "probe": "```js\nconst value = total++ / fn(\n    X\n```",
+      "target": 32
     }
   ]
 }

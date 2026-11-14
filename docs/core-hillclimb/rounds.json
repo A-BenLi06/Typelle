@@ -434,6 +434,17 @@
       "beforeState": "8861cd2b96f1afe6eb8a5053ccb1db1b2d446edfd97f8e30054a5a23fa1ea529",
       "candidateState": "a3c875fbc18ca8a100aacff4cbb6f5460a0b55dc94286804b3c80cba5ca6ec6e",
       "retainedState": "a3c875fbc18ca8a100aacff4cbb6f5460a0b55dc94286804b3c80cba5ca6ec6e"
+    },
+    {
+      "round": 40,
+      "utc": "2026-11-14T21:47:03.124950+00:00",
+      "hypothesis": "JavaScript and TypeScript regex literals must mask character-class delimiters without hiding division-expression continuations.",
+      "decision": "accepted",
+      "beforeScore": 20,
+      "candidateScore": 30,
+      "beforeState": "a3c875fbc18ca8a100aacff4cbb6f5460a0b55dc94286804b3c80cba5ca6ec6e",
+      "candidateState": "c1b218fc8c82de5d208b4001d3f773e594cdc47b6375e7c51bdf3fc19b494e13",
+      "retainedState": "c1b218fc8c82de5d208b4001d3f773e594cdc47b6375e7c51bdf3fc19b494e13"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

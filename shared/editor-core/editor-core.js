@@ -752,6 +752,7 @@
     if (language === "rust") quotes = "\""; // Apostrophes also introduce lifetimes.
     if (language === "plaintext" || codeLanguageCatalog.languages.indexOf(language) < 0) { kind = "plain"; lineComment = blockStart = blockEnd = ""; }
     return { language: language, kind: kind, quotes: quotes, escape: escape, lineComment: lineComment, blockStart: blockStart, blockEnd: blockEnd,
+      regexpLiterals: /^(javascript|typescript)$/.test(language),
       nestedComments: /^(rust|ocaml|sml|fsharp|haskell|elm)$/.test(language) || /^(nim|julia)$/.test(kind),
       html: /^(html|htm|xhtml|vue)$/.test(raw) };
   }
@@ -774,8 +775,15 @@
     walk(container, ""); return { code: code, comments: comments };
   }
 
+  function regexpMayStart(code) {
+    var previous = code.replace(/\s+$/, ""), last = previous.charAt(previous.length - 1);
+    if (!previous || /[({\[=,:;!?&|*%^~<>]/.test(last)) return true;
+    if (last === "+" || last === "-") return previous.charAt(previous.length - 2) !== last;
+    return /(?:^|[^\w.$])(?:return|throw|case|yield|await|void|typeof|delete|new|in|instanceof|of|else|do)$/.test(previous);
+  }
+
   function fallbackCodeMask(text, position, policy) {
-    var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", rawString = false, activeRaw = false, doubledQuote = false, commentDepth = 0, templates = [], i = 0;
+    var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", rawString = false, activeRaw = false, doubledQuote = false, regexp = false, regexpClass = false, commentDepth = 0, templates = [], i = 0;
     while (i < text.length) {
       if (i === position) { inactive = mode; activeCloser = closer; activeRaw = rawString; }
       var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false;
@@ -786,15 +794,20 @@
         else if (closer !== "\n" && text.slice(i, i + closer.length) === closer) { size = closer.length; if (--commentDepth === 0) { mode = ""; closer = ""; } }
       } else if (mode === "string") {
         if (ch === policy.escape && !rawString) size = Math.min(2, text.length - i);
+        else if (regexp && ch === "[") regexpClass = true;
+        else if (regexp && ch === "]") regexpClass = false;
+        else if (regexp && ch === "/" && !regexpClass) { mode = ""; closer = ""; regexp = false; }
         else if (doubledQuote && ch === closer && text.charAt(i + 1) === closer) size = 2;
         else if (closer === "\x60" && /^(javascript|typescript)$/.test(policy.language) && ch === "$" && text.charAt(i + 1) === "{") {
           templates.push({ depth: 1 }); size = 2; templateOpen = true; mode = ""; closer = "";
         }
-        else if (text.slice(i, i + closer.length) === closer) { size = closer.length; mode = ""; closer = ""; }
+        else if (!regexp && text.slice(i, i + closer.length) === closer) { size = closer.length; mode = ""; closer = ""; }
       } else if (policy.blockStart && text.slice(i, i + policy.blockStart.length) === policy.blockStart) {
         mode = "comment"; closer = policy.blockEnd; size = policy.blockStart.length; commentDepth = 1;
       } else if (policy.lineComment && text.slice(i, i + policy.lineComment.length) === policy.lineComment) {
         mode = "comment"; closer = "\n"; size = policy.lineComment.length;
+      } else if (policy.regexpLiterals && ch === "/" && regexpMayStart(code)) {
+        mode = "string"; closer = "/"; rawString = false; doubledQuote = false; regexp = true; regexpClass = false;
       } else if (rawMatch) {
         mode = "string"; closer = '"' + rawMatch[1]; rawString = true; doubledQuote = false; size = rawMatch[0].length;
       } else if (policy.language === "rust" && ch === "'" && /^'(?:\\(?:u\{[0-9A-Fa-f_]+\}|x[0-9A-Fa-f]{2}|[^\r\n])|[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\r\n'\\])'/.test(text.slice(i))) {
@@ -822,7 +835,7 @@
 
   function codeLexicalState(context, position, policy) {
     var text = context.text, cached = codeHighlights.get(context.pre), mask, inactive = "", closingQuote = "";
-    if (host.hljs && host.hljs.getLanguage(policy.language)) {
+    if (!policy.regexpLiterals && host.hljs && host.hljs.getLanguage(policy.language)) {
       try {
         if (cached && cached.source === text && cached.language === policy.language) mask = cached.tokens;
         if (!mask) {
