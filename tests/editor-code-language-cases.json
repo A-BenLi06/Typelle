@@ -1306,6 +1306,36 @@
       "after": "```rust\nlet value = br##\"a\"{\n\nbody\"##;\n```",
       "probe": "```rust\nlet value = br##\"a\"{\nX\nbody\"##;\n```",
       "target": 21
+    },
+    {
+      "id": "hill-r37-ocaml-nested-comment",
+      "key": "(",
+      "markdown": "```ocaml\n(* outer (* inner *) still  *)\n```",
+      "anchor": 27,
+      "focus": 27,
+      "after": "```ocaml\n(* outer (* inner *) still ( *)\n```",
+      "probe": "```ocaml\n(* outer (* inner *) still (X *)\n```",
+      "target": 28
+    },
+    {
+      "id": "hill-r37-rust-nested-comment",
+      "key": "(",
+      "markdown": "```rust\n/* outer /* inner */ still  */\n```",
+      "anchor": 27,
+      "focus": 27,
+      "after": "```rust\n/* outer /* inner */ still ( */\n```",
+      "probe": "```rust\n/* outer /* inner */ still (X */\n```",
+      "target": 28
+    },
+    {
+      "id": "hill-r37-julia-nested-comment",
+      "key": "(",
+      "markdown": "```julia\n#= outer #= inner =# still  =#\n```",
+      "anchor": 27,
+      "focus": 27,
+      "after": "```julia\n#= outer #= inner =# still ( =#\n```",
+      "probe": "```julia\n#= outer #= inner =# still (X =#\n```",
+      "target": 28
     }
   ]
 }

@@ -752,6 +752,7 @@
     if (language === "rust") quotes = "\""; // Apostrophes also introduce lifetimes.
     if (language === "plaintext" || codeLanguageCatalog.languages.indexOf(language) < 0) { kind = "plain"; lineComment = blockStart = blockEnd = ""; }
     return { language: language, kind: kind, quotes: quotes, escape: escape, lineComment: lineComment, blockStart: blockStart, blockEnd: blockEnd,
+      nestedComments: /^(rust|ocaml|sml|fsharp|haskell|elm)$/.test(language) || /^(nim|julia)$/.test(kind),
       html: /^(html|htm|xhtml|vue)$/.test(raw) };
   }
 
@@ -774,14 +775,15 @@
   }
 
   function fallbackCodeMask(text, position, policy) {
-    var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", rawString = false, activeRaw = false, templates = [], i = 0;
+    var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", rawString = false, activeRaw = false, commentDepth = 0, templates = [], i = 0;
     while (i < text.length) {
       if (i === position) { inactive = mode; activeCloser = closer; activeRaw = rawString; }
       var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false;
       var rawMatch = policy.language === "rust" && !/[\w\u00c0-\uffff]/.test(text.charAt(i - 1)) && /^(?:br|r)(#*)"/.exec(text.slice(i));
       if (mode === "comment") {
         if (closer === "\n" && ch === "\n") { mode = ""; closer = ""; }
-        else if (closer !== "\n" && text.slice(i, i + closer.length) === closer) { size = closer.length; mode = ""; closer = ""; }
+        else if (closer !== "\n" && policy.nestedComments && text.slice(i, i + policy.blockStart.length) === policy.blockStart) { commentDepth++; size = policy.blockStart.length; }
+        else if (closer !== "\n" && text.slice(i, i + closer.length) === closer) { size = closer.length; if (--commentDepth === 0) { mode = ""; closer = ""; } }
       } else if (mode === "string") {
         if (ch === policy.escape && !rawString) size = Math.min(2, text.length - i);
         else if (closer === "\x60" && /^(javascript|typescript)$/.test(policy.language) && ch === "$" && text.charAt(i + 1) === "{") {
@@ -789,7 +791,7 @@
         }
         else if (text.slice(i, i + closer.length) === closer) { size = closer.length; mode = ""; closer = ""; }
       } else if (policy.blockStart && text.slice(i, i + policy.blockStart.length) === policy.blockStart) {
-        mode = "comment"; closer = policy.blockEnd; size = policy.blockStart.length;
+        mode = "comment"; closer = policy.blockEnd; size = policy.blockStart.length; commentDepth = 1;
       } else if (policy.lineComment && text.slice(i, i + policy.lineComment.length) === policy.lineComment) {
         mode = "comment"; closer = "\n"; size = policy.lineComment.length;
       } else if (rawMatch) {
@@ -813,7 +815,7 @@
       i += size;
     }
     if (position === text.length) { inactive = mode; activeCloser = closer; activeRaw = rawString; }
-    return { code: code, comments: comments, inactive: inactive, rawString: inactive === "string" && activeRaw,
+    return { code: code, comments: comments, inactive: inactive, rawString: inactive === "string" && activeRaw, blockComment: inactive === "comment" && activeCloser !== "\n",
       closingQuote: inactive === "string" && activeCloser && text.slice(position, position + activeCloser.length) === activeCloser ? activeCloser.charAt(0) : "" };
   }
 
@@ -846,9 +848,10 @@
       } catch (_) { mask = null; }
     }
     if (!mask) { mask = fallbackCodeMask(text, position, policy); inactive = mask.inactive; closingQuote = mask.closingQuote; }
-    else if (policy.language === "rust") {
+    else if (policy.language === "rust" || policy.nestedComments) {
       var rawState = fallbackCodeMask(text, position, policy);
       if (rawState.rawString) { inactive = rawState.inactive; closingQuote = rawState.closingQuote; }
+      if (policy.nestedComments && rawState.blockComment) { mask = rawState; inactive = "comment"; closingQuote = ""; }
     }
     var stack = [];
     for (var i = 0; i < position; i++) {
