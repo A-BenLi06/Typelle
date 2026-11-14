@@ -38,6 +38,17 @@
       "beforeState": "7609dee6d4a6421eee43fb165e1ee54d4089b976ef78d7515db0d1d60cbbdea0",
       "candidateState": "952a12879c198772ae5b6b0e62cbbe3c6bce9149dc5c1c3db8ca759fe0f82d6c",
       "retainedState": "952a12879c198772ae5b6b0e62cbbe3c6bce9149dc5c1c3db8ca759fe0f82d6c"
+    },
+    {
+      "round": 4,
+      "utc": "2026-11-14T20:08:51.477758+00:00",
+      "hypothesis": "Assigning an empty Makefile recipe-prefix value restores standard tab indentation rather than retaining an older custom prefix.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "952a12879c198772ae5b6b0e62cbbe3c6bce9149dc5c1c3db8ca759fe0f82d6c",
+      "candidateState": "9387229e85a8ff8ed576ef9b8ff1e75628d90ef9c87fdfffe282cd51535940c0",
+      "retainedState": "9387229e85a8ff8ed576ef9b8ff1e75628d90ef9c87fdfffe282cd51535940c0"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

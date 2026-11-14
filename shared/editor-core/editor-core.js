@@ -846,10 +846,10 @@
 
   function codeIndentUnit(text, indent, width, policy, position) {
     if (policy.kind === "make") {
-      var before = text.slice(0, position), declarations = /^\.RECIPEPREFIX[ \t]*[:?+]?=[ \t]*(\S)/gm;
-      var match, recipePrefix = "\t";
-      while ((match = declarations.exec(before))) recipePrefix = match[1];
-      return recipePrefix;
+      var before = text.slice(0, position), declarations = /^\.RECIPEPREFIX[ \t]*[:?+]?=[ \t]*([^\n]*)/gm;
+      var match, recipeValue = "";
+      while ((match = declarations.exec(before))) recipeValue = match[1];
+      return recipeValue.charAt(0) || "\t";
     }
     var whitespace = indent || (/^(\t+)[^\S\n]*\S/m.exec(text) || ["", ""])[1];
     return whitespace && /^\t+$/.test(whitespace) ? "\t" : new Array(width + 1).join(" ");

@@ -1,0 +1,179 @@
+{
+  "round": 4,
+  "hypothesis": "Assigning an empty Makefile recipe-prefix value restores standard tab indentation rather than retaining an older custom prefix.",
+  "neighbor": "Recognize empty assignment values and keep the declared value separate from the effective default-tab prefix.",
+  "fixtures": [
+    "tests/editor-code-language-cases.json",
+    "tests/editor-code-cases.json",
+    "tests/editor-source-code-cases.json",
+    "tests/run-editor-code-logic.mjs",
+    "tests/run-editor-code.mjs",
+    "tests/run-editor-source-code.mjs",
+    "tests/run-editor-core-unit.mjs",
+    "tools/core-hillclimb.py"
+  ],
+  "checks": [
+    {
+      "id": "target-policy",
+      "kind": "target",
+      "runner": "tests/run-editor-code-logic.mjs",
+      "resultFile": "artifacts/editor-code/logic.json",
+      "cases": [
+        "hill-r04-make-reset-enter",
+        "hill-r04-make-reset-tab"
+      ],
+      "env": {
+        "EDITOR_CODE_LOGIC_CASE": "hill-r04-make-reset-enter,hill-r04-make-reset-tab"
+      }
+    },
+    {
+      "id": "target-rendered",
+      "kind": "target",
+      "runner": "tests/run-editor-code.mjs",
+      "resultFile": "artifacts/editor-code/replay.json",
+      "cases": [
+        "hill-r04-make-reset-enter",
+        "hill-r04-make-reset-tab"
+      ],
+      "env": {
+        "EDITOR_CODE_CASE": "hill-r04-make-reset-enter,hill-r04-make-reset-tab"
+      }
+    },
+    {
+      "id": "target-source",
+      "kind": "target",
+      "runner": "tests/run-editor-source-code.mjs",
+      "resultFile": "artifacts/editor-code/source.json",
+      "cases": [
+        "hill-r04-make-reset-enter",
+        "hill-r04-make-reset-tab"
+      ],
+      "env": {
+        "EDITOR_SOURCE_CODE_CASE": "hill-r04-make-reset-enter,hill-r04-make-reset-tab"
+      }
+    },
+    {
+      "id": "guard-transactions",
+      "kind": "guard",
+      "runner": "tests/run-editor-core-unit.mjs",
+      "passMarker": "PASS editor core:"
+    },
+    {
+      "id": "guard-policies",
+      "kind": "guard",
+      "runner": "tests/run-editor-code-logic.mjs",
+      "resultFile": "artifacts/editor-code/logic.json",
+      "cases": [
+        "pair-js-brace",
+        "pair-cpp-parenthesis",
+        "pair-csharp-array",
+        "pair-python-quote",
+        "pair-js-template",
+        "pair-powershell-brace",
+        "pair-lisp-paren",
+        "pair-rust-lifetime-literal",
+        "pair-disabled",
+        "pair-cpp-angle-operator",
+        "pair-js-comment-literal",
+        "pair-python-comment-literal",
+        "pair-lua-comment-literal",
+        "pair-sql-comment-literal",
+        "pair-xml-comment-literal",
+        "pair-go-raw-string-literal",
+        "pair-rust-raw-string-literal",
+        "pair-js-interpolation",
+        "pair-js-skip-closer",
+        "pair-python-skip-quote",
+        "pair-delete-empty-braces",
+        "pair-delete-empty-quotes",
+        "pair-escaped-quote-literal",
+        "pair-string-bracket-literal",
+        "indent-rust-open-brace",
+        "indent-js-spaced-pair",
+        "indent-json-array",
+        "indent-css-block",
+        "indent-python-suite",
+        "indent-python-configured",
+        "indent-python-trailing-comment",
+        "indent-python-string-colon",
+        "indent-python-triple-string",
+        "indent-python-terminator",
+        "indent-yaml-key",
+        "indent-yaml-inline-value",
+        "indent-yaml-quoted-value",
+        "indent-ruby-block",
+        "indent-ruby-string-keyword",
+        "indent-ruby-end",
+        "indent-lua-block",
+        "indent-lua-comment-keyword",
+        "indent-bash-block",
+        "indent-bash-string-keyword",
+        "indent-powershell-comment",
+        "indent-html-pair",
+        "indent-html-void-tag",
+        "indent-xml-tag",
+        "indent-xml-self-closing",
+        "indent-rust-tabs",
+        "indent-existing-body",
+        "indent-shift-enter",
+        "indent-close-brace",
+        "indent-string-brace",
+        "indent-comment-brace",
+        "pair-wrap-backward-range",
+        "indent-coffee-arrow",
+        "indent-coffee-suite",
+        "pair-coffee-comment",
+        "indent-nim-procedure",
+        "indent-nim-suite",
+        "pair-nim-comment",
+        "indent-julia-function",
+        "indent-julia-end",
+        "pair-julia-comment",
+        "indent-yaml-scalar",
+        "indent-yaml-folded",
+        "indent-sql-begin",
+        "indent-sql-comment",
+        "indent-basic-sub",
+        "indent-basic-comment",
+        "indent-fsharp-arrow",
+        "pair-fsharp-comment",
+        "indent-haskell-do",
+        "pair-ocaml-comment",
+        "indent-make-target",
+        "indent-make-recipe",
+        "indent-make-prefix",
+        "pair-after-block-comment",
+        "indent-after-block-comment",
+        "pair-unknown-language",
+        "pair-before-identifier",
+        "indent-python-inline-suite",
+        "pair-inner-quote-literal",
+        "pair-inner-template-quote-literal",
+        "pair-sml-comment",
+        "hill-r01-python-return-call",
+        "hill-r01-python-return-array",
+        "hill-r02-make-future-enter",
+        "hill-r02-make-future-tab",
+        "hill-r03-make-latest-enter",
+        "hill-r03-make-latest-tab"
+      ],
+      "env": {
+        "EDITOR_CODE_LOGIC_CASE": "pair-js-brace,pair-cpp-parenthesis,pair-csharp-array,pair-python-quote,pair-js-template,pair-powershell-brace,pair-lisp-paren,pair-rust-lifetime-literal,pair-disabled,pair-cpp-angle-operator,pair-js-comment-literal,pair-python-comment-literal,pair-lua-comment-literal,pair-sql-comment-literal,pair-xml-comment-literal,pair-go-raw-string-literal,pair-rust-raw-string-literal,pair-js-interpolation,pair-js-skip-closer,pair-python-skip-quote,pair-delete-empty-braces,pair-delete-empty-quotes,pair-escaped-quote-literal,pair-string-bracket-literal,indent-rust-open-brace,indent-js-spaced-pair,indent-json-array,indent-css-block,indent-python-suite,indent-python-configured,indent-python-trailing-comment,indent-python-string-colon,indent-python-triple-string,indent-python-terminator,indent-yaml-key,indent-yaml-inline-value,indent-yaml-quoted-value,indent-ruby-block,indent-ruby-string-keyword,indent-ruby-end,indent-lua-block,indent-lua-comment-keyword,indent-bash-block,indent-bash-string-keyword,indent-powershell-comment,indent-html-pair,indent-html-void-tag,indent-xml-tag,indent-xml-self-closing,indent-rust-tabs,indent-existing-body,indent-shift-enter,indent-close-brace,indent-string-brace,indent-comment-brace,pair-wrap-backward-range,indent-coffee-arrow,indent-coffee-suite,pair-coffee-comment,indent-nim-procedure,indent-nim-suite,pair-nim-comment,indent-julia-function,indent-julia-end,pair-julia-comment,indent-yaml-scalar,indent-yaml-folded,indent-sql-begin,indent-sql-comment,indent-basic-sub,indent-basic-comment,indent-fsharp-arrow,pair-fsharp-comment,indent-haskell-do,pair-ocaml-comment,indent-make-target,indent-make-recipe,indent-make-prefix,pair-after-block-comment,indent-after-block-comment,pair-unknown-language,pair-before-identifier,indent-python-inline-suite,pair-inner-quote-literal,pair-inner-template-quote-literal,pair-sml-comment,hill-r01-python-return-call,hill-r01-python-return-array,hill-r02-make-future-enter,hill-r02-make-future-tab,hill-r03-make-latest-enter,hill-r03-make-latest-tab"
+      }
+    },
+    {
+      "id": "guard-keyboard",
+      "kind": "guard",
+      "runner": "tests/run-editor-code.mjs",
+      "resultFile": "artifacts/editor-code/replay.json",
+      "cases": [
+        "hill-r03-make-latest-enter",
+        "hill-r02-make-future-tab",
+        "indent-make-prefix"
+      ],
+      "env": {
+        "EDITOR_CODE_CASE": "hill-r03-make-latest-enter,hill-r02-make-future-tab,indent-make-prefix"
+      }
+    }
+  ]
+}
