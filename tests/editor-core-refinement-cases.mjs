@@ -31,6 +31,20 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r18-typing-boundary-disposal-isolation',
+    expected: { text: 'bold', prevented: false, inputs: 0 },
+    run(h) {
+      const root = h.root('<p><strong>bold</strong></p>');
+      const first = h.own(EditorCore.create({ root, sourceAdapter: { read: () => root.textContent } }));
+      EditorCore.selection.afterInline(root, root.querySelector('strong')); first.dispose();
+      let inputs = 0;
+      h.own(EditorCore.create({ root, sourceAdapter: { read: () => root.textContent, didInput() { inputs++; } } }));
+      const event = new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', cancelable: true, bubbles: true });
+      root.dispatchEvent(event);
+      return { text: root.textContent, prevented: event.defaultPrevented, inputs };
+    }
+  },
+  {
     id: 'hill-r17-canceled-input-ownership',
     expected: {
       canceledBefore: { text: 'bold', inputs: 0 }, canceledKey: { text: 'bold', inputs: 0 },

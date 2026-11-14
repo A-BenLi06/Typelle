@@ -1427,6 +1427,7 @@
         try { flush("boundary"); }
         finally {
           disposed = true; clearTimeout(timer);
+          typingBoundaries.delete(root); autoPair = createAutoPairs(root);
           removers.forEach(function (remove) { remove(); });
           var projection = sourceProjections.get(root); if (projection) projection.dispose();
           disposing = false;
