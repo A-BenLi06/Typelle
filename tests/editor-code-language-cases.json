@@ -1539,6 +1539,26 @@
       "after": "```csharp\nvar text = @\"a\"\"\"b\";\n```",
       "probe": "```csharp\nvar text = @\"a\"X\"\"b\";\n```",
       "target": 15
+    },
+    {
+      "id": "hill-r44-ruby-inline-class",
+      "key": "Enter",
+      "markdown": "```ruby\nclass Example; end\n```",
+      "anchor": 18,
+      "focus": 18,
+      "after": "```ruby\nclass Example; end\n\n```",
+      "probe": "```ruby\nclass Example; end\nX\n```",
+      "target": 19
+    },
+    {
+      "id": "hill-r44-ruby-inline-method",
+      "key": "Enter",
+      "markdown": "```ruby\n    def answer; 42; end\n```",
+      "anchor": 23,
+      "focus": 23,
+      "after": "```ruby\n    def answer; 42; end\n    \n```",
+      "probe": "```ruby\n    def answer; 42; end\n    X\n```",
+      "target": 28
     }
   ]
 }

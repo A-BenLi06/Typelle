@@ -478,6 +478,17 @@
       "beforeState": "8140a99996d96bf2b2f108ff73e71b286c44c0a843e5f423d9621c5065df822c",
       "candidateState": "a4e904e3151fcc7ff8185d1e514935d7e68bdff595455eaba54fd0362f1dc54d",
       "retainedState": "a4e904e3151fcc7ff8185d1e514935d7e68bdff595455eaba54fd0362f1dc54d"
+    },
+    {
+      "round": 44,
+      "utc": "2026-11-14T22:23:57.937626+00:00",
+      "hypothesis": "Ruby blocks completed by end on their opening line must retain surrounding indentation.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "a4e904e3151fcc7ff8185d1e514935d7e68bdff595455eaba54fd0362f1dc54d",
+      "candidateState": "e87acb8658d36b1c5749a4150e4540ea743f564268ef6e90d0db0b1170729a6c",
+      "retainedState": "e87acb8658d36b1c5749a4150e4540ea743f564268ef6e90d0db0b1170729a6c"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
