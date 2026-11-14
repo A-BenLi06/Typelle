@@ -467,6 +467,17 @@
       "beforeState": "acd52094f79de5648c6ed5e51331dc91e3baa004eeb53b92203e8eb64cf13c87",
       "candidateState": "8140a99996d96bf2b2f108ff73e71b286c44c0a843e5f423d9621c5065df822c",
       "retainedState": "8140a99996d96bf2b2f108ff73e71b286c44c0a843e5f423d9621c5065df822c"
+    },
+    {
+      "round": 43,
+      "utc": "2026-11-14T22:03:51.930019+00:00",
+      "hypothesis": "PowerShell single-quoted strings treat backticks literally and doubled quotes as content; closer traversal must distinguish those escapes from actual string terminators.",
+      "decision": "accepted",
+      "beforeScore": 14,
+      "candidateScore": 36,
+      "beforeState": "8140a99996d96bf2b2f108ff73e71b286c44c0a843e5f423d9621c5065df822c",
+      "candidateState": "a4e904e3151fcc7ff8185d1e514935d7e68bdff595455eaba54fd0362f1dc54d",
+      "retainedState": "a4e904e3151fcc7ff8185d1e514935d7e68bdff595455eaba54fd0362f1dc54d"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

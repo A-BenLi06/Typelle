@@ -783,9 +783,13 @@
   }
 
   function fallbackCodeMask(text, position, policy) {
-    var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", rawString = false, activeRaw = false, doubledQuote = false, regexp = false, regexpClass = false, commentDepth = 0, templates = [], i = 0;
+    var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", rawString = false, activeRaw = false, doubledQuote = false, canClose = false, regexp = false, regexpClass = false, commentDepth = 0, templates = [], i = 0;
     while (i < text.length) {
-      if (i === position) { inactive = mode; activeCloser = closer; activeRaw = rawString; }
+      if (i === position) {
+        inactive = mode; activeCloser = closer; activeRaw = rawString;
+        canClose = mode === "string" && text.slice(i, i + closer.length) === closer &&
+          (!doubledQuote || text.charAt(i + 1) !== closer) && (!regexp || !regexpClass);
+      }
       var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false;
       var rawMatch = policy.language === "rust" && !/[\w\u00c0-\uffff]/.test(text.charAt(i - 1)) && /^(?:br|r)(#*)"/.exec(text.slice(i));
       if (mode === "comment") {
@@ -813,7 +817,7 @@
       } else if (policy.language === "rust" && ch === "'" && /^'(?:\\(?:u\{[0-9A-Fa-f_]+\}|x[0-9A-Fa-f]{2}|[^\r\n])|[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\r\n'\\])'/.test(text.slice(i))) {
         mode = "string"; closer = "'"; rawString = false; doubledQuote = false;
       } else if (policy.quotes.indexOf(ch) >= 0) {
-        mode = "string"; closer = ch; doubledQuote = policy.language === "cs" && ch === '"' && text.charAt(i - 1) === "@";
+        mode = "string"; closer = ch; doubledQuote = policy.language === "cs" && ch === '"' && text.charAt(i - 1) === "@" || policy.language === "powershell" && ch === "'";
         rawString = doubledQuote || policy.language === "go" && ch === "\x60" || policy.kind === "shell" && ch === "'" && text.charAt(i - 1) !== "$";
         if (policy.kind === "python" && text.slice(i, i + 3) === ch + ch + ch) { closer = ch + ch + ch; size = 3; }
       } else if (templates.length) {
@@ -826,12 +830,12 @@
       var part = text.slice(i, i + size);
       code += mode && !activePart ? part.replace(/[^\n]/g, " ") : part;
       comments += part.replace(/[^\n]/g, mode === "comment" ? "c" : " ");
-      if (i < position && i + size > position) { inactive = templateOpen ? "string" : mode; activeCloser = templateOpen ? "\x60" : closer; activeRaw = rawString; }
+      if (i < position && i + size > position) { inactive = templateOpen ? "string" : mode; activeCloser = templateOpen ? "\x60" : closer; activeRaw = rawString; canClose = false; }
       i += size;
     }
     if (position === text.length) { inactive = mode; activeCloser = closer; activeRaw = rawString; }
     return { code: code, comments: comments, inactive: inactive, rawString: inactive === "string" && activeRaw, blockComment: inactive === "comment" && activeCloser !== "\n",
-      closingQuote: inactive === "string" && activeCloser && text.slice(position, position + activeCloser.length) === activeCloser ? activeCloser.charAt(0) : "" };
+      closingQuote: canClose ? activeCloser.charAt(0) : "" };
   }
 
   function codeLexicalState(context, position, policy) {
@@ -863,7 +867,7 @@
       } catch (_) { mask = null; }
     }
     if (!mask) { mask = fallbackCodeMask(text, position, policy); inactive = mask.inactive; closingQuote = mask.closingQuote; rawString = mask.rawString; }
-    else if (/^(rust|cs|go)$/.test(policy.language) || policy.kind === "shell" || policy.nestedComments) {
+    else if (/^(rust|cs|go|powershell)$/.test(policy.language) || policy.kind === "shell" || policy.nestedComments) {
       var rawState = fallbackCodeMask(text, position, policy);
       if (rawState.rawString) { inactive = rawState.inactive; closingQuote = rawState.closingQuote; rawString = true; }
       if (policy.nestedComments && rawState.blockComment) { mask = rawState; inactive = "comment"; closingQuote = ""; }

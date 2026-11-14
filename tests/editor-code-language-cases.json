@@ -1478,6 +1478,67 @@
       "after": "```bash\necho 'a\\'{}\n```",
       "probe": "```bash\necho 'a\\'{X}\n```",
       "target": 10
+    },
+    {
+      "id": "hill-r43-powershell-single-close-paren",
+      "key": "(",
+      "markdown": "```ps1\n'a`'\n```",
+      "anchor": 4,
+      "focus": 4,
+      "after": "```ps1\n'a`'()\n```",
+      "probe": "```ps1\n'a`'(X)\n```",
+      "target": 5
+    },
+    {
+      "id": "hill-r43-powershell-single-close-brace",
+      "key": "{",
+      "markdown": "```ps1\n'a`'\n```",
+      "anchor": 4,
+      "focus": 4,
+      "after": "```ps1\n'a`'{}\n```",
+      "probe": "```ps1\n'a`'{X}\n```",
+      "target": 5
+    },
+    {
+      "id": "hill-r43-powershell-single-closer",
+      "key": "'",
+      "unchanged": true,
+      "markdown": "```ps1\n'a`'\n```",
+      "anchor": 3,
+      "focus": 3,
+      "after": "```ps1\n'a`'\n```",
+      "probe": "```ps1\n'a`'X\n```",
+      "target": 4
+    },
+    {
+      "id": "hill-r43-powershell-doubled-context",
+      "key": "(",
+      "markdown": "```ps1\n'a'' b'\n```",
+      "anchor": 3,
+      "focus": 3,
+      "after": "```ps1\n'a'(' b'\n```",
+      "probe": "```ps1\n'a'(X' b'\n```",
+      "target": 4
+    },
+    {
+      "id": "hill-r43-powershell-doubled-quote",
+      "key": "'",
+      "markdown": "```ps1\n'a'' b'\n```",
+      "anchor": 2,
+      "focus": 2,
+      "after": "```ps1\n'a''' b'\n```",
+      "probe": "```ps1\n'a'X'' b'\n```",
+      "target": 3
+    },
+    {
+      "id": "hill-r43-csharp-doubled-quote",
+      "key": "\"",
+      "markdown": "```csharp\nvar text = @\"a\"\"b\";\n```",
+      "anchor": 14,
+      "focus": 14,
+      "after": "```csharp\nvar text = @\"a\"\"\"b\";\n```",
+      "probe": "```csharp\nvar text = @\"a\"X\"\"b\";\n```",
+      "target": 15
     }
   ]
 }
