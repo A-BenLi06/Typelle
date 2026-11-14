@@ -49,6 +49,17 @@
       "beforeState": "952a12879c198772ae5b6b0e62cbbe3c6bce9149dc5c1c3db8ca759fe0f82d6c",
       "candidateState": "9387229e85a8ff8ed576ef9b8ff1e75628d90ef9c87fdfffe282cd51535940c0",
       "retainedState": "9387229e85a8ff8ed576ef9b8ff1e75628d90ef9c87fdfffe282cd51535940c0"
+    },
+    {
+      "round": 5,
+      "utc": "2026-11-14T20:16:25.222785+00:00",
+      "hypothesis": "Makefile recipe-prefix values must ignore unescaped comments while preserving an escaped literal hash character.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 18,
+      "beforeState": "9387229e85a8ff8ed576ef9b8ff1e75628d90ef9c87fdfffe282cd51535940c0",
+      "candidateState": "6fbecbdd054a34d02c4c567633588fcfa314f6d3b7fc50aef63f5fcee6eb9957",
+      "retainedState": "6fbecbdd054a34d02c4c567633588fcfa314f6d3b7fc50aef63f5fcee6eb9957"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

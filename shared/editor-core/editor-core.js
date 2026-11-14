@@ -844,11 +844,32 @@
     return { code: mask.code, inactive: inactive, closingQuote: closingQuote, stack: stack };
   }
 
+  function makeRecipeValue(raw) {
+    var value = "", index = 0;
+    while (index < raw.length) {
+      var ch = raw.charAt(index);
+      if (ch === "#") break;
+      if (ch === "\\") {
+        var start = index;
+        while (raw.charAt(index) === "\\") index++;
+        var count = index - start;
+        if (raw.charAt(index) === "#") {
+          value += new Array(Math.floor(count / 2) + 1).join("\\");
+          if (count % 2) { value += "#"; index++; continue; }
+          break;
+        }
+        value += raw.slice(start, index); continue;
+      }
+      value += ch; index++;
+    }
+    return value;
+  }
+
   function codeIndentUnit(text, indent, width, policy, position) {
     if (policy.kind === "make") {
       var before = text.slice(0, position), declarations = /^\.RECIPEPREFIX[ \t]*[:?+]?=[ \t]*([^\n]*)/gm;
       var match, recipeValue = "";
-      while ((match = declarations.exec(before))) recipeValue = match[1];
+      while ((match = declarations.exec(before))) recipeValue = makeRecipeValue(match[1]);
       return recipeValue.charAt(0) || "\t";
     }
     var whitespace = indent || (/^(\t+)[^\S\n]*\S/m.exec(text) || ["", ""])[1];

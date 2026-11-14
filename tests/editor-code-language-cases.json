@@ -951,6 +951,36 @@
       "after": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX :=    \ntarget:\n\t\n```",
       "probe": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX :=    \ntarget:\n\tX\n```",
       "target": 48
+    },
+    {
+      "id": "hill-r05-make-comment-reset",
+      "key": "Enter",
+      "markdown": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX = # restore default\ntarget:\n```",
+      "anchor": 59,
+      "focus": 59,
+      "after": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX = # restore default\ntarget:\n\t\n```",
+      "probe": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX = # restore default\ntarget:\n\tX\n```",
+      "target": 61
+    },
+    {
+      "id": "hill-r05-make-comment-tab",
+      "key": "Tab",
+      "markdown": "```make\n.RECIPEPREFIX = # ordinary comment\ntarget:\n\n```",
+      "anchor": 43,
+      "focus": 43,
+      "after": "```make\n.RECIPEPREFIX = # ordinary comment\ntarget:\n\t\n```",
+      "probe": "```make\n.RECIPEPREFIX = # ordinary comment\ntarget:\n\tX\n```",
+      "target": 44
+    },
+    {
+      "id": "hill-r05-make-escaped-hash",
+      "key": "Enter",
+      "markdown": "```makefile\n.RECIPEPREFIX = \\#\ntarget:\n```",
+      "anchor": 26,
+      "focus": 26,
+      "after": "```makefile\n.RECIPEPREFIX = \\#\ntarget:\n#\n```",
+      "probe": "```makefile\n.RECIPEPREFIX = \\#\ntarget:\n#X\n```",
+      "target": 28
     }
   ]
 }
