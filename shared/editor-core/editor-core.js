@@ -901,7 +901,7 @@
       if (yamlScalar && lexical.code.charAt(lineStart + yamlScalar.index) !== ":") yamlScalar = null;
       var increase = policy.kind === "python" && /^(?:async\s+)?(?:def|class|if|elif|else|for|while|try|except|finally|with|match|case)\b.*:\s*$/.test(active) ||
         policy.kind === "coffee" && (/^(?:class|if|unless|else|try|catch|finally|for|while|switch|when)\b/.test(active) || /(?:->|=>)\s*$/.test(active)) ||
-        policy.kind === "nim" && (/^(?:if|elif|else|for|while|case|of|try|except|finally|block)\b.*:\s*$/.test(active) || /^(?:proc|func|method|iterator|template|macro)\b.*=\s*$/.test(active)) ||
+        policy.kind === "nim" && (/^(?:if|elif|else|for|while|case|of|try|except|finally|block)\b.*:\s*$/.test(active) || /^(?:proc|func|method|iterator|template|macro)\b.*=\s*$/.test(active) || /^(?:var|let|const|type)\s*$/.test(active)) ||
         policy.kind === "julia" && (/^(?:(?:mutable\s+)?struct|module|baremodule|function|macro|for|while|if|elseif|else|try|catch|finally|begin|let|quote)\b/.test(active) || /\bdo\b[^;]*$/.test(active) && !/\bend\b/.test(active) || /\bfunction\s*\(/.test(active) && !/\bend\s*;?$/.test(active)) ||
         policy.kind === "yaml" && (/:\s*(?:#.*)?$/.test(prefix) && /:$/.test(active) || !!yamlScalar) ||
         policy.kind === "ruby" && (/^(?:class|module|def|if|unless|case|when|while|for|until|begin|else|elsif)\b/.test(active) || /\bdo(?:\s*\|[^|]*\|)?\s*$/.test(active)) ||

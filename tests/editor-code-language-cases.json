@@ -1194,6 +1194,27 @@
       "after": "```ocaml\nlet x = begin\n    value\n    end\n\n```",
       "probe": "```ocaml\nlet x = begin\n    value\n    end\nX\n```",
       "target": 32
+    },
+    {
+      "id": "hill-r32-nim-var-section",
+      "key": "Enter",
+      "markdown": "```nim\nvar # mutable declarations\n```",
+      "anchor": 26,
+      "focus": 26,
+      "after": "```nim\nvar # mutable declarations\n    \n```",
+      "probe": "```nim\nvar # mutable declarations\n    X\n```",
+      "target": 31
+    },
+    {
+      "id": "hill-r32-nim-type-section",
+      "key": "Enter",
+      "indentSize": 2,
+      "markdown": "```nim\ntype\n```",
+      "anchor": 4,
+      "focus": 4,
+      "after": "```nim\ntype\n  \n```",
+      "probe": "```nim\ntype\n  X\n```",
+      "target": 7
     }
   ]
 }
