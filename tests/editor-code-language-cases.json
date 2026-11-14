@@ -1001,6 +1001,16 @@
       "after": "``` HTML {1}\n<DIV>\n    \n</div>\n```",
       "probe": "``` HTML {1}\n<DIV>\n    X\n</div>\n```",
       "target": 10
+    },
+    {
+      "id": "hill-r22-fence-envelope-spelling",
+      "key": "Enter",
+      "markdown": "~~~ js  \n{}\n~~~",
+      "anchor": 1,
+      "focus": 1,
+      "after": "~~~ js  \n{\n    \n}\n~~~",
+      "probe": "~~~ js  \n{\n    X\n}\n~~~",
+      "target": 6
     }
   ]
 }

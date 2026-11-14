@@ -236,6 +236,17 @@
       "beforeState": "c67f1207357c46e079457fcedc54ff8a072da2d3fa78f1c7ee1e1d6b81329d60",
       "candidateState": "6eea4889a557f0dc28291818c76fbcf6545b799aef9322beaaace8c14d5a02be",
       "retainedState": "c67f1207357c46e079457fcedc54ff8a072da2d3fa78f1c7ee1e1d6b81329d60"
+    },
+    {
+      "round": 22,
+      "utc": "2026-11-14T20:44:27.183107+00:00",
+      "hypothesis": "Fence-info dialect resolution and source preservation must both hold when editing HTML options or whitespace-decorated code fences.",
+      "decision": "accepted",
+      "beforeScore": 10,
+      "candidateScore": 18,
+      "beforeState": "c67f1207357c46e079457fcedc54ff8a072da2d3fa78f1c7ee1e1d6b81329d60",
+      "candidateState": "66d652736e71acd4e7e976e12aae1da997786910f93ac7e734389072f4a6348d",
+      "retainedState": "66d652736e71acd4e7e976e12aae1da997786910f93ac7e734389072f4a6348d"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

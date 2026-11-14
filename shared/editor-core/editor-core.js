@@ -714,15 +714,20 @@
     return applyCodeEdit(root, context, context.text.slice(0, start) + text + context.text.slice(end), start + text.length, start + text.length);
   }
 
+  function codeLanguageName(info) {
+    var match = String(info || "").trim().match(/^([A-Za-z0-9_+#.-]+)/);
+    return match ? match[1].toLowerCase() : "plaintext";
+  }
+
   function codeLanguage(info) {
-    var match = String(info || "").trim().match(/^([A-Za-z0-9_+#.-]+)/), name = match ? match[1].toLowerCase() : "plaintext";
+    var name = codeLanguageName(info);
     var aliases = codeLanguageCatalog.aliases;
     if (Object.prototype.hasOwnProperty.call(aliases, name)) return aliases[name];
     return Object.prototype.hasOwnProperty.call(codeLanguageAliases, name) ? codeLanguageAliases[name] : name;
   }
 
   function codePolicy(info) {
-    var raw = String(info || "").toLowerCase(), language = codeLanguage(raw);
+    var raw = codeLanguageName(info), language = codeLanguage(raw);
     var kind = "braces", lineComment = "//", blockStart = "/*", blockEnd = "*/", quotes = "\"'", escape = "\\";
     if (language === "python") { kind = "python"; lineComment = "#"; blockStart = blockEnd = ""; }
     else if (language === "coffeescript") { kind = "coffee"; lineComment = "#"; blockStart = "###"; blockEnd = "###"; }
@@ -1288,6 +1293,17 @@
             // Body edits do not rewrite unchanged header/align source spelling.
             for (var headerLine = 0; headerLine < 2; headerLine++) if (beforeLines[headerLine] === afterLines[headerLine] && rawLines[headerLine] !== undefined) afterLines[headerLine] = rawLines[headerLine];
             value = afterLines.join("\n");
+          }
+          if (isChanged && current[n].tagName === "PRE") {
+            var beforeCodeLines = entry.rendered.split("\n"), afterCodeLines = value.split("\n"), rawCodeLines = source.slice(entry.start, entry.end).split("\n");
+            // Editing the body retains source fence spelling when the adapter's
+            // canonical info and markers have not themselves been edited.
+            if (/^[ \t]*(?:`{3,}|~{3,})/.test(beforeCodeLines[0])) {
+              if (beforeCodeLines[0] === afterCodeLines[0]) afterCodeLines[0] = rawCodeLines[0];
+              var oldClose = beforeCodeLines.length - 1, newClose = afterCodeLines.length - 1, rawClose = rawCodeLines.length - 1;
+              if (beforeCodeLines[oldClose] === afterCodeLines[newClose] && /^[ \t]*(?:`{3,}|~{3,})[ \t]*$/.test(rawCodeLines[rawClose])) afterCodeLines[newClose] = rawCodeLines[rawClose];
+              value = afterCodeLines.join("\n");
+            }
           }
           replacements.push({ start: entry.start, end: entry.end, value: value, rendered: rendered, changed: isChanged });
           if (isChanged) changed = true;
