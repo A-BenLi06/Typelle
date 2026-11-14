@@ -31,6 +31,28 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r17-canceled-input-ownership',
+    expected: {
+      canceledBefore: { text: 'bold', inputs: 0 }, canceledKey: { text: 'bold', inputs: 0 },
+      normalBefore: { text: 'boldx', inputs: 1 }, normalKey: { text: 'boldx', inputs: 1 }
+    },
+    run(h) {
+      function input(type, cancel) {
+        const root = h.root('<p><strong>bold</strong></p>'); let inputs = 0;
+        if (cancel) root.addEventListener(type, event => event.preventDefault(), true);
+        h.own(EditorCore.create({ root, sourceAdapter: { read: () => root.textContent, didInput() { inputs++; } } }));
+        EditorCore.selection.afterInline(root, root.querySelector('strong'));
+        const event = type === 'beforeinput'
+          ? new InputEvent(type, { inputType: 'insertText', data: 'x', cancelable: true, bubbles: true })
+          : new KeyboardEvent(type, { key: 'x', cancelable: true, bubbles: true });
+        root.dispatchEvent(event);
+        return { text: root.textContent, inputs };
+      }
+      return { canceledBefore: input('beforeinput', true), canceledKey: input('keydown', true),
+        normalBefore: input('beforeinput', false), normalKey: input('keydown', false) };
+    }
+  },
+  {
     id: 'hill-r16-callback-disposal-boundaries',
     expected: { beforeEdit: [false, 0], beforeCommit: [false, 0], during: [false, 0, false, 'old'] },
     run(h) {

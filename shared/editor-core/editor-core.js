@@ -1379,7 +1379,7 @@
     }, true);
     function plainInput(text, event) {
       var boundary = typingBoundaries.get(root), selection = root.ownerDocument.defaultView.getSelection();
-      if (composing(event) || !selection || !selection.rangeCount) return false;
+      if (event.defaultPrevented || composing(event) || !selection || !selection.rangeCount) return false;
       if (root.isContentEditable && codeContext(root)) {
         dispatch("code-input", function () {
           insertCodeText(root, text);

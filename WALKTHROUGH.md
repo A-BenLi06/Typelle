@@ -599,3 +599,9 @@
 - done: Candidate accepted. Mutating editor APIs must abort if disposal begins during an adapter/commit callback, and must recheck lifecycle after callbacks. Neighbor: Gate dispatch before and after callback boundaries, and gate pairing/adoption while disposal is in progress. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r16-callback-disposal-boundaries. Retained shared-state SHA-256 b23176b9d8290d5de15a5e71f277ea4bacc65de1443704948caa4fa9a74ec4f1. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Dispatch aborts after callback disposal, and disposal-in-progress rejects dispatch, pairing and adoption. Existing transaction and composition guards pass.
 - next: Continue the requested hill climb at round 17/50.
 
+### WT-075 · 2026-11-14T20:34:48Z · Core hill climb round 17: Respect canceled events at the shared input ingress
+- agent: shared-editor
+- local: 2026-11-15 04:34:48 +0800
+- done: Candidate accepted. Canceled beforeinput and fallback keydown events must not execute a second editor input transaction. Neighbor: Refuse already-canceled events in the shared plain-input ingress, preserving normal event routing. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r17-canceled-input-ownership. Retained shared-state SHA-256 b2d819c6acb8d057229c98d8ed439be5d0a51d6f0d043e52a8e9cee64835ee3e. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Synthetic beforeinput and keydown cancellation preserve source and produce no adapter input; ordinary input and adapter keyboard guards still pass.
+- next: Continue the requested hill climb at round 18/50.
+

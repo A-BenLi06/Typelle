@@ -181,6 +181,17 @@
       "beforeState": "e206f60b004008c7213216f6b2327ac45b222c5fef908c84871d36bb3e2b6e24",
       "candidateState": "b23176b9d8290d5de15a5e71f277ea4bacc65de1443704948caa4fa9a74ec4f1",
       "retainedState": "b23176b9d8290d5de15a5e71f277ea4bacc65de1443704948caa4fa9a74ec4f1"
+    },
+    {
+      "round": 17,
+      "utc": "2026-11-14T20:34:48.110122+00:00",
+      "hypothesis": "Canceled beforeinput and fallback keydown events must not execute a second editor input transaction.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 2,
+      "beforeState": "b23176b9d8290d5de15a5e71f277ea4bacc65de1443704948caa4fa9a74ec4f1",
+      "candidateState": "b2d819c6acb8d057229c98d8ed439be5d0a51d6f0d043e52a8e9cee64835ee3e",
+      "retainedState": "b2d819c6acb8d057229c98d8ed439be5d0a51d6f0d043e52a8e9cee64835ee3e"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
