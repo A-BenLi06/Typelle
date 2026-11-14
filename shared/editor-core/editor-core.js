@@ -883,7 +883,7 @@
         /^(ruby|julia)$/.test(policy.kind) && /^end\b/.test(active) || policy.kind === "lua" && /^(?:end|until)\b/.test(active) ||
         policy.kind === "shell" && /^(?:fi|done|esac)\b/.test(active) || policy.kind === "sql" && /^END\b/i.test(active) ||
         policy.kind === "basic" && /^(?:END\b|NEXT\b|LOOP\b|WEND\b)/i.test(active);
-      if (decrease) nextIndent = indent.slice(0, Math.max(0, indent.length - (indent.slice(-1) === "\t" ? 1 : width)));
+      if (decrease && !open) nextIndent = indent.slice(0, Math.max(0, indent.length - (indent.slice(-1) === "\t" ? 1 : width)));
       if (policy.kind === "make" && prefix.charAt(0) === unit) nextIndent = unit;
       if (policy.kind === "markup") {
         var tag = /<([A-Za-z][\w:.-]*)(?:\s[^<>]*)?>\s*$/.exec(active);
@@ -1390,7 +1390,7 @@
     };
   }
 
-  var api = { version: "1.7.0", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, structures: { listIndent: listIndent, listKey: listKey, tableTab: tableTab, tableKey: tableKey, paragraphKey: paragraphKey }, code: { language: codeLanguage, context: codeContext, text: codeText, edit: planCodeEdit, key: codeKey, insert: insertCodeText, reconcile: reconcileCode, reconcileInput: reconcileCodeInput, highlight: highlightCode }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
+  var api = { version: "1.8.0", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, structures: { listIndent: listIndent, listKey: listKey, tableTab: tableTab, tableKey: tableKey, paragraphKey: paragraphKey }, code: { language: codeLanguage, context: codeContext, text: codeText, edit: planCodeEdit, key: codeKey, insert: insertCodeText, reconcile: reconcileCode, reconcileInput: reconcileCodeInput, highlight: highlightCode }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else host.EditorCore = api;
 }(typeof window !== "undefined" ? window : this));

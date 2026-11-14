@@ -871,6 +871,26 @@
       "after": "```ml\n(* note { *)\n```",
       "target": 9,
       "probe": "```ml\n(* note {X *)\n```"
+    },
+    {
+      "id": "hill-r01-python-return-call",
+      "markdown": "```py\n    return fn(\n```",
+      "anchor": 14,
+      "focus": 14,
+      "key": "Enter",
+      "after": "```py\n    return fn(\n        \n```",
+      "target": 23,
+      "probe": "```py\n    return fn(\n        X\n```"
+    },
+    {
+      "id": "hill-r01-python-return-array",
+      "markdown": "```python\n    return [\n```",
+      "anchor": 12,
+      "focus": 12,
+      "key": "Enter",
+      "after": "```python\n    return [\n        \n```",
+      "target": 21,
+      "probe": "```python\n    return [\n        X\n```"
     }
   ]
 }

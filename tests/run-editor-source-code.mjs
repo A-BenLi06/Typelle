@@ -33,7 +33,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, windowsVirtualKeyCode: code, modifiers });
   }
   for (const test of cases) {
-    const result = { id: test.id, mode: 'source' };
+    const result = { id: test.id, mode: 'source', passed: false };
     const bodyStart = test.bodyStart ?? test.markdown.indexOf('\n') + 1;
     const observe = () => invoke(function (start) {
       var input = document.getElementById('markdownInput'), backward = input.selectionDirection === 'backward';

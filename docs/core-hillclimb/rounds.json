@@ -5,6 +5,18 @@
     "Typora": "5eb421c",
     "Obsidian": "0719ea4"
   },
-  "rounds": [],
+  "rounds": [
+    {
+      "round": 1,
+      "utc": "2026-11-14T19:52:02.082634+00:00",
+      "hypothesis": "A Python terminating statement that opens a multiline expression must keep delimiter continuation indentation instead of applying statement outdent.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b",
+      "candidateState": "8fa44d62efb22078c681e674a836557c084f68da67e16100b76b63cc9941e421",
+      "retainedState": "8fa44d62efb22078c681e674a836557c084f68da67e16100b76b63cc9941e421"
+    }
+  ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
 }

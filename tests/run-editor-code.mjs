@@ -76,7 +76,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     await send('Input.dispatchKeyEvent', {type:'keyUp', key, windowsVirtualKeyCode:code, modifiers});
   }
   for (const test of cases) {
-    const result = {id:test.id};
+    const result = {id:test.id,passed:false};
     try {
       await evaluate(`(() => {
         const source = document.getElementById('markdownInput'); source.value = ${JSON.stringify(test.markdown)};
