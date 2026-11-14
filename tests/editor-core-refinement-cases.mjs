@@ -31,6 +31,37 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r39-code-planner-composition',
+    expected: { composing: null, keyCode: null, which: null, normal: 'value = ()', original: 'value = ' },
+    run(h) {
+      const root = h.root('<pre data-lang="js"></pre>'), pre = root.firstChild;
+      EditorCore.code.reconcile(pre, 'value = '); EditorCore.selection.place(root, pre, 8);
+      const context = EditorCore.code.context(root), options = { autoPair: true };
+      function plan(flags) { return EditorCore.code.edit(context, { key: '(', ...flags }, options)?.text ?? null; }
+      return { composing: plan({ isComposing: true }), keyCode: plan({ keyCode: 229 }),
+        which: plan({ which: 229 }), normal: plan({}), original: EditorCore.code.text(pre) };
+    }
+  },
+  {
+    id: 'hill-r39-code-navigation-composition',
+    expected: {
+      composing: { handled: false, structure: 'PRE', text: 'value' },
+      keyCode: { handled: false, structure: 'PRE', text: 'value' },
+      which: { handled: false, structure: 'PRE', text: 'value' },
+      normal: { handled: true, structure: 'PRE,P', text: 'value' }
+    },
+    run(h) {
+      function navigate(flags) {
+        const root = h.root('<pre data-lang="js"></pre>'), pre = root.firstChild;
+        EditorCore.code.reconcile(pre, 'value'); EditorCore.selection.place(root, pre, 5);
+        const result = EditorCore.code.key(root, { key: 'Enter', ctrlKey: true, ...flags }, { autoPair: true });
+        return { handled: !!result, structure: Array.from(root.children).map(node => node.tagName).join(','), text: EditorCore.code.text(pre) };
+      }
+      return { composing: navigate({ isComposing: true }), keyCode: navigate({ keyCode: 229 }),
+        which: navigate({ which: 229 }), normal: navigate({}) };
+    }
+  },
+  {
     id: 'hill-r20-highlight-dom-cache',
     expected: { first: true, stable: true, repaired: true, keyword: 'a', source: 'a\nb', calls: 2, stableCalls: 1, caret: 1 },
     run(h) {

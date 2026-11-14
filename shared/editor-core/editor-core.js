@@ -961,7 +961,12 @@
     return { start: start, end: end, insertion: insertion, offset: offset };
   }
 
+  function isCompositionEvent(event) {
+    return !!(event && (event.isComposing || event.keyCode === 229 || event.which === 229));
+  }
+
   function codeKey(root, event, options) {
+    if (isCompositionEvent(event)) return null;
     if (event.key.length !== 1 && !/^(Enter|Tab|Backspace|Delete|ArrowUp|ArrowDown)$/.test(event.key) || event.altKey) return null;
     var context = codeContext(root);
     if (!context) return null;
@@ -987,7 +992,7 @@
   }
 
   function planCodeEdit(context, event, options) {
-    if (!event.key || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.keyCode === 229 ||
+    if (!event.key || event.altKey || event.ctrlKey || event.metaKey || isCompositionEvent(event) ||
         event.key.length !== 1 && !/^(Enter|Tab|Backspace|Delete)$/.test(event.key)) return null;
     var text = context.text, start = Math.min(context.anchor, context.focus), end = Math.max(context.anchor, context.focus);
     function finish(value, anchor, focus) { return { changed: value !== text, text: value, anchor: anchor, focus: focus }; }
@@ -1406,7 +1411,7 @@
       finally { depth--; flush(reason); }
     }
     function composing(event) {
-      return composition.active || composition.pending || !!(event && (event.isComposing || event.keyCode === 229 || event.which === 229));
+      return composition.active || composition.pending || isCompositionEvent(event);
     }
     listen("compositionstart", function () {
       flush("boundary");

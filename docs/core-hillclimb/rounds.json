@@ -423,6 +423,17 @@
       "beforeState": "a4aef2bcceec7140d13dc158cc4aef1cfd687ea8f8aae6723dcf17c3536de704",
       "candidateState": "8861cd2b96f1afe6eb8a5053ccb1db1b2d446edfd97f8e30054a5a23fa1ea529",
       "retainedState": "8861cd2b96f1afe6eb8a5053ccb1db1b2d446edfd97f8e30054a5a23fa1ea529"
+    },
+    {
+      "round": 39,
+      "utc": "2026-11-14T21:39:09.680444+00:00",
+      "hypothesis": "All public code-editing entry points must defer composition input before planning edits or navigating out of a code block, including legacy which=229 events.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 4,
+      "beforeState": "8861cd2b96f1afe6eb8a5053ccb1db1b2d446edfd97f8e30054a5a23fa1ea529",
+      "candidateState": "a3c875fbc18ca8a100aacff4cbb6f5460a0b55dc94286804b3c80cba5ca6ec6e",
+      "retainedState": "a3c875fbc18ca8a100aacff4cbb6f5460a0b55dc94286804b3c80cba5ca6ec6e"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
