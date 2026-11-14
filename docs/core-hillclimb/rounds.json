@@ -489,6 +489,17 @@
       "beforeState": "a4e904e3151fcc7ff8185d1e514935d7e68bdff595455eaba54fd0362f1dc54d",
       "candidateState": "e87acb8658d36b1c5749a4150e4540ea743f564268ef6e90d0db0b1170729a6c",
       "retainedState": "e87acb8658d36b1c5749a4150e4540ea743f564268ef6e90d0db0b1170729a6c"
+    },
+    {
+      "round": 45,
+      "utc": "2026-11-14T23:12:17.622465+00:00",
+      "hypothesis": "Retaining an indented source fence requires body-indent compensation and exact unchanged-row spelling; preserved markers must remain safe for new body lines and shorter markers in unclosed bodies.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "e87acb8658d36b1c5749a4150e4540ea743f564268ef6e90d0db0b1170729a6c",
+      "candidateState": "5597e8b294656625868dd1dcca161bcc72b94a906682825380191800cb82f0c3",
+      "retainedState": "5597e8b294656625868dd1dcca161bcc72b94a906682825380191800cb82f0c3"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

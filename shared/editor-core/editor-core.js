@@ -1233,6 +1233,48 @@
     return retained;
   }
 
+  function preserveCodeFenceSource(previous, value, source) {
+    var before = previous.split("\n"), after = value.split("\n"), raw = source.split("\n");
+    var opening = /^( {0,3})(`{3,}|~{3,})([^\n]*)$/, closing = /^( {0,3})(`{3,}|~{3,})([ \t]*\r?)$/;
+    var beforeOpen = opening.exec(before[0]), afterOpen = opening.exec(after[0]), rawOpen = opening.exec(raw[0]);
+    var beforeClose = closing.exec(before[before.length - 1]), afterClose = closing.exec(after[after.length - 1]);
+    if (!beforeOpen || !afterOpen || !rawOpen || !beforeClose || !afterClose ||
+        beforeClose[2].charAt(0) !== beforeOpen[2].charAt(0) || beforeClose[2].length < beforeOpen[2].length ||
+        afterClose[2].charAt(0) !== afterOpen[2].charAt(0) || afterClose[2].length < afterOpen[2].length) return value;
+    var rawClose = closing.exec(raw[raw.length - 1]);
+    var closed = rawClose && rawClose[2].charAt(0) === rawOpen[2].charAt(0) && rawClose[2].length >= rawOpen[2].length;
+    var indent = rawOpen[1], lineEnd = /\r$/.test(raw[0]) ? "\r" : "", strip = new RegExp("^ {0," + indent.length + "}");
+    var oldBody = before.slice(1, -1), newBody = after.slice(1, -1), rawBody = raw.slice(1, closed ? -1 : raw.length);
+    function retained(oldIndex, newIndex) {
+      return rawBody[oldIndex] !== undefined && oldBody[oldIndex] === newBody[newIndex] &&
+        rawBody[oldIndex].replace(strip, "").replace(/\r$/, "") === oldBody[oldIndex].replace(/\r$/, "");
+    }
+    var prefix = 0, suffix = 0;
+    while (prefix < oldBody.length && prefix < newBody.length && retained(prefix, prefix)) prefix++;
+    while (suffix < oldBody.length - prefix && suffix < newBody.length - prefix &&
+        retained(oldBody.length - suffix - 1, newBody.length - suffix - 1)) suffix++;
+    // The Markdown reader removes the opening fence's indentation. Restore
+    // that prefix on changed rows while retaining untouched source rows.
+    var body = newBody.map(function (line, index) {
+      if (index < prefix) return rawBody[index];
+      if (index >= newBody.length - suffix) return rawBody[oldBody.length - newBody.length + index];
+      return indent + line.replace(/\r$/, "") + lineEnd;
+    });
+    var marker = beforeOpen[2] === afterOpen[2] ? rawOpen[2] : afterOpen[2], length = marker.length;
+    body.forEach(function (line) {
+      var match = closing.exec(line);
+      if (match && match[2].charAt(0) === marker.charAt(0) && match[2].length >= length) length = match[2].length + 1;
+    });
+    marker = new Array(length + 1).join(marker.charAt(0));
+    var info = beforeOpen[3] === afterOpen[3] ? rawOpen[3] : afterOpen[3].replace(/\r$/, "") + lineEnd;
+    var lines = [indent + marker + info].concat(body);
+    if (closed) {
+      var endMarker = rawClose[2].charAt(0) === marker.charAt(0) && rawClose[2].length >= length ? rawClose[2] : marker;
+      lines.push(rawClose[1] + endMarker + raw[raw.length - 1].slice(rawClose[1].length + rawClose[2].length));
+    }
+    return lines.join("\n");
+  }
+
   function createSourceProjection(root, markdown, blocks, serialize, options) {
     var previousProjection = sourceProjections.get(root);
     if (previousProjection) previousProjection.dispose();
@@ -1345,17 +1387,7 @@
             for (var headerLine = 0; headerLine < 2; headerLine++) if (beforeLines[headerLine] === afterLines[headerLine] && rawLines[headerLine] !== undefined) afterLines[headerLine] = rawLines[headerLine];
             value = afterLines.join("\n");
           }
-          if (isChanged && current[n].tagName === "PRE") {
-            var beforeCodeLines = entry.rendered.split("\n"), afterCodeLines = value.split("\n"), rawCodeLines = source.slice(entry.start, entry.end).split("\n");
-            // Editing the body retains source fence spelling when the adapter's
-            // canonical info and markers have not themselves been edited.
-            if (/^[ \t]*(?:`{3,}|~{3,})/.test(beforeCodeLines[0])) {
-              if (beforeCodeLines[0] === afterCodeLines[0]) afterCodeLines[0] = rawCodeLines[0];
-              var oldClose = beforeCodeLines.length - 1, newClose = afterCodeLines.length - 1, rawClose = rawCodeLines.length - 1;
-              if (beforeCodeLines[oldClose] === afterCodeLines[newClose] && /^[ \t]*(?:`{3,}|~{3,})[ \t]*$/.test(rawCodeLines[rawClose])) afterCodeLines[newClose] = rawCodeLines[rawClose];
-              value = afterCodeLines.join("\n");
-            }
-          }
+          if (isChanged && current[n].tagName === "PRE") value = preserveCodeFenceSource(entry.rendered, value, source.slice(entry.start, entry.end));
           replacements.push({ start: entry.start, end: entry.end, value: value, rendered: rendered, changed: isChanged });
           if (isChanged) changed = true;
         }

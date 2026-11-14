@@ -7,6 +7,16 @@ export function fixture() {
     document.body.appendChild(node); disposers.push(() => node.remove());
     return node;
   }
+  function fenceSource(source, marker, info, before, after) {
+    const container = root('<pre></pre>'), pre = container.firstChild;
+    pre.textContent = before;
+    const serialize = value => typeof value === 'string' ? value : marker + info + '\n' + value.textContent + '\n' + marker;
+    const projection = EditorCore.source.createProjection(container, source,
+      [{sourceStart:0, sourceEnd:source.length, rendered:serialize(pre)}], serialize);
+    disposers.push(() => projection?.dispose());
+    pre.textContent = after;
+    return projection.patch(source);
+  }
   function task() {
     const node = root('<ul><li><input type="checkbox"> task</li></ul>');
     const source = '- [ ] task'; let calls = 0, queries = 0;
@@ -25,11 +35,40 @@ export function fixture() {
     return { root: node, source, projection,
       reset() { calls = 0; queries = 0; }, counts() { return { calls, queries }; } };
   }
-  return { root, task, own(value) { disposers.push(() => value?.dispose()); return value; },
+  return { root, task, fence:fenceSource, own(value) { disposers.push(() => value?.dispose()); return value; },
     cleanup() { disposers.reverse().forEach(dispose => dispose()); getSelection().removeAllRanges(); } };
 }
 
 export const cases = [
+  {
+    id: 'hill-r45-fence-body-indent',
+    expected: '  ```python\n  if ready:\n      \n  ```',
+    run(h) {
+      return h.fence('  ```python\n  if ready:\n  ```', '```', 'python', 'if ready:', 'if ready:\n    ');
+    }
+  },
+  {
+    id: 'hill-r45-fence-unchanged-body-spelling',
+    expected: '   ~~~js  meta\n fn(\n       \n  tail)\n   ~~~ ',
+    run(h) {
+      return h.fence('   ~~~js  meta\n fn(\n  tail)\n   ~~~ ', '~~~', 'js meta', 'fn(\ntail)', 'fn(\n    \ntail)');
+    }
+  },
+  {
+    id: 'hill-r45-fence-delimiter-safety',
+    expected: '  ````js  meta\n const ticks = "```";\n  ```\n  ````  ',
+    run(h) {
+      return h.fence('  ```js  meta\n const ticks = "```";\n  ```  ', '````', 'js meta',
+        'const ticks = "```";', 'const ticks = "```";\n```');
+    }
+  },
+  {
+    id: 'hill-r45-unclosed-short-marker-body',
+    expected: '  ````js\n code\n  X\n  ```',
+    run(h) {
+      return h.fence('  ````js\n code\n  ```', '````', 'js', 'code\n```', 'code\nX\n```');
+    }
+  },
   {
     id: 'hill-r39-code-planner-composition',
     expected: { composing: null, keyCode: null, which: null, normal: 'value = ()', original: 'value = ' },

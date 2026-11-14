@@ -232,6 +232,17 @@
       "after": "    indented\n\n```py\nif ready:\n    \n```",
       "target": 14,
       "probe": "    indented\n\n```py\nif ready:\n    X\n```"
+    },
+    {
+      "id": "source-indented-fence-python-body",
+      "markdown": "  ```python\n  if ready:\n  ```",
+      "anchor": 11,
+      "focus": 11,
+      "key": "Enter",
+      "indentSize": 4,
+      "after": "  ```python\n  if ready:\n      \n  ```",
+      "target": 18,
+      "probe": "  ```python\n  if ready:\n      X\n  ```"
     }
   ]
 }
