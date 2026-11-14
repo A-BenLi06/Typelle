@@ -31,6 +31,25 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r10-dom-offset-normalization',
+    expected: {
+      text: [0, 0, 0, 1, 2], elements: [0, 0, 0, 2, 5],
+      points: [{ text: 'ab', offset: 0 }, { text: 'ab', offset: 0 }, { text: 'ab', offset: 0 }, { text: 'ab', offset: 1 }, { text: 'cde', offset: 3 }]
+    },
+    run(h) {
+      const node = h.root('<p>ab<strong>cde</strong></p>').firstChild;
+      const offsets = [-4, undefined, NaN, 1.9, Infinity];
+      return {
+        text: offsets.map(offset => EditorCore.selection.offsetAt(node, node.firstChild, offset)),
+        elements: offsets.map(offset => EditorCore.selection.offsetAt(node, node, offset)),
+        points: offsets.map(offset => {
+          const point = EditorCore.selection.pointAt(node, offset);
+          return { text: point.node.data, offset: point.offset };
+        })
+      };
+    }
+  },
+  {
     id: 'hill-r09-integer-source-intervals',
     expected: { fractionalStart: false, fractionalEnd: false, valid: true },
     run(h) {

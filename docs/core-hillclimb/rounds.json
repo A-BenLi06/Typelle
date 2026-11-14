@@ -104,6 +104,17 @@
       "beforeState": "1e5edf62bc20f019dc9f1d7ccd38900570af0dd15d7a450712118b65b619fcf0",
       "candidateState": "92252a3be8e5d620c0a45bf97cb8140559347be066d52ec45aba1380f2867b9f",
       "retainedState": "92252a3be8e5d620c0a45bf97cb8140559347be066d52ec45aba1380f2867b9f"
+    },
+    {
+      "round": 10,
+      "utc": "2026-11-14T20:26:03.391351+00:00",
+      "hypothesis": "DOM/source selection mappings must clamp negative and nonnumeric inputs and return integer positions for fractional inputs.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 2,
+      "beforeState": "92252a3be8e5d620c0a45bf97cb8140559347be066d52ec45aba1380f2867b9f",
+      "candidateState": "4598c871926099833b03417f6fbfd6fa01c65c2a51d417374e7bae1961d32a7c",
+      "retainedState": "4598c871926099833b03417f6fbfd6fa01c65c2a51d417374e7bae1961d32a7c"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

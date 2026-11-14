@@ -59,6 +59,7 @@
 
   function offsetAt(root, node, offset) {
     if (!root || !node || !(root === node || root.contains(node))) return null;
+    offset = Math.max(0, Math.floor(Number(offset) || 0));
     var count = 0, found = false;
     function walk(current) {
       if (found || ignored(current)) return;
@@ -80,7 +81,7 @@
   }
 
   function pointAt(root, offset) {
-    var remaining = Math.max(0, Math.min(Number(offset) || 0, textLength(root))), found = null;
+    var remaining = Math.floor(Math.max(0, Math.min(Number(offset) || 0, textLength(root)))), found = null;
     function walk(node) {
       if (found || ignored(node)) return;
       if (atomicText(node) !== null) {

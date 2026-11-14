@@ -557,3 +557,9 @@
 - done: Candidate accepted. Source projection intervals must have integer UTF-16 boundaries so later splices cannot silently truncate fractional metadata. Neighbor: Reject fractional starts and ends during interval validation while retaining valid integer intervals. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r09-integer-source-intervals. Retained shared-state SHA-256 92252a3be8e5d620c0a45bf97cb8140559347be066d52ec45aba1380f2867b9f. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Fractional metadata now requests fallback before slicing. Valid intervals, exact task source, and projection work bounds remain covered.
 - next: Continue the requested hill climb at round 10/50.
 
+### WT-068 · 2026-11-14T20:26:03Z · Core hill climb round 10: Normalize semantic and DOM selection offsets
+- agent: shared-editor
+- local: 2026-11-15 04:26:03 +0800
+- done: Candidate accepted. DOM/source selection mappings must clamp negative and nonnumeric inputs and return integer positions for fractional inputs. Neighbor: Normalize incoming offsets before text/child traversal and floor semantic point offsets after clamping. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r10-dom-offset-normalization. Retained shared-state SHA-256 4598c871926099833b03417f6fbfd6fa01c65c2a51d417374e7bae1961d32a7c. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Negative, undefined, NaN, fractional and overflow positions have independent expectations. Real backward-range and Enter keyboard guards pass in both adapters.
+- next: Continue the requested hill climb at round 11/50.
+
