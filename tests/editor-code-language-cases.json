@@ -1215,6 +1215,27 @@
       "after": "```nim\ntype\n  \n```",
       "probe": "```nim\ntype\n  X\n```",
       "target": 7
+    },
+    {
+      "id": "hill-r33-ruby-rescue",
+      "key": "Enter",
+      "markdown": "```ruby\nrescue => error\n```",
+      "anchor": 15,
+      "focus": 15,
+      "after": "```ruby\nrescue => error\n    \n```",
+      "probe": "```ruby\nrescue => error\n    X\n```",
+      "target": 20
+    },
+    {
+      "id": "hill-r33-ruby-ensure",
+      "key": "Enter",
+      "indentSize": 2,
+      "markdown": "```rb\n  ensure # cleanup\n```",
+      "anchor": 18,
+      "focus": 18,
+      "after": "```rb\n  ensure # cleanup\n    \n```",
+      "probe": "```rb\n  ensure # cleanup\n    X\n```",
+      "target": 23
     }
   ]
 }

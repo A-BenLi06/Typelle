@@ -357,6 +357,17 @@
       "beforeState": "8b2d450c29ec2b59a9d189af98eda4059bbd7ae2bc56063165164ba7273c3c55",
       "candidateState": "52eeadbaae9bd23cdde12c143ddff1261d5c7d48191957ebb65caebd13517fa8",
       "retainedState": "52eeadbaae9bd23cdde12c143ddff1261d5c7d48191957ebb65caebd13517fa8"
+    },
+    {
+      "round": 33,
+      "utc": "2026-11-14T21:09:30.582156+00:00",
+      "hypothesis": "Ruby rescue and ensure branches must begin indented bodies just like else and when branches.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "52eeadbaae9bd23cdde12c143ddff1261d5c7d48191957ebb65caebd13517fa8",
+      "candidateState": "f9352cb549672d4a922911040cc7b9ebe28e670c5b117c55079ed2ee8bc9bac7",
+      "retainedState": "f9352cb549672d4a922911040cc7b9ebe28e670c5b117c55079ed2ee8bc9bac7"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
