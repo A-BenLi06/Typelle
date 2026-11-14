@@ -390,6 +390,17 @@
       "beforeState": "641053b8cf07ba76aa76599dfc8866d4a23dfc6a674623c0a121093320c31c58",
       "candidateState": "87ea1aa4bd4401153a73f7961961a5eef00c70b887e23707e0cdcf74faa65445",
       "retainedState": "87ea1aa4bd4401153a73f7961961a5eef00c70b887e23707e0cdcf74faa65445"
+    },
+    {
+      "round": 36,
+      "utc": "2026-11-14T21:20:23.438841+00:00",
+      "hypothesis": "Rust raw strings close only at a quote followed by the matching hash count; an internal quote must not enable code pairing or indentation.",
+      "decision": "accepted",
+      "beforeScore": 4,
+      "candidateScore": 12,
+      "beforeState": "87ea1aa4bd4401153a73f7961961a5eef00c70b887e23707e0cdcf74faa65445",
+      "candidateState": "638d492ececcec9c73d698df267894bd1612b127ca6366a53974df3e0955dc6b",
+      "retainedState": "638d492ececcec9c73d698df267894bd1612b127ca6366a53974df3e0955dc6b"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

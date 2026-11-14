@@ -774,15 +774,16 @@
   }
 
   function fallbackCodeMask(text, position, policy) {
-    var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", templates = [], i = 0;
+    var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", rawString = false, activeRaw = false, templates = [], i = 0;
     while (i < text.length) {
-      if (i === position) { inactive = mode; activeCloser = closer; }
+      if (i === position) { inactive = mode; activeCloser = closer; activeRaw = rawString; }
       var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false;
+      var rawMatch = policy.language === "rust" && !/[\w\u00c0-\uffff]/.test(text.charAt(i - 1)) && /^(?:br|r)(#*)"/.exec(text.slice(i));
       if (mode === "comment") {
         if (closer === "\n" && ch === "\n") { mode = ""; closer = ""; }
         else if (closer !== "\n" && text.slice(i, i + closer.length) === closer) { size = closer.length; mode = ""; closer = ""; }
       } else if (mode === "string") {
-        if (ch === policy.escape) size = Math.min(2, text.length - i);
+        if (ch === policy.escape && !rawString) size = Math.min(2, text.length - i);
         else if (closer === "\x60" && /^(javascript|typescript)$/.test(policy.language) && ch === "$" && text.charAt(i + 1) === "{") {
           templates.push({ depth: 1 }); size = 2; templateOpen = true; mode = ""; closer = "";
         }
@@ -791,10 +792,12 @@
         mode = "comment"; closer = policy.blockEnd; size = policy.blockStart.length;
       } else if (policy.lineComment && text.slice(i, i + policy.lineComment.length) === policy.lineComment) {
         mode = "comment"; closer = "\n"; size = policy.lineComment.length;
+      } else if (rawMatch) {
+        mode = "string"; closer = '"' + rawMatch[1]; rawString = true; size = rawMatch[0].length;
       } else if (policy.language === "rust" && ch === "'" && /^'(?:\\(?:u\{[0-9A-Fa-f_]+\}|x[0-9A-Fa-f]{2}|[^\r\n])|[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\r\n'\\])'/.test(text.slice(i))) {
-        mode = "string"; closer = "'";
+        mode = "string"; closer = "'"; rawString = false;
       } else if (policy.quotes.indexOf(ch) >= 0) {
-        mode = "string"; closer = ch;
+        mode = "string"; closer = ch; rawString = false;
         if (policy.kind === "python" && text.slice(i, i + 3) === ch + ch + ch) { closer = ch + ch + ch; size = 3; }
       } else if (templates.length) {
         var template = templates[templates.length - 1];
@@ -806,11 +809,11 @@
       var part = text.slice(i, i + size);
       code += mode && !activePart ? part.replace(/[^\n]/g, " ") : part;
       comments += part.replace(/[^\n]/g, mode === "comment" ? "c" : " ");
-      if (i < position && i + size > position) { inactive = templateOpen ? "string" : mode; activeCloser = templateOpen ? "\x60" : closer; }
+      if (i < position && i + size > position) { inactive = templateOpen ? "string" : mode; activeCloser = templateOpen ? "\x60" : closer; activeRaw = rawString; }
       i += size;
     }
-    if (position === text.length) { inactive = mode; activeCloser = closer; }
-    return { code: code, comments: comments, inactive: inactive,
+    if (position === text.length) { inactive = mode; activeCloser = closer; activeRaw = rawString; }
+    return { code: code, comments: comments, inactive: inactive, rawString: inactive === "string" && activeRaw,
       closingQuote: inactive === "string" && activeCloser && text.slice(position, position + activeCloser.length) === activeCloser ? activeCloser.charAt(0) : "" };
   }
 
@@ -843,6 +846,10 @@
       } catch (_) { mask = null; }
     }
     if (!mask) { mask = fallbackCodeMask(text, position, policy); inactive = mask.inactive; closingQuote = mask.closingQuote; }
+    else if (policy.language === "rust") {
+      var rawState = fallbackCodeMask(text, position, policy);
+      if (rawState.rawString) { inactive = rawState.inactive; closingQuote = rawState.closingQuote; }
+    }
     var stack = [];
     for (var i = 0; i < position; i++) {
       var ch = mask.code.charAt(i);

@@ -1286,6 +1286,26 @@
       "after": "```rust\nlet value = '[';\n\n```",
       "probe": "```rust\nlet value = '[';\nX\n```",
       "target": 17
+    },
+    {
+      "id": "hill-r36-rust-raw-inner-quote",
+      "key": "(",
+      "markdown": "```rust\nlet value = r#\"a\" \"#;\n```",
+      "anchor": 17,
+      "focus": 17,
+      "after": "```rust\nlet value = r#\"a\"( \"#;\n```",
+      "probe": "```rust\nlet value = r#\"a\"(X \"#;\n```",
+      "target": 18
+    },
+    {
+      "id": "hill-r36-rust-raw-brace",
+      "key": "Enter",
+      "markdown": "```rust\nlet value = br##\"a\"{\nbody\"##;\n```",
+      "anchor": 20,
+      "focus": 20,
+      "after": "```rust\nlet value = br##\"a\"{\n\nbody\"##;\n```",
+      "probe": "```rust\nlet value = br##\"a\"{\nX\nbody\"##;\n```",
+      "target": 21
     }
   ]
 }
