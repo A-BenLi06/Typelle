@@ -1233,7 +1233,10 @@
         for (var a = 0; a < auxiliary.length; a++) {
           var generated = auxiliaryEntries[a];
           if (generated.node !== auxiliary[a]) return null;
-          if ((!observer || dirty.has(generated.node) || controlsChanged(generated)) && serialize(generated.node) !== generated.rendered) return null;
+          if (!observer || dirty.has(generated.node) || controlsChanged(generated)) {
+            if (serialize(generated.node) !== generated.rendered) return null;
+            generated.checks = checkboxes(generated.node);
+          }
         }
         // Structural replacement is bounded by unchanged node identities.
         // Splice only that source interval, retaining external definitions,

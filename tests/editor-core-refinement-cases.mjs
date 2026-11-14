@@ -31,6 +31,33 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r07-auxiliary-checkbox-replacement',
+    expected: { unchanged: 'body\n\n[^task]: original', stable: 'body\n\n[^task]: original', calls: 0, queries: 0, changed: null },
+    run(h) {
+      const source = 'body\n\n[^task]: original';
+      const node = h.root('<p>body</p><section data-generated="true"><input type="checkbox"> note</section>');
+      const auxiliary = node.lastChild; let calls = 0, queries = 0;
+      const query = auxiliary.querySelectorAll;
+      auxiliary.querySelectorAll = function(selector) {
+        if (selector === 'input[type="checkbox"]') queries++;
+        return query.call(this, selector);
+      };
+      const projection = h.own(EditorCore.source.createProjection(node, source,
+        [{ sourceStart: 0, sourceEnd: 4, rendered: 'body' }], value => {
+          if (typeof value === 'string') return value;
+          calls++;
+          const input = value.querySelector('input');
+          return input ? '- [' + (input.checked ? 'x' : ' ') + '] note' : value.textContent;
+        }, { isAuxiliary: value => value.hasAttribute('data-generated') }));
+      const original = auxiliary.querySelector('input'), replacement = original.cloneNode(true);
+      original.replaceWith(replacement);
+      const unchanged = projection.patch(source); calls = 0; queries = 0;
+      const stable = projection.patch(source), work = { calls, queries };
+      replacement.checked = true;
+      return { unchanged, stable, ...work, changed: projection.patch(source) };
+    }
+  },
+  {
     id: 'hill-r06-checkbox-replacement',
     expected: { unchanged: '- [ ] task', checked: '- [x] task', restored: '- [ ] task', calls: [1, 1] },
     run(h) {

@@ -71,6 +71,17 @@
       "beforeState": "6fbecbdd054a34d02c4c567633588fcfa314f6d3b7fc50aef63f5fcee6eb9957",
       "candidateState": "0c860a18d2ecf57f4ba10cd1aa735f30f874fc0809eb363451275a2552e1f7bc",
       "retainedState": "0c860a18d2ecf57f4ba10cd1aa735f30f874fc0809eb363451275a2552e1f7bc"
+    },
+    {
+      "round": 7,
+      "utc": "2026-11-14T20:21:28.111212+00:00",
+      "hypothesis": "Replacing a checkbox inside unchanged generated auxiliary content must invalidate source preservation when the new checkbox is subsequently toggled.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 2,
+      "beforeState": "0c860a18d2ecf57f4ba10cd1aa735f30f874fc0809eb363451275a2552e1f7bc",
+      "candidateState": "68ed1cfec1d4529d403fc2d6986876838b6aae2042917f1e0d159d8d9f56c00d",
+      "retainedState": "68ed1cfec1d4529d403fc2d6986876838b6aae2042917f1e0d159d8d9f56c00d"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
