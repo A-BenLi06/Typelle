@@ -1031,6 +1031,26 @@
       "after": "```yaml\n  key: >-3 # folded\n     \n```",
       "probe": "```yaml\n  key: >-3 # folded\n     X\n```",
       "target": 25
+    },
+    {
+      "id": "hill-r24-julia-do-argument",
+      "key": "Enter",
+      "markdown": "```julia\nmap(xs) do x\n```",
+      "anchor": 12,
+      "focus": 12,
+      "after": "```julia\nmap(xs) do x\n    \n```",
+      "probe": "```julia\nmap(xs) do x\n    X\n```",
+      "target": 17
+    },
+    {
+      "id": "hill-r24-julia-do-arguments",
+      "key": "Enter",
+      "markdown": "```julia\n  open(path) do io, status # body\n```",
+      "anchor": 33,
+      "focus": 33,
+      "after": "```julia\n  open(path) do io, status # body\n      \n```",
+      "probe": "```julia\n  open(path) do io, status # body\n      X\n```",
+      "target": 40
     }
   ]
 }

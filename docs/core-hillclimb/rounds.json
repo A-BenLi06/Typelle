@@ -258,6 +258,17 @@
       "beforeState": "66d652736e71acd4e7e976e12aae1da997786910f93ac7e734389072f4a6348d",
       "candidateState": "0e74a33bfabcbc46b74c8acd48435c2880a152c955d3bce9dfbfb3da811b4d19",
       "retainedState": "0e74a33bfabcbc46b74c8acd48435c2880a152c955d3bce9dfbfb3da811b4d19"
+    },
+    {
+      "round": 24,
+      "utc": "2026-11-14T20:48:39.117906+00:00",
+      "hypothesis": "Julia do blocks may declare one or more arguments after do and must still start an indented body.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "0e74a33bfabcbc46b74c8acd48435c2880a152c955d3bce9dfbfb3da811b4d19",
+      "candidateState": "11004ddb934a82dd3ba8df2aa9c88842852ab3bd49a32855dfe701540cb0521a",
+      "retainedState": "11004ddb934a82dd3ba8df2aa9c88842852ab3bd49a32855dfe701540cb0521a"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
