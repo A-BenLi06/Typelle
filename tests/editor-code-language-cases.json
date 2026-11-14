@@ -1051,6 +1051,26 @@
       "after": "```julia\n  open(path) do io, status # body\n      \n```",
       "probe": "```julia\n  open(path) do io, status # body\n      X\n```",
       "target": 40
+    },
+    {
+      "id": "hill-r25-julia-anonymous",
+      "key": "Enter",
+      "markdown": "```julia\nf = function(x)\n```",
+      "anchor": 15,
+      "focus": 15,
+      "after": "```julia\nf = function(x)\n    \n```",
+      "probe": "```julia\nf = function(x)\n    X\n```",
+      "target": 20
+    },
+    {
+      "id": "hill-r25-julia-anonymous-spaced",
+      "key": "Enter",
+      "markdown": "```julia\n  handler = function (x, y) # body\n```",
+      "anchor": 34,
+      "focus": 34,
+      "after": "```julia\n  handler = function (x, y) # body\n      \n```",
+      "probe": "```julia\n  handler = function (x, y) # body\n      X\n```",
+      "target": 41
     }
   ]
 }
