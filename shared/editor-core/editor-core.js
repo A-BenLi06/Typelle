@@ -791,6 +791,8 @@
         mode = "comment"; closer = policy.blockEnd; size = policy.blockStart.length;
       } else if (policy.lineComment && text.slice(i, i + policy.lineComment.length) === policy.lineComment) {
         mode = "comment"; closer = "\n"; size = policy.lineComment.length;
+      } else if (policy.language === "rust" && ch === "'" && /^'(?:\\(?:u\{[0-9A-Fa-f_]+\}|x[0-9A-Fa-f]{2}|[^\r\n])|[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\r\n'\\])'/.test(text.slice(i))) {
+        mode = "string"; closer = "'";
       } else if (policy.quotes.indexOf(ch) >= 0) {
         mode = "string"; closer = ch;
         if (policy.kind === "python" && text.slice(i, i + 3) === ch + ch + ch) { closer = ch + ch + ch; size = 3; }

@@ -379,6 +379,17 @@
       "beforeState": "f9352cb549672d4a922911040cc7b9ebe28e670c5b117c55079ed2ee8bc9bac7",
       "candidateState": "641053b8cf07ba76aa76599dfc8866d4a23dfc6a674623c0a121093320c31c58",
       "retainedState": "641053b8cf07ba76aa76599dfc8866d4a23dfc6a674623c0a121093320c31c58"
+    },
+    {
+      "round": 35,
+      "utc": "2026-11-14T21:16:48.615581+00:00",
+      "hypothesis": "Completed Rust character literals must not contribute delimiters to code continuation indentation, while apostrophes in lifetimes remain code.",
+      "decision": "accepted",
+      "beforeScore": 8,
+      "candidateScore": 12,
+      "beforeState": "641053b8cf07ba76aa76599dfc8866d4a23dfc6a674623c0a121093320c31c58",
+      "candidateState": "87ea1aa4bd4401153a73f7961961a5eef00c70b887e23707e0cdcf74faa65445",
+      "retainedState": "87ea1aa4bd4401153a73f7961961a5eef00c70b887e23707e0cdcf74faa65445"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

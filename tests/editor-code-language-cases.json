@@ -1266,6 +1266,26 @@
       "after": "```make\n.RECIPEPREFIX ::= >\nall:\n>\n```",
       "probe": "```make\n.RECIPEPREFIX ::= >\nall:\n>X\n```",
       "target": 26
+    },
+    {
+      "id": "hill-r35-rust-character-brace",
+      "key": "Enter",
+      "markdown": "```rust\nlet value = '{';\n```",
+      "anchor": 16,
+      "focus": 16,
+      "after": "```rust\nlet value = '{';\n\n```",
+      "probe": "```rust\nlet value = '{';\nX\n```",
+      "target": 17
+    },
+    {
+      "id": "hill-r35-rust-character-bracket",
+      "key": "Enter",
+      "markdown": "```rust\nlet value = '[';\n```",
+      "anchor": 16,
+      "focus": 16,
+      "after": "```rust\nlet value = '[';\n\n```",
+      "probe": "```rust\nlet value = '[';\nX\n```",
+      "target": 17
     }
   ]
 }
