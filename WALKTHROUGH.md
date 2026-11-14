@@ -575,3 +575,9 @@
 - done: Candidate accepted. The bound prose auto-pair API must respect disposal and composition ownership just like transaction dispatch. Neighbor: Expose a lifecycle-guarded auto-pair wrapper around the retained pair tracker. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r12-autopair-lifecycle. Retained shared-state SHA-256 f613f004ad2251534a4a2c88b788bad95adf16ff6f93965fc7442151d6604e57. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Normal pairing remains enabled; compositionstart, legacy 229 and detached editor cases remain unchanged. Browser lifecycle evidence only.
 - next: Continue the requested hill climb at round 13/50.
 
+### WT-071 · 2026-11-14T20:29:37Z · Core hill climb round 13: Reset prose pair ownership on document adoption
+- agent: shared-editor
+- local: 2026-11-15 04:29:37 +0800
+- done: Candidate accepted. Prose pair ownership must not survive adopting another document even when an adapter reuses equivalent DOM nodes. Neighbor: Replace the pair tracker at successful document adoption, preserving the public guarded wrapper. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r13-pair-document-isolation. Retained shared-state SHA-256 1cfe180ceea410db7843beed1e4ce3a300517ef8eb7036a58d706d6a59f77655. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. An equivalent DOM cannot transfer tracked closing delimiters into a new document. Normal pairing and composition lifecycle guards remain intact.
+- next: Continue the requested hill climb at round 14/50.
+

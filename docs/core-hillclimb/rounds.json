@@ -137,6 +137,17 @@
       "beforeState": "4cf2972e9016ba4a97e2dc6ae23f20d8facda48b2fcdabe6530e97b9deaf79fd",
       "candidateState": "f613f004ad2251534a4a2c88b788bad95adf16ff6f93965fc7442151d6604e57",
       "retainedState": "f613f004ad2251534a4a2c88b788bad95adf16ff6f93965fc7442151d6604e57"
+    },
+    {
+      "round": 13,
+      "utc": "2026-11-14T20:29:37.399356+00:00",
+      "hypothesis": "Prose pair ownership must not survive adopting another document even when an adapter reuses equivalent DOM nodes.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 2,
+      "beforeState": "f613f004ad2251534a4a2c88b788bad95adf16ff6f93965fc7442151d6604e57",
+      "candidateState": "1cfe180ceea410db7843beed1e4ce3a300517ef8eb7036a58d706d6a59f77655",
+      "retainedState": "1cfe180ceea410db7843beed1e4ce3a300517ef8eb7036a58d706d6a59f77655"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

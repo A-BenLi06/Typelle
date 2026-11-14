@@ -31,6 +31,20 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r13-pair-document-isolation',
+    expected: { handled: false, sameAnchor: true, offset: 1, text: 'x()y', documentId: 'second' },
+    run(h) {
+      const root = h.root('<p>xy</p>');
+      const editor = h.own(EditorCore.create({ root, documentId: 'first', sourceAdapter: { read: () => root.textContent } }));
+      EditorCore.selection.place(root, root.firstChild, 1); editor.autoPair({ key: '(' }, true);
+      const original = getSelection().anchorNode;
+      editor.adopt('second');
+      const handled = editor.autoPair({ key: ')' }, true);
+      return { handled, sameAnchor: getSelection().anchorNode === original,
+        offset: getSelection().anchorOffset, text: root.textContent, documentId: editor.snapshot().documentId };
+    }
+  },
+  {
     id: 'hill-r12-autopair-lifecycle',
     expected: {
       composing: [false, 'xy', 'xy', 1], disposed: [false, 'xy', 'xy', 1],
