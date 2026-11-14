@@ -740,6 +740,7 @@
     else if (language === "powershell") { lineComment = "#"; blockStart = "<#"; blockEnd = "#>"; escape = "`"; }
     else if (language === "matlab") { lineComment = "%"; blockStart = "%{"; blockEnd = "%}"; }
     else if (language === "fortran") { lineComment = "!"; blockStart = blockEnd = ""; }
+    else if (language === "php") lineComment = ["//", "#"];
     else if (language === "xml") { kind = "markup"; lineComment = ""; blockStart = "<!--"; blockEnd = "-->"; }
     else if (/^(sql|pgsql)$/.test(language)) { kind = "sql"; lineComment = "--"; }
     else if (/^(vbnet|vbscript|basic)$/.test(language)) { kind = "basic"; lineComment = "'"; blockStart = blockEnd = ""; quotes = "\""; }
@@ -797,6 +798,14 @@
     return codeCommentStartsLine(text, position) && /^[ \t\r]*$/.test(text.slice(position + marker.length, end < 0 ? text.length : end));
   }
 
+  function codeLineCommentMarker(text, position, policy) {
+    var markers = typeof policy.lineComment === "string" ? [policy.lineComment] : policy.lineComment || [];
+    for (var index = 0; index < markers.length; index++) {
+      if (codeCommentMarkerMatches(text, position, markers[index], false)) return markers[index];
+    }
+    return "";
+  }
+
   function fallbackCodeMask(text, position, policy) {
     var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", rawString = false, activeRaw = false, doubledQuote = false, canClose = false, regexp = false, regexpClass = false, commentDepth = 0, templates = [], i = 0;
     while (i < text.length) {
@@ -805,7 +814,7 @@
         canClose = mode === "string" && text.slice(i, i + closer.length) === closer &&
           (!doubledQuote || text.charAt(i + 1) !== closer) && (!regexp || !regexpClass);
       }
-      var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false, commentPart = mode === "comment", commentCloser = closer;
+      var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false, commentPart = mode === "comment", commentCloser = closer, lineMarker = "";
       var rawMatch = policy.language === "rust" && !/[\w\u00c0-\uffff]/.test(text.charAt(i - 1)) && /^(?:br|r)(#*)"/.exec(text.slice(i));
       if (mode === "comment") {
         if (closer === "\n" && ch === "\n") { mode = ""; closer = ""; }
@@ -823,8 +832,8 @@
         else if (!regexp && text.slice(i, i + closer.length) === closer) { size = closer.length; mode = ""; closer = ""; }
       } else if (codeCommentMarkerMatches(text, i, policy.blockStart, policy.blockCommentsOnOwnLine)) {
         mode = "comment"; closer = policy.blockEnd; size = policy.blockStart.length; commentDepth = 1;
-      } else if (policy.lineComment && text.slice(i, i + policy.lineComment.length) === policy.lineComment) {
-        mode = "comment"; closer = "\n"; size = policy.lineComment.length;
+      } else if ((lineMarker = codeLineCommentMarker(text, i, policy))) {
+        mode = "comment"; closer = "\n"; size = lineMarker.length;
       } else if (policy.regexpLiterals && ch === "/" && regexpMayStart(code)) {
         mode = "string"; closer = "/"; rawString = false; doubledQuote = false; regexp = true; regexpClass = false;
       } else if (rawMatch) {

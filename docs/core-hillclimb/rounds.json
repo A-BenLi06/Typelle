@@ -533,6 +533,17 @@
       "beforeState": "09d6d3d879b898e100a166d82d7a2ef6ae8e6b1464b4edb1069bd606b56559fc",
       "candidateState": "5f7eabd12a4cd3d1768d38ab5589ab3e2f12175f6afe7182b633a65914c45510",
       "retainedState": "5f7eabd12a4cd3d1768d38ab5589ab3e2f12175f6afe7182b633a65914c45510"
+    },
+    {
+      "round": 49,
+      "utc": "2026-11-14T23:39:57.857405+00:00",
+      "hypothesis": "PHP hash comments and slash comments must both retain comment ownership during pairing and indentation.",
+      "decision": "accepted",
+      "beforeScore": 10,
+      "candidateScore": 18,
+      "beforeState": "5f7eabd12a4cd3d1768d38ab5589ab3e2f12175f6afe7182b633a65914c45510",
+      "candidateState": "64d2c07f37a64dc7cdba441ff200f9b0867e868333bded69c90e3c9ada9a35d7",
+      "retainedState": "64d2c07f37a64dc7cdba441ff200f9b0867e868333bded69c90e3c9ada9a35d7"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

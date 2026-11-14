@@ -1781,6 +1781,36 @@
       "after": "```fortran\nvalue /* operators\nnext ()\n```",
       "probe": "```fortran\nvalue /* operators\nnext (X)\n```",
       "target": 25
+    },
+    {
+      "id": "hill-r49-php-hash-pair",
+      "key": "(",
+      "markdown": "```php\n# comment \n```",
+      "anchor": 10,
+      "focus": 10,
+      "after": "```php\n# comment (\n```",
+      "probe": "```php\n# comment (X\n```",
+      "target": 11
+    },
+    {
+      "id": "hill-r49-php-hash-indent",
+      "key": "Enter",
+      "markdown": "```php\n# comment {\n```",
+      "anchor": 11,
+      "focus": 11,
+      "after": "```php\n# comment {\n\n```",
+      "probe": "```php\n# comment {\nX\n```",
+      "target": 12
+    },
+    {
+      "id": "hill-r49-php-slash-guard",
+      "key": "(",
+      "markdown": "```php\n// comment \n```",
+      "anchor": 11,
+      "focus": 11,
+      "after": "```php\n// comment (\n```",
+      "probe": "```php\n// comment (X\n```",
+      "target": 12
     }
   ]
 }
