@@ -1220,6 +1220,7 @@
     var projection = {
       isDisposed: function () { return disposed; },
       dispose: function () {
+        if (disposed) return;
         disposed = true;
         if (observer) observer.disconnect();
         if (sourceProjections.get(root) === projection) sourceProjections.delete(root);

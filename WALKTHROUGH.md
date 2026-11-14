@@ -545,3 +545,9 @@
 - done: Candidate accepted. Replacing a checkbox inside unchanged generated auxiliary content must invalidate source preservation when the new checkbox is subsequently toggled. Neighbor: Refresh auxiliary checkbox identities after a dirty/control read even when its serialization is unchanged, with no rescans on a stable patch. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r07-auxiliary-checkbox-replacement. Retained shared-state SHA-256 68ed1cfec1d4529d403fc2d6986876838b6aae2042917f1e0d159d8d9f56c00d. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Auxiliary replacements preserve exact source until a new control changes; stable patches remain query-free. Browser DOM evidence only.
 - next: Continue the requested hill climb at round 08/50.
 
+### WT-066 · 2026-11-14T20:23:05Z · Core hill climb round 08: Make source projection disposal idempotent
+- agent: shared-editor
+- local: 2026-11-15 04:23:05 +0800
+- done: Candidate accepted. Repeated projection disposal must release the actual MutationObserver only once and permanently refuse patching. Neighbor: Guard the disposed transition before disconnecting its observer and clearing ownership. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r08-projection-disposal. Retained shared-state SHA-256 1e5edf62bc20f019dc9f1d7ccd38900570af0dd15d7a450712118b65b619fcf0. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. The test counts actual observer disconnect calls and verifies the permanent null patch result. Existing projection lifecycle guards pass.
+- next: Continue the requested hill climb at round 09/50.
+

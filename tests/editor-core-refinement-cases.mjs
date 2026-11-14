@@ -31,6 +31,22 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r08-projection-disposal',
+    expected: { disconnects: 1, disposed: true, source: null },
+    run(h) {
+      const Original = window.MutationObserver; let disconnects = 0;
+      window.MutationObserver = function(callback) {
+        const observer = new Original(callback), disconnect = observer.disconnect.bind(observer);
+        observer.disconnect = function() { disconnects++; disconnect(); };
+        return observer;
+      };
+      let task;
+      try { task = h.task(); } finally { window.MutationObserver = Original; }
+      task.projection.dispose(); task.projection.dispose();
+      return { disconnects, disposed: task.projection.isDisposed(), source: task.projection.patch(task.source) };
+    }
+  },
+  {
     id: 'hill-r07-auxiliary-checkbox-replacement',
     expected: { unchanged: 'body\n\n[^task]: original', stable: 'body\n\n[^task]: original', calls: 0, queries: 0, changed: null },
     run(h) {

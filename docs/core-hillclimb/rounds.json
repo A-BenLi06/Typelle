@@ -82,6 +82,17 @@
       "beforeState": "0c860a18d2ecf57f4ba10cd1aa735f30f874fc0809eb363451275a2552e1f7bc",
       "candidateState": "68ed1cfec1d4529d403fc2d6986876838b6aae2042917f1e0d159d8d9f56c00d",
       "retainedState": "68ed1cfec1d4529d403fc2d6986876838b6aae2042917f1e0d159d8d9f56c00d"
+    },
+    {
+      "round": 8,
+      "utc": "2026-11-14T20:23:05.150764+00:00",
+      "hypothesis": "Repeated projection disposal must release the actual MutationObserver only once and permanently refuse patching.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 2,
+      "beforeState": "68ed1cfec1d4529d403fc2d6986876838b6aae2042917f1e0d159d8d9f56c00d",
+      "candidateState": "1e5edf62bc20f019dc9f1d7ccd38900570af0dd15d7a450712118b65b619fcf0",
+      "retainedState": "1e5edf62bc20f019dc9f1d7ccd38900570af0dd15d7a450712118b65b619fcf0"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
