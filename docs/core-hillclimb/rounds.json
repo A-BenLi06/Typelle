@@ -302,6 +302,17 @@
       "beforeState": "8d8d1e5b99aaed1f381a4db02a74300e7316e473facb6251c82c2d3406364c9e",
       "candidateState": "f8d2a15f0ee0fdccd6110479fe4b135f9fb64021ef4b1ef484dd0ef91496fbf1",
       "retainedState": "f8d2a15f0ee0fdccd6110479fe4b135f9fb64021ef4b1ef484dd0ef91496fbf1"
+    },
+    {
+      "round": 28,
+      "utc": "2026-11-14T20:56:51.369515+00:00",
+      "hypothesis": "Lua function and repeat blocks completed on the same line must retain their surrounding indentation on Enter.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "f8d2a15f0ee0fdccd6110479fe4b135f9fb64021ef4b1ef484dd0ef91496fbf1",
+      "candidateState": "5644f6c42e4f4a9fb8a2c066302bac98111c78ad35a8eac482c258bc682ce3a2",
+      "retainedState": "5644f6c42e4f4a9fb8a2c066302bac98111c78ad35a8eac482c258bc682ce3a2"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

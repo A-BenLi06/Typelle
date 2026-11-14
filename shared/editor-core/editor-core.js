@@ -913,6 +913,7 @@
         policy.kind === "make" && /:\s*$/.test(active) && !/[:?+]?=/.test(active) ||
         policy.kind === "braces" && /^(?:case\b.*|default)\s*:\s*$/.test(active);
       if (policy.kind === "julia" && /\bend\s*;?$/.test(active)) increase = false;
+      if (policy.kind === "lua" && (/\bend\s*;?$/.test(active) || /^repeat\b.*\buntil\b/.test(active))) increase = false;
       if (increase && (!open || open.position < lineStart)) nextIndent += unit;
       if (yamlScalar) {
         var scalarWidth = /[1-9]/.exec(yamlScalar[1]);

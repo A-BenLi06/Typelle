@@ -1112,6 +1112,26 @@
       "after": "```julia\nbegin value = 1 end # done\n\n```",
       "probe": "```julia\nbegin value = 1 end # done\nX\n```",
       "target": 27
+    },
+    {
+      "id": "hill-r28-lua-inline-function",
+      "key": "Enter",
+      "markdown": "```lua\nlocal function f() return 1 end\n```",
+      "anchor": 31,
+      "focus": 31,
+      "after": "```lua\nlocal function f() return 1 end\n\n```",
+      "probe": "```lua\nlocal function f() return 1 end\nX\n```",
+      "target": 32
+    },
+    {
+      "id": "hill-r28-lua-inline-repeat",
+      "key": "Enter",
+      "markdown": "```lua\n  repeat count = count + 1 until count > 2\n```",
+      "anchor": 42,
+      "focus": 42,
+      "after": "```lua\n  repeat count = count + 1 until count > 2\n  \n```",
+      "probe": "```lua\n  repeat count = count + 1 until count > 2\n  X\n```",
+      "target": 45
     }
   ]
 }
