@@ -1559,6 +1559,98 @@
       "after": "```ruby\n    def answer; 42; end\n    \n```",
       "probe": "```ruby\n    def answer; 42; end\n    X\n```",
       "target": 28
+    },
+    {
+      "id": "hill-r46-nim-object-body",
+      "key": "Enter",
+      "markdown": "```nim\ntype Person = object\n```",
+      "anchor": 20,
+      "focus": 20,
+      "after": "```nim\ntype Person = object\n    \n```",
+      "probe": "```nim\ntype Person = object\n    X\n```",
+      "target": 25
+    },
+    {
+      "id": "hill-r46-nim-enum-body",
+      "key": "Enter",
+      "indentSize": 2,
+      "markdown": "```nim\n  Color = enum\n```",
+      "anchor": 14,
+      "focus": 14,
+      "after": "```nim\n  Color = enum\n    \n```",
+      "probe": "```nim\n  Color = enum\n    X\n```",
+      "target": 19
+    },
+    {
+      "id": "hill-r46-nim-ref-object-body",
+      "key": "Enter",
+      "indentSize": 2,
+      "markdown": "```nim\n  Node = ref object\n```",
+      "anchor": 19,
+      "focus": 19,
+      "after": "```nim\n  Node = ref object\n    \n```",
+      "probe": "```nim\n  Node = ref object\n    X\n```",
+      "target": 24
+    },
+    {
+      "id": "hill-r46-coffee-inline-if",
+      "key": "Enter",
+      "markdown": "```coffee\nif ready then run()\n```",
+      "anchor": 19,
+      "focus": 19,
+      "after": "```coffee\nif ready then run()\n\n```",
+      "probe": "```coffee\nif ready then run()\nX\n```",
+      "target": 20
+    },
+    {
+      "id": "hill-r46-coffee-inline-unless",
+      "key": "Enter",
+      "markdown": "```coffee\n  unless ready then run()\n```",
+      "anchor": 25,
+      "focus": 25,
+      "after": "```coffee\n  unless ready then run()\n  \n```",
+      "probe": "```coffee\n  unless ready then run()\n  X\n```",
+      "target": 28
+    },
+    {
+      "id": "hill-r46-coffee-inline-arrow",
+      "key": "Enter",
+      "markdown": "```coffee\nif ready then ->\n```",
+      "anchor": 16,
+      "focus": 16,
+      "after": "```coffee\nif ready then ->\n    \n```",
+      "probe": "```coffee\nif ready then ->\n    X\n```",
+      "target": 21
+    },
+    {
+      "id": "hill-r46-coffee-inline-string",
+      "key": "Enter",
+      "markdown": "```coffee\nif ready then \"done\"\n```",
+      "anchor": 20,
+      "focus": 20,
+      "after": "```coffee\nif ready then \"done\"\n\n```",
+      "probe": "```coffee\nif ready then \"done\"\nX\n```",
+      "target": 21
+    },
+    {
+      "id": "hill-r46-coffee-pending-comment",
+      "key": "Enter",
+      "markdown": "```coffee\nif ready then # comment\n```",
+      "anchor": 23,
+      "focus": 23,
+      "after": "```coffee\nif ready then # comment\n    \n```",
+      "probe": "```coffee\nif ready then # comment\n    X\n```",
+      "target": 28
+    },
+    {
+      "id": "hill-r46-coffee-pending-block-comment",
+      "key": "Enter",
+      "markdown": "```coffee\nif ready then ### comment ###\n```",
+      "anchor": 29,
+      "focus": 29,
+      "after": "```coffee\nif ready then ### comment ###\n    \n```",
+      "probe": "```coffee\nif ready then ### comment ###\n    X\n```",
+      "target": 34
     }
   ]
 }

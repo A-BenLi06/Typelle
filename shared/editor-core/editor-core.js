@@ -790,7 +790,7 @@
         canClose = mode === "string" && text.slice(i, i + closer.length) === closer &&
           (!doubledQuote || text.charAt(i + 1) !== closer) && (!regexp || !regexpClass);
       }
-      var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false;
+      var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false, commentPart = mode === "comment";
       var rawMatch = policy.language === "rust" && !/[\w\u00c0-\uffff]/.test(text.charAt(i - 1)) && /^(?:br|r)(#*)"/.exec(text.slice(i));
       if (mode === "comment") {
         if (closer === "\n" && ch === "\n") { mode = ""; closer = ""; }
@@ -827,9 +827,9 @@
           templates.pop(); mode = "string"; closer = "\x60"; activePart = true;
         }
       }
-      var part = text.slice(i, i + size);
-      code += mode && !activePart ? part.replace(/[^\n]/g, " ") : part;
-      comments += part.replace(/[^\n]/g, mode === "comment" ? "c" : " ");
+      var part = text.slice(i, i + size), maskedComment = commentPart || mode === "comment";
+      code += maskedComment || mode && !activePart ? part.replace(/[^\n]/g, " ") : part;
+      comments += part.replace(/[^\n]/g, maskedComment ? "c" : " ");
       if (i < position && i + size > position) { inactive = templateOpen ? "string" : mode; activeCloser = templateOpen ? "\x60" : closer; activeRaw = rawString; canClose = false; }
       i += size;
     }
@@ -878,7 +878,7 @@
       if (codeOpeners[ch]) stack.push({ open: ch, close: codeOpeners[ch], position: i });
       else if (stack.length && stack[stack.length - 1].close === ch) stack.pop();
     }
-    return { code: mask.code, inactive: inactive, closingQuote: closingQuote, rawString: rawString, stack: stack };
+    return { code: mask.code, comments: mask.comments, inactive: inactive, closingQuote: closingQuote, rawString: rawString, stack: stack };
   }
 
   function makeRecipeValue(raw) {
@@ -937,7 +937,7 @@
       if (yamlScalar && lexical.code.charAt(lineStart + yamlScalar.index) !== ":") yamlScalar = null;
       var increase = policy.kind === "python" && /^(?:async\s+)?(?:def|class|if|elif|else|for|while|try|except|finally|with|match|case)\b.*:\s*$/.test(active) ||
         policy.kind === "coffee" && (/^(?:class|if|unless|else|try|catch|finally|for|while|switch|when)\b/.test(active) || /(?:->|=>)\s*$/.test(active)) ||
-        policy.kind === "nim" && (/^(?:if|elif|else|for|while|case|of|try|except|finally|block)\b.*:\s*$/.test(active) || /^(?:proc|func|method|iterator|template|macro)\b.*=\s*$/.test(active) || /^(?:var|let|const|type)\s*$/.test(active)) ||
+        policy.kind === "nim" && (/^(?:if|elif|else|for|while|case|of|try|except|finally|block)\b.*:\s*$/.test(active) || /^(?:proc|func|method|iterator|template|macro)\b.*=\s*$/.test(active) || /^(?:var|let|const|type)\s*$/.test(active) || /(?:^|[^=])=\s*(?:(?:ref|ptr)\s+)?(?:object|enum)\s*$/.test(active)) ||
         policy.kind === "julia" && (/^(?:(?:mutable\s+)?struct|module|baremodule|function|macro|for|while|if|elseif|else|try|catch|finally|begin|let|quote)\b/.test(active) || /\bdo\b[^;]*$/.test(active) && !/\bend\b/.test(active) || /\bfunction\s*\(/.test(active) && !/\bend\s*;?$/.test(active)) ||
         policy.kind === "yaml" && (/:\s*(?:#.*)?$/.test(prefix) && /:$/.test(active) || !!yamlScalar) ||
         policy.kind === "ruby" && (/^(?:class|module|def|if|unless|case|when|while|for|until|begin|else|elsif|rescue|ensure)\b/.test(active) || /\bdo(?:\s*\|[^|]*\|)?\s*$/.test(active)) ||
@@ -948,6 +948,16 @@
         policy.kind === "functional" && /(?:=|->|\b(?:do|then|else|where|of|let))\s*$/.test(active) ||
         policy.kind === "make" && /:\s*$/.test(active) && !/[:?+]?=/.test(active) ||
         policy.kind === "braces" && /^(?:case\b.*|default)\s*:\s*$/.test(active);
+      if (policy.kind === "coffee" && increase && !/(?:->|=>|\belse)\s*$/.test(active)) {
+        var thenToken = /(?:^|[^\w.$])then\b/.exec(lexical.code.slice(lineStart, start));
+        if (thenToken) {
+          var inlineBody = "";
+          for (var bodyPosition = lineStart + thenToken.index + thenToken[0].length; bodyPosition < start; bodyPosition++) {
+            if (lexical.comments.charAt(bodyPosition) !== "c") inlineBody += text.charAt(bodyPosition);
+          }
+          if (inlineBody.trim()) increase = false;
+        }
+      }
       if (policy.kind === "julia" && /\bend\s*;?$/.test(active)) increase = false;
       if (policy.kind === "ruby" && /\bend\s*;?$/.test(active)) increase = false;
       if (policy.kind === "lua" && (/\bend\s*;?$/.test(active) || /^repeat\b.*\buntil\b/.test(active))) increase = false;
