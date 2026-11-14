@@ -891,6 +891,26 @@
       "after": "```python\n    return [\n        \n```",
       "target": 21,
       "probe": "```python\n    return [\n        X\n```"
+    },
+    {
+      "id": "hill-r02-make-future-enter",
+      "key": "Enter",
+      "markdown": "```makefile\ntarget:\n.RECIPEPREFIX = >\n```",
+      "anchor": 7,
+      "focus": 7,
+      "after": "```makefile\ntarget:\n\t\n.RECIPEPREFIX = >\n```",
+      "probe": "```makefile\ntarget:\n\tX\n.RECIPEPREFIX = >\n```",
+      "target": 9
+    },
+    {
+      "id": "hill-r02-make-future-tab",
+      "key": "Tab",
+      "markdown": "```make\ntarget:\n\n.RECIPEPREFIX = >\n```",
+      "anchor": 8,
+      "focus": 8,
+      "after": "```make\ntarget:\n\t\n.RECIPEPREFIX = >\n```",
+      "probe": "```make\ntarget:\n\tX\n.RECIPEPREFIX = >\n```",
+      "target": 9
     }
   ]
 }

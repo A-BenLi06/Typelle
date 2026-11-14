@@ -16,6 +16,17 @@
       "beforeState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b",
       "candidateState": "8fa44d62efb22078c681e674a836557c084f68da67e16100b76b63cc9941e421",
       "retainedState": "8fa44d62efb22078c681e674a836557c084f68da67e16100b76b63cc9941e421"
+    },
+    {
+      "round": 2,
+      "utc": "2026-11-14T19:55:56.872765+00:00",
+      "hypothesis": "A later Makefile recipe-prefix declaration must not change Enter or Tab indentation before that declaration.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "8fa44d62efb22078c681e674a836557c084f68da67e16100b76b63cc9941e421",
+      "candidateState": "7609dee6d4a6421eee43fb165e1ee54d4089b976ef78d7515db0d1d60cbbdea0",
+      "retainedState": "7609dee6d4a6421eee43fb165e1ee54d4089b976ef78d7515db0d1d60cbbdea0"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

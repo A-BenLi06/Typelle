@@ -844,8 +844,8 @@
     return { code: mask.code, inactive: inactive, closingQuote: closingQuote, stack: stack };
   }
 
-  function codeIndentUnit(text, indent, width, policy) {
-    if (policy.kind === "make") return (/^\.RECIPEPREFIX\s*[:?+]?=\s*(\S)/m.exec(text) || ["", "\t"])[1];
+  function codeIndentUnit(text, indent, width, policy, position) {
+    if (policy.kind === "make") return (/^\.RECIPEPREFIX\s*[:?+]?=\s*(\S)/m.exec(text.slice(0, position)) || ["", "\t"])[1];
     var whitespace = indent || (/^(\t+)[^\S\n]*\S/m.exec(text) || ["", ""])[1];
     return whitespace && /^\t+$/.test(whitespace) ? "\t" : new Array(width + 1).join(" ");
   }
@@ -854,7 +854,7 @@
     var text = context.text, lineStart = start > 0 ? text.lastIndexOf("\n", start - 1) + 1 : 0, prefix = text.slice(lineStart, start);
     var indent = (/^[ \t]*/.exec(prefix) || [""])[0], policy = codePolicy(context.language);
     if (literal) return { start: start, end: end, insertion: "\n", offset: start + 1 };
-    var unit = codeIndentUnit(text, indent, width, policy), lexical = codeLexicalState(context, start, policy);
+    var unit = codeIndentUnit(text, indent, width, policy, start), lexical = codeLexicalState(context, start, policy);
     var active = lexical.code.slice(lineStart, start).trim(), nextIndent = indent, closingIndent = null;
     var open = lexical.stack[lexical.stack.length - 1], right = /^[ \t]*([)\]}])/.exec(lexical.code.slice(end));
     if (lexical.inactive !== "string") {
@@ -980,7 +980,7 @@
     }
     if (event.key === "Tab") {
       if (event.shiftKey && options && options.shiftIndent === false) return finish(text, context.anchor, context.focus);
-      if (start === end && !event.shiftKey && !prefix && codePolicy(context.language).kind === "make") return insert(codeIndentUnit(text, prefix, width, codePolicy(context.language)));
+      if (start === end && !event.shiftKey && !prefix && codePolicy(context.language).kind === "make") return insert(codeIndentUnit(text, prefix, width, codePolicy(context.language), start));
       if (start === end && !event.shiftKey) return insert(new Array(width - column(prefix) % width + 1).join(" "));
       var last = lineBeginning(end > start && text.charAt(end - 1) === "\n" ? end - 1 : end);
       var edits = [], position = lineStart;
