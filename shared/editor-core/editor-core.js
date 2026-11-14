@@ -845,7 +845,12 @@
   }
 
   function codeIndentUnit(text, indent, width, policy, position) {
-    if (policy.kind === "make") return (/^\.RECIPEPREFIX\s*[:?+]?=\s*(\S)/m.exec(text.slice(0, position)) || ["", "\t"])[1];
+    if (policy.kind === "make") {
+      var before = text.slice(0, position), declarations = /^\.RECIPEPREFIX[ \t]*[:?+]?=[ \t]*(\S)/gm;
+      var match, recipePrefix = "\t";
+      while ((match = declarations.exec(before))) recipePrefix = match[1];
+      return recipePrefix;
+    }
     var whitespace = indent || (/^(\t+)[^\S\n]*\S/m.exec(text) || ["", ""])[1];
     return whitespace && /^\t+$/.test(whitespace) ? "\t" : new Array(width + 1).join(" ");
   }

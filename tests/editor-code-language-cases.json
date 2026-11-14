@@ -911,6 +911,26 @@
       "after": "```make\ntarget:\n\t\n.RECIPEPREFIX = >\n```",
       "probe": "```make\ntarget:\n\tX\n.RECIPEPREFIX = >\n```",
       "target": 9
+    },
+    {
+      "id": "hill-r03-make-latest-enter",
+      "key": "Enter",
+      "markdown": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n```",
+      "anchor": 44,
+      "focus": 44,
+      "after": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n@\n```",
+      "probe": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n@X\n```",
+      "target": 46
+    },
+    {
+      "id": "hill-r03-make-latest-tab",
+      "key": "Tab",
+      "markdown": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n\n```",
+      "anchor": 45,
+      "focus": 45,
+      "after": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n@\n```",
+      "probe": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n@X\n```",
+      "target": 46
     }
   ]
 }

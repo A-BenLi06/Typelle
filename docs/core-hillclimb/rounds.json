@@ -27,6 +27,17 @@
       "beforeState": "8fa44d62efb22078c681e674a836557c084f68da67e16100b76b63cc9941e421",
       "candidateState": "7609dee6d4a6421eee43fb165e1ee54d4089b976ef78d7515db0d1d60cbbdea0",
       "retainedState": "7609dee6d4a6421eee43fb165e1ee54d4089b976ef78d7515db0d1d60cbbdea0"
+    },
+    {
+      "round": 3,
+      "utc": "2026-11-14T19:59:48.651082+00:00",
+      "hypothesis": "Repeated literal Makefile recipe-prefix assignments must use the latest declaration before the current rule.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "7609dee6d4a6421eee43fb165e1ee54d4089b976ef78d7515db0d1d60cbbdea0",
+      "candidateState": "952a12879c198772ae5b6b0e62cbbe3c6bce9149dc5c1c3db8ca759fe0f82d6c",
+      "retainedState": "952a12879c198772ae5b6b0e62cbbe3c6bce9149dc5c1c3db8ca759fe0f82d6c"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

@@ -1,0 +1,2599 @@
+{
+  "round": 3,
+  "phase": "before",
+  "utc": "2026-11-14T19:56:07.862345+00:00",
+  "planHash": "b8a9e111500261d2fc8f3fa8d4ac45ecdeaa853574fd7a43f8908d3ca961b716",
+  "state": {
+    "files": {
+      "shared/editor-core/code-language-catalog.js": "ea8f236786f01c7355549cac8c47936a2eb853b5145de916e617ffae43ba47b9",
+      "shared/editor-core/editor-core.js": "826534cf6defea7eb7a0019e20d9de0f2c6d055b6683c42e39b1e2cca07f4959"
+    },
+    "sha256": "7609dee6d4a6421eee43fb165e1ee54d4089b976ef78d7515db0d1d60cbbdea0"
+  },
+  "products": {
+    "Typora": {
+      "fixtures": {
+        "tests/editor-code-language-cases.json": "11e29b04ee0c87667669058191bfe210c3917cf573bff737a573144752f52293",
+        "tests/editor-code-cases.json": "a0570c82b57ec443efe19d41ab183eaf90ea8549e9f05d9a457826aa0153a62d",
+        "tests/editor-source-code-cases.json": "7c8e7b46778d6499b48e30fa5295d689c035707ee6123849e029208bbf82221f",
+        "tests/run-editor-code-logic.mjs": "f392f96d60882057483844ff373869a3c11614263374e0c3c0be057b182f6606",
+        "tests/run-editor-code.mjs": "256f89e08ffc03ebb3c796352cb7231352b2ada29e72ea2d7cbec026c814ac84",
+        "tests/run-editor-source-code.mjs": "08c4d3032ee3fc0825ccb9157cc788705b73f09039e5c329c59cc73704b54fd8",
+        "tests/run-editor-core-unit.mjs": "95209b88e5ffd8b37e115ee52c81c308e20d6f2b919dc9f67524264963b28c53",
+        "tools/core-hillclimb.py": "993a0ab1a912152ccda7b631a6918bcebeab2680ede0c4982f80f779afe7994f"
+      },
+      "checks": [
+        {
+          "id": "target-policy",
+          "kind": "target",
+          "valid": true,
+          "passed": false,
+          "exitCode": 1,
+          "cases": [
+            {
+              "id": "hill-r03-make-latest-enter",
+              "passed": false,
+              "actual": {
+                "changed": true,
+                "text": ".RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>",
+                "anchor": 46,
+                "focus": 46
+              },
+              "error": "hill-r03-make-latest-enter: exact code without the highlighter\n+ actual - expected\n\n+ '```makefile\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n>\\n```'\n- '```makefile\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n@\\n```'\n"
+            },
+            {
+              "id": "hill-r03-make-latest-tab",
+              "passed": false,
+              "actual": {
+                "changed": true,
+                "text": ".RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>",
+                "anchor": 46,
+                "focus": 46
+              },
+              "error": "hill-r03-make-latest-tab: exact code without the highlighter\n+ actual - expected\n\n+ '```make\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n>\\n```'\n- '```make\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n@\\n```'\n"
+            }
+          ],
+          "command": [
+            "node",
+            "tests/run-editor-code-logic.mjs"
+          ],
+          "env": {
+            "EDITOR_CODE_LOGIC_CASE": "hill-r03-make-latest-enter,hill-r03-make-latest-tab"
+          },
+          "logSha256": "1ad60da2a854c0ed5e8754b4c243214e9ff29f2fb229465e82322ad15cd2dd3d"
+        },
+        {
+          "id": "target-rendered",
+          "kind": "target",
+          "valid": true,
+          "passed": false,
+          "exitCode": 1,
+          "cases": [
+            {
+              "id": "hill-r03-make-latest-enter",
+              "passed": false,
+              "before": {
+                "markdown": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 44
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 44
+                },
+                "rows": 3,
+                "code": ".RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">.RECIPEPREFIX := @</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 1
+              },
+              "after": {
+                "markdown": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 46
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 46
+                },
+                "rows": 4,
+                "code": ".RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-1\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">.RECIPEPREFIX := @</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">4</span><span class=\"code-line\">&gt;</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 2
+              },
+              "error": "AssertionError [ERR_ASSERTION]: hill-r03-make-latest-enter: full Markdown\n+ actual - expected\n\n+ '```makefile\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n>\\n```'\n- '```makefile\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n@\\n```'\n\n    at assertEditor (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/lib/editor-assertions.mjs:3:10)\n    at file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/run-editor-code.mjs:155:7\n    at async withBrowser (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/lib/browser-session.mjs:88:12)\n    at async file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/run-editor-code.mjs:17:1"
+            },
+            {
+              "id": "hill-r03-make-latest-tab",
+              "passed": false,
+              "before": {
+                "markdown": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 45
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 45
+                },
+                "rows": 4,
+                "code": ".RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n",
+                "html": "<pre data-lang=\"make\" data-md-code-info=\"bWFrZQ==\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZQ==\" data-md-line=\"0\" data-md-block-type=\"code\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">.RECIPEPREFIX := @</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">4</span><span class=\"code-line\"><br data-editor-linebox=\"true\"></span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 3
+              },
+              "after": {
+                "markdown": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 46
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 46
+                },
+                "rows": 4,
+                "code": ".RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>",
+                "html": "<pre data-lang=\"make\" data-md-code-info=\"bWFrZQ==\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZQ==\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-3\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">.RECIPEPREFIX := @</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">4</span><span class=\"code-line\">&gt;</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 4
+              },
+              "error": "AssertionError [ERR_ASSERTION]: hill-r03-make-latest-tab: full Markdown\n+ actual - expected\n\n+ '```make\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n>\\n```'\n- '```make\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n@\\n```'\n\n    at assertEditor (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/lib/editor-assertions.mjs:3:10)\n    at file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/run-editor-code.mjs:155:7\n    at async withBrowser (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/lib/browser-session.mjs:88:12)\n    at async file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/run-editor-code.mjs:17:1"
+            }
+          ],
+          "command": [
+            "node",
+            "tests/run-editor-code.mjs"
+          ],
+          "env": {
+            "EDITOR_CODE_CASE": "hill-r03-make-latest-enter,hill-r03-make-latest-tab"
+          },
+          "logSha256": "60c380442de07c081bd982e352ae126c470cb9d80080f6f805891676ba3c3dde"
+        },
+        {
+          "id": "target-source",
+          "kind": "target",
+          "valid": true,
+          "passed": false,
+          "exitCode": 1,
+          "cases": [
+            {
+              "id": "hill-r03-make-latest-enter",
+              "mode": "source",
+              "passed": false,
+              "before": {
+                "markdown": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n```",
+                "anchor": 44,
+                "focus": 44,
+                "active": "markdownInput",
+                "version": 1
+              },
+              "after": {
+                "markdown": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>\n```",
+                "anchor": 46,
+                "focus": 46,
+                "active": "markdownInput",
+                "version": 1
+              },
+              "error": "AssertionError [ERR_ASSERTION]: hill-r03-make-latest-enter: exact complete source\n+ actual - expected\n\n+ '```makefile\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n>\\n```'\n- '```makefile\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n@\\n```'\n\n    at check (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/run-editor-source-code.mjs:47:14)\n    at file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/run-editor-source-code.mjs:81:7\n    at async withBrowser (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/lib/browser-session.mjs:88:12)\n    at async file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/run-editor-source-code.mjs:17:1"
+            },
+            {
+              "id": "hill-r03-make-latest-tab",
+              "mode": "source",
+              "passed": false,
+              "before": {
+                "markdown": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n\n```",
+                "anchor": 45,
+                "focus": 45,
+                "active": "markdownInput",
+                "version": 2
+              },
+              "after": {
+                "markdown": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>\n```",
+                "anchor": 46,
+                "focus": 46,
+                "active": "markdownInput",
+                "version": 2
+              },
+              "error": "AssertionError [ERR_ASSERTION]: hill-r03-make-latest-tab: exact complete source\n+ actual - expected\n\n+ '```make\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n>\\n```'\n- '```make\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n@\\n```'\n\n    at check (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/run-editor-source-code.mjs:47:14)\n    at file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/run-editor-source-code.mjs:81:7\n    at async withBrowser (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/lib/browser-session.mjs:88:12)\n    at async file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp/tests/run-editor-source-code.mjs:17:1"
+            }
+          ],
+          "command": [
+            "node",
+            "tests/run-editor-source-code.mjs"
+          ],
+          "env": {
+            "EDITOR_SOURCE_CODE_CASE": "hill-r03-make-latest-enter,hill-r03-make-latest-tab"
+          },
+          "logSha256": "bdb248c5d38fe5aa9f75ddbadfb26325566bcdee129183ebece283363a6070ce"
+        },
+        {
+          "id": "guard-transactions",
+          "kind": "guard",
+          "valid": true,
+          "passed": true,
+          "exitCode": 0,
+          "cases": [],
+          "command": [
+            "node",
+            "tests/run-editor-core-unit.mjs"
+          ],
+          "env": {},
+          "logSha256": "52959221311a08e6b00f91ae6800c685eee266939fb7e2e5a61ed41e22c0d5bc"
+        },
+        {
+          "id": "guard-policies",
+          "kind": "guard",
+          "valid": true,
+          "passed": true,
+          "exitCode": 0,
+          "cases": [
+            {
+              "id": "pair-js-brace",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "function f() {}",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "pair-cpp-parenthesis",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "call()",
+                "anchor": 5,
+                "focus": 5
+              }
+            },
+            {
+              "id": "pair-csharp-array",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "values[]",
+                "anchor": 7,
+                "focus": 7
+              }
+            },
+            {
+              "id": "pair-python-quote",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "name = \"\"",
+                "anchor": 8,
+                "focus": 8
+              }
+            },
+            {
+              "id": "pair-js-template",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const s = ``",
+                "anchor": 11,
+                "focus": 11
+              }
+            },
+            {
+              "id": "pair-powershell-brace",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ($ready) {}",
+                "anchor": 13,
+                "focus": 13
+              }
+            },
+            {
+              "id": "pair-lisp-paren",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "()",
+                "anchor": 1,
+                "focus": 1
+              }
+            },
+            {
+              "id": "pair-rust-lifetime-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "let t: '",
+                "anchor": 8,
+                "focus": 8
+              }
+            },
+            {
+              "id": "pair-disabled",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "value = {",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "pair-cpp-angle-operator",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if (a < b)",
+                "anchor": 7,
+                "focus": 7
+              }
+            },
+            {
+              "id": "pair-js-comment-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "// note {",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "pair-python-comment-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "# note (",
+                "anchor": 8,
+                "focus": 8
+              }
+            },
+            {
+              "id": "pair-lua-comment-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "-- note [",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "pair-sql-comment-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "-- note (",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "pair-xml-comment-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "<!-- { -->",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "pair-go-raw-string-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "s := `(`",
+                "anchor": 7,
+                "focus": 7
+              }
+            },
+            {
+              "id": "pair-rust-raw-string-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "let s = r#\"{\"#;",
+                "anchor": 12,
+                "focus": 12
+              }
+            },
+            {
+              "id": "pair-js-interpolation",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const s = `${{}}`;",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "pair-js-skip-closer",
+              "passed": true,
+              "actual": {
+                "changed": false,
+                "text": "call()",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "pair-python-skip-quote",
+              "passed": true,
+              "actual": {
+                "changed": false,
+                "text": "s = \"\"",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "pair-delete-empty-braces",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const obj = ",
+                "anchor": 12,
+                "focus": 12
+              }
+            },
+            {
+              "id": "pair-delete-empty-quotes",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "s = ",
+                "anchor": 4,
+                "focus": 4
+              }
+            },
+            {
+              "id": "pair-escaped-quote-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const s = \"a\\\"\";",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "pair-string-bracket-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "s = \"[\"",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "indent-rust-open-brace",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "fn f() {\n    ",
+                "anchor": 13,
+                "focus": 13
+              }
+            },
+            {
+              "id": "indent-js-spaced-pair",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if (ready) {\n    \n}",
+                "anchor": 17,
+                "focus": 17
+              }
+            },
+            {
+              "id": "indent-json-array",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "[\n    \n]",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "indent-css-block",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "a {\n    \n}",
+                "anchor": 8,
+                "focus": 8
+              }
+            },
+            {
+              "id": "indent-python-suite",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ready:\n    ",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "indent-python-configured",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "async def f():\n  ",
+                "anchor": 17,
+                "focus": 17
+              }
+            },
+            {
+              "id": "indent-python-trailing-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ready: # comment\n    ",
+                "anchor": 24,
+                "focus": 24
+              }
+            },
+            {
+              "id": "indent-python-string-colon",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "s = \"if ready:\"\n",
+                "anchor": 16,
+                "focus": 16
+              }
+            },
+            {
+              "id": "indent-python-triple-string",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "s = \"\"\"if ready:\n",
+                "anchor": 17,
+                "focus": 17
+              }
+            },
+            {
+              "id": "indent-python-terminator",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "def f():\n    return 1\n",
+                "anchor": 22,
+                "focus": 22
+              }
+            },
+            {
+              "id": "indent-yaml-key",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "root:\n  ",
+                "anchor": 8,
+                "focus": 8
+              }
+            },
+            {
+              "id": "indent-yaml-inline-value",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "root: value\n",
+                "anchor": 12,
+                "focus": 12
+              }
+            },
+            {
+              "id": "indent-yaml-quoted-value",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "root: \"some: value\"\n",
+                "anchor": 20,
+                "focus": 20
+              }
+            },
+            {
+              "id": "indent-ruby-block",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "def f\n    ",
+                "anchor": 10,
+                "focus": 10
+              }
+            },
+            {
+              "id": "indent-ruby-string-keyword",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "puts \"do\"\n",
+                "anchor": 10,
+                "focus": 10
+              }
+            },
+            {
+              "id": "indent-ruby-end",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "def f\n    end\n",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "indent-lua-block",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ready then\n    ",
+                "anchor": 18,
+                "focus": 18
+              }
+            },
+            {
+              "id": "indent-lua-comment-keyword",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "-- if ready then\n",
+                "anchor": 17,
+                "focus": 17
+              }
+            },
+            {
+              "id": "indent-bash-block",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if test \"$x\" = y; then\n    ",
+                "anchor": 27,
+                "focus": 27
+              }
+            },
+            {
+              "id": "indent-bash-string-keyword",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "echo \"then\"\n",
+                "anchor": 12,
+                "focus": 12
+              }
+            },
+            {
+              "id": "indent-powershell-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ($ready) { # note\n    ",
+                "anchor": 25,
+                "focus": 25
+              }
+            },
+            {
+              "id": "indent-html-pair",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "<div>\n    \n</div>",
+                "anchor": 10,
+                "focus": 10
+              }
+            },
+            {
+              "id": "indent-html-void-tag",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "<br>\n",
+                "anchor": 5,
+                "focus": 5
+              }
+            },
+            {
+              "id": "indent-xml-tag",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "<root>\n    ",
+                "anchor": 11,
+                "focus": 11
+              }
+            },
+            {
+              "id": "indent-xml-self-closing",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "<root />\n",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "indent-rust-tabs",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "\tif ready {\n\t\t",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "indent-existing-body",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if (ready) {\n    work();\n    \n}",
+                "anchor": 29,
+                "focus": 29
+              }
+            },
+            {
+              "id": "indent-shift-enter",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "    if (ready) {\n",
+                "anchor": 17,
+                "focus": 17
+              }
+            },
+            {
+              "id": "indent-close-brace",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if (ready) {\n}",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "indent-string-brace",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const s = \"{\";\n",
+                "anchor": 15,
+                "focus": 15
+              }
+            },
+            {
+              "id": "indent-comment-brace",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "// {\n",
+                "anchor": 5,
+                "focus": 5
+              }
+            },
+            {
+              "id": "pair-wrap-backward-range",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "call([value])",
+                "anchor": 11,
+                "focus": 6
+              }
+            },
+            {
+              "id": "indent-coffee-arrow",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "square = (x) ->\n    ",
+                "anchor": 20,
+                "focus": 20
+              }
+            },
+            {
+              "id": "indent-coffee-suite",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ready\n    ",
+                "anchor": 13,
+                "focus": 13
+              }
+            },
+            {
+              "id": "pair-coffee-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "# note {",
+                "anchor": 8,
+                "focus": 8
+              }
+            },
+            {
+              "id": "indent-nim-procedure",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "proc greet() =\n    ",
+                "anchor": 19,
+                "focus": 19
+              }
+            },
+            {
+              "id": "indent-nim-suite",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ready:\n    ",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "pair-nim-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "#[ note [ ]#",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "indent-julia-function",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "function greet()\n    ",
+                "anchor": 21,
+                "focus": 21
+              }
+            },
+            {
+              "id": "indent-julia-end",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "function greet()\n    end\n",
+                "anchor": 25,
+                "focus": 25
+              }
+            },
+            {
+              "id": "pair-julia-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "#= note ( =#",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "indent-yaml-scalar",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "message: |\n  ",
+                "anchor": 13,
+                "focus": 13
+              }
+            },
+            {
+              "id": "indent-yaml-folded",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "message: >- # note\n  ",
+                "anchor": 21,
+                "focus": 21
+              }
+            },
+            {
+              "id": "indent-sql-begin",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "BEGIN\n    ",
+                "anchor": 10,
+                "focus": 10
+              }
+            },
+            {
+              "id": "indent-sql-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "-- BEGIN\n",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "indent-basic-sub",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "Sub Greet()\n    ",
+                "anchor": 16,
+                "focus": 16
+              }
+            },
+            {
+              "id": "indent-basic-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "' Sub Greet()\n",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "indent-fsharp-arrow",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "match value with\n| Some x ->\n    ",
+                "anchor": 33,
+                "focus": 33
+              }
+            },
+            {
+              "id": "pair-fsharp-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "// note {",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "indent-haskell-do",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "main = do\n    ",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "pair-ocaml-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "(* note [ *)",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "indent-make-target",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "all:\n\t",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "indent-make-recipe",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "all:\n\techo ready\n\t",
+                "anchor": 18,
+                "focus": 18
+              }
+            },
+            {
+              "id": "indent-make-prefix",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": ".RECIPEPREFIX := >\nall:\n>",
+                "anchor": 25,
+                "focus": 25
+              }
+            },
+            {
+              "id": "pair-after-block-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "/* note */ ()",
+                "anchor": 12,
+                "focus": 12
+              }
+            },
+            {
+              "id": "indent-after-block-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "/* { */ work();\n",
+                "anchor": 16,
+                "focus": 16
+              }
+            },
+            {
+              "id": "pair-unknown-language",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "value = {}",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "pair-before-identifier",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "call((value)",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "indent-python-inline-suite",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ready: remove\n",
+                "anchor": 17,
+                "focus": 17
+              }
+            },
+            {
+              "id": "pair-inner-quote-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const s = \"a''b\";",
+                "anchor": 13,
+                "focus": 13
+              }
+            },
+            {
+              "id": "pair-inner-template-quote-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const s = `a\"\"b`;",
+                "anchor": 13,
+                "focus": 13
+              }
+            },
+            {
+              "id": "pair-sml-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "(* note { *)",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "hill-r01-python-return-call",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "    return fn(\n        ",
+                "anchor": 23,
+                "focus": 23
+              }
+            },
+            {
+              "id": "hill-r01-python-return-array",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "    return [\n        ",
+                "anchor": 21,
+                "focus": 21
+              }
+            },
+            {
+              "id": "hill-r02-make-future-enter",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "target:\n\t\n.RECIPEPREFIX = >",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "hill-r02-make-future-tab",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "target:\n\t\n.RECIPEPREFIX = >",
+                "anchor": 9,
+                "focus": 9
+              }
+            }
+          ],
+          "command": [
+            "node",
+            "tests/run-editor-code-logic.mjs"
+          ],
+          "env": {
+            "EDITOR_CODE_LOGIC_CASE": "pair-js-brace,pair-cpp-parenthesis,pair-csharp-array,pair-python-quote,pair-js-template,pair-powershell-brace,pair-lisp-paren,pair-rust-lifetime-literal,pair-disabled,pair-cpp-angle-operator,pair-js-comment-literal,pair-python-comment-literal,pair-lua-comment-literal,pair-sql-comment-literal,pair-xml-comment-literal,pair-go-raw-string-literal,pair-rust-raw-string-literal,pair-js-interpolation,pair-js-skip-closer,pair-python-skip-quote,pair-delete-empty-braces,pair-delete-empty-quotes,pair-escaped-quote-literal,pair-string-bracket-literal,indent-rust-open-brace,indent-js-spaced-pair,indent-json-array,indent-css-block,indent-python-suite,indent-python-configured,indent-python-trailing-comment,indent-python-string-colon,indent-python-triple-string,indent-python-terminator,indent-yaml-key,indent-yaml-inline-value,indent-yaml-quoted-value,indent-ruby-block,indent-ruby-string-keyword,indent-ruby-end,indent-lua-block,indent-lua-comment-keyword,indent-bash-block,indent-bash-string-keyword,indent-powershell-comment,indent-html-pair,indent-html-void-tag,indent-xml-tag,indent-xml-self-closing,indent-rust-tabs,indent-existing-body,indent-shift-enter,indent-close-brace,indent-string-brace,indent-comment-brace,pair-wrap-backward-range,indent-coffee-arrow,indent-coffee-suite,pair-coffee-comment,indent-nim-procedure,indent-nim-suite,pair-nim-comment,indent-julia-function,indent-julia-end,pair-julia-comment,indent-yaml-scalar,indent-yaml-folded,indent-sql-begin,indent-sql-comment,indent-basic-sub,indent-basic-comment,indent-fsharp-arrow,pair-fsharp-comment,indent-haskell-do,pair-ocaml-comment,indent-make-target,indent-make-recipe,indent-make-prefix,pair-after-block-comment,indent-after-block-comment,pair-unknown-language,pair-before-identifier,indent-python-inline-suite,pair-inner-quote-literal,pair-inner-template-quote-literal,pair-sml-comment,hill-r01-python-return-call,hill-r01-python-return-array,hill-r02-make-future-enter,hill-r02-make-future-tab"
+          },
+          "logSha256": "ef230cb1bea45dba6308497ca5f192a04d062c8ca8a0c9c4b6d831ea0d9a7dca"
+        },
+        {
+          "id": "guard-keyboard",
+          "kind": "guard",
+          "valid": true,
+          "passed": true,
+          "exitCode": 0,
+          "cases": [
+            {
+              "id": "indent-make-target",
+              "passed": true,
+              "before": {
+                "markdown": "```make\nall:\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 4
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 4
+                },
+                "rows": 1,
+                "code": "all:",
+                "html": "<pre data-lang=\"make\" data-md-code-info=\"bWFrZQ==\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZQ==\" data-md-line=\"0\" data-md-block-type=\"code\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\"><span class=\"hljs-section\">all:</span></span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 1
+              },
+              "after": {
+                "markdown": "```make\nall:\n\t\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 6
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 6
+                },
+                "rows": 2,
+                "code": "all:\n\t",
+                "html": "<pre data-lang=\"make\" data-md-code-info=\"bWFrZQ==\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZQ==\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-1\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\"><span class=\"hljs-section\">all:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">\t</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 2
+              },
+              "probe": {
+                "markdown": "```make\nall:\n\tX\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 7
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 7
+                },
+                "rows": 2,
+                "code": "all:\n\tX",
+                "html": "<pre data-lang=\"make\" data-md-code-info=\"bWFrZQ==\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZQ==\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-1\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\"><span class=\"hljs-section\">all:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">\tX</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 3
+              }
+            },
+            {
+              "id": "indent-make-prefix",
+              "passed": true,
+              "before": {
+                "markdown": "```makefile\n.RECIPEPREFIX := >\nall:\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 23
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 23
+                },
+                "rows": 2,
+                "code": ".RECIPEPREFIX := >\nall:",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX := &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\"><span class=\"hljs-section\">all:</span></span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 8
+              },
+              "after": {
+                "markdown": "```makefile\n.RECIPEPREFIX := >\nall:\n>\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 25
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 25
+                },
+                "rows": 3,
+                "code": ".RECIPEPREFIX := >\nall:\n>",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-7\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX := &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\"><span class=\"hljs-section\">all:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\">&gt;</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 9
+              },
+              "probe": {
+                "markdown": "```makefile\n.RECIPEPREFIX := >\nall:\n>X\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 26
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 26
+                },
+                "rows": 3,
+                "code": ".RECIPEPREFIX := >\nall:\n>X",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-7\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX := &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\"><span class=\"hljs-section\">all:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\">&gt;X</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 10
+              }
+            },
+            {
+              "id": "hill-r02-make-future-enter",
+              "passed": true,
+              "before": {
+                "markdown": "```makefile\ntarget:\n.RECIPEPREFIX = >\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 7
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 7
+                },
+                "rows": 2,
+                "code": "target:\n.RECIPEPREFIX = >",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 15
+              },
+              "after": {
+                "markdown": "```makefile\ntarget:\n\t\n.RECIPEPREFIX = >\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 9
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 9
+                },
+                "rows": 3,
+                "code": "target:\n\t\n.RECIPEPREFIX = >",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-12\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">\t</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 16
+              },
+              "probe": {
+                "markdown": "```makefile\ntarget:\n\tX\n.RECIPEPREFIX = >\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 10
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 10
+                },
+                "rows": 3,
+                "code": "target:\n\tX\n.RECIPEPREFIX = >",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-12\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">\tX</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 17
+              }
+            }
+          ],
+          "command": [
+            "node",
+            "tests/run-editor-code.mjs"
+          ],
+          "env": {
+            "EDITOR_CODE_CASE": "indent-make-target,indent-make-prefix,hill-r02-make-future-enter"
+          },
+          "logSha256": "1d0a6394105b35c3fff500b82de0b392d19ced68786f80fd912758a9bd04042d"
+        }
+      ]
+    },
+    "Obsidian": {
+      "fixtures": {
+        "tests/editor-code-language-cases.json": "11e29b04ee0c87667669058191bfe210c3917cf573bff737a573144752f52293",
+        "tests/editor-code-cases.json": "a0570c82b57ec443efe19d41ab183eaf90ea8549e9f05d9a457826aa0153a62d",
+        "tests/editor-source-code-cases.json": "7c8e7b46778d6499b48e30fa5295d689c035707ee6123849e029208bbf82221f",
+        "tests/run-editor-code-logic.mjs": "f392f96d60882057483844ff373869a3c11614263374e0c3c0be057b182f6606",
+        "tests/run-editor-code.mjs": "256f89e08ffc03ebb3c796352cb7231352b2ada29e72ea2d7cbec026c814ac84",
+        "tests/run-editor-source-code.mjs": "08c4d3032ee3fc0825ccb9157cc788705b73f09039e5c329c59cc73704b54fd8",
+        "tests/run-editor-core-unit.mjs": "95209b88e5ffd8b37e115ee52c81c308e20d6f2b919dc9f67524264963b28c53",
+        "tools/core-hillclimb.py": "993a0ab1a912152ccda7b631a6918bcebeab2680ede0c4982f80f779afe7994f"
+      },
+      "checks": [
+        {
+          "id": "target-policy",
+          "kind": "target",
+          "valid": true,
+          "passed": false,
+          "exitCode": 1,
+          "cases": [
+            {
+              "id": "hill-r03-make-latest-enter",
+              "passed": false,
+              "actual": {
+                "changed": true,
+                "text": ".RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>",
+                "anchor": 46,
+                "focus": 46
+              },
+              "error": "hill-r03-make-latest-enter: exact code without the highlighter\n+ actual - expected\n\n+ '```makefile\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n>\\n```'\n- '```makefile\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n@\\n```'\n"
+            },
+            {
+              "id": "hill-r03-make-latest-tab",
+              "passed": false,
+              "actual": {
+                "changed": true,
+                "text": ".RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>",
+                "anchor": 46,
+                "focus": 46
+              },
+              "error": "hill-r03-make-latest-tab: exact code without the highlighter\n+ actual - expected\n\n+ '```make\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n>\\n```'\n- '```make\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n@\\n```'\n"
+            }
+          ],
+          "command": [
+            "node",
+            "tests/run-editor-code-logic.mjs"
+          ],
+          "env": {
+            "EDITOR_CODE_LOGIC_CASE": "hill-r03-make-latest-enter,hill-r03-make-latest-tab"
+          },
+          "logSha256": "9395d8528ad3dee91e7d4c2afd2a01d904de66f6c363f30e8f89ca573f4fd12b"
+        },
+        {
+          "id": "target-rendered",
+          "kind": "target",
+          "valid": true,
+          "passed": false,
+          "exitCode": 1,
+          "cases": [
+            {
+              "id": "hill-r03-make-latest-enter",
+              "passed": false,
+              "before": {
+                "markdown": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 44
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 44
+                },
+                "rows": 3,
+                "code": ".RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">.RECIPEPREFIX := @</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 3
+              },
+              "after": {
+                "markdown": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 46
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 46
+                },
+                "rows": 4,
+                "code": ".RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-1\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">.RECIPEPREFIX := @</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">4</span><span class=\"code-line\">&gt;</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 4
+              },
+              "error": "AssertionError [ERR_ASSERTION]: hill-r03-make-latest-enter: full Markdown\n+ actual - expected\n\n+ '```makefile\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n>\\n```'\n- '```makefile\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n@\\n```'\n\n    at assertEditor (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/lib/editor-assertions.mjs:3:10)\n    at file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/run-editor-code.mjs:155:7\n    at async withBrowser (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/lib/browser-session.mjs:88:12)\n    at async file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/run-editor-code.mjs:17:1"
+            },
+            {
+              "id": "hill-r03-make-latest-tab",
+              "passed": false,
+              "before": {
+                "markdown": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 45
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 45
+                },
+                "rows": 4,
+                "code": ".RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n",
+                "html": "<pre data-lang=\"make\" data-md-code-info=\"bWFrZQ==\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZQ==\" data-md-line=\"0\" data-md-block-type=\"code\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">.RECIPEPREFIX := @</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">4</span><span class=\"code-line\"><br data-editor-linebox=\"true\"></span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 5
+              },
+              "after": {
+                "markdown": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 46
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 46
+                },
+                "rows": 4,
+                "code": ".RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>",
+                "html": "<pre data-lang=\"make\" data-md-code-info=\"bWFrZQ==\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZQ==\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-3\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">.RECIPEPREFIX := @</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">4</span><span class=\"code-line\">&gt;</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 6
+              },
+              "error": "AssertionError [ERR_ASSERTION]: hill-r03-make-latest-tab: full Markdown\n+ actual - expected\n\n+ '```make\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n>\\n```'\n- '```make\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n@\\n```'\n\n    at assertEditor (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/lib/editor-assertions.mjs:3:10)\n    at file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/run-editor-code.mjs:155:7\n    at async withBrowser (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/lib/browser-session.mjs:88:12)\n    at async file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/run-editor-code.mjs:17:1"
+            }
+          ],
+          "command": [
+            "node",
+            "tests/run-editor-code.mjs"
+          ],
+          "env": {
+            "EDITOR_CODE_CASE": "hill-r03-make-latest-enter,hill-r03-make-latest-tab"
+          },
+          "logSha256": "94a840fd1af2da4e46f6f071dde386cd51ca3c5b9e23169921293d0a71909eac"
+        },
+        {
+          "id": "target-source",
+          "kind": "target",
+          "valid": true,
+          "passed": false,
+          "exitCode": 1,
+          "cases": [
+            {
+              "id": "hill-r03-make-latest-enter",
+              "mode": "source",
+              "passed": false,
+              "before": {
+                "markdown": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n```",
+                "anchor": 44,
+                "focus": 44,
+                "active": "markdownInput",
+                "version": 3
+              },
+              "after": {
+                "markdown": "```makefile\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>\n```",
+                "anchor": 46,
+                "focus": 46,
+                "active": "markdownInput",
+                "version": 3
+              },
+              "error": "AssertionError [ERR_ASSERTION]: hill-r03-make-latest-enter: exact complete source\n+ actual - expected\n\n+ '```makefile\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n>\\n```'\n- '```makefile\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n@\\n```'\n\n    at check (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/run-editor-source-code.mjs:47:14)\n    at file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/run-editor-source-code.mjs:81:7\n    at async withBrowser (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/lib/browser-session.mjs:88:12)\n    at async file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/run-editor-source-code.mjs:17:1"
+            },
+            {
+              "id": "hill-r03-make-latest-tab",
+              "mode": "source",
+              "passed": false,
+              "before": {
+                "markdown": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n\n```",
+                "anchor": 45,
+                "focus": 45,
+                "active": "markdownInput",
+                "version": 4
+              },
+              "after": {
+                "markdown": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX := @\ntarget:\n>\n```",
+                "anchor": 46,
+                "focus": 46,
+                "active": "markdownInput",
+                "version": 4
+              },
+              "error": "AssertionError [ERR_ASSERTION]: hill-r03-make-latest-tab: exact complete source\n+ actual - expected\n\n+ '```make\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n>\\n```'\n- '```make\\n.RECIPEPREFIX = >\\n.RECIPEPREFIX := @\\ntarget:\\n@\\n```'\n\n    at check (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/run-editor-source-code.mjs:47:14)\n    at file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/run-editor-source-code.mjs:81:7\n    at async withBrowser (file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/lib/browser-session.mjs:88:12)\n    at async file:///C:/Users/ben_l/Documents/Coding/obsidian-uwp-wt/tests/run-editor-source-code.mjs:17:1"
+            }
+          ],
+          "command": [
+            "node",
+            "tests/run-editor-source-code.mjs"
+          ],
+          "env": {
+            "EDITOR_SOURCE_CODE_CASE": "hill-r03-make-latest-enter,hill-r03-make-latest-tab"
+          },
+          "logSha256": "9b1331d679aafb7ac1e19914757ed37f2f1ab9709e8a12102588e4433b5aa513"
+        },
+        {
+          "id": "guard-transactions",
+          "kind": "guard",
+          "valid": true,
+          "passed": true,
+          "exitCode": 0,
+          "cases": [],
+          "command": [
+            "node",
+            "tests/run-editor-core-unit.mjs"
+          ],
+          "env": {},
+          "logSha256": "52959221311a08e6b00f91ae6800c685eee266939fb7e2e5a61ed41e22c0d5bc"
+        },
+        {
+          "id": "guard-policies",
+          "kind": "guard",
+          "valid": true,
+          "passed": true,
+          "exitCode": 0,
+          "cases": [
+            {
+              "id": "pair-js-brace",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "function f() {}",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "pair-cpp-parenthesis",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "call()",
+                "anchor": 5,
+                "focus": 5
+              }
+            },
+            {
+              "id": "pair-csharp-array",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "values[]",
+                "anchor": 7,
+                "focus": 7
+              }
+            },
+            {
+              "id": "pair-python-quote",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "name = \"\"",
+                "anchor": 8,
+                "focus": 8
+              }
+            },
+            {
+              "id": "pair-js-template",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const s = ``",
+                "anchor": 11,
+                "focus": 11
+              }
+            },
+            {
+              "id": "pair-powershell-brace",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ($ready) {}",
+                "anchor": 13,
+                "focus": 13
+              }
+            },
+            {
+              "id": "pair-lisp-paren",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "()",
+                "anchor": 1,
+                "focus": 1
+              }
+            },
+            {
+              "id": "pair-rust-lifetime-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "let t: '",
+                "anchor": 8,
+                "focus": 8
+              }
+            },
+            {
+              "id": "pair-disabled",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "value = {",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "pair-cpp-angle-operator",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if (a < b)",
+                "anchor": 7,
+                "focus": 7
+              }
+            },
+            {
+              "id": "pair-js-comment-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "// note {",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "pair-python-comment-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "# note (",
+                "anchor": 8,
+                "focus": 8
+              }
+            },
+            {
+              "id": "pair-lua-comment-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "-- note [",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "pair-sql-comment-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "-- note (",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "pair-xml-comment-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "<!-- { -->",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "pair-go-raw-string-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "s := `(`",
+                "anchor": 7,
+                "focus": 7
+              }
+            },
+            {
+              "id": "pair-rust-raw-string-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "let s = r#\"{\"#;",
+                "anchor": 12,
+                "focus": 12
+              }
+            },
+            {
+              "id": "pair-js-interpolation",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const s = `${{}}`;",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "pair-js-skip-closer",
+              "passed": true,
+              "actual": {
+                "changed": false,
+                "text": "call()",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "pair-python-skip-quote",
+              "passed": true,
+              "actual": {
+                "changed": false,
+                "text": "s = \"\"",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "pair-delete-empty-braces",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const obj = ",
+                "anchor": 12,
+                "focus": 12
+              }
+            },
+            {
+              "id": "pair-delete-empty-quotes",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "s = ",
+                "anchor": 4,
+                "focus": 4
+              }
+            },
+            {
+              "id": "pair-escaped-quote-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const s = \"a\\\"\";",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "pair-string-bracket-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "s = \"[\"",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "indent-rust-open-brace",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "fn f() {\n    ",
+                "anchor": 13,
+                "focus": 13
+              }
+            },
+            {
+              "id": "indent-js-spaced-pair",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if (ready) {\n    \n}",
+                "anchor": 17,
+                "focus": 17
+              }
+            },
+            {
+              "id": "indent-json-array",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "[\n    \n]",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "indent-css-block",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "a {\n    \n}",
+                "anchor": 8,
+                "focus": 8
+              }
+            },
+            {
+              "id": "indent-python-suite",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ready:\n    ",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "indent-python-configured",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "async def f():\n  ",
+                "anchor": 17,
+                "focus": 17
+              }
+            },
+            {
+              "id": "indent-python-trailing-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ready: # comment\n    ",
+                "anchor": 24,
+                "focus": 24
+              }
+            },
+            {
+              "id": "indent-python-string-colon",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "s = \"if ready:\"\n",
+                "anchor": 16,
+                "focus": 16
+              }
+            },
+            {
+              "id": "indent-python-triple-string",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "s = \"\"\"if ready:\n",
+                "anchor": 17,
+                "focus": 17
+              }
+            },
+            {
+              "id": "indent-python-terminator",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "def f():\n    return 1\n",
+                "anchor": 22,
+                "focus": 22
+              }
+            },
+            {
+              "id": "indent-yaml-key",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "root:\n  ",
+                "anchor": 8,
+                "focus": 8
+              }
+            },
+            {
+              "id": "indent-yaml-inline-value",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "root: value\n",
+                "anchor": 12,
+                "focus": 12
+              }
+            },
+            {
+              "id": "indent-yaml-quoted-value",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "root: \"some: value\"\n",
+                "anchor": 20,
+                "focus": 20
+              }
+            },
+            {
+              "id": "indent-ruby-block",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "def f\n    ",
+                "anchor": 10,
+                "focus": 10
+              }
+            },
+            {
+              "id": "indent-ruby-string-keyword",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "puts \"do\"\n",
+                "anchor": 10,
+                "focus": 10
+              }
+            },
+            {
+              "id": "indent-ruby-end",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "def f\n    end\n",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "indent-lua-block",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ready then\n    ",
+                "anchor": 18,
+                "focus": 18
+              }
+            },
+            {
+              "id": "indent-lua-comment-keyword",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "-- if ready then\n",
+                "anchor": 17,
+                "focus": 17
+              }
+            },
+            {
+              "id": "indent-bash-block",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if test \"$x\" = y; then\n    ",
+                "anchor": 27,
+                "focus": 27
+              }
+            },
+            {
+              "id": "indent-bash-string-keyword",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "echo \"then\"\n",
+                "anchor": 12,
+                "focus": 12
+              }
+            },
+            {
+              "id": "indent-powershell-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ($ready) { # note\n    ",
+                "anchor": 25,
+                "focus": 25
+              }
+            },
+            {
+              "id": "indent-html-pair",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "<div>\n    \n</div>",
+                "anchor": 10,
+                "focus": 10
+              }
+            },
+            {
+              "id": "indent-html-void-tag",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "<br>\n",
+                "anchor": 5,
+                "focus": 5
+              }
+            },
+            {
+              "id": "indent-xml-tag",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "<root>\n    ",
+                "anchor": 11,
+                "focus": 11
+              }
+            },
+            {
+              "id": "indent-xml-self-closing",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "<root />\n",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "indent-rust-tabs",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "\tif ready {\n\t\t",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "indent-existing-body",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if (ready) {\n    work();\n    \n}",
+                "anchor": 29,
+                "focus": 29
+              }
+            },
+            {
+              "id": "indent-shift-enter",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "    if (ready) {\n",
+                "anchor": 17,
+                "focus": 17
+              }
+            },
+            {
+              "id": "indent-close-brace",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if (ready) {\n}",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "indent-string-brace",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const s = \"{\";\n",
+                "anchor": 15,
+                "focus": 15
+              }
+            },
+            {
+              "id": "indent-comment-brace",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "// {\n",
+                "anchor": 5,
+                "focus": 5
+              }
+            },
+            {
+              "id": "pair-wrap-backward-range",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "call([value])",
+                "anchor": 11,
+                "focus": 6
+              }
+            },
+            {
+              "id": "indent-coffee-arrow",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "square = (x) ->\n    ",
+                "anchor": 20,
+                "focus": 20
+              }
+            },
+            {
+              "id": "indent-coffee-suite",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ready\n    ",
+                "anchor": 13,
+                "focus": 13
+              }
+            },
+            {
+              "id": "pair-coffee-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "# note {",
+                "anchor": 8,
+                "focus": 8
+              }
+            },
+            {
+              "id": "indent-nim-procedure",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "proc greet() =\n    ",
+                "anchor": 19,
+                "focus": 19
+              }
+            },
+            {
+              "id": "indent-nim-suite",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ready:\n    ",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "pair-nim-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "#[ note [ ]#",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "indent-julia-function",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "function greet()\n    ",
+                "anchor": 21,
+                "focus": 21
+              }
+            },
+            {
+              "id": "indent-julia-end",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "function greet()\n    end\n",
+                "anchor": 25,
+                "focus": 25
+              }
+            },
+            {
+              "id": "pair-julia-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "#= note ( =#",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "indent-yaml-scalar",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "message: |\n  ",
+                "anchor": 13,
+                "focus": 13
+              }
+            },
+            {
+              "id": "indent-yaml-folded",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "message: >- # note\n  ",
+                "anchor": 21,
+                "focus": 21
+              }
+            },
+            {
+              "id": "indent-sql-begin",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "BEGIN\n    ",
+                "anchor": 10,
+                "focus": 10
+              }
+            },
+            {
+              "id": "indent-sql-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "-- BEGIN\n",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "indent-basic-sub",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "Sub Greet()\n    ",
+                "anchor": 16,
+                "focus": 16
+              }
+            },
+            {
+              "id": "indent-basic-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "' Sub Greet()\n",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "indent-fsharp-arrow",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "match value with\n| Some x ->\n    ",
+                "anchor": 33,
+                "focus": 33
+              }
+            },
+            {
+              "id": "pair-fsharp-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "// note {",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "indent-haskell-do",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "main = do\n    ",
+                "anchor": 14,
+                "focus": 14
+              }
+            },
+            {
+              "id": "pair-ocaml-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "(* note [ *)",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "indent-make-target",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "all:\n\t",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "indent-make-recipe",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "all:\n\techo ready\n\t",
+                "anchor": 18,
+                "focus": 18
+              }
+            },
+            {
+              "id": "indent-make-prefix",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": ".RECIPEPREFIX := >\nall:\n>",
+                "anchor": 25,
+                "focus": 25
+              }
+            },
+            {
+              "id": "pair-after-block-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "/* note */ ()",
+                "anchor": 12,
+                "focus": 12
+              }
+            },
+            {
+              "id": "indent-after-block-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "/* { */ work();\n",
+                "anchor": 16,
+                "focus": 16
+              }
+            },
+            {
+              "id": "pair-unknown-language",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "value = {}",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "pair-before-identifier",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "call((value)",
+                "anchor": 6,
+                "focus": 6
+              }
+            },
+            {
+              "id": "indent-python-inline-suite",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "if ready: remove\n",
+                "anchor": 17,
+                "focus": 17
+              }
+            },
+            {
+              "id": "pair-inner-quote-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const s = \"a''b\";",
+                "anchor": 13,
+                "focus": 13
+              }
+            },
+            {
+              "id": "pair-inner-template-quote-literal",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "const s = `a\"\"b`;",
+                "anchor": 13,
+                "focus": 13
+              }
+            },
+            {
+              "id": "pair-sml-comment",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "(* note { *)",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "hill-r01-python-return-call",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "    return fn(\n        ",
+                "anchor": 23,
+                "focus": 23
+              }
+            },
+            {
+              "id": "hill-r01-python-return-array",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "    return [\n        ",
+                "anchor": 21,
+                "focus": 21
+              }
+            },
+            {
+              "id": "hill-r02-make-future-enter",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "target:\n\t\n.RECIPEPREFIX = >",
+                "anchor": 9,
+                "focus": 9
+              }
+            },
+            {
+              "id": "hill-r02-make-future-tab",
+              "passed": true,
+              "actual": {
+                "changed": true,
+                "text": "target:\n\t\n.RECIPEPREFIX = >",
+                "anchor": 9,
+                "focus": 9
+              }
+            }
+          ],
+          "command": [
+            "node",
+            "tests/run-editor-code-logic.mjs"
+          ],
+          "env": {
+            "EDITOR_CODE_LOGIC_CASE": "pair-js-brace,pair-cpp-parenthesis,pair-csharp-array,pair-python-quote,pair-js-template,pair-powershell-brace,pair-lisp-paren,pair-rust-lifetime-literal,pair-disabled,pair-cpp-angle-operator,pair-js-comment-literal,pair-python-comment-literal,pair-lua-comment-literal,pair-sql-comment-literal,pair-xml-comment-literal,pair-go-raw-string-literal,pair-rust-raw-string-literal,pair-js-interpolation,pair-js-skip-closer,pair-python-skip-quote,pair-delete-empty-braces,pair-delete-empty-quotes,pair-escaped-quote-literal,pair-string-bracket-literal,indent-rust-open-brace,indent-js-spaced-pair,indent-json-array,indent-css-block,indent-python-suite,indent-python-configured,indent-python-trailing-comment,indent-python-string-colon,indent-python-triple-string,indent-python-terminator,indent-yaml-key,indent-yaml-inline-value,indent-yaml-quoted-value,indent-ruby-block,indent-ruby-string-keyword,indent-ruby-end,indent-lua-block,indent-lua-comment-keyword,indent-bash-block,indent-bash-string-keyword,indent-powershell-comment,indent-html-pair,indent-html-void-tag,indent-xml-tag,indent-xml-self-closing,indent-rust-tabs,indent-existing-body,indent-shift-enter,indent-close-brace,indent-string-brace,indent-comment-brace,pair-wrap-backward-range,indent-coffee-arrow,indent-coffee-suite,pair-coffee-comment,indent-nim-procedure,indent-nim-suite,pair-nim-comment,indent-julia-function,indent-julia-end,pair-julia-comment,indent-yaml-scalar,indent-yaml-folded,indent-sql-begin,indent-sql-comment,indent-basic-sub,indent-basic-comment,indent-fsharp-arrow,pair-fsharp-comment,indent-haskell-do,pair-ocaml-comment,indent-make-target,indent-make-recipe,indent-make-prefix,pair-after-block-comment,indent-after-block-comment,pair-unknown-language,pair-before-identifier,indent-python-inline-suite,pair-inner-quote-literal,pair-inner-template-quote-literal,pair-sml-comment,hill-r01-python-return-call,hill-r01-python-return-array,hill-r02-make-future-enter,hill-r02-make-future-tab"
+          },
+          "logSha256": "ef230cb1bea45dba6308497ca5f192a04d062c8ca8a0c9c4b6d831ea0d9a7dca"
+        },
+        {
+          "id": "guard-keyboard",
+          "kind": "guard",
+          "valid": true,
+          "passed": true,
+          "exitCode": 0,
+          "cases": [
+            {
+              "id": "indent-make-target",
+              "passed": true,
+              "before": {
+                "markdown": "```make\nall:\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 4
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 4
+                },
+                "rows": 1,
+                "code": "all:",
+                "html": "<pre data-lang=\"make\" data-md-code-info=\"bWFrZQ==\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZQ==\" data-md-line=\"0\" data-md-block-type=\"code\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\"><span class=\"hljs-section\">all:</span></span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 3
+              },
+              "after": {
+                "markdown": "```make\nall:\n\t\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 6
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 6
+                },
+                "rows": 2,
+                "code": "all:\n\t",
+                "html": "<pre data-lang=\"make\" data-md-code-info=\"bWFrZQ==\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZQ==\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-1\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\"><span class=\"hljs-section\">all:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">\t</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 4
+              },
+              "probe": {
+                "markdown": "```make\nall:\n\tX\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 7
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 7
+                },
+                "rows": 2,
+                "code": "all:\n\tX",
+                "html": "<pre data-lang=\"make\" data-md-code-info=\"bWFrZQ==\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZQ==\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-1\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\"><span class=\"hljs-section\">all:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">\tX</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 5
+              }
+            },
+            {
+              "id": "indent-make-prefix",
+              "passed": true,
+              "before": {
+                "markdown": "```makefile\n.RECIPEPREFIX := >\nall:\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 23
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 23
+                },
+                "rows": 2,
+                "code": ".RECIPEPREFIX := >\nall:",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX := &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\"><span class=\"hljs-section\">all:</span></span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 10
+              },
+              "after": {
+                "markdown": "```makefile\n.RECIPEPREFIX := >\nall:\n>\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 25
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 25
+                },
+                "rows": 3,
+                "code": ".RECIPEPREFIX := >\nall:\n>",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-7\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX := &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\"><span class=\"hljs-section\">all:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\">&gt;</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 11
+              },
+              "probe": {
+                "markdown": "```makefile\n.RECIPEPREFIX := >\nall:\n>X\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 26
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 26
+                },
+                "rows": 3,
+                "code": ".RECIPEPREFIX := >\nall:\n>X",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-7\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\">.RECIPEPREFIX := &gt;</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\"><span class=\"hljs-section\">all:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\">&gt;X</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 12
+              }
+            },
+            {
+              "id": "hill-r02-make-future-enter",
+              "passed": true,
+              "before": {
+                "markdown": "```makefile\ntarget:\n.RECIPEPREFIX = >\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 7
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 7
+                },
+                "rows": 2,
+                "code": "target:\n.RECIPEPREFIX = >",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 17
+              },
+              "after": {
+                "markdown": "```makefile\ntarget:\n\t\n.RECIPEPREFIX = >\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 9
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 9
+                },
+                "rows": 3,
+                "code": "target:\n\t\n.RECIPEPREFIX = >",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-12\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">\t</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 18
+              },
+              "probe": {
+                "markdown": "```makefile\ntarget:\n\tX\n.RECIPEPREFIX = >\n```",
+                "anchor": {
+                  "index": 0,
+                  "offset": 10
+                },
+                "focus": {
+                  "index": 0,
+                  "offset": 10
+                },
+                "rows": 3,
+                "code": "target:\n\tX\n.RECIPEPREFIX = >",
+                "html": "<pre data-lang=\"makefile\" data-md-code-info=\"bWFrZWZpbGU=\" data-md-code-fence=\"YGBg\" data-md-code-info-source=\"bWFrZWZpbGU=\" data-md-line=\"0\" data-md-block-type=\"code\" data-editor-node=\"leaf-12\" data-hl-state=\"done\"><code><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">1</span><span class=\"code-line\"><span class=\"hljs-section\">target:</span></span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">2</span><span class=\"code-line\">\tX</span></span><span class=\"code-row\"><span class=\"code-line-no\" contenteditable=\"false\" aria-hidden=\"true\">3</span><span class=\"code-line\">.RECIPEPREFIX = &gt;</span></span></code></pre><p class=\"trailing-paragraph\" data-placeholder=\"\"><br data-editor-linebox=\"true\"></p>",
+                "version": 19
+              }
+            }
+          ],
+          "command": [
+            "node",
+            "tests/run-editor-code.mjs"
+          ],
+          "env": {
+            "EDITOR_CODE_CASE": "indent-make-target,indent-make-prefix,hill-r02-make-future-enter"
+          },
+          "logSha256": "1d0a6394105b35c3fff500b82de0b392d19ced68786f80fd912758a9bd04042d"
+        }
+      ]
+    }
+  }
+}
