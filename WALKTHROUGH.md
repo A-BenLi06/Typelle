@@ -581,3 +581,9 @@
 - done: Candidate accepted. Prose pair ownership must not survive adopting another document even when an adapter reuses equivalent DOM nodes. Neighbor: Replace the pair tracker at successful document adoption, preserving the public guarded wrapper. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r13-pair-document-isolation. Retained shared-state SHA-256 1cfe180ceea410db7843beed1e4ce3a300517ef8eb7036a58d706d6a59f77655. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. An equivalent DOM cannot transfer tracked closing delimiters into a new document. Normal pairing and composition lifecycle guards remain intact.
 - next: Continue the requested hill climb at round 14/50.
 
+### WT-072 · 2026-11-14T20:30:45Z · Core hill climb round 14: Clear temporary typing boundaries when adopting documents
+- agent: shared-editor
+- local: 2026-11-15 04:30:45 +0800
+- done: Candidate accepted. The temporary plain-typing boundary after formatted content belongs to its document and must be cleared on adoption. Neighbor: Delete the root's typing boundary during successful adoption while retaining normal same-document boundary input. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r14-typing-boundary-document-isolation. Retained shared-state SHA-256 304e158081e4703be7c01208b0b7680bfffe35f3e344bfb30f54a818c6848ee0. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. A real DOM beforeinput lifecycle case checks both adopted and retained documents with exact text and adapter input counts.
+- next: Continue the requested hill climb at round 15/50.
+

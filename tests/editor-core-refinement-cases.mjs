@@ -31,6 +31,22 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r14-typing-boundary-document-isolation',
+    expected: { adopted: { text: 'bold', prevented: false, inputs: 0 }, retained: { text: 'boldx', prevented: true, inputs: 1 } },
+    run(h) {
+      function input(adopt) {
+        const root = h.root('<p><strong>bold</strong></p>'); let inputs = 0;
+        const editor = h.own(EditorCore.create({ root, documentId: 'first', sourceAdapter: { read: () => root.textContent, didInput() { inputs++; } } }));
+        EditorCore.selection.afterInline(root, root.querySelector('strong'));
+        if (adopt) editor.adopt('second');
+        const event = new InputEvent('beforeinput', { inputType: 'insertText', data: 'x', cancelable: true, bubbles: true });
+        root.dispatchEvent(event);
+        return { text: root.textContent, prevented: event.defaultPrevented, inputs };
+      }
+      return { adopted: input(true), retained: input(false) };
+    }
+  },
+  {
     id: 'hill-r13-pair-document-isolation',
     expected: { handled: false, sameAnchor: true, offset: 1, text: 'x()y', documentId: 'second' },
     run(h) {

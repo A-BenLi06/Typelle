@@ -1417,7 +1417,7 @@
     return {
       dispatch: dispatch, flush: flush, snapshot: snapshot, isComposing: composing,
       autoPair: function (event, enabled) { return disposed || composing(event) ? false : autoPair(event, enabled); },
-      adopt: function (key) { if (disposed) return false; flush("boundary"); documentId = key || documentId; content = adapter.read(); version++; autoPair = createAutoPairs(root); },
+      adopt: function (key) { if (disposed) return false; flush("boundary"); documentId = key || documentId; content = adapter.read(); version++; autoPair = createAutoPairs(root); typingBoundaries.delete(root); },
       dispose: function () { if (disposed) return; flush("boundary"); disposed = true; clearTimeout(timer); removers.forEach(function (remove) { remove(); }); var projection = sourceProjections.get(root); if (projection) projection.dispose(); }
     };
   }
