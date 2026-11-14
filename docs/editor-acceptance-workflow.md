@@ -70,6 +70,11 @@ node tests/run-editor-structure.mjs
 # Check list transactions when beforeinput does not reach the editor.
 pwsh -NoProfile -Command '$env:EDITOR_STRUCTURE_BEFOREINPUT = "0"; node tests/run-editor-structure.mjs; exit $LASTEXITCODE'
 node tests/run-editor-code.mjs
+node tests/run-editor-code-logic.mjs
+node tests/run-editor-code-highlight.mjs
+node tests/run-editor-source-code.mjs
+# Check browser code input when beforeinput does not reach the editor.
+pwsh -NoProfile -Command '$env:EDITOR_CODE_BEFOREINPUT = "0"; $env:EDITOR_CODE_CASE = "indent-rust-tabs,pair-js-interpolation,indent-make-prefix"; node tests/run-editor-code.mjs; exit $LASTEXITCODE'
 node tests/run-editor-performance.mjs
 node tests/run-editor-syntax.mjs
 node tests/run-editor-async.mjs
@@ -92,9 +97,13 @@ Structural replay supports `EDITOR_STRUCTURE_CASE` with comma-separated IDs from
 
 The [upstream Markdown audit](upstream-markdown-audit.md) covers 917 pinned CommonMark, Obsidian Sandbox, GFM, markdown-it and Pandoc cases/documents in both adapters, plus focused editing and rendered-feature checks. Fetch with `node tools/fetch-upstream-markdown.mjs`; use `tests/run-upstream-markdown.mjs`, `tests/run-upstream-editing.mjs` and `tests/run-upstream-documents.mjs` for their separate scopes. The full corpus remains an exploratory comparison rather than an all-green gate; the focused repaired cases, interaction replays and Sandbox features have separate results in the [fix report](upstream-markdown-fixes.md). Run `node tests/run-sandbox-extensions.mjs` for the new extension and empty-link regression checks. Keep golden-profile differences, source corruption, timeouts, unsupported features and unexecuted operations distinct. The report documents filtering, isolated evidence directories and resume behavior.
 
-Code replay supports `EDITOR_CODE_CASE` with comma-separated IDs from `tests/editor-code-cases.json` and `EDITOR_CODE_BEFOREINPUT=0` for fallback routing. It rejects empty/unknown selections and verifies literal paste, code structure, independent selection, insertion, history and mode transitions. `run-editor-performance.mjs` asserts source serialization work counts and cache invalidation/lifecycle behavior; its timings are diagnostic. `EDITOR_PERF_BASELINE=<revision>` selects a diagnostic baseline rather than an acceptance run.
+Code replay supports `EDITOR_CODE_CASE` with comma-separated IDs from `tests/editor-code-cases.json` and `tests/editor-code-language-cases.json`, and `EDITOR_CODE_BEFOREINPUT=0` for fallback routing. It rejects empty/unknown selections and verifies literal paste, code structure, independent selection, insertion, history and mode transitions. `run-editor-code-logic.mjs` checks language policies without the highlighter. `run-editor-code-highlight.mjs` checks the vendor manifest, all packaged modules and aliases, and explicit token/multiline samples through each adapter.
 
-The existing broad runner remains available. It checks the harness, shared manifest, assets, commands, core, selection, input, structure, code, source-work bounds, syntax, async, host source, browser and parser before building packages. It also performs ARM64 toolchain preflight. The following commands isolate environment choices in a child PowerShell process and propagate the runner's exit status:
+`run-editor-source-code.mjs` exercises top-level fenced code in the source textarea with `EDITOR_SOURCE_CODE_CASE` filters from `tests/editor-code-language-cases.json` and `tests/editor-source-code-cases.json`. It also accepts `EDITOR_CODE_BEFOREINPUT=0`. These source checks cover exact full Markdown, independent caret/ranges, continued insertion, history and mode transitions; they do not establish a source-textarea coloring overlay or nested list/quote code editing. See the [language editing report](editor-code-languages.md) for the shipped language and indentation scope.
+
+`run-editor-performance.mjs` asserts source serialization work counts and cache invalidation/lifecycle behavior; its timings are diagnostic. `EDITOR_PERF_BASELINE=<revision>` selects a diagnostic baseline rather than an acceptance run.
+
+The existing broad runner remains available. It checks the harness, shared manifest, assets, commands, core, code policies/languages, selection, input, structure, rendered/source code, selected fallback code input, source-work bounds, syntax, async, host source, browser and parser before building packages. It also performs ARM64 toolchain preflight. The following commands isolate environment choices in a child PowerShell process and propagate the runner's exit status:
 
 ```powershell
 # Broad automated checks without building packages; this is not native acceptance.

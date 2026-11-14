@@ -677,7 +677,7 @@
   }
 
   function handleEmojiInput() {
-    if (sourceEditorCore && sourceEditorCore.isComposing()) return;
+    if (sourceEditorCore && sourceEditorCore.isComposing() || sourceCodeRegion()) return;
     if (expandEmojiBeforeCaret()) {
       updateAll();
       scheduleSave();
@@ -685,7 +685,7 @@
   }
 
   function handleSmartyInput(event) {
-    if (sourceEditorCore && sourceEditorCore.isComposing(event)) return;
+    if (sourceEditorCore && sourceEditorCore.isComposing(event) || sourceCodeRegion()) return;
     var settings = state.settings;
     if (!settings || settings.smartyMode === "off") return;
     var ch = event && event.data;
@@ -914,6 +914,7 @@
       updateSelectionTools();
       closeMenusExcept();
     });
+    input.addEventListener("keydown", handleSourceCodeKey);
     input.addEventListener("keydown", handleSourceAutoPair);
     input.addEventListener("keydown", handleKeydown);
     input.addEventListener("paste", handlePaste);
@@ -2129,7 +2130,7 @@
     if (!hljsLoader) {
       hljsLoader = new Promise(function (resolve, reject) {
         var script = document.createElement("script");
-        script.src = "./vendor/highlight/highlight.min.js";
+        script.src = "./vendor/highlight/highlight.min.js?v=" + window.EditorCodeLanguages.bundleSha256;
         script.onload = function () { resolve(); };
         script.onerror = function () { reject(new Error("highlight.js load failed")); };
         document.head.appendChild(script);
@@ -2140,29 +2141,13 @@
     }).catch(function () { /* highlighting stays unavailable */ });
   }
 
-  var HLJS_ALIASES = {
-    "c++": "cpp", "cxx": "cpp", "cc": "cpp", "hpp": "cpp", "h": "cpp",
-    "c#": "cs", "csharp": "cs",
-    "js": "javascript", "node": "javascript",
-    "ts": "typescript",
-    "py": "python", "py3": "python",
-    "rb": "ruby", "golang": "go", "rs": "rust",
-    "sh": "shell", "zsh": "shell", "shell-script": "shell",
-    "yml": "yaml", "md": "markdown", "html": "xml", "htm": "xml", "xhtml": "xml", "vue": "xml",
-    "kt": "kotlin", "objc": "objectivec", "make": "makefile", "toml": "ini",
-    "dotnet": "vbnet", "vb": "vbnet", "ps1": "powershell", "posh": "powershell",
-    "asm": "x86asm", "nasm": "x86asm",
-  };
-
   window.__mdDebugHljs = function () {
-    return { aliases: typeof HLJS_ALIASES, keys: typeof HLJS_ALIASES === "object" ? Object.keys(HLJS_ALIASES).length : -1, loader: typeof hljsLoader };
+    return { aliases: typeof window.EditorCodeLanguages.aliases, keys: Object.keys(window.EditorCodeLanguages.aliases).length, loader: typeof hljsLoader };
   };
 
   function hljsLanguageFor(rawInfo) {
-    var match = String(rawInfo || "").trim().match(/^([A-Za-z0-9_+#-]+)/);
-    var name = match ? match[1].toLowerCase() : "";
-    if (!name || name === "text" || name === "txt" || name === "plaintext") return "";
-    return HLJS_ALIASES[name] || name;
+    var name = window.EditorCore.code.language(rawInfo);
+    return /^(text|txt|plaintext)$/.test(name) ? "" : name;
   }
 
   function codeFenceInfoOf(pre) {
@@ -6161,10 +6146,58 @@
     return "";
   }
 
+  function sourceCodeRegion() {
+    var value = input.value, start = input.selectionStart, end = input.selectionEnd;
+    var blocks = state.lastParse && state.lastParse.blocks || [];
+    for (var index = 0; index < blocks.length; index++) {
+      var block = blocks[index];
+      if (block.type !== "code" || start < block.sourceStart) continue;
+      var headerEnd = value.indexOf("\n", block.sourceStart);
+      if (headerEnd < 0) continue;
+      var fence = parseMarkdownFenceStart(value.slice(block.sourceStart, headerEnd));
+      if (!fence) continue;
+      var contentStart = headerEnd + 1, contentEnd = value.length, lineStart = contentStart;
+      while (lineStart < value.length) {
+        var lineEnd = value.indexOf("\n", lineStart);
+        if (lineEnd < 0) lineEnd = value.length;
+        if (isMarkdownFenceClose(value.slice(lineStart, lineEnd), fence.marker)) {
+          contentEnd = Math.max(contentStart, lineStart - 1); break;
+        }
+        lineStart = lineEnd + 1;
+      }
+      if (start < contentStart || end > contentEnd) continue;
+      return { start: contentStart, end: contentEnd, language: getMarkdownFenceLanguage(normalizeMarkdownFenceInfo(fence.info, fence.marker)) };
+    }
+    return null;
+  }
+
+  function handleSourceCodeKey(event) {
+    if (sourceEditorCore && sourceEditorCore.isComposing(event)) return;
+    if (event.key.length !== 1 && !/^(Enter|Tab|Backspace|Delete)$/.test(event.key)) return;
+    var region = sourceCodeRegion();
+    if (!region) return;
+    var backwards = input.selectionDirection === "backward";
+    var anchor = (backwards ? input.selectionEnd : input.selectionStart) - region.start;
+    var focus = (backwards ? input.selectionStart : input.selectionEnd) - region.start;
+    var context = { ownerDocument: input.ownerDocument, language: region.language, text: input.value.slice(region.start, region.end), anchor: anchor, focus: focus };
+    var edit = window.EditorCore.code.edit(context, event, {
+      indentSize: state.settings && state.settings.codeIndent,
+      autoPair: state.settings && state.settings.autoPair !== false && state.settings.autoPairBrackets !== false,
+      autoIndent: state.settings && state.settings.alignIndent !== false,
+      shiftIndent: state.settings && state.settings.codeShiftIndent !== false
+    });
+    if (!edit) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    sourceEditorCore.dispatch("source-code-key", function () {
+      if (edit.changed) input.value = input.value.slice(0, region.start) + edit.text + input.value.slice(region.end);
+      input.setSelectionRange(region.start + Math.min(edit.anchor, edit.focus), region.start + Math.max(edit.anchor, edit.focus), edit.anchor > edit.focus ? "backward" : "forward");
+      if (edit.changed) { state.referenceEdits = {}; updateAll(); scheduleSave(); flushHistory("source-code-key"); }
+      rememberEditorSelection();
+    });
+  }
+
   function insideFencedCode() {
-    var before = input.value.slice(0, input.selectionStart);
-    var fences = before.match(/^\s*```/gm);
-    return !!(fences && fences.length % 2 === 1);
+    return !!sourceCodeRegion();
   }
 
   function indentSourceLines(outdent, unit) {
@@ -6444,7 +6477,7 @@
   }
 
   function handleSourceAutoPair(event) {
-    if (sourceEditorCore && sourceEditorCore.isComposing(event)) return;
+    if (sourceEditorCore && sourceEditorCore.isComposing(event) || sourceCodeRegion()) return;
     if (!state.settings) return;
     var opener = event.key;
     if (!(opener.length === 1)) return;
@@ -9314,10 +9347,13 @@
   }
 
   function runVisualCodeKey(event) {
-    if (state.mode !== "write" || !/^(Enter|Tab|Backspace|Delete|ArrowUp|ArrowDown)$/.test(event.key) || !caretInsideVisualFence()) return false;
+    if (state.mode !== "write" || event.key.length !== 1 && !/^(Enter|Tab|Backspace|Delete|ArrowUp|ArrowDown)$/.test(event.key) || !caretInsideVisualFence()) return false;
     return visualEditorCore.dispatch("code-" + event.key.toLowerCase(), function () {
       return applyVisualStructureResult(window.EditorCore.code.key(preview, event, {
-        indentSize: state.settings && state.settings.codeIndent
+        indentSize: state.settings && state.settings.codeIndent,
+        autoPair: state.settings && state.settings.autoPair !== false && state.settings.autoPairBrackets !== false,
+        autoIndent: state.settings && state.settings.alignIndent !== false,
+        shiftIndent: state.settings && state.settings.codeShiftIndent !== false
       }), "visual-code-key");
     });
   }
@@ -9769,6 +9805,9 @@
   function syncMarkdownFromPreview(forceSerialize) {
     visualInputPending = false;
     if (state.rendering) return;
+    // Browser input can finish moving the caret after dispatching input.
+    // Repair code rows during synchronization, after that operation completes.
+    window.EditorCore.code.reconcileInput(preview);
     var markdown = forceSerialize !== true && visualSourceProjection && !Object.keys(state.referenceEdits || {}).length ? visualSourceProjection.patch(input.value) : null;
     if (visualSourceProjection && visualSourceProjection.isDisposed()) visualSourceProjection = null;
     if (markdown === null || markdown === false) {
@@ -12523,7 +12562,6 @@
   }
   // init() must run AFTER every top-level assignment in this IIFE: it renders
   // the welcome document, whose json fence immediately drives
-  // highlightCodeBlocksInPreview through top-level tables (HLJS_ALIASES and
-  // friends) that would still be undefined at an earlier call site.
+  // highlightCodeBlocksInPreview through initialized module and loader state.
   init();
 })();

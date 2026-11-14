@@ -8,6 +8,9 @@
   var typingBoundaries = new WeakMap();
   var codeHighlights = new WeakMap();
   var sourceProjections = new WeakMap();
+  var codeLanguageCatalog = host.EditorCodeLanguages || (typeof module !== "undefined" && module.exports ? require("./code-language-catalog.js") : { languages: [], aliases: {} });
+  var codeLanguageAliases = { node: "javascript", py3: "python", golang: "go", posh: "powershell", "f#": "fsharp", htm: "xml", vue: "xml", xaml: "xml", "shell-script": "bash", make: "makefile", toml: "ini", vb: "vbnet", dotnet: "vbnet", asm: "x86asm", nasm: "x86asm" };
+  var codeOpeners = { "(": ")", "[": "]", "{": "}" };
 
   function ignored(node) {
     if (node.nodeType === 3 && !node.data.trim()) {
@@ -603,7 +606,7 @@
     if (ignored(node)) return "";
     if (node.nodeType === 3) return node.data;
     if (node.nodeName === "BR") return node.hasAttribute("data-editor-linebox") ? "" : "\n";
-    var lines = node.nodeName === "PRE" ? node.querySelectorAll(".code-line") : [];
+    var lines = node.nodeName === "PRE" ? node.querySelectorAll(".code-row") : [];
     if (lines.length) return Array.prototype.map.call(lines, codeText).join("\n");
     var value = "";
     for (var child = node.firstChild; child; child = child.nextSibling) value += codeText(child);
@@ -617,7 +620,7 @@
     if (pre.tagName !== "PRE" || pre.closest(".md-math, .md-diagram, .md-raw-block, .md-frontmatter, .md-footnotes") || !pre.contains(selection.focusNode)) return null;
     var anchor = offsetAt(pre, selection.anchorNode, selection.anchorOffset), focus = offsetAt(pre, selection.focusNode, selection.focusOffset);
     if (anchor === null || focus === null) return null;
-    return { pre: pre, text: codeText(pre), anchor: anchor, focus: focus };
+    return { pre: pre, ownerDocument: pre.ownerDocument, language: pre.getAttribute("data-lang") || "", text: codeText(pre), anchor: anchor, focus: focus };
   }
 
   function reconcileCode(pre, value) {
@@ -646,6 +649,7 @@
     }
     var highlights = (pre.getAttribute("data-md-code-highlight") || "").split(",");
     Array.prototype.forEach.call(code.children, function (row, index) {
+      pruneCodeRow(row, row.querySelector(".code-line"));
       var number = row.querySelector(".code-line-no");
       if (number) {
         if (number.textContent !== String(index + 1)) number.textContent = String(index + 1);
@@ -656,6 +660,27 @@
       if (row.classList.contains("is-highlighted") !== highlighted) row.classList.toggle("is-highlighted", highlighted);
     });
     pre.removeAttribute("data-hl-state");
+  }
+
+  function pruneCodeRow(row, line) {
+    Array.prototype.slice.call(row.childNodes).forEach(function (child) {
+      if (child !== line && !(child.nodeType === 1 && child.classList.contains("code-line-no"))) row.removeChild(child);
+    });
+  }
+
+  function reconcileCodeInput(root) {
+    var context = codeContext(root);
+    if (!context) return false;
+    var rows = context.pre.querySelectorAll(".code-row"), changed = Array.prototype.some.call(rows, function (row) {
+      return Array.prototype.some.call(row.childNodes, function (child) {
+        return child.nodeType !== 1 || !child.classList.contains("code-line") && !child.classList.contains("code-line-no");
+      });
+    });
+    if (!changed) return false;
+    var active = root.ownerDocument.activeElement, ownsFocus = active === root || root.contains(active);
+    reconcileCode(context.pre, context.text);
+    if (ownsFocus) selectCode(root, context.pre, context.anchor, context.focus);
+    return true;
   }
 
   function selectCode(root, pre, anchorOffset, focusOffset) {
@@ -688,8 +713,197 @@
     return applyCodeEdit(root, context, context.text.slice(0, start) + text + context.text.slice(end), start + text.length, start + text.length);
   }
 
+  function codeLanguage(info) {
+    var match = String(info || "").trim().match(/^([A-Za-z0-9_+#.-]+)/), name = match ? match[1].toLowerCase() : "plaintext";
+    var aliases = codeLanguageCatalog.aliases;
+    if (Object.prototype.hasOwnProperty.call(aliases, name)) return aliases[name];
+    return Object.prototype.hasOwnProperty.call(codeLanguageAliases, name) ? codeLanguageAliases[name] : name;
+  }
+
+  function codePolicy(info) {
+    var raw = String(info || "").toLowerCase(), language = codeLanguage(raw);
+    var kind = "braces", lineComment = "//", blockStart = "/*", blockEnd = "*/", quotes = "\"'", escape = "\\";
+    if (language === "python") { kind = "python"; lineComment = "#"; blockStart = blockEnd = ""; }
+    else if (language === "coffeescript") { kind = "coffee"; lineComment = "#"; blockStart = "###"; blockEnd = "###"; }
+    else if (language === "nimrod") { kind = "nim"; lineComment = "#"; blockStart = "#["; blockEnd = "]#"; }
+    else if (language === "julia") { kind = "julia"; lineComment = "#"; blockStart = "#="; blockEnd = "=#"; }
+    else if (language === "yaml") { kind = "yaml"; lineComment = "#"; blockStart = blockEnd = ""; }
+    else if (/^(ruby|crystal)$/.test(language)) { kind = "ruby"; lineComment = "#"; blockStart = "=begin"; blockEnd = "=end"; }
+    else if (language === "lua") { kind = "lua"; lineComment = "--"; blockStart = "--[["; blockEnd = "]]"; }
+    else if (/^(bash|shell)$/.test(language)) { kind = "shell"; lineComment = "#"; blockStart = blockEnd = ""; quotes += "`"; }
+    else if (language === "powershell") { lineComment = "#"; blockStart = "<#"; blockEnd = "#>"; escape = "`"; }
+    else if (language === "xml") { kind = "markup"; lineComment = ""; blockStart = "<!--"; blockEnd = "-->"; }
+    else if (/^(sql|pgsql)$/.test(language)) { kind = "sql"; lineComment = "--"; }
+    else if (/^(vbnet|vbscript|basic)$/.test(language)) { kind = "basic"; lineComment = "'"; blockStart = blockEnd = ""; quotes = "\""; }
+    else if (/^(haskell|elm|fsharp|ocaml|sml)$/.test(language)) {
+      kind = "functional"; lineComment = language === "fsharp" ? "//" : /^(ocaml|sml)$/.test(language) ? "" : "--";
+      blockStart = /^(haskell|elm)$/.test(language) ? "{-" : "(*"; blockEnd = /^(haskell|elm)$/.test(language) ? "-}" : "*)";
+    }
+    else if (/^(lisp|scheme|clojure|hy)$/.test(language)) { lineComment = ";"; blockStart = blockEnd = ""; quotes = "\""; }
+    else if (language === "makefile") { kind = "make"; lineComment = "#"; blockStart = blockEnd = ""; }
+    else if (/^(r|perl|tcl|ini|properties)$/.test(language)) lineComment = "#";
+    if (/^(javascript|typescript|php|go|r)$/.test(language)) quotes += "`";
+    if (language === "rust") quotes = "\""; // Apostrophes also introduce lifetimes.
+    if (language === "plaintext" || codeLanguageCatalog.languages.indexOf(language) < 0) { kind = "plain"; lineComment = blockStart = blockEnd = ""; }
+    return { language: language, kind: kind, quotes: quotes, escape: escape, lineComment: lineComment, blockStart: blockStart, blockEnd: blockEnd,
+      html: /^(html|htm|xhtml|vue)$/.test(raw) };
+  }
+
+  function codeTokenMask(container) {
+    var code = "", comments = "";
+    function walk(node, inactive) {
+      if (node.nodeType === 3) {
+        code += inactive ? node.data.replace(/[^\n]/g, " ") : node.data;
+        comments += node.data.replace(/[^\n]/g, inactive === "comment" ? "c" : " "); return;
+      }
+      if (node.nodeType === 1) {
+        var classes = node.getAttribute("class") || "";
+        if (/(?:^|\s)hljs-subst(?:\s|$)/.test(classes)) inactive = "";
+        else if (/(?:^|\s)hljs-comment(?:\s|$)/.test(classes)) inactive = "comment";
+        else if (/(?:^|\s)hljs-(?:string|regexp)(?:\s|$)/.test(classes)) inactive = "string";
+      }
+      for (var child = node.firstChild; child; child = child.nextSibling) walk(child, inactive);
+    }
+    walk(container, ""); return { code: code, comments: comments };
+  }
+
+  function fallbackCodeMask(text, position, policy) {
+    var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", templates = [], i = 0;
+    while (i < text.length) {
+      if (i === position) { inactive = mode; activeCloser = closer; }
+      var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false;
+      if (mode === "comment") {
+        if (closer === "\n" && ch === "\n") { mode = ""; closer = ""; }
+        else if (closer !== "\n" && text.slice(i, i + closer.length) === closer) { size = closer.length; mode = ""; closer = ""; }
+      } else if (mode === "string") {
+        if (ch === policy.escape) size = Math.min(2, text.length - i);
+        else if (closer === "\x60" && /^(javascript|typescript)$/.test(policy.language) && ch === "$" && text.charAt(i + 1) === "{") {
+          templates.push({ depth: 1 }); size = 2; templateOpen = true; mode = ""; closer = "";
+        }
+        else if (text.slice(i, i + closer.length) === closer) { size = closer.length; mode = ""; closer = ""; }
+      } else if (policy.blockStart && text.slice(i, i + policy.blockStart.length) === policy.blockStart) {
+        mode = "comment"; closer = policy.blockEnd; size = policy.blockStart.length;
+      } else if (policy.lineComment && text.slice(i, i + policy.lineComment.length) === policy.lineComment) {
+        mode = "comment"; closer = "\n"; size = policy.lineComment.length;
+      } else if (policy.quotes.indexOf(ch) >= 0) {
+        mode = "string"; closer = ch;
+        if (policy.kind === "python" && text.slice(i, i + 3) === ch + ch + ch) { closer = ch + ch + ch; size = 3; }
+      } else if (templates.length) {
+        var template = templates[templates.length - 1];
+        if (ch === "{") template.depth++;
+        else if (ch === "}" && --template.depth === 0) {
+          templates.pop(); mode = "string"; closer = "\x60"; activePart = true;
+        }
+      }
+      var part = text.slice(i, i + size);
+      code += mode && !activePart ? part.replace(/[^\n]/g, " ") : part;
+      comments += part.replace(/[^\n]/g, mode === "comment" ? "c" : " ");
+      if (i < position && i + size > position) { inactive = templateOpen ? "string" : mode; activeCloser = templateOpen ? "\x60" : closer; }
+      i += size;
+    }
+    if (position === text.length) { inactive = mode; activeCloser = closer; }
+    return { code: code, comments: comments, inactive: inactive,
+      closingQuote: inactive === "string" && activeCloser && text.slice(position, position + activeCloser.length) === activeCloser ? activeCloser.charAt(0) : "" };
+  }
+
+  function codeLexicalState(context, position, policy) {
+    var text = context.text, cached = codeHighlights.get(context.pre), mask, inactive = "", closingQuote = "";
+    if (host.hljs && host.hljs.getLanguage(policy.language)) {
+      try {
+        if (cached && cached.source === text && cached.language === policy.language) mask = cached.tokens;
+        if (!mask) {
+          var holder = context.ownerDocument.createElement("code"); holder.innerHTML = host.hljs.highlight(policy.language, text, true).value;
+          if (holder.textContent === text) mask = codeTokenMask(holder);
+        }
+        var mode = host.hljs.highlight(policy.language, text.slice(0, position), true).top, seen = [];
+        while (mode && seen.indexOf(mode) < 0) {
+          seen.push(mode);
+          if (mode.className === "subst") break;
+          if (/^(string|regexp|comment)$/.test(mode.className || "")) {
+            inactive = mode.className === "comment" ? "comment" : "string";
+            if (mode.className === "string" && mode.end) {
+              var pattern = typeof mode.end === "string" ? mode.end : mode.end.source;
+              var closeMatch = new RegExp("^(?:" + pattern + ")").exec(text.slice(position));
+              closingQuote = closeMatch && closeMatch[0] ? closeMatch[0].charAt(0) : "";
+            }
+            break;
+          }
+          mode = mode.parent;
+        }
+        // Line-comment modes end at the truncated prefix's artificial EOF.
+        if (mask && mask.comments.charAt(position - 1) === "c" && fallbackCodeMask(text.slice(0, position), position, policy).inactive === "comment") inactive = "comment";
+      } catch (_) { mask = null; }
+    }
+    if (!mask) { mask = fallbackCodeMask(text, position, policy); inactive = mask.inactive; closingQuote = mask.closingQuote; }
+    var stack = [];
+    for (var i = 0; i < position; i++) {
+      var ch = mask.code.charAt(i);
+      if (codeOpeners[ch]) stack.push({ open: ch, close: codeOpeners[ch], position: i });
+      else if (stack.length && stack[stack.length - 1].close === ch) stack.pop();
+    }
+    return { code: mask.code, inactive: inactive, closingQuote: closingQuote, stack: stack };
+  }
+
+  function codeIndentUnit(text, indent, width, policy) {
+    if (policy.kind === "make") return (/^\.RECIPEPREFIX\s*[:?+]?=\s*(\S)/m.exec(text) || ["", "\t"])[1];
+    var whitespace = indent || (/^(\t+)[^\S\n]*\S/m.exec(text) || ["", ""])[1];
+    return whitespace && /^\t+$/.test(whitespace) ? "\t" : new Array(width + 1).join(" ");
+  }
+
+  function codeNewline(context, start, end, width, literal) {
+    var text = context.text, lineStart = start > 0 ? text.lastIndexOf("\n", start - 1) + 1 : 0, prefix = text.slice(lineStart, start);
+    var indent = (/^[ \t]*/.exec(prefix) || [""])[0], policy = codePolicy(context.language);
+    if (literal) return { start: start, end: end, insertion: "\n", offset: start + 1 };
+    var unit = codeIndentUnit(text, indent, width, policy), lexical = codeLexicalState(context, start, policy);
+    var active = lexical.code.slice(lineStart, start).trim(), nextIndent = indent, closingIndent = null;
+    var open = lexical.stack[lexical.stack.length - 1], right = /^[ \t]*([)\]}])/.exec(lexical.code.slice(end));
+    if (lexical.inactive !== "string") {
+      if (open && open.position >= lineStart) nextIndent += unit;
+      if (open && right && right[1] === open.close) {
+        var openLine = open.position > 0 ? text.lastIndexOf("\n", open.position - 1) + 1 : 0;
+        closingIndent = (/^[ \t]*/.exec(text.slice(openLine)) || [""])[0];
+        end += right[0].length - 1;
+        if (open.position >= lineStart && !lexical.code.slice(open.position + 1, start).trim()) start = open.position + 1;
+      }
+      var increase = policy.kind === "python" && /^(?:async\s+)?(?:def|class|if|elif|else|for|while|try|except|finally|with|match|case)\b.*:\s*$/.test(active) ||
+        policy.kind === "coffee" && (/^(?:class|if|unless|else|try|catch|finally|for|while|switch|when)\b/.test(active) || /(?:->|=>)\s*$/.test(active)) ||
+        policy.kind === "nim" && (/^(?:if|elif|else|for|while|case|of|try|except|finally|block)\b.*:\s*$/.test(active) || /^(?:proc|func|method|iterator|template|macro)\b.*=\s*$/.test(active)) ||
+        policy.kind === "julia" && (/^(?:(?:mutable\s+)?struct|module|baremodule|function|macro|for|while|if|elseif|else|try|catch|finally|begin|let|quote)\b/.test(active) || /\bdo\s*$/.test(active)) ||
+        policy.kind === "yaml" && (/:\s*(?:#.*)?$/.test(prefix) && /:$/.test(active) || /:\s*[|>][-+]?\s*(?:#.*)?$/.test(prefix)) ||
+        policy.kind === "ruby" && (/^(?:class|module|def|if|unless|case|when|while|for|until|begin|else|elsif)\b/.test(active) || /\bdo(?:\s*\|[^|]*\|)?\s*$/.test(active)) ||
+        policy.kind === "lua" && (/^(?:function\b|local\s+function\b|repeat\b|else\b)/.test(active) || /\b(?:then|do)\s*$/.test(active)) ||
+        policy.kind === "shell" && (/\b(?:then|do)\s*$/.test(active) || /^case\b.*\bin\s*$/.test(active)) ||
+        policy.kind === "sql" && /\b(?:BEGIN|THEN|ELSE)\s*$/i.test(active) ||
+        policy.kind === "basic" && (/\bTHEN\s*$/i.test(active) || /^(?:SUB|FUNCTION|FOR|WHILE|DO|SELECT\s+CASE)\b/i.test(active)) ||
+        policy.kind === "functional" && /(?:=|->|\b(?:do|then|else|where|of|let))\s*$/.test(active) ||
+        policy.kind === "make" && /:\s*$/.test(active) && !/[:?+]?=/.test(active) ||
+        policy.kind === "braces" && /^(?:case\b.*|default)\s*:\s*$/.test(active);
+      if (increase && (!open || open.position < lineStart)) nextIndent += unit;
+      var decrease = policy.kind === "python" && /^(?:return|pass|break|continue|raise)\b/.test(active) ||
+        /^(ruby|julia)$/.test(policy.kind) && /^end\b/.test(active) || policy.kind === "lua" && /^(?:end|until)\b/.test(active) ||
+        policy.kind === "shell" && /^(?:fi|done|esac)\b/.test(active) || policy.kind === "sql" && /^END\b/i.test(active) ||
+        policy.kind === "basic" && /^(?:END\b|NEXT\b|LOOP\b|WEND\b)/i.test(active);
+      if (decrease) nextIndent = indent.slice(0, Math.max(0, indent.length - (indent.slice(-1) === "\t" ? 1 : width)));
+      if (policy.kind === "make" && prefix.charAt(0) === unit) nextIndent = unit;
+      if (policy.kind === "markup") {
+        var tag = /<([A-Za-z][\w:.-]*)(?:\s[^<>]*)?>\s*$/.exec(active);
+        var empty = tag && ( /\/\s*>\s*$/.test(active) || policy.html && /^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i.test(tag[1]) );
+        if (tag && !empty) {
+          nextIndent = indent + unit;
+          var closeTag = /^[ \t]*<\/([A-Za-z][\w:.-]*)\s*>/.exec(lexical.code.slice(end));
+          if (closeTag && (policy.html ? closeTag[1].toLowerCase() === tag[1].toLowerCase() : closeTag[1] === tag[1])) {
+            closingIndent = indent; end += /^[ \t]*/.exec(text.slice(end))[0].length;
+          }
+        }
+      }
+    }
+    var insertion = "\n" + nextIndent, offset = start + insertion.length;
+    if (closingIndent !== null) insertion += "\n" + closingIndent;
+    return { start: start, end: end, insertion: insertion, offset: offset };
+  }
+
   function codeKey(root, event, options) {
-    if (!/^(Enter|Tab|Backspace|Delete|ArrowUp|ArrowDown)$/.test(event.key) || event.altKey) return null;
+    if (event.key.length !== 1 && !/^(Enter|Tab|Backspace|Delete|ArrowUp|ArrowDown)$/.test(event.key) || event.altKey) return null;
     var context = codeContext(root);
     if (!context) return null;
     var text = context.text, start = Math.min(context.anchor, context.focus), end = Math.max(context.anchor, context.focus);
@@ -703,17 +917,61 @@
       return { changed: true, target: paragraph, offset: 0 };
     }
     if (mod || /^Arrow/.test(event.key)) return null;
+    if (event.key === "Backspace" && start === end && !start && !text) {
+      var empty = doc.createElement("p"); context.pre.parentNode.replaceChild(empty, context.pre);
+      return { changed: true, target: empty, offset: 0 };
+    }
+    var edit = planCodeEdit(context, event, options);
+    if (!edit) return null;
+    if (!edit.changed) { selectCode(root, context.pre, edit.anchor, edit.focus); return { changed: false }; }
+    return applyCodeEdit(root, context, edit.text, edit.anchor, edit.focus);
+  }
+
+  function planCodeEdit(context, event, options) {
+    if (!event.key || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.keyCode === 229 ||
+        event.key.length !== 1 && !/^(Enter|Tab|Backspace|Delete)$/.test(event.key)) return null;
+    var text = context.text, start = Math.min(context.anchor, context.focus), end = Math.max(context.anchor, context.focus);
+    function finish(value, anchor, focus) { return { changed: value !== text, text: value, anchor: anchor, focus: focus }; }
+    function insert(value) { return finish(text.slice(0, start) + value + text.slice(end), start + value.length, start + value.length); }
     var width = Math.max(1, Math.floor(Number(options && options.indentSize) || 4));
     function lineBeginning(offset) { return offset > 0 ? text.lastIndexOf("\n", offset - 1) + 1 : 0; }
     var lineStart = lineBeginning(start), prefix = text.slice(lineStart, start);
+    if (/^[()[\]{}"'`]$/.test(event.key) || event.key === "Backspace") {
+      var policy = codePolicy(context.language), lexical = codeLexicalState(context, start, policy), quote = /^['"`]$/.test(event.key);
+      var escaped = false, escapePosition = start;
+      while (escapePosition > 0 && text.charAt(escapePosition - 1) === policy.escape) { escaped = !escaped; escapePosition--; }
+      var lastOpen = lexical.stack[lexical.stack.length - 1], next = text.charAt(end), collapsed = start === end;
+      var skip = options && options.autoPair !== false && collapsed && !escaped && next === event.key &&
+        (quote && lexical.inactive === "string" && lexical.closingQuote === event.key || lexical.inactive === "" && lastOpen && lastOpen.close === event.key);
+      if (/^[)\]}]$/.test(event.key) && collapsed && lexical.inactive === "" && lastOpen && lastOpen.close === event.key && /^[ \t]*$/.test(prefix)) {
+        var openingLine = lineBeginning(lastOpen.position), aligned = (/^[ \t]*/.exec(text.slice(openingLine)) || [""])[0];
+        if (prefix !== aligned) {
+          var alignedOffset = lineStart + aligned.length + 1;
+          return finish(text.slice(0, lineStart) + aligned + event.key + text.slice(end + (skip ? 1 : 0)), alignedOffset, alignedOffset);
+        }
+      }
+      if (skip) return finish(text, start + 1, start + 1);
+      if (options && options.autoPair !== false) {
+        if (event.key === "Backspace" && collapsed && !escaped) {
+          var previous = text.charAt(start - 1), emptyClose = codeOpeners[previous] || (policy.quotes.indexOf(previous) >= 0 ? previous : "");
+          if (emptyClose && next === emptyClose && codeLexicalState(context, start - 1, policy).inactive === "") {
+            return finish(text.slice(0, start - 1) + text.slice(end + 1), start - 1, start - 1);
+          }
+        }
+        var close = codeOpeners[event.key] || (policy.quotes.indexOf(event.key) >= 0 ? event.key : "");
+        var safeNext = !collapsed || !next || /[\s)\]},;:]/.test(next);
+        var wordBeforeQuote = quote && event.key !== "`" && /[\w\u00c0-\uffff]/.test(text.charAt(start - 1));
+        if (close && lexical.inactive === "" && !escaped && safeNext && !wordBeforeQuote) {
+          var paired = text.slice(0, start) + event.key + text.slice(start, end) + close + text.slice(end);
+          return finish(paired, context.anchor + 1, context.focus + 1);
+        }
+      }
+      if (event.key !== "Backspace") return insert(event.key);
+    }
+    if (event.key.length === 1) return insert(event.key);
     if (event.key === "Enter") {
-      var indent = event.shiftKey ? "" : (/^[ \t]*/.exec(prefix) || [""])[0], insertion = "\n" + indent;
-      var pairs = { "{": "}", "[": "]", "(": ")" };
-      var pair = !event.shiftKey && pairs[text.charAt(start - 1)] === text.charAt(end) && text.charAt(end);
-      if (pair) insertion += new Array(width + 1).join(" ");
-      var offset = start + insertion.length;
-      if (pair) insertion += "\n" + indent;
-      return applyCodeEdit(root, context, text.slice(0, start) + insertion + text.slice(end), offset, offset);
+      var newline = codeNewline(context, start, end, width, event.shiftKey || options && options.autoIndent === false);
+      return finish(text.slice(0, newline.start) + newline.insertion + text.slice(newline.end), newline.offset, newline.offset);
     }
     function column(value) {
       var count = 0;
@@ -721,7 +979,9 @@
       return count;
     }
     if (event.key === "Tab") {
-      if (start === end && !event.shiftKey) return insertCodeText(root, new Array(width - column(prefix) % width + 1).join(" "));
+      if (event.shiftKey && options && options.shiftIndent === false) return finish(text, context.anchor, context.focus);
+      if (start === end && !event.shiftKey && !prefix && codePolicy(context.language).kind === "make") return insert(codeIndentUnit(text, prefix, width, codePolicy(context.language)));
+      if (start === end && !event.shiftKey) return insert(new Array(width - column(prefix) % width + 1).join(" "));
       var last = lineBeginning(end > start && text.charAt(end - 1) === "\n" ? end - 1 : end);
       var edits = [], position = lineStart;
       while (position <= last) {
@@ -740,25 +1000,21 @@
       }
       var edited = text;
       for (var n = edits.length - 1; n >= 0; n--) edited = edited.slice(0, edits[n].start) + edits[n].add + edited.slice(edits[n].start + edits[n].remove);
-      return applyCodeEdit(root, context, edited, mapOffset(context.anchor), mapOffset(context.focus));
+      return finish(edited, mapOffset(context.anchor), mapOffset(context.focus));
     }
-    if (start !== end) return insertCodeText(root, "");
+    if (start !== end) return insert("");
     if (event.key === "Backspace") {
-      if (!start) {
-        if (text) return { changed: false };
-        var empty = doc.createElement("p"); context.pre.parentNode.replaceChild(empty, context.pre);
-        return { changed: true, target: empty, offset: 0 };
-      }
+      if (!start) return finish(text, start, start);
       if (text.charAt(start - 1) === "\n") start--;
       else if (/^[ \t]+$/.test(prefix)) {
         var spaces = (/ +$/.exec(prefix) || [""])[0].length;
         start -= spaces ? Math.min(spaces, (column(prefix) - 1) % width + 1) : 1;
       } else return null;
     } else if (event.key === "Delete") {
-      if (end === text.length) return { changed: false };
+      if (end === text.length) return finish(text, end, end);
       if (text.charAt(end) === "\n") end++; else return null;
     }
-    return applyCodeEdit(root, context, text.slice(0, start) + text.slice(end), start, start);
+    return finish(text.slice(0, start) + text.slice(end), start, start);
   }
 
   function splitCodeHighlight(html) {
@@ -793,11 +1049,12 @@
     var active = root.ownerDocument.activeElement, ownsFocus = active === root || root.contains(active);
     var bookmark = ownsFocus && selection && (pre.contains(selection.anchorNode) || pre.contains(selection.focusNode)) ? capture(root) : null;
     Array.prototype.forEach.call(elements, function (line, index) {
+      pruneCodeRow(line.parentNode, line);
       var value = fragments[index] || '<br data-editor-linebox="true">';
       if (line.innerHTML !== value) line.innerHTML = value;
       if (!codeText(line) && !line.querySelector("br")) { var br = pre.ownerDocument.createElement("br"); br.setAttribute("data-editor-linebox", "true"); line.appendChild(br); }
     });
-    codeHighlights.set(pre, { source: source, language: language });
+    codeHighlights.set(pre, { source: source, language: language, tokens: codeTokenMask(holder) });
     if (bookmark) restore(root, bookmark);
     return true;
   }
@@ -1088,6 +1345,13 @@
     function plainInput(text, event) {
       var boundary = typingBoundaries.get(root), selection = root.ownerDocument.defaultView.getSelection();
       if (composing(event) || !selection || !selection.rangeCount) return false;
+      if (root.isContentEditable && codeContext(root)) {
+        dispatch("code-input", function () {
+          insertCodeText(root, text);
+          if (adapter.didInput) adapter.didInput();
+        });
+        event.preventDefault(); return true;
+      }
       var listRange = !selection.isCollapsed && hasListRange(root, selection.getRangeAt(0));
       if (!listRange && (!boundary || !selection.isCollapsed || selection.anchorNode !== boundary.node || selection.anchorOffset !== boundary.offset || !root.contains(boundary.node))) return false;
       dispatch("plain-input", function () {
@@ -1108,7 +1372,14 @@
     listen("beforeinput", function (event) {
       if (event.cancelable && event.inputType === "insertText" && event.data) plainInput(event.data, event);
     });
+    function legacyTextInput(event) {
+      if (!event.defaultPrevented && event.cancelable && event.data) plainInput(event.data, event);
+    }
+    // Legacy engines expose a cancellable TextEvent before native DOM editing.
+    listen("textInput", legacyTextInput);
+    listen("textinput", legacyTextInput);
     listen("keydown", function (event) {
+      if (event.key === "\x60" && codeContext(root)) return;
       if (event.key && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && !/[()[\]{}"']/.test(event.key) && plainInput(event.key, event)) event.stopImmediatePropagation();
     }, true);
     return {
@@ -1119,7 +1390,7 @@
     };
   }
 
-  var api = { version: "1.6.1", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, structures: { listIndent: listIndent, listKey: listKey, tableTab: tableTab, tableKey: tableKey, paragraphKey: paragraphKey }, code: { context: codeContext, text: codeText, key: codeKey, insert: insertCodeText, reconcile: reconcileCode, highlight: highlightCode }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
+  var api = { version: "1.7.0", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, structures: { listIndent: listIndent, listKey: listKey, tableTab: tableTab, tableKey: tableKey, paragraphKey: paragraphKey }, code: { language: codeLanguage, context: codeContext, text: codeText, edit: planCodeEdit, key: codeKey, insert: insertCodeText, reconcile: reconcileCode, reconcileInput: reconcileCodeInput, highlight: highlightCode }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else host.EditorCore = api;
 }(typeof window !== "undefined" ? window : this));

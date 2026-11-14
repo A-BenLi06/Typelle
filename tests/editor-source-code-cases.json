@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "source-tilde-fence",
+      "markdown": "~~~js\nif (ready) {}\n~~~",
+      "bodyStart": 6,
+      "anchor": 12,
+      "focus": 12,
+      "key": "Enter",
+      "after": "~~~js\nif (ready) {\n    \n}\n~~~",
+      "target": 17,
+      "probe": "~~~js\nif (ready) {\n    X\n}\n~~~"
+    },
+    {
+      "id": "source-long-fence",
+      "markdown": "~~~~js\n~~~\ncall\n~~~~",
+      "bodyStart": 7,
+      "anchor": 8,
+      "focus": 8,
+      "key": "(",
+      "after": "~~~~js\n~~~\ncall()\n~~~~",
+      "target": 9,
+      "probe": "~~~~js\n~~~\ncall(X)\n~~~~"
+    },
+    {
+      "id": "source-info-retained",
+      "markdown": "~~~js linenums title=\"Example\"\ncall\n~~~",
+      "bodyStart": 31,
+      "anchor": 4,
+      "focus": 4,
+      "key": "(",
+      "after": "~~~js linenums title=\"Example\"\ncall()\n~~~",
+      "target": 5,
+      "probe": "~~~js linenums title=\"Example\"\ncall(X)\n~~~"
+    },
+    {
+      "id": "source-unclosed-fence",
+      "markdown": "```python\ndef f():",
+      "bodyStart": 10,
+      "anchor": 8,
+      "focus": 8,
+      "key": "Enter",
+      "after": "```python\ndef f():\n    ",
+      "target": 13,
+      "probe": "```python\ndef f():\n    X"
+    },
+    {
+      "id": "source-unclosed-blank-lines",
+      "markdown": "```python\nx = 1\n\n",
+      "bodyStart": 10,
+      "anchor": 7,
+      "focus": 7,
+      "key": "(",
+      "after": "```python\nx = 1\n\n()",
+      "target": 8,
+      "probe": "```python\nx = 1\n\n(X)"
+    },
+    {
+      "id": "source-empty-fence",
+      "markdown": "```js\n\n```",
+      "bodyStart": 6,
+      "anchor": 0,
+      "focus": 0,
+      "key": "{",
+      "after": "```js\n{}\n```",
+      "target": 1,
+      "probe": "```js\n{X}\n```"
+    },
+    {
+      "id": "source-list-looking-code",
+      "markdown": "```text\n- value\n```",
+      "bodyStart": 8,
+      "anchor": 7,
+      "focus": 7,
+      "key": "Enter",
+      "after": "```text\n- value\n\n```",
+      "target": 8,
+      "probe": "```text\n- value\nX\n```"
+    },
+    {
+      "id": "source-quote-looking-code",
+      "markdown": "```text\n> value\n```",
+      "bodyStart": 8,
+      "anchor": 7,
+      "focus": 7,
+      "key": "Enter",
+      "after": "```text\n> value\n\n```",
+      "target": 8,
+      "probe": "```text\n> value\nX\n```"
+    },
+    {
+      "id": "source-second-fence",
+      "markdown": "Intro\n\n```js\nfirst();\n```\n\n~~~~python\nif ready:\n~~~~\n\nTail",
+      "bodyStart": 38,
+      "anchor": 9,
+      "focus": 9,
+      "key": "Enter",
+      "after": "Intro\n\n```js\nfirst();\n```\n\n~~~~python\nif ready:\n    \n~~~~\n\nTail",
+      "target": 14,
+      "probe": "Intro\n\n```js\nfirst();\n```\n\n~~~~python\nif ready:\n    X\n~~~~\n\nTail"
+    },
+    {
+      "id": "source-untouched-definitions",
+      "markdown": "**Keep**\n\n[ref]: /preserved\n\n~~~rs\nfn main() {}\n~~~\n\nTail\n",
+      "bodyStart": 35,
+      "anchor": 11,
+      "focus": 11,
+      "key": "Enter",
+      "after": "**Keep**\n\n[ref]: /preserved\n\n~~~rs\nfn main() {\n    \n}\n~~~\n\nTail\n",
+      "target": 16,
+      "probe": "**Keep**\n\n[ref]: /preserved\n\n~~~rs\nfn main() {\n    X\n}\n~~~\n\nTail\n"
+    },
+    {
+      "id": "source-outer-indent",
+      "markdown": "  ~~~python\n  if ready:\n  ~~~",
+      "bodyStart": 12,
+      "anchor": 11,
+      "focus": 11,
+      "key": "Enter",
+      "after": "  ~~~python\n  if ready:\n      \n  ~~~",
+      "target": 18,
+      "probe": "  ~~~python\n  if ready:\n      X\n  ~~~"
+    },
+    {
+      "id": "source-selection-newline",
+      "markdown": "```js\ncall(value)\n```",
+      "bodyStart": 6,
+      "anchor": 11,
+      "focus": 11,
+      "key": "Enter",
+      "after": "```js\ncall(value)\n\n```",
+      "target": 12,
+      "probe": "```js\ncall(value)\nX\n```"
+    },
+    {
+      "id": "source-tab-recipe-prefix",
+      "markdown": "```makefile\nall:\n\n```",
+      "bodyStart": 12,
+      "anchor": 5,
+      "focus": 5,
+      "key": "Tab",
+      "after": "```makefile\nall:\n\t\n```",
+      "target": 6,
+      "probe": "```makefile\nall:\n\tX\n```"
+    },
+    {
+      "id": "source-tab-column",
+      "markdown": "```js\nabcd\n```",
+      "bodyStart": 6,
+      "anchor": 2,
+      "focus": 2,
+      "key": "Tab",
+      "after": "```js\nab  cd\n```",
+      "target": 4,
+      "probe": "```js\nab  Xcd\n```"
+    },
+    {
+      "id": "source-backspace-line",
+      "markdown": "```js\nfirst();\nsecond();\n```",
+      "bodyStart": 6,
+      "anchor": 9,
+      "focus": 9,
+      "key": "Backspace",
+      "after": "```js\nfirst();second();\n```",
+      "target": 8,
+      "probe": "```js\nfirst();Xsecond();\n```"
+    },
+    {
+      "id": "source-delete-line",
+      "markdown": "```js\nfirst();\nsecond();\n```",
+      "bodyStart": 6,
+      "anchor": 8,
+      "focus": 8,
+      "key": "Delete",
+      "after": "```js\nfirst();second();\n```",
+      "target": 8,
+      "probe": "```js\nfirst();Xsecond();\n```"
+    },
+    {
+      "id": "source-comment-empty-pair",
+      "markdown": "```js\n// ()\n```",
+      "bodyStart": 6,
+      "anchor": 4,
+      "focus": 4,
+      "key": "Backspace",
+      "after": "```js\n// )\n```",
+      "target": 3,
+      "probe": "```js\n// X)\n```"
+    },
+    {
+      "id": "source-string-empty-pair",
+      "markdown": "```js\nconst s = \"()\";\n```",
+      "bodyStart": 6,
+      "anchor": 12,
+      "focus": 12,
+      "key": "Backspace",
+      "after": "```js\nconst s = \")\";\n```",
+      "target": 11,
+      "probe": "```js\nconst s = \"X)\";\n```"
+    },
+    {
+      "id": "source-bracket-escape",
+      "markdown": "```powershell\n$pattern = \"a`\";\n```",
+      "bodyStart": 14,
+      "anchor": 14,
+      "focus": 14,
+      "key": "\"",
+      "after": "```powershell\n$pattern = \"a`\"\";\n```",
+      "target": 15,
+      "probe": "```powershell\n$pattern = \"a`\"X\";\n```"
+    },
+    {
+      "id": "source-tab-width-two",
+      "markdown": "```python\nx\n```",
+      "bodyStart": 10,
+      "anchor": 1,
+      "focus": 1,
+      "key": "Tab",
+      "after": "```python\nx \n```",
+      "target": 2,
+      "probe": "```python\nx X\n```",
+      "indentSize": 2
+    },
+    {
+      "id": "source-after-indented-code",
+      "markdown": "    indented\n\n```py\nif ready:\n```",
+      "bodyStart": 20,
+      "anchor": 9,
+      "focus": 9,
+      "key": "Enter",
+      "after": "    indented\n\n```py\nif ready:\n    \n```",
+      "target": 14,
+      "probe": "    indented\n\n```py\nif ready:\n    X\n```"
+    }
+  ]
+}

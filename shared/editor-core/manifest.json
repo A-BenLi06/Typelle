@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "files": {
-    "editor-core.js": "9a9325e8f9db74e4e600eb0a6985647f5925b514ce7c7b46194e15ebacd16b66"
+    "code-language-catalog.js": "ea8f236786f01c7355549cac8c47936a2eb853b5145de916e617ffae43ba47b9",
+    "editor-core.js": "c6ec6fa4a2db35c0e8f5956d4ca5d4991b2285c6744a0e22bc28c6e44f8c4045"
   }
 }

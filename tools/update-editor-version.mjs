@@ -1,14 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const files = ['index.html', 'app.js', 'styles.css', 'shared/editor-core/editor-core.js'];
+const linkedFiles = ['app.js', 'styles.css', ...fs.readdirSync(path.join(root, 'shared/editor-core')).filter(name => name.endsWith('.js')).sort().map(name => 'shared/editor-core/' + name)];
+const files = ['index.html', ...linkedFiles, 'vendor/highlight/highlight.min.js'];
+const digest = file => crypto.createHash('sha256').update(fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
+const catalog = createRequire(import.meta.url)('../shared/editor-core/code-language-catalog.js');
+const vendor = JSON.parse(fs.readFileSync(path.join(root, 'vendor/highlight/manifest.json'), 'utf8'));
+if (catalog.bundleSha256 !== digest('vendor/highlight/highlight.min.js') || catalog.bundleSha256 !== vendor.bundleSha256 || catalog.version !== vendor.version || JSON.stringify(catalog.languages) !== JSON.stringify(vendor.languages) || JSON.stringify(catalog.aliases) !== JSON.stringify(vendor.aliases)) throw new Error('Highlighter bundle/catalog mismatch; regenerate with tools/build-highlight-bundle.mjs');
 const write = process.argv.includes('--write');
 const indexPath = path.join(root, 'index.html');
 let index = fs.readFileSync(indexPath, 'utf8');
-for (const file of files.slice(1)) {
-  const assetHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 24);
+for (const file of linkedFiles) {
+  const assetHash = digest(file).slice(0, 24);
   const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const reference = new RegExp('\\./' + escaped + '\\?v=[^"\\s]*', 'g');
   const actual = index.match(reference);

@@ -1,0 +1,876 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "pair-js-brace",
+      "markdown": "```js\nfunction f() \n```",
+      "anchor": 13,
+      "focus": 13,
+      "key": "{",
+      "after": "```js\nfunction f() {}\n```",
+      "target": 14,
+      "probe": "```js\nfunction f() {X}\n```"
+    },
+    {
+      "id": "pair-cpp-parenthesis",
+      "markdown": "```C++\ncall\n```",
+      "anchor": 4,
+      "focus": 4,
+      "key": "(",
+      "after": "```C++\ncall()\n```",
+      "target": 5,
+      "probe": "```C++\ncall(X)\n```"
+    },
+    {
+      "id": "pair-csharp-array",
+      "markdown": "```C#\nvalues\n```",
+      "anchor": 6,
+      "focus": 6,
+      "key": "[",
+      "after": "```C#\nvalues[]\n```",
+      "target": 7,
+      "probe": "```C#\nvalues[X]\n```"
+    },
+    {
+      "id": "pair-python-quote",
+      "markdown": "```py\nname = \n```",
+      "anchor": 7,
+      "focus": 7,
+      "key": "\"",
+      "after": "```py\nname = \"\"\n```",
+      "target": 8,
+      "probe": "```py\nname = \"X\"\n```"
+    },
+    {
+      "id": "pair-js-template",
+      "markdown": "```typescript\nconst s = \n```",
+      "anchor": 10,
+      "focus": 10,
+      "key": "`",
+      "after": "```typescript\nconst s = ``\n```",
+      "target": 11,
+      "probe": "```typescript\nconst s = `X`\n```"
+    },
+    {
+      "id": "pair-powershell-brace",
+      "markdown": "```ps1\nif ($ready) \n```",
+      "anchor": 12,
+      "focus": 12,
+      "key": "{",
+      "after": "```ps1\nif ($ready) {}\n```",
+      "target": 13,
+      "probe": "```ps1\nif ($ready) {X}\n```"
+    },
+    {
+      "id": "pair-lisp-paren",
+      "markdown": "```lisp\n\n```",
+      "anchor": 0,
+      "focus": 0,
+      "key": "(",
+      "after": "```lisp\n()\n```",
+      "target": 1,
+      "probe": "```lisp\n(X)\n```"
+    },
+    {
+      "id": "pair-rust-lifetime-literal",
+      "markdown": "```rust\nlet t: \n```",
+      "anchor": 7,
+      "focus": 7,
+      "key": "'",
+      "after": "```rust\nlet t: '\n```",
+      "target": 8,
+      "probe": "```rust\nlet t: 'X\n```"
+    },
+    {
+      "id": "pair-disabled",
+      "markdown": "```javascript\nvalue = \n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "{",
+      "after": "```javascript\nvalue = {\n```",
+      "target": 9,
+      "probe": "```javascript\nvalue = {X\n```",
+      "autoPair": false
+    },
+    {
+      "id": "pair-cpp-angle-operator",
+      "markdown": "```cpp\nif (a  b)\n```",
+      "anchor": 6,
+      "focus": 6,
+      "key": "<",
+      "after": "```cpp\nif (a < b)\n```",
+      "target": 7,
+      "probe": "```cpp\nif (a <X b)\n```"
+    },
+    {
+      "id": "pair-js-comment-literal",
+      "markdown": "```js\n// note \n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "{",
+      "after": "```js\n// note {\n```",
+      "target": 9,
+      "probe": "```js\n// note {X\n```"
+    },
+    {
+      "id": "pair-python-comment-literal",
+      "markdown": "```python\n# note \n```",
+      "anchor": 7,
+      "focus": 7,
+      "key": "(",
+      "after": "```python\n# note (\n```",
+      "target": 8,
+      "probe": "```python\n# note (X\n```"
+    },
+    {
+      "id": "pair-lua-comment-literal",
+      "markdown": "```lua\n-- note \n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "[",
+      "after": "```lua\n-- note [\n```",
+      "target": 9,
+      "probe": "```lua\n-- note [X\n```"
+    },
+    {
+      "id": "pair-sql-comment-literal",
+      "markdown": "```sql\n-- note \n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "(",
+      "after": "```sql\n-- note (\n```",
+      "target": 9,
+      "probe": "```sql\n-- note (X\n```"
+    },
+    {
+      "id": "pair-xml-comment-literal",
+      "markdown": "```xml\n<!--  -->\n```",
+      "anchor": 5,
+      "focus": 5,
+      "key": "{",
+      "after": "```xml\n<!-- { -->\n```",
+      "target": 6,
+      "probe": "```xml\n<!-- {X -->\n```"
+    },
+    {
+      "id": "pair-go-raw-string-literal",
+      "markdown": "```go\ns := ``\n```",
+      "anchor": 6,
+      "focus": 6,
+      "key": "(",
+      "after": "```go\ns := `(`\n```",
+      "target": 7,
+      "probe": "```go\ns := `(X`\n```"
+    },
+    {
+      "id": "pair-rust-raw-string-literal",
+      "markdown": "```rust\nlet s = r#\"\"#;\n```",
+      "anchor": 11,
+      "focus": 11,
+      "key": "{",
+      "after": "```rust\nlet s = r#\"{\"#;\n```",
+      "target": 12,
+      "probe": "```rust\nlet s = r#\"{X\"#;\n```"
+    },
+    {
+      "id": "pair-js-interpolation",
+      "markdown": "```js\nconst s = `${}`;\n```",
+      "anchor": 13,
+      "focus": 13,
+      "key": "{",
+      "after": "```js\nconst s = `${{}}`;\n```",
+      "target": 14,
+      "probe": "```js\nconst s = `${{X}}`;\n```"
+    },
+    {
+      "id": "pair-js-skip-closer",
+      "markdown": "```js\ncall()\n```",
+      "anchor": 5,
+      "focus": 5,
+      "key": ")",
+      "after": "```js\ncall()\n```",
+      "target": 6,
+      "probe": "```js\ncall()X\n```",
+      "unchanged": true
+    },
+    {
+      "id": "pair-python-skip-quote",
+      "markdown": "```python\ns = \"\"\n```",
+      "anchor": 5,
+      "focus": 5,
+      "key": "\"",
+      "after": "```python\ns = \"\"\n```",
+      "target": 6,
+      "probe": "```python\ns = \"\"X\n```",
+      "unchanged": true
+    },
+    {
+      "id": "pair-delete-empty-braces",
+      "markdown": "```js\nconst obj = {}\n```",
+      "anchor": 13,
+      "focus": 13,
+      "key": "Backspace",
+      "after": "```js\nconst obj = \n```",
+      "target": 12,
+      "probe": "```js\nconst obj = X\n```"
+    },
+    {
+      "id": "pair-delete-empty-quotes",
+      "markdown": "```python\ns = ''\n```",
+      "anchor": 5,
+      "focus": 5,
+      "key": "Backspace",
+      "after": "```python\ns = \n```",
+      "target": 4,
+      "probe": "```python\ns = X\n```"
+    },
+    {
+      "id": "pair-escaped-quote-literal",
+      "markdown": "```js\nconst s = \"a\\\";\n```",
+      "anchor": 13,
+      "focus": 13,
+      "key": "\"",
+      "after": "```js\nconst s = \"a\\\"\";\n```",
+      "target": 14,
+      "probe": "```js\nconst s = \"a\\\"X\";\n```"
+    },
+    {
+      "id": "pair-string-bracket-literal",
+      "markdown": "```python\ns = \"\"\n```",
+      "anchor": 5,
+      "focus": 5,
+      "key": "[",
+      "after": "```python\ns = \"[\"\n```",
+      "target": 6,
+      "probe": "```python\ns = \"[X\"\n```"
+    },
+    {
+      "id": "indent-rust-open-brace",
+      "markdown": "```rust\nfn f() {\n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "Enter",
+      "after": "```rust\nfn f() {\n    \n```",
+      "target": 13,
+      "probe": "```rust\nfn f() {\n    X\n```"
+    },
+    {
+      "id": "indent-js-spaced-pair",
+      "markdown": "```js\nif (ready) {    }\n```",
+      "anchor": 14,
+      "focus": 14,
+      "key": "Enter",
+      "after": "```js\nif (ready) {\n    \n}\n```",
+      "target": 17,
+      "probe": "```js\nif (ready) {\n    X\n}\n```"
+    },
+    {
+      "id": "indent-json-array",
+      "markdown": "```json\n[]\n```",
+      "anchor": 1,
+      "focus": 1,
+      "key": "Enter",
+      "after": "```json\n[\n    \n]\n```",
+      "target": 6,
+      "probe": "```json\n[\n    X\n]\n```"
+    },
+    {
+      "id": "indent-css-block",
+      "markdown": "```css\na {}\n```",
+      "anchor": 3,
+      "focus": 3,
+      "key": "Enter",
+      "after": "```css\na {\n    \n}\n```",
+      "target": 8,
+      "probe": "```css\na {\n    X\n}\n```"
+    },
+    {
+      "id": "indent-python-suite",
+      "markdown": "```python\nif ready:\n```",
+      "anchor": 9,
+      "focus": 9,
+      "key": "Enter",
+      "after": "```python\nif ready:\n    \n```",
+      "target": 14,
+      "probe": "```python\nif ready:\n    X\n```"
+    },
+    {
+      "id": "indent-python-configured",
+      "markdown": "```py\nasync def f():\n```",
+      "anchor": 14,
+      "focus": 14,
+      "key": "Enter",
+      "after": "```py\nasync def f():\n  \n```",
+      "target": 17,
+      "probe": "```py\nasync def f():\n  X\n```",
+      "indentSize": 2
+    },
+    {
+      "id": "indent-python-trailing-comment",
+      "markdown": "```python\nif ready: # comment\n```",
+      "anchor": 19,
+      "focus": 19,
+      "key": "Enter",
+      "after": "```python\nif ready: # comment\n    \n```",
+      "target": 24,
+      "probe": "```python\nif ready: # comment\n    X\n```"
+    },
+    {
+      "id": "indent-python-string-colon",
+      "markdown": "```python\ns = \"if ready:\"\n```",
+      "anchor": 15,
+      "focus": 15,
+      "key": "Enter",
+      "after": "```python\ns = \"if ready:\"\n\n```",
+      "target": 16,
+      "probe": "```python\ns = \"if ready:\"\nX\n```"
+    },
+    {
+      "id": "indent-python-triple-string",
+      "markdown": "```python\ns = \"\"\"if ready:\n```",
+      "anchor": 16,
+      "focus": 16,
+      "key": "Enter",
+      "after": "```python\ns = \"\"\"if ready:\n\n```",
+      "target": 17,
+      "probe": "```python\ns = \"\"\"if ready:\nX\n```"
+    },
+    {
+      "id": "indent-python-terminator",
+      "markdown": "```python\ndef f():\n    return 1\n```",
+      "anchor": 21,
+      "focus": 21,
+      "key": "Enter",
+      "after": "```python\ndef f():\n    return 1\n\n```",
+      "target": 22,
+      "probe": "```python\ndef f():\n    return 1\nX\n```"
+    },
+    {
+      "id": "indent-yaml-key",
+      "markdown": "```yaml\nroot:\n```",
+      "anchor": 5,
+      "focus": 5,
+      "key": "Enter",
+      "after": "```yaml\nroot:\n  \n```",
+      "target": 8,
+      "probe": "```yaml\nroot:\n  X\n```",
+      "indentSize": 2
+    },
+    {
+      "id": "indent-yaml-inline-value",
+      "markdown": "```yml\nroot: value\n```",
+      "anchor": 11,
+      "focus": 11,
+      "key": "Enter",
+      "after": "```yml\nroot: value\n\n```",
+      "target": 12,
+      "probe": "```yml\nroot: value\nX\n```",
+      "indentSize": 2
+    },
+    {
+      "id": "indent-yaml-quoted-value",
+      "markdown": "```yaml\nroot: \"some: value\"\n```",
+      "anchor": 19,
+      "focus": 19,
+      "key": "Enter",
+      "after": "```yaml\nroot: \"some: value\"\n\n```",
+      "target": 20,
+      "probe": "```yaml\nroot: \"some: value\"\nX\n```",
+      "indentSize": 2
+    },
+    {
+      "id": "indent-ruby-block",
+      "markdown": "```ruby\ndef f\n```",
+      "anchor": 5,
+      "focus": 5,
+      "key": "Enter",
+      "after": "```ruby\ndef f\n    \n```",
+      "target": 10,
+      "probe": "```ruby\ndef f\n    X\n```"
+    },
+    {
+      "id": "indent-ruby-string-keyword",
+      "markdown": "```rb\nputs \"do\"\n```",
+      "anchor": 9,
+      "focus": 9,
+      "key": "Enter",
+      "after": "```rb\nputs \"do\"\n\n```",
+      "target": 10,
+      "probe": "```rb\nputs \"do\"\nX\n```"
+    },
+    {
+      "id": "indent-ruby-end",
+      "markdown": "```ruby\ndef f\n    end\n```",
+      "anchor": 13,
+      "focus": 13,
+      "key": "Enter",
+      "after": "```ruby\ndef f\n    end\n\n```",
+      "target": 14,
+      "probe": "```ruby\ndef f\n    end\nX\n```"
+    },
+    {
+      "id": "indent-lua-block",
+      "markdown": "```lua\nif ready then\n```",
+      "anchor": 13,
+      "focus": 13,
+      "key": "Enter",
+      "after": "```lua\nif ready then\n    \n```",
+      "target": 18,
+      "probe": "```lua\nif ready then\n    X\n```"
+    },
+    {
+      "id": "indent-lua-comment-keyword",
+      "markdown": "```lua\n-- if ready then\n```",
+      "anchor": 16,
+      "focus": 16,
+      "key": "Enter",
+      "after": "```lua\n-- if ready then\n\n```",
+      "target": 17,
+      "probe": "```lua\n-- if ready then\nX\n```"
+    },
+    {
+      "id": "indent-bash-block",
+      "markdown": "```sh\nif test \"$x\" = y; then\n```",
+      "anchor": 22,
+      "focus": 22,
+      "key": "Enter",
+      "after": "```sh\nif test \"$x\" = y; then\n    \n```",
+      "target": 27,
+      "probe": "```sh\nif test \"$x\" = y; then\n    X\n```"
+    },
+    {
+      "id": "indent-bash-string-keyword",
+      "markdown": "```bash\necho \"then\"\n```",
+      "anchor": 11,
+      "focus": 11,
+      "key": "Enter",
+      "after": "```bash\necho \"then\"\n\n```",
+      "target": 12,
+      "probe": "```bash\necho \"then\"\nX\n```"
+    },
+    {
+      "id": "indent-powershell-comment",
+      "markdown": "```posh\nif ($ready) { # note\n```",
+      "anchor": 20,
+      "focus": 20,
+      "key": "Enter",
+      "after": "```posh\nif ($ready) { # note\n    \n```",
+      "target": 25,
+      "probe": "```posh\nif ($ready) { # note\n    X\n```"
+    },
+    {
+      "id": "indent-html-pair",
+      "markdown": "```html\n<div></div>\n```",
+      "anchor": 5,
+      "focus": 5,
+      "key": "Enter",
+      "after": "```html\n<div>\n    \n</div>\n```",
+      "target": 10,
+      "probe": "```html\n<div>\n    X\n</div>\n```"
+    },
+    {
+      "id": "indent-html-void-tag",
+      "markdown": "```html\n<br>\n```",
+      "anchor": 4,
+      "focus": 4,
+      "key": "Enter",
+      "after": "```html\n<br>\n\n```",
+      "target": 5,
+      "probe": "```html\n<br>\nX\n```"
+    },
+    {
+      "id": "indent-xml-tag",
+      "markdown": "```xml\n<root>\n```",
+      "anchor": 6,
+      "focus": 6,
+      "key": "Enter",
+      "after": "```xml\n<root>\n    \n```",
+      "target": 11,
+      "probe": "```xml\n<root>\n    X\n```"
+    },
+    {
+      "id": "indent-xml-self-closing",
+      "markdown": "```xml\n<root />\n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "Enter",
+      "after": "```xml\n<root />\n\n```",
+      "target": 9,
+      "probe": "```xml\n<root />\nX\n```"
+    },
+    {
+      "id": "indent-rust-tabs",
+      "markdown": "```rs\n\tif ready {\n```",
+      "anchor": 11,
+      "focus": 11,
+      "key": "Enter",
+      "after": "```rs\n\tif ready {\n\t\t\n```",
+      "target": 14,
+      "probe": "```rs\n\tif ready {\n\t\tX\n```"
+    },
+    {
+      "id": "indent-existing-body",
+      "markdown": "```js\nif (ready) {\n    work();\n}\n```",
+      "anchor": 24,
+      "focus": 24,
+      "key": "Enter",
+      "after": "```js\nif (ready) {\n    work();\n    \n}\n```",
+      "target": 29,
+      "probe": "```js\nif (ready) {\n    work();\n    X\n}\n```"
+    },
+    {
+      "id": "indent-shift-enter",
+      "markdown": "```js\n    if (ready) {\n```",
+      "anchor": 16,
+      "focus": 16,
+      "key": "Enter",
+      "after": "```js\n    if (ready) {\n\n```",
+      "target": 17,
+      "probe": "```js\n    if (ready) {\nX\n```",
+      "shift": true
+    },
+    {
+      "id": "indent-close-brace",
+      "markdown": "```js\nif (ready) {\n    \n```",
+      "anchor": 17,
+      "focus": 17,
+      "key": "}",
+      "after": "```js\nif (ready) {\n}\n```",
+      "target": 14,
+      "probe": "```js\nif (ready) {\n}X\n```"
+    },
+    {
+      "id": "indent-string-brace",
+      "markdown": "```js\nconst s = \"{\";\n```",
+      "anchor": 14,
+      "focus": 14,
+      "key": "Enter",
+      "after": "```js\nconst s = \"{\";\n\n```",
+      "target": 15,
+      "probe": "```js\nconst s = \"{\";\nX\n```"
+    },
+    {
+      "id": "indent-comment-brace",
+      "markdown": "```js\n// {\n```",
+      "anchor": 4,
+      "focus": 4,
+      "key": "Enter",
+      "after": "```js\n// {\n\n```",
+      "target": 5,
+      "probe": "```js\n// {\nX\n```"
+    },
+    {
+      "id": "pair-wrap-backward-range",
+      "markdown": "```js\ncall(value)\n```",
+      "anchor": 10,
+      "focus": 5,
+      "key": "[",
+      "after": "```js\ncall([value])\n```",
+      "targetAnchor": 11,
+      "targetFocus": 6,
+      "probe": "```js\ncall([X])\n```"
+    },
+    {
+      "id": "indent-coffee-arrow",
+      "markdown": "```coffee\nsquare = (x) ->\n```",
+      "anchor": 15,
+      "focus": 15,
+      "key": "Enter",
+      "after": "```coffee\nsquare = (x) ->\n    \n```",
+      "target": 20,
+      "probe": "```coffee\nsquare = (x) ->\n    X\n```"
+    },
+    {
+      "id": "indent-coffee-suite",
+      "markdown": "```coffeescript\nif ready\n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "Enter",
+      "after": "```coffeescript\nif ready\n    \n```",
+      "target": 13,
+      "probe": "```coffeescript\nif ready\n    X\n```"
+    },
+    {
+      "id": "pair-coffee-comment",
+      "markdown": "```coffee\n# note \n```",
+      "anchor": 7,
+      "focus": 7,
+      "key": "{",
+      "after": "```coffee\n# note {\n```",
+      "target": 8,
+      "probe": "```coffee\n# note {X\n```"
+    },
+    {
+      "id": "indent-nim-procedure",
+      "markdown": "```nim\nproc greet() =\n```",
+      "anchor": 14,
+      "focus": 14,
+      "key": "Enter",
+      "after": "```nim\nproc greet() =\n    \n```",
+      "target": 19,
+      "probe": "```nim\nproc greet() =\n    X\n```"
+    },
+    {
+      "id": "indent-nim-suite",
+      "markdown": "```nim\nif ready:\n```",
+      "anchor": 9,
+      "focus": 9,
+      "key": "Enter",
+      "after": "```nim\nif ready:\n    \n```",
+      "target": 14,
+      "probe": "```nim\nif ready:\n    X\n```"
+    },
+    {
+      "id": "pair-nim-comment",
+      "markdown": "```nim\n#[ note  ]#\n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "[",
+      "after": "```nim\n#[ note [ ]#\n```",
+      "target": 9,
+      "probe": "```nim\n#[ note [X ]#\n```"
+    },
+    {
+      "id": "indent-julia-function",
+      "markdown": "```julia\nfunction greet()\n```",
+      "anchor": 16,
+      "focus": 16,
+      "key": "Enter",
+      "after": "```julia\nfunction greet()\n    \n```",
+      "target": 21,
+      "probe": "```julia\nfunction greet()\n    X\n```"
+    },
+    {
+      "id": "indent-julia-end",
+      "markdown": "```julia\nfunction greet()\n    end\n```",
+      "anchor": 24,
+      "focus": 24,
+      "key": "Enter",
+      "after": "```julia\nfunction greet()\n    end\n\n```",
+      "target": 25,
+      "probe": "```julia\nfunction greet()\n    end\nX\n```"
+    },
+    {
+      "id": "pair-julia-comment",
+      "markdown": "```julia\n#= note  =#\n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "(",
+      "after": "```julia\n#= note ( =#\n```",
+      "target": 9,
+      "probe": "```julia\n#= note (X =#\n```"
+    },
+    {
+      "id": "indent-yaml-scalar",
+      "markdown": "```yaml\nmessage: |\n```",
+      "anchor": 10,
+      "focus": 10,
+      "key": "Enter",
+      "after": "```yaml\nmessage: |\n  \n```",
+      "target": 13,
+      "probe": "```yaml\nmessage: |\n  X\n```",
+      "indentSize": 2
+    },
+    {
+      "id": "indent-yaml-folded",
+      "markdown": "```yml\nmessage: >- # note\n```",
+      "anchor": 18,
+      "focus": 18,
+      "key": "Enter",
+      "after": "```yml\nmessage: >- # note\n  \n```",
+      "target": 21,
+      "probe": "```yml\nmessage: >- # note\n  X\n```",
+      "indentSize": 2
+    },
+    {
+      "id": "indent-sql-begin",
+      "markdown": "```sql\nBEGIN\n```",
+      "anchor": 5,
+      "focus": 5,
+      "key": "Enter",
+      "after": "```sql\nBEGIN\n    \n```",
+      "target": 10,
+      "probe": "```sql\nBEGIN\n    X\n```"
+    },
+    {
+      "id": "indent-sql-comment",
+      "markdown": "```sql\n-- BEGIN\n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "Enter",
+      "after": "```sql\n-- BEGIN\n\n```",
+      "target": 9,
+      "probe": "```sql\n-- BEGIN\nX\n```"
+    },
+    {
+      "id": "indent-basic-sub",
+      "markdown": "```vb\nSub Greet()\n```",
+      "anchor": 11,
+      "focus": 11,
+      "key": "Enter",
+      "after": "```vb\nSub Greet()\n    \n```",
+      "target": 16,
+      "probe": "```vb\nSub Greet()\n    X\n```"
+    },
+    {
+      "id": "indent-basic-comment",
+      "markdown": "```vbnet\n' Sub Greet()\n```",
+      "anchor": 13,
+      "focus": 13,
+      "key": "Enter",
+      "after": "```vbnet\n' Sub Greet()\n\n```",
+      "target": 14,
+      "probe": "```vbnet\n' Sub Greet()\nX\n```"
+    },
+    {
+      "id": "indent-fsharp-arrow",
+      "markdown": "```f#\nmatch value with\n| Some x ->\n```",
+      "anchor": 28,
+      "focus": 28,
+      "key": "Enter",
+      "after": "```f#\nmatch value with\n| Some x ->\n    \n```",
+      "target": 33,
+      "probe": "```f#\nmatch value with\n| Some x ->\n    X\n```"
+    },
+    {
+      "id": "pair-fsharp-comment",
+      "markdown": "```fsharp\n// note \n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "{",
+      "after": "```fsharp\n// note {\n```",
+      "target": 9,
+      "probe": "```fsharp\n// note {X\n```"
+    },
+    {
+      "id": "indent-haskell-do",
+      "markdown": "```hs\nmain = do\n```",
+      "anchor": 9,
+      "focus": 9,
+      "key": "Enter",
+      "after": "```hs\nmain = do\n    \n```",
+      "target": 14,
+      "probe": "```hs\nmain = do\n    X\n```"
+    },
+    {
+      "id": "pair-ocaml-comment",
+      "markdown": "```ocaml\n(* note  *)\n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "[",
+      "after": "```ocaml\n(* note [ *)\n```",
+      "target": 9,
+      "probe": "```ocaml\n(* note [X *)\n```"
+    },
+    {
+      "id": "indent-make-target",
+      "markdown": "```make\nall:\n```",
+      "anchor": 4,
+      "focus": 4,
+      "key": "Enter",
+      "after": "```make\nall:\n\t\n```",
+      "target": 6,
+      "probe": "```make\nall:\n\tX\n```"
+    },
+    {
+      "id": "indent-make-recipe",
+      "markdown": "```makefile\nall:\n\techo ready\n```",
+      "anchor": 16,
+      "focus": 16,
+      "key": "Enter",
+      "after": "```makefile\nall:\n\techo ready\n\t\n```",
+      "target": 18,
+      "probe": "```makefile\nall:\n\techo ready\n\tX\n```"
+    },
+    {
+      "id": "indent-make-prefix",
+      "markdown": "```makefile\n.RECIPEPREFIX := >\nall:\n```",
+      "anchor": 23,
+      "focus": 23,
+      "key": "Enter",
+      "after": "```makefile\n.RECIPEPREFIX := >\nall:\n>\n```",
+      "target": 25,
+      "probe": "```makefile\n.RECIPEPREFIX := >\nall:\n>X\n```"
+    },
+    {
+      "id": "pair-after-block-comment",
+      "markdown": "```js\n/* note */ \n```",
+      "anchor": 11,
+      "focus": 11,
+      "key": "(",
+      "after": "```js\n/* note */ ()\n```",
+      "target": 12,
+      "probe": "```js\n/* note */ (X)\n```"
+    },
+    {
+      "id": "indent-after-block-comment",
+      "markdown": "```js\n/* { */ work();\n```",
+      "anchor": 15,
+      "focus": 15,
+      "key": "Enter",
+      "after": "```js\n/* { */ work();\n\n```",
+      "target": 16,
+      "probe": "```js\n/* { */ work();\nX\n```"
+    },
+    {
+      "id": "pair-unknown-language",
+      "markdown": "```custom-language\nvalue = \n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "{",
+      "after": "```custom-language\nvalue = {}\n```",
+      "target": 9,
+      "probe": "```custom-language\nvalue = {X}\n```"
+    },
+    {
+      "id": "pair-before-identifier",
+      "markdown": "```typescript\ncall(value)\n```",
+      "anchor": 5,
+      "focus": 5,
+      "key": "(",
+      "after": "```typescript\ncall((value)\n```",
+      "target": 6,
+      "probe": "```typescript\ncall((Xvalue)\n```"
+    },
+    {
+      "id": "indent-python-inline-suite",
+      "markdown": "```python\nif ready: remove\n```",
+      "anchor": 16,
+      "focus": 16,
+      "key": "Enter",
+      "after": "```python\nif ready: remove\n\n```",
+      "target": 17,
+      "probe": "```python\nif ready: remove\nX\n```"
+    },
+    {
+      "id": "pair-inner-quote-literal",
+      "markdown": "```js\nconst s = \"a'b\";\n```",
+      "anchor": 12,
+      "focus": 12,
+      "key": "'",
+      "after": "```js\nconst s = \"a''b\";\n```",
+      "target": 13,
+      "probe": "```js\nconst s = \"a'X'b\";\n```"
+    },
+    {
+      "id": "pair-inner-template-quote-literal",
+      "markdown": "```js\nconst s = `a\"b`;\n```",
+      "anchor": 12,
+      "focus": 12,
+      "key": "\"",
+      "after": "```js\nconst s = `a\"\"b`;\n```",
+      "target": 13,
+      "probe": "```js\nconst s = `a\"X\"b`;\n```"
+    },
+    {
+      "id": "pair-sml-comment",
+      "markdown": "```ml\n(* note  *)\n```",
+      "anchor": 8,
+      "focus": 8,
+      "key": "{",
+      "after": "```ml\n(* note { *)\n```",
+      "target": 9,
+      "probe": "```ml\n(* note {X *)\n```"
+    }
+  ]
+}

@@ -21,13 +21,14 @@ const modernMsbuildCandidates = [
   "C:/Program Files/Microsoft Visual Studio/17/BuildTools/MSBuild/Current/Bin/MSBuild.exe",
 ];
 
-function runStep(label, command, args) {
+function runStep(label, command, args, environment = {}) {
   return new Promise((resolve, reject) => {
     console.log(`\n== ${label} ==`);
     const child = childProcess.spawn(command, args, {
       cwd: workspaceRoot,
       stdio: "inherit",
       windowsHide: true,
+      env: { ...process.env, ...environment },
     });
     child.on("error", reject);
     child.on("exit", (code) => {
@@ -1463,10 +1464,17 @@ async function main() {
   await runStep("Verify editor asset version", process.execPath, [path.join(workspaceRoot, "tools", "update-editor-version.mjs")]);
   await runStep("Verify command registration and execution", process.execPath, [path.join(workspaceRoot, "tools", "command-sweep.mjs")]);
   await runStep("Verify shared editor transactions", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-core-unit.mjs")]);
+  await runStep("Verify code editing policies without highlighting", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-code-logic.mjs")]);
+  await runStep("Verify packaged language modules and aliases", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-code-highlight.mjs")]);
   await runStep("Verify DOM selection mapping", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-selection.mjs")]);
   await runStep("Replay editor text and selection", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-input.mjs")]);
   await runStep("Replay structural editing and navigation", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-structure.mjs")]);
   await runStep("Replay code editing and literal clipboard input", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-code.mjs")]);
+  await runStep("Replay code input without beforeinput", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-code.mjs")], {
+    EDITOR_CODE_BEFOREINPUT: "0",
+    EDITOR_CODE_CASE: "pair-js-brace,pair-python-comment-literal,pair-js-interpolation,pair-inner-quote-literal,indent-js-spaced-pair,indent-python-suite,indent-make-prefix,indent-nim-procedure,indent-rust-tabs",
+  });
+  await runStep("Replay fenced code in source mode", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-source-code.mjs")]);
   await runStep("Verify source projection work bounds", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-performance.mjs")]);
   await runStep("Replay syntax, insertion ownership and undo branches", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-syntax.mjs")]);
   await runStep("Verify delayed diagram render ownership", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-async.mjs")]);

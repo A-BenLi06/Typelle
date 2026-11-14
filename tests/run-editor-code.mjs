@@ -6,11 +6,12 @@ import { withBrowser, sleep } from './lib/browser-session.mjs';
 import { assertEditor } from './lib/editor-assertions.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const allCases = JSON.parse(fs.readFileSync(path.join(root, 'tests/editor-code-cases.json'), 'utf8')).cases;
+const allCases = ['editor-code-cases.json', 'editor-code-language-cases.json'].flatMap(file => JSON.parse(fs.readFileSync(path.join(root, 'tests', file), 'utf8')).cases);
 const requested = process.env.EDITOR_CODE_CASE?.split(',').map(id => id.trim()) || [];
 assert.ok(allCases.length && requested.every(id => id && allCases.some(test => test.id === id)), 'Empty or unknown code cases');
 const cases = allCases.filter(test => !requested.length || requested.includes(test.id));
 const results = [];
+const fallbackChecks = [];
 const beforeinput = process.env.EDITOR_CODE_BEFOREINPUT !== '0';
 
 await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
@@ -71,7 +72,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   const observe = (selector = 'pre', index = 0) => evaluate('codeTest.observe(' + JSON.stringify(selector) + ',' + index + ')');
   async function key(key, modifiers = 0) {
     const code = { Enter:13, Tab:9, Backspace:8, Delete:46, ArrowUp:38, ArrowDown:40 }[key] || key.toUpperCase().charCodeAt(0);
-    await send('Input.dispatchKeyEvent', {type:'keyDown', key, windowsVirtualKeyCode:code, modifiers, text:key === 'Enter' ? '\r' : ''});
+    await send('Input.dispatchKeyEvent', {type:'keyDown', key, windowsVirtualKeyCode:code, modifiers, text:key === 'Enter' ? '\r' : key.length === 1 && !(modifiers & 3) ? key : ''});
     await send('Input.dispatchKeyEvent', {type:'keyUp', key, windowsVirtualKeyCode:code, modifiers});
   }
   for (const test of cases) {
@@ -84,6 +85,9 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
         const indent = document.getElementById('settingsCodeIndent');
         if (!indent) throw new Error('Missing code indentation preference');
         indent.value = ${test.indentSize || 4}; indent.dispatchEvent(new Event('change',{bubbles:true}));
+        const pairs = document.getElementById('settingsAutoPairBrackets');
+        if (!pairs) throw new Error('Missing bracket pairing preference');
+        pairs.checked = ${test.autoPair !== false}; pairs.dispatchEvent(new Event('change',{bubbles:true}));
       })()`);
       await sleep(450);
       await evaluate(`(() => {
@@ -178,9 +182,60 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     } catch (error) { result.error = error.stack; console.log('FAIL code ' + test.id + ': ' + error.message); }
     results.push(result);
   }
+  if (!beforeinput) {
+    const initial = '~~~rs\n\t\t\n~~~';
+    async function prepareFallback() {
+      await evaluate(`(() => {
+        const input = document.getElementById('markdownInput');
+        input.value = ${JSON.stringify(initial)}; input.dispatchEvent(new Event('input',{bubbles:true}));
+        document.querySelector('button[data-mode="write"]').click();
+      })()`);
+      await sleep(450);
+      await evaluate(`(() => {
+        const root = document.getElementById('preview'), p = codeTest.point(root.querySelector('pre'),2);
+        root.focus(); getSelection().setBaseAndExtent(p[0],p[1],p[0],p[1]);
+      })()`);
+      assertEditor(await observe(),{markdown:initial,anchor:{index:0,offset:2},focus:{index:0,offset:2}},'Fallback setup');
+    }
+    await prepareFallback();
+    await send('Input.insertText',{text:'X'});
+    await send('Input.insertText',{text:'Y'});
+    await sleep(400);
+    const typed = {markdown:'~~~rs\n\t\tXY\n~~~',anchor:{index:0,offset:4},focus:{index:0,offset:4}};
+    const first = {markdown:'~~~rs\n\t\tX\n~~~',anchor:{index:0,offset:3},focus:{index:0,offset:3}};
+    assertEditor(await observe(),typed,'Fast fallback text and caret');
+    await key('z',2); await sleep(80);
+    assertEditor(await observe(),first,'Undo the second text-event transaction');
+    await key('z',2); await sleep(80);
+    assertEditor(await observe(),{markdown:initial,anchor:{index:0,offset:2},focus:{index:0,offset:2}},'Undo the first text-event transaction');
+    await key('y',2); await sleep(80);
+    assertEditor(await observe(),first,'Redo the first text-event transaction');
+    await key('y',2); await sleep(80);
+    assertEditor(await observe(),typed,'Redo the second text-event transaction');
+    fallbackChecks.push({id:'fast-tab-input',passed:true});
+    console.log('PASS fallback code fast tab input, caret and history');
+    await prepareFallback();
+    await evaluate(`['textInput','textinput'].forEach(type =>
+      document.addEventListener(type,event => event.stopImmediatePropagation(),true))`);
+    await send('Input.insertText',{text:'X'});
+    await evaluate("document.getElementById('docTitle').focus()");
+    await sleep(400);
+    const unfocused = await evaluate(`(() => ({active:document.activeElement.id,
+      markdown:document.getElementById('markdownInput').value,
+      code:document.querySelector('#preview pre .code-line').textContent,
+      canonical:Array.from(document.querySelectorAll('#preview pre .code-row')).every(row =>
+        Array.from(row.childNodes).every(node => node.nodeType === 1 && (node.classList.contains('code-line') || node.classList.contains('code-line-no'))))
+    }))()`);
+    assert.equal(unfocused.active,'docTitle','Fallback synchronization must retain title-field focus');
+    assert.equal(unfocused.markdown,'~~~rs\n\t\tX\n~~~','Blur preserves exact code source');
+    assert.equal(unfocused.code,'\t\tX','Blur reconciles the browser text into its code row');
+    assert.ok(unfocused.canonical,'Blur removes obsolete row children');
+    fallbackChecks.push({id:'tab-input-blur',passed:true,actual:unfocused});
+    console.log('PASS fallback code synchronization preserves focus after blur');
+  }
   assert.ok(!logs.some(log => log.type === 'exception' || log.type === 'console' && log.level === 'error'),JSON.stringify(logs));
 });
 fs.mkdirSync(path.join(root,'artifacts/editor-code'),{recursive:true});
-fs.writeFileSync(path.join(root,'artifacts/editor-code/replay' + (beforeinput ? '' : '-fallback') + '.json'),JSON.stringify({utc:new Date().toISOString(),beforeinput,results},null,2));
+fs.writeFileSync(path.join(root,'artifacts/editor-code/replay' + (beforeinput ? '' : '-fallback') + '.json'),JSON.stringify({utc:new Date().toISOString(),beforeinput,results,fallbackChecks},null,2));
 assert.ok(results.length && results.every(result => result.passed),`${results.filter(result => !result.passed).length}/${results.length} code cases failed`);
 console.log(`PASS ${results.length} code cases: exact source, selection, insertion, history and mode round trip`);
