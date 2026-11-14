@@ -593,3 +593,9 @@
 - done: Candidate accepted. Editor disposal must be idempotent through a reentrant commit callback and still release listeners when the adapter flush throws. Neighbor: Introduce an in-progress disposal guard and put permanent lifecycle cleanup in a finally block after the final boundary flush. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r15-editor-disposal-reentrancy. Retained shared-state SHA-256 e206f60b004008c7213216f6b2327ac45b222c5fef908c84871d36bb3e2b6e24. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Commit-callback reentry and adapter exceptions are independently measured; final boundary commits still occur once and detached dispatch is refused.
 - next: Continue the requested hill climb at round 16/50.
 
+### WT-074 · 2026-11-14T20:33:10Z · Core hill climb round 16: Recheck mutable lifecycle state after callbacks
+- agent: shared-editor
+- local: 2026-11-15 04:33:10 +0800
+- done: Candidate accepted. Mutating editor APIs must abort if disposal begins during an adapter/commit callback, and must recheck lifecycle after callbacks. Neighbor: Gate dispatch before and after callback boundaries, and gate pairing/adoption while disposal is in progress. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r16-callback-disposal-boundaries. Retained shared-state SHA-256 b23176b9d8290d5de15a5e71f277ea4bacc65de1443704948caa4fa9a74ec4f1. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Dispatch aborts after callback disposal, and disposal-in-progress rejects dispatch, pairing and adoption. Existing transaction and composition guards pass.
+- next: Continue the requested hill climb at round 17/50.
+

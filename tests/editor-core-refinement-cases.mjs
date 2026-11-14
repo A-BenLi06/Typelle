@@ -31,6 +31,30 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r16-callback-disposal-boundaries',
+    expected: { beforeEdit: [false, 0], beforeCommit: [false, 0], during: [false, 0, false, 'old'] },
+    run(h) {
+      function dispatch(stage) {
+        const root = h.root('<p>body</p>'); let editor, value = 'old', operations = 0;
+        editor = h.own(EditorCore.create({ root, sourceAdapter: {
+          read: () => value, beforeEdit() { if (stage === 'beforeEdit') editor.dispose(); }
+        }, onCommit() { if (stage === 'beforeCommit') editor.dispose(); } }));
+        if (stage === 'beforeCommit') value = 'new';
+        return [editor.dispatch('edit', () => { operations++; return true; }), operations];
+      }
+      const beforeEdit = dispatch('beforeEdit'), beforeCommit = dispatch('beforeCommit');
+      const root = h.root('<p>xy</p>'); let editor, result, operations = 0, pair;
+      editor = h.own(EditorCore.create({ root, documentId: 'old', sourceAdapter: {
+        read: () => root.textContent, flush() {
+          result = editor.dispatch('during-disposal', () => { operations++; return true; });
+          pair = editor.autoPair({ key: '(' }, true); editor.adopt('new');
+        }
+      } }));
+      EditorCore.selection.place(root, root.firstChild, 1); editor.dispose();
+      return { beforeEdit, beforeCommit, during: [result, operations, pair, editor.snapshot().documentId] };
+    }
+  },
+  {
     id: 'hill-r15-editor-disposal-reentrancy',
     expected: { reentrant: { removedOnce: true, flushes: 1, commits: 1 }, throwing: { caught: 'adapter failure', removedOnce: true, dispatch: false } },
     run(h) {

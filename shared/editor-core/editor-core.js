@@ -1345,10 +1345,13 @@
       } finally { flushing = false; }
     }
     function dispatch(reason, operation) {
-      if (disposed || composition.active || composition.pending) return false;
+      function blocked() { return disposed || disposing || composition.active || composition.pending; }
+      if (blocked()) return false;
       if (depth) return operation();
       flush("before-" + reason);
+      if (blocked()) return false;
       if (adapter.beforeEdit) adapter.beforeEdit(reason);
+      if (blocked()) return false;
       depth++;
       try { return operation(); }
       finally { depth--; flush(reason); }
@@ -1416,8 +1419,8 @@
     }, true);
     return {
       dispatch: dispatch, flush: flush, snapshot: snapshot, isComposing: composing,
-      autoPair: function (event, enabled) { return disposed || composing(event) ? false : autoPair(event, enabled); },
-      adopt: function (key) { if (disposed) return false; flush("boundary"); documentId = key || documentId; content = adapter.read(); version++; autoPair = createAutoPairs(root); typingBoundaries.delete(root); },
+      autoPair: function (event, enabled) { return disposed || disposing || composing(event) ? false : autoPair(event, enabled); },
+      adopt: function (key) { if (disposed || disposing) return false; flush("boundary"); if (disposed || disposing) return false; documentId = key || documentId; content = adapter.read(); version++; autoPair = createAutoPairs(root); typingBoundaries.delete(root); },
       dispose: function () {
         if (disposed || disposing) return;
         disposing = true;
