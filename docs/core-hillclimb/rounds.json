@@ -159,6 +159,17 @@
       "beforeState": "1cfe180ceea410db7843beed1e4ce3a300517ef8eb7036a58d706d6a59f77655",
       "candidateState": "304e158081e4703be7c01208b0b7680bfffe35f3e344bfb30f54a818c6848ee0",
       "retainedState": "304e158081e4703be7c01208b0b7680bfffe35f3e344bfb30f54a818c6848ee0"
+    },
+    {
+      "round": 15,
+      "utc": "2026-11-14T20:31:51.241671+00:00",
+      "hypothesis": "Editor disposal must be idempotent through a reentrant commit callback and still release listeners when the adapter flush throws.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 2,
+      "beforeState": "304e158081e4703be7c01208b0b7680bfffe35f3e344bfb30f54a818c6848ee0",
+      "candidateState": "e206f60b004008c7213216f6b2327ac45b222c5fef908c84871d36bb3e2b6e24",
+      "retainedState": "e206f60b004008c7213216f6b2327ac45b222c5fef908c84871d36bb3e2b6e24"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

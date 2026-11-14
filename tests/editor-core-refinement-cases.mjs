@@ -31,6 +31,29 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r15-editor-disposal-reentrancy',
+    expected: { reentrant: { removedOnce: true, flushes: 1, commits: 1 }, throwing: { caught: 'adapter failure', removedOnce: true, dispatch: false } },
+    run(h) {
+      function tracked() {
+        const root = h.root('<p>body</p>'); let added = 0, removed = 0;
+        const add = root.addEventListener.bind(root), remove = root.removeEventListener.bind(root);
+        root.addEventListener = function(...args) { added++; add(...args); };
+        root.removeEventListener = function(...args) { removed++; remove(...args); };
+        return { root, removedOnce: () => removed === added && added > 0 };
+      }
+      const first = tracked(); let value = 'old', flushes = 0, commits = 0, editor;
+      editor = h.own(EditorCore.create({ root: first.root, sourceAdapter: { read: () => value, flush() { flushes++; } },
+        onCommit() { commits++; editor.dispose(); } }));
+      value = 'new'; editor.dispose();
+      const reentrant = { removedOnce: first.removedOnce(), flushes, commits };
+      const second = tracked(); let fail = true, caught = '';
+      const throwing = h.own(EditorCore.create({ root: second.root, sourceAdapter: { read: () => 'body', flush() { if (fail) throw new Error('adapter failure'); } } }));
+      try { throwing.dispose(); } catch (error) { caught = error.message; }
+      fail = false;
+      return { reentrant, throwing: { caught, removedOnce: second.removedOnce(), dispatch: throwing.dispatch('after-disposal', () => true) } };
+    }
+  },
+  {
     id: 'hill-r14-typing-boundary-document-isolation',
     expected: { adopted: { text: 'bold', prevented: false, inputs: 0 }, retained: { text: 'boldx', prevented: true, inputs: 1 } },
     run(h) {

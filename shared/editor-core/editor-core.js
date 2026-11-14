@@ -1315,7 +1315,7 @@
     var root = options.root, adapter = options.sourceAdapter;
     var version = 0, documentId = options.documentId || "document", content = adapter.read();
     var composition = { active: false, pending: false, data: "", documentId: documentId };
-    var timer = null, disposed = false, flushing = false, depth = 0;
+    var timer = null, disposed = false, disposing = false, flushing = false, depth = 0;
     var removers = [];
     var autoPair = createAutoPairs(root);
 
@@ -1418,7 +1418,17 @@
       dispatch: dispatch, flush: flush, snapshot: snapshot, isComposing: composing,
       autoPair: function (event, enabled) { return disposed || composing(event) ? false : autoPair(event, enabled); },
       adopt: function (key) { if (disposed) return false; flush("boundary"); documentId = key || documentId; content = adapter.read(); version++; autoPair = createAutoPairs(root); typingBoundaries.delete(root); },
-      dispose: function () { if (disposed) return; flush("boundary"); disposed = true; clearTimeout(timer); removers.forEach(function (remove) { remove(); }); var projection = sourceProjections.get(root); if (projection) projection.dispose(); }
+      dispose: function () {
+        if (disposed || disposing) return;
+        disposing = true;
+        try { flush("boundary"); }
+        finally {
+          disposed = true; clearTimeout(timer);
+          removers.forEach(function (remove) { remove(); });
+          var projection = sourceProjections.get(root); if (projection) projection.dispose();
+          disposing = false;
+        }
+      }
     };
   }
 
