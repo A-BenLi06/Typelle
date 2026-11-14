@@ -111,6 +111,9 @@ namespace MarkdownStudio.Uwp
         public MainPage()
         {
             InitializeComponent();
+#if DEBUG
+            NativeDebugHarness.Attach(EditorWebView);
+#endif
             EditorWebView.ScriptNotify += OnEditorScriptNotify;
             EditorWebView.NavigationStarting += OnEditorNavigationStarting;
             EditorWebView.NavigationCompleted += OnEditorNavigationCompleted;
