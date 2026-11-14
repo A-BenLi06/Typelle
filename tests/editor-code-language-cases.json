@@ -1132,6 +1132,27 @@
       "after": "```lua\n  repeat count = count + 1 until count > 2\n  \n```",
       "probe": "```lua\n  repeat count = count + 1 until count > 2\n  X\n```",
       "target": 45
+    },
+    {
+      "id": "hill-r29-basic-public-sub",
+      "key": "Enter",
+      "markdown": "```vb\nPublic Sub Main()\n```",
+      "anchor": 17,
+      "focus": 17,
+      "after": "```vb\nPublic Sub Main()\n    \n```",
+      "probe": "```vb\nPublic Sub Main()\n    X\n```",
+      "target": 22
+    },
+    {
+      "id": "hill-r29-basic-async-function",
+      "key": "Enter",
+      "indentSize": 2,
+      "markdown": "```vb\n  Private Shared Async Function ReadAsync() As Task(Of String)\n```",
+      "anchor": 62,
+      "focus": 62,
+      "after": "```vb\n  Private Shared Async Function ReadAsync() As Task(Of String)\n    \n```",
+      "probe": "```vb\n  Private Shared Async Function ReadAsync() As Task(Of String)\n    X\n```",
+      "target": 67
     }
   ]
 }

@@ -313,6 +313,17 @@
       "beforeState": "f8d2a15f0ee0fdccd6110479fe4b135f9fb64021ef4b1ef484dd0ef91496fbf1",
       "candidateState": "5644f6c42e4f4a9fb8a2c066302bac98111c78ad35a8eac482c258bc682ce3a2",
       "retainedState": "5644f6c42e4f4a9fb8a2c066302bac98111c78ad35a8eac482c258bc682ce3a2"
+    },
+    {
+      "round": 29,
+      "utc": "2026-11-14T20:58:31.115939+00:00",
+      "hypothesis": "BASIC method declarations with access and async/shared modifiers must indent their body like unmodified Sub and Function declarations.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "5644f6c42e4f4a9fb8a2c066302bac98111c78ad35a8eac482c258bc682ce3a2",
+      "candidateState": "3d998caeedffc80e1a960f729f17a5ebbcba06af70eb0f42b27809df2b27a047",
+      "retainedState": "3d998caeedffc80e1a960f729f17a5ebbcba06af70eb0f42b27809df2b27a047"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
