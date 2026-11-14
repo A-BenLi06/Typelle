@@ -60,6 +60,17 @@
       "beforeState": "9387229e85a8ff8ed576ef9b8ff1e75628d90ef9c87fdfffe282cd51535940c0",
       "candidateState": "6fbecbdd054a34d02c4c567633588fcfa314f6d3b7fc50aef63f5fcee6eb9957",
       "retainedState": "6fbecbdd054a34d02c4c567633588fcfa314f6d3b7fc50aef63f5fcee6eb9957"
+    },
+    {
+      "round": 6,
+      "utc": "2026-11-14T20:19:35.877766+00:00",
+      "hypothesis": "A source-neutral replacement of a task checkbox must refresh its identity before later property-only toggles, while untouched patches remain query-free.",
+      "decision": "accepted",
+      "beforeScore": 2,
+      "candidateScore": 4,
+      "beforeState": "6fbecbdd054a34d02c4c567633588fcfa314f6d3b7fc50aef63f5fcee6eb9957",
+      "candidateState": "0c860a18d2ecf57f4ba10cd1aa735f30f874fc0809eb363451275a2552e1f7bc",
+      "retainedState": "0c860a18d2ecf57f4ba10cd1aa735f30f874fc0809eb363451275a2552e1f7bc"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

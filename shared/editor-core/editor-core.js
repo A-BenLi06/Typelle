@@ -1268,7 +1268,9 @@
         }
         for (var n = 0; n < entries.length; n++) {
           var entry = entries[n];
-          var value = !observer || dirty.has(entry.node) || controlsChanged(entry) ? serialize(current[n]) : entry.rendered;
+          var needsRead = !observer || dirty.has(entry.node) || controlsChanged(entry);
+          var value = needsRead ? serialize(current[n]) : entry.rendered;
+          if (needsRead) entry.checks = checkboxes(entry.node);
           var rendered = value, isChanged = rendered !== entry.rendered;
           if (isChanged && current[n].tagName === "TABLE") {
             var beforeLines = entry.rendered.split("\n"), afterLines = value.split("\n"), rawLines = source.slice(entry.start, entry.end).split("\n");
@@ -1293,7 +1295,6 @@
           if (edit.changed) {
             item.end = item.start + edit.value.length;
             item.rendered = edit.rendered;
-            item.checks = checkboxes(item.node);
             delta += edit.value.length - (edit.end - edit.start);
           } else item.end += delta;
         }
