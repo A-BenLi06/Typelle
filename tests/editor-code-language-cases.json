@@ -1336,6 +1336,26 @@
       "after": "```julia\n#= outer #= inner =# still ( =#\n```",
       "probe": "```julia\n#= outer #= inner =# still (X =#\n```",
       "target": 28
+    },
+    {
+      "id": "hill-r38-csharp-verbatim-close",
+      "key": "(",
+      "markdown": "```csharp\nvar path = @\"a\\\";\n```",
+      "anchor": 16,
+      "focus": 16,
+      "after": "```csharp\nvar path = @\"a\\\"();\n```",
+      "probe": "```csharp\nvar path = @\"a\\\"(X);\n```",
+      "target": 17
+    },
+    {
+      "id": "hill-r38-csharp-verbatim-brace",
+      "key": "{",
+      "markdown": "```csharp\nvar path = @\"a\\\";\n```",
+      "anchor": 16,
+      "focus": 16,
+      "after": "```csharp\nvar path = @\"a\\\"{};\n```",
+      "probe": "```csharp\nvar path = @\"a\\\"{X};\n```",
+      "target": 17
     }
   ]
 }

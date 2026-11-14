@@ -775,7 +775,7 @@
   }
 
   function fallbackCodeMask(text, position, policy) {
-    var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", rawString = false, activeRaw = false, commentDepth = 0, templates = [], i = 0;
+    var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", rawString = false, activeRaw = false, doubledQuote = false, commentDepth = 0, templates = [], i = 0;
     while (i < text.length) {
       if (i === position) { inactive = mode; activeCloser = closer; activeRaw = rawString; }
       var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false;
@@ -786,6 +786,7 @@
         else if (closer !== "\n" && text.slice(i, i + closer.length) === closer) { size = closer.length; if (--commentDepth === 0) { mode = ""; closer = ""; } }
       } else if (mode === "string") {
         if (ch === policy.escape && !rawString) size = Math.min(2, text.length - i);
+        else if (doubledQuote && ch === closer && text.charAt(i + 1) === closer) size = 2;
         else if (closer === "\x60" && /^(javascript|typescript)$/.test(policy.language) && ch === "$" && text.charAt(i + 1) === "{") {
           templates.push({ depth: 1 }); size = 2; templateOpen = true; mode = ""; closer = "";
         }
@@ -795,11 +796,11 @@
       } else if (policy.lineComment && text.slice(i, i + policy.lineComment.length) === policy.lineComment) {
         mode = "comment"; closer = "\n"; size = policy.lineComment.length;
       } else if (rawMatch) {
-        mode = "string"; closer = '"' + rawMatch[1]; rawString = true; size = rawMatch[0].length;
+        mode = "string"; closer = '"' + rawMatch[1]; rawString = true; doubledQuote = false; size = rawMatch[0].length;
       } else if (policy.language === "rust" && ch === "'" && /^'(?:\\(?:u\{[0-9A-Fa-f_]+\}|x[0-9A-Fa-f]{2}|[^\r\n])|[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\r\n'\\])'/.test(text.slice(i))) {
-        mode = "string"; closer = "'"; rawString = false;
+        mode = "string"; closer = "'"; rawString = false; doubledQuote = false;
       } else if (policy.quotes.indexOf(ch) >= 0) {
-        mode = "string"; closer = ch; rawString = false;
+        mode = "string"; closer = ch; doubledQuote = policy.language === "cs" && ch === '"' && text.charAt(i - 1) === "@"; rawString = doubledQuote;
         if (policy.kind === "python" && text.slice(i, i + 3) === ch + ch + ch) { closer = ch + ch + ch; size = 3; }
       } else if (templates.length) {
         var template = templates[templates.length - 1];
@@ -848,7 +849,7 @@
       } catch (_) { mask = null; }
     }
     if (!mask) { mask = fallbackCodeMask(text, position, policy); inactive = mask.inactive; closingQuote = mask.closingQuote; }
-    else if (policy.language === "rust" || policy.nestedComments) {
+    else if (/^(rust|cs)$/.test(policy.language) || policy.nestedComments) {
       var rawState = fallbackCodeMask(text, position, policy);
       if (rawState.rawString) { inactive = rawState.inactive; closingQuote = rawState.closingQuote; }
       if (policy.nestedComments && rawState.blockComment) { mask = rawState; inactive = "comment"; closingQuote = ""; }
