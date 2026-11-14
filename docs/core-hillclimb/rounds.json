@@ -445,6 +445,17 @@
       "beforeState": "a3c875fbc18ca8a100aacff4cbb6f5460a0b55dc94286804b3c80cba5ca6ec6e",
       "candidateState": "c1b218fc8c82de5d208b4001d3f773e594cdc47b6375e7c51bdf3fc19b494e13",
       "retainedState": "c1b218fc8c82de5d208b4001d3f773e594cdc47b6375e7c51bdf3fc19b494e13"
+    },
+    {
+      "round": 41,
+      "utc": "2026-11-14T21:53:37.182839+00:00",
+      "hypothesis": "Go raw-string backticks close even when preceded by a literal backslash; raw-string escape state must also permit existing closing-quote traversal.",
+      "decision": "accepted",
+      "beforeScore": 14,
+      "candidateScore": 30,
+      "beforeState": "c1b218fc8c82de5d208b4001d3f773e594cdc47b6375e7c51bdf3fc19b494e13",
+      "candidateState": "acd52094f79de5648c6ed5e51331dc91e3baa004eeb53b92203e8eb64cf13c87",
+      "retainedState": "acd52094f79de5648c6ed5e51331dc91e3baa004eeb53b92203e8eb64cf13c87"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

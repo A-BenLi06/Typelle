@@ -1406,6 +1406,58 @@
       "after": "```js\nconst value = total++ / fn(\n    \n```",
       "probe": "```js\nconst value = total++ / fn(\n    X\n```",
       "target": 32
+    },
+    {
+      "id": "hill-r41-go-raw-close-paren",
+      "key": "(",
+      "markdown": "```go\nvar value = `a\\`\n```",
+      "anchor": 16,
+      "focus": 16,
+      "after": "```go\nvar value = `a\\`()\n```",
+      "probe": "```go\nvar value = `a\\`(X)\n```",
+      "target": 17
+    },
+    {
+      "id": "hill-r41-go-raw-close-brace",
+      "key": "{",
+      "markdown": "```go\nvar value = `a\\`\n```",
+      "anchor": 16,
+      "focus": 16,
+      "after": "```go\nvar value = `a\\`{}\n```",
+      "probe": "```go\nvar value = `a\\`{X}\n```",
+      "target": 17
+    },
+    {
+      "id": "hill-r41-go-raw-closer",
+      "key": "`",
+      "unchanged": true,
+      "markdown": "```go\nvar value = `a\\`\n```",
+      "anchor": 15,
+      "focus": 15,
+      "after": "```go\nvar value = `a\\`\n```",
+      "probe": "```go\nvar value = `a\\`X\n```",
+      "target": 16
+    },
+    {
+      "id": "hill-r41-go-interpreted-escape",
+      "key": "\"",
+      "markdown": "```go\nvar value = \"a\\\";\n```",
+      "anchor": 15,
+      "focus": 15,
+      "after": "```go\nvar value = \"a\\\"\";\n```",
+      "probe": "```go\nvar value = \"a\\\"X\";\n```",
+      "target": 16
+    },
+    {
+      "id": "hill-r41-csharp-verbatim-closer",
+      "key": "\"",
+      "unchanged": true,
+      "markdown": "```csharp\nvar path = @\"a\\\";\n```",
+      "anchor": 15,
+      "focus": 15,
+      "after": "```csharp\nvar path = @\"a\\\";\n```",
+      "probe": "```csharp\nvar path = @\"a\\\"X;\n```",
+      "target": 16
     }
   ]
 }

@@ -813,7 +813,8 @@
       } else if (policy.language === "rust" && ch === "'" && /^'(?:\\(?:u\{[0-9A-Fa-f_]+\}|x[0-9A-Fa-f]{2}|[^\r\n])|[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\r\n'\\])'/.test(text.slice(i))) {
         mode = "string"; closer = "'"; rawString = false; doubledQuote = false;
       } else if (policy.quotes.indexOf(ch) >= 0) {
-        mode = "string"; closer = ch; doubledQuote = policy.language === "cs" && ch === '"' && text.charAt(i - 1) === "@"; rawString = doubledQuote;
+        mode = "string"; closer = ch; doubledQuote = policy.language === "cs" && ch === '"' && text.charAt(i - 1) === "@";
+        rawString = doubledQuote || policy.language === "go" && ch === "\x60";
         if (policy.kind === "python" && text.slice(i, i + 3) === ch + ch + ch) { closer = ch + ch + ch; size = 3; }
       } else if (templates.length) {
         var template = templates[templates.length - 1];
@@ -834,7 +835,7 @@
   }
 
   function codeLexicalState(context, position, policy) {
-    var text = context.text, cached = codeHighlights.get(context.pre), mask, inactive = "", closingQuote = "";
+    var text = context.text, cached = codeHighlights.get(context.pre), mask, inactive = "", closingQuote = "", rawString = false;
     if (!policy.regexpLiterals && host.hljs && host.hljs.getLanguage(policy.language)) {
       try {
         if (cached && cached.source === text && cached.language === policy.language) mask = cached.tokens;
@@ -861,10 +862,10 @@
         if (mask && mask.comments.charAt(position - 1) === "c" && fallbackCodeMask(text.slice(0, position), position, policy).inactive === "comment") inactive = "comment";
       } catch (_) { mask = null; }
     }
-    if (!mask) { mask = fallbackCodeMask(text, position, policy); inactive = mask.inactive; closingQuote = mask.closingQuote; }
-    else if (/^(rust|cs)$/.test(policy.language) || policy.nestedComments) {
+    if (!mask) { mask = fallbackCodeMask(text, position, policy); inactive = mask.inactive; closingQuote = mask.closingQuote; rawString = mask.rawString; }
+    else if (/^(rust|cs|go)$/.test(policy.language) || policy.nestedComments) {
       var rawState = fallbackCodeMask(text, position, policy);
-      if (rawState.rawString) { inactive = rawState.inactive; closingQuote = rawState.closingQuote; }
+      if (rawState.rawString) { inactive = rawState.inactive; closingQuote = rawState.closingQuote; rawString = true; }
       if (policy.nestedComments && rawState.blockComment) { mask = rawState; inactive = "comment"; closingQuote = ""; }
     }
     var stack = [];
@@ -873,7 +874,7 @@
       if (codeOpeners[ch]) stack.push({ open: ch, close: codeOpeners[ch], position: i });
       else if (stack.length && stack[stack.length - 1].close === ch) stack.pop();
     }
-    return { code: mask.code, inactive: inactive, closingQuote: closingQuote, stack: stack };
+    return { code: mask.code, inactive: inactive, closingQuote: closingQuote, rawString: rawString, stack: stack };
   }
 
   function makeRecipeValue(raw) {
@@ -1016,7 +1017,7 @@
     if (/^[()[\]{}"'`]$/.test(event.key) || event.key === "Backspace") {
       var policy = codePolicy(context.language), lexical = codeLexicalState(context, start, policy), quote = /^['"`]$/.test(event.key);
       var escaped = false, escapePosition = start;
-      while (escapePosition > 0 && text.charAt(escapePosition - 1) === policy.escape) { escaped = !escaped; escapePosition--; }
+      while (!lexical.rawString && escapePosition > 0 && text.charAt(escapePosition - 1) === policy.escape) { escaped = !escaped; escapePosition--; }
       var lastOpen = lexical.stack[lexical.stack.length - 1], next = text.charAt(end), collapsed = start === end;
       var skip = options && options.autoPair !== false && collapsed && !escaped && next === event.key &&
         (quote && lexical.inactive === "string" && lexical.closingQuote === event.key || lexical.inactive === "" && lastOpen && lastOpen.close === event.key);
