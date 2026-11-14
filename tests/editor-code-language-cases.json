@@ -1236,6 +1236,36 @@
       "after": "```rb\n  ensure # cleanup\n    \n```",
       "probe": "```rb\n  ensure # cleanup\n    X\n```",
       "target": 23
+    },
+    {
+      "id": "hill-r34-make-append",
+      "key": "Enter",
+      "markdown": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX += @\nall:\n```",
+      "anchor": 41,
+      "focus": 41,
+      "after": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX += @\nall:\n>\n```",
+      "probe": "```make\n.RECIPEPREFIX = >\n.RECIPEPREFIX += @\nall:\n>X\n```",
+      "target": 43
+    },
+    {
+      "id": "hill-r34-make-conditional",
+      "key": "Enter",
+      "markdown": "```make\n.RECIPEPREFIX ?= >\nall:\n```",
+      "anchor": 23,
+      "focus": 23,
+      "after": "```make\n.RECIPEPREFIX ?= >\nall:\n\t\n```",
+      "probe": "```make\n.RECIPEPREFIX ?= >\nall:\n\tX\n```",
+      "target": 25
+    },
+    {
+      "id": "hill-r34-make-immediate",
+      "key": "Enter",
+      "markdown": "```make\n.RECIPEPREFIX ::= >\nall:\n```",
+      "anchor": 24,
+      "focus": 24,
+      "after": "```make\n.RECIPEPREFIX ::= >\nall:\n>\n```",
+      "probe": "```make\n.RECIPEPREFIX ::= >\nall:\n>X\n```",
+      "target": 26
     }
   ]
 }

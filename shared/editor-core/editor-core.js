@@ -873,9 +873,14 @@
 
   function codeIndentUnit(text, indent, width, policy, position) {
     if (policy.kind === "make") {
-      var before = text.slice(0, position), declarations = /^\.RECIPEPREFIX[ \t]*[:?+]?=[ \t]*([^\n]*)/gm;
+      var before = text.slice(0, position), declarations = /^\.RECIPEPREFIX[ \t]*(:::=|::=|:=|\?=|\+=|=)[ \t]*([^\n]*)/gm;
       var match, recipeValue = "";
-      while ((match = declarations.exec(before))) recipeValue = makeRecipeValue(match[1]);
+      while ((match = declarations.exec(before))) {
+        // GNU make initially defines this special variable with an empty value.
+        if (match[1] === "?=") continue;
+        var literal = makeRecipeValue(match[2]);
+        recipeValue = match[1] === "+=" && recipeValue ? recipeValue + " " + literal : literal;
+      }
       return recipeValue.charAt(0) || "\t";
     }
     var whitespace = indent || (/^(\t+)[^\S\n]*\S/m.exec(text) || ["", ""])[1];

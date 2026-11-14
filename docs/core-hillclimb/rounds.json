@@ -368,6 +368,17 @@
       "beforeState": "52eeadbaae9bd23cdde12c143ddff1261d5c7d48191957ebb65caebd13517fa8",
       "candidateState": "f9352cb549672d4a922911040cc7b9ebe28e670c5b117c55079ed2ee8bc9bac7",
       "retainedState": "f9352cb549672d4a922911040cc7b9ebe28e670c5b117c55079ed2ee8bc9bac7"
+    },
+    {
+      "round": 34,
+      "utc": "2026-11-14T21:13:03.821809+00:00",
+      "hypothesis": "Literal Makefile recipe-prefix assignments must respect append, conditional and immediate assignment operators instead of treating all of them as replacements.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 18,
+      "beforeState": "f9352cb549672d4a922911040cc7b9ebe28e670c5b117c55079ed2ee8bc9bac7",
+      "candidateState": "641053b8cf07ba76aa76599dfc8866d4a23dfc6a674623c0a121093320c31c58",
+      "retainedState": "641053b8cf07ba76aa76599dfc8866d4a23dfc6a674623c0a121093320c31c58"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
