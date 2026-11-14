@@ -1174,6 +1174,26 @@
       "after": "```sh\n  else # fallback\n    \n```",
       "probe": "```sh\n  else # fallback\n    X\n```",
       "target": 22
+    },
+    {
+      "id": "hill-r31-fsharp-end",
+      "key": "Enter",
+      "markdown": "```f#\nbegin\n    value\n    end\n```",
+      "anchor": 23,
+      "focus": 23,
+      "after": "```f#\nbegin\n    value\n    end\n\n```",
+      "probe": "```f#\nbegin\n    value\n    end\nX\n```",
+      "target": 24
+    },
+    {
+      "id": "hill-r31-ocaml-end",
+      "key": "Enter",
+      "markdown": "```ocaml\nlet x = begin\n    value\n    end\n```",
+      "anchor": 31,
+      "focus": 31,
+      "after": "```ocaml\nlet x = begin\n    value\n    end\n\n```",
+      "probe": "```ocaml\nlet x = begin\n    value\n    end\nX\n```",
+      "target": 32
     }
   ]
 }

@@ -922,7 +922,8 @@
       var decrease = policy.kind === "python" && /^(?:return|pass|break|continue|raise)\b/.test(active) ||
         /^(ruby|julia)$/.test(policy.kind) && /^end\b/.test(active) || policy.kind === "lua" && /^(?:end|until)\b/.test(active) ||
         policy.kind === "shell" && /^(?:fi|done|esac)\b/.test(active) || policy.kind === "sql" && /^END\b/i.test(active) ||
-        policy.kind === "basic" && /^(?:END\b|NEXT\b|LOOP\b|WEND\b)/i.test(active);
+        policy.kind === "basic" && /^(?:END\b|NEXT\b|LOOP\b|WEND\b)/i.test(active) ||
+        policy.kind === "functional" && /^(fsharp|ocaml|sml)$/.test(policy.language) && /^end\b/.test(active);
       if (decrease && !open) nextIndent = indent.slice(0, Math.max(0, indent.length - (indent.slice(-1) === "\t" ? 1 : width)));
       if (policy.kind === "make" && prefix.charAt(0) === unit) nextIndent = unit;
       if (policy.kind === "markup") {

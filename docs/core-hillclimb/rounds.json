@@ -335,6 +335,17 @@
       "beforeState": "3d998caeedffc80e1a960f729f17a5ebbcba06af70eb0f42b27809df2b27a047",
       "candidateState": "8ed8708debc3c80361dffa278f2e13c3a655480b9cb44092c761d517f53eb429",
       "retainedState": "8ed8708debc3c80361dffa278f2e13c3a655480b9cb44092c761d517f53eb429"
+    },
+    {
+      "round": 31,
+      "utc": "2026-11-14T21:03:20.109218+00:00",
+      "hypothesis": "An end closing token in FSharp and OCaml must outdent the next line like the other keyword-closed language families.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "8ed8708debc3c80361dffa278f2e13c3a655480b9cb44092c761d517f53eb429",
+      "candidateState": "8b2d450c29ec2b59a9d189af98eda4059bbd7ae2bc56063165164ba7273c3c55",
+      "retainedState": "8b2d450c29ec2b59a9d189af98eda4059bbd7ae2bc56063165164ba7273c3c55"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
