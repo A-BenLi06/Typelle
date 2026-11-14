@@ -1071,6 +1071,27 @@
       "after": "```julia\n  handler = function (x, y) # body\n      \n```",
       "probe": "```julia\n  handler = function (x, y) # body\n      X\n```",
       "target": 41
+    },
+    {
+      "id": "hill-r26-lua-anonymous",
+      "key": "Enter",
+      "markdown": "```lua\nlocal f = function(x)\n```",
+      "anchor": 21,
+      "focus": 21,
+      "after": "```lua\nlocal f = function(x)\n    \n```",
+      "probe": "```lua\nlocal f = function(x)\n    X\n```",
+      "target": 26
+    },
+    {
+      "id": "hill-r26-lua-anonymous-configured",
+      "key": "Enter",
+      "indentSize": 2,
+      "markdown": "```lua\n    callback = function (...)\n```",
+      "anchor": 29,
+      "focus": 29,
+      "after": "```lua\n    callback = function (...)\n      \n```",
+      "probe": "```lua\n    callback = function (...)\n      X\n```",
+      "target": 36
     }
   ]
 }

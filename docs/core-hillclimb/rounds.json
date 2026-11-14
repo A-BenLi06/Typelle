@@ -280,6 +280,17 @@
       "beforeState": "11004ddb934a82dd3ba8df2aa9c88842852ab3bd49a32855dfe701540cb0521a",
       "candidateState": "9732ece39990c938bcf6bb0abeb0295146294896191bbe369a2a6db9cbbb6786",
       "retainedState": "9732ece39990c938bcf6bb0abeb0295146294896191bbe369a2a6db9cbbb6786"
+    },
+    {
+      "round": 26,
+      "utc": "2026-11-14T20:52:18.091187+00:00",
+      "hypothesis": "Lua anonymous function expressions in assignments must start an indented body using the configured indentation width.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "9732ece39990c938bcf6bb0abeb0295146294896191bbe369a2a6db9cbbb6786",
+      "candidateState": "8d8d1e5b99aaed1f381a4db02a74300e7316e473facb6251c82c2d3406364c9e",
+      "retainedState": "8d8d1e5b99aaed1f381a4db02a74300e7316e473facb6251c82c2d3406364c9e"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

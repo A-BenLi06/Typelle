@@ -905,7 +905,7 @@
         policy.kind === "julia" && (/^(?:(?:mutable\s+)?struct|module|baremodule|function|macro|for|while|if|elseif|else|try|catch|finally|begin|let|quote)\b/.test(active) || /\bdo\b[^;]*$/.test(active) && !/\bend\b/.test(active) || /\bfunction\s*\(/.test(active) && !/\bend\s*;?$/.test(active)) ||
         policy.kind === "yaml" && (/:\s*(?:#.*)?$/.test(prefix) && /:$/.test(active) || !!yamlScalar) ||
         policy.kind === "ruby" && (/^(?:class|module|def|if|unless|case|when|while|for|until|begin|else|elsif)\b/.test(active) || /\bdo(?:\s*\|[^|]*\|)?\s*$/.test(active)) ||
-        policy.kind === "lua" && (/^(?:function\b|local\s+function\b|repeat\b|else\b)/.test(active) || /\b(?:then|do)\s*$/.test(active)) ||
+        policy.kind === "lua" && (/^(?:function\b|local\s+function\b|repeat\b|else\b)/.test(active) || /\b(?:then|do)\s*$/.test(active) || /\bfunction\s*\(/.test(active) && !/\bend\s*;?$/.test(active)) ||
         policy.kind === "shell" && (/\b(?:then|do)\s*$/.test(active) || /^case\b.*\bin\s*$/.test(active)) ||
         policy.kind === "sql" && /\b(?:BEGIN|THEN|ELSE)\s*$/i.test(active) ||
         policy.kind === "basic" && (/\bTHEN\s*$/i.test(active) || /^(?:SUB|FUNCTION|FOR|WHILE|DO|SELECT\s+CASE)\b/i.test(active)) ||
