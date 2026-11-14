@@ -1153,6 +1153,27 @@
       "after": "```vb\n  Private Shared Async Function ReadAsync() As Task(Of String)\n    \n```",
       "probe": "```vb\n  Private Shared Async Function ReadAsync() As Task(Of String)\n    X\n```",
       "target": 67
+    },
+    {
+      "id": "hill-r30-shell-else",
+      "key": "Enter",
+      "markdown": "```bash\nif ready; then\n    work\nelse\nfi\n```",
+      "anchor": 28,
+      "focus": 28,
+      "after": "```bash\nif ready; then\n    work\nelse\n    \nfi\n```",
+      "probe": "```bash\nif ready; then\n    work\nelse\n    X\nfi\n```",
+      "target": 33
+    },
+    {
+      "id": "hill-r30-shell-else-comment",
+      "key": "Enter",
+      "indentSize": 2,
+      "markdown": "```sh\n  else # fallback\n```",
+      "anchor": 17,
+      "focus": 17,
+      "after": "```sh\n  else # fallback\n    \n```",
+      "probe": "```sh\n  else # fallback\n    X\n```",
+      "target": 22
     }
   ]
 }
