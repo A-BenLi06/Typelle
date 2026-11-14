@@ -741,6 +741,7 @@
     else if (language === "matlab") { lineComment = "%"; blockStart = "%{"; blockEnd = "%}"; }
     else if (language === "fortran") { lineComment = "!"; blockStart = blockEnd = ""; }
     else if (language === "php") lineComment = ["//", "#"];
+    else if (language === "dockerfile") { lineComment = "#"; blockStart = blockEnd = ""; }
     else if (language === "xml") { kind = "markup"; lineComment = ""; blockStart = "<!--"; blockEnd = "-->"; }
     else if (/^(sql|pgsql)$/.test(language)) { kind = "sql"; lineComment = "--"; }
     else if (/^(vbnet|vbscript|basic)$/.test(language)) { kind = "basic"; lineComment = "'"; blockStart = blockEnd = ""; quotes = "\""; }
@@ -757,6 +758,7 @@
     return { language: language, kind: kind, quotes: quotes, escape: escape, lineComment: lineComment, blockStart: blockStart, blockEnd: blockEnd,
       regexpLiterals: /^(javascript|typescript)$/.test(language),
       blockCommentsOnOwnLine: language === "matlab",
+      lineCommentsAtLineStart: language === "dockerfile",
       nestedComments: /^(rust|ocaml|sml|fsharp|haskell|elm)$/.test(language) || /^(nim|julia)$/.test(kind),
       html: /^(html|htm|xhtml|vue)$/.test(raw) };
   }
@@ -801,7 +803,7 @@
   function codeLineCommentMarker(text, position, policy) {
     var markers = typeof policy.lineComment === "string" ? [policy.lineComment] : policy.lineComment || [];
     for (var index = 0; index < markers.length; index++) {
-      if (codeCommentMarkerMatches(text, position, markers[index], false)) return markers[index];
+      if (codeCommentMarkerMatches(text, position, markers[index], false) && (!policy.lineCommentsAtLineStart || codeCommentStartsLine(text, position))) return markers[index];
     }
     return "";
   }
@@ -864,7 +866,7 @@
 
   function codeLexicalState(context, position, policy) {
     var text = context.text, cached = codeHighlights.get(context.pre), mask, inactive = "", closingQuote = "", rawString = false;
-    if (!policy.regexpLiterals && !policy.blockCommentsOnOwnLine && host.hljs && host.hljs.getLanguage(policy.language)) {
+    if (!policy.regexpLiterals && !policy.blockCommentsOnOwnLine && !policy.lineCommentsAtLineStart && host.hljs && host.hljs.getLanguage(policy.language)) {
       try {
         if (cached && cached.source === text && cached.language === policy.language) mask = cached.tokens;
         if (!mask) {

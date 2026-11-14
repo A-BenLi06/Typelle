@@ -1811,6 +1811,66 @@
       "after": "```php\n// comment (\n```",
       "probe": "```php\n// comment (X\n```",
       "target": 12
+    },
+    {
+      "id": "hill-r50-docker-comment-pair",
+      "key": "(",
+      "markdown": "```docker\n# comment \n```",
+      "anchor": 10,
+      "focus": 10,
+      "after": "```docker\n# comment (\n```",
+      "probe": "```docker\n# comment (X\n```",
+      "target": 11
+    },
+    {
+      "id": "hill-r50-docker-comment-indent",
+      "key": "Enter",
+      "markdown": "```docker\n# comment {\n```",
+      "anchor": 11,
+      "focus": 11,
+      "after": "```docker\n# comment {\n\n```",
+      "probe": "```docker\n# comment {\nX\n```",
+      "target": 12
+    },
+    {
+      "id": "hill-r50-docker-indented-comment",
+      "key": "(",
+      "markdown": "```dockerfile\n  # comment \n```",
+      "anchor": 12,
+      "focus": 12,
+      "after": "```dockerfile\n  # comment (\n```",
+      "probe": "```dockerfile\n  # comment (X\n```",
+      "target": 13
+    },
+    {
+      "id": "hill-r50-docker-inline-hash",
+      "key": "Enter",
+      "markdown": "```dockerfile\nRUN echo # inline {\n```",
+      "anchor": 19,
+      "focus": 19,
+      "after": "```dockerfile\nRUN echo # inline {\n    \n```",
+      "probe": "```dockerfile\nRUN echo # inline {\n    X\n```",
+      "target": 24
+    },
+    {
+      "id": "hill-r50-docker-json-array",
+      "key": "Enter",
+      "markdown": "```dockerfile\nRUN [\n```",
+      "anchor": 5,
+      "focus": 5,
+      "after": "```dockerfile\nRUN [\n    \n```",
+      "probe": "```dockerfile\nRUN [\n    X\n```",
+      "target": 10
+    },
+    {
+      "id": "hill-r50-docker-active-c-markers",
+      "key": "(",
+      "markdown": "```docker\nRUN echo /*\nnext \n```",
+      "anchor": 17,
+      "focus": 17,
+      "after": "```docker\nRUN echo /*\nnext ()\n```",
+      "probe": "```docker\nRUN echo /*\nnext (X)\n```",
+      "target": 18
     }
   ]
 }

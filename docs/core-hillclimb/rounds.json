@@ -544,6 +544,17 @@
       "beforeState": "5f7eabd12a4cd3d1768d38ab5589ab3e2f12175f6afe7182b633a65914c45510",
       "candidateState": "64d2c07f37a64dc7cdba441ff200f9b0867e868333bded69c90e3c9ada9a35d7",
       "retainedState": "64d2c07f37a64dc7cdba441ff200f9b0867e868333bded69c90e3c9ada9a35d7"
+    },
+    {
+      "round": 50,
+      "utc": "2026-11-14T23:44:00.628606+00:00",
+      "hypothesis": "Dockerfile hash comments apply only at the first non-whitespace position; comment lines suppress editing syntax while inline hashes, JSON arrays and C-like operator text remain active code.",
+      "decision": "accepted",
+      "beforeScore": 16,
+      "candidateScore": 36,
+      "beforeState": "64d2c07f37a64dc7cdba441ff200f9b0867e868333bded69c90e3c9ada9a35d7",
+      "candidateState": "15fc57ac730b776c77be9ef825c8c5e03eae5032cf5f81689b1a029926d0e1dc",
+      "retainedState": "15fc57ac730b776c77be9ef825c8c5e03eae5032cf5f81689b1a029926d0e1dc"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
