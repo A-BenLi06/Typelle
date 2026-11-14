@@ -225,6 +225,17 @@
       "beforeState": "b1e635defd94993240cb8478c809bd98d0019f4a7180c2e2a17da0d9a240c2be",
       "candidateState": "c67f1207357c46e079457fcedc54ff8a072da2d3fa78f1c7ee1e1d6b81329d60",
       "retainedState": "c67f1207357c46e079457fcedc54ff8a072da2d3fa78f1c7ee1e1d6b81329d60"
+    },
+    {
+      "round": 21,
+      "utc": "2026-11-14T20:41:47.656059+00:00",
+      "hypothesis": "HTML fence info containing whitespace and options must retain HTML void-tag and case-insensitive closing-tag indentation semantics.",
+      "decision": "rejected",
+      "beforeScore": 6,
+      "candidateScore": 10,
+      "beforeState": "c67f1207357c46e079457fcedc54ff8a072da2d3fa78f1c7ee1e1d6b81329d60",
+      "candidateState": "6eea4889a557f0dc28291818c76fbcf6545b799aef9322beaaace8c14d5a02be",
+      "retainedState": "c67f1207357c46e079457fcedc54ff8a072da2d3fa78f1c7ee1e1d6b81329d60"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

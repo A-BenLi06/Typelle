@@ -981,6 +981,26 @@
       "after": "```makefile\n.RECIPEPREFIX = \\#\ntarget:\n#\n```",
       "probe": "```makefile\n.RECIPEPREFIX = \\#\ntarget:\n#X\n```",
       "target": 28
+    },
+    {
+      "id": "hill-r21-html-options-void",
+      "key": "Enter",
+      "markdown": "```html linenums\n<br>\n```",
+      "anchor": 4,
+      "focus": 4,
+      "after": "```html linenums\n<br>\n\n```",
+      "probe": "```html linenums\n<br>\nX\n```",
+      "target": 5
+    },
+    {
+      "id": "hill-r21-html-options-case",
+      "key": "Enter",
+      "markdown": "``` HTML {1}\n<DIV></div>\n```",
+      "anchor": 5,
+      "focus": 5,
+      "after": "``` HTML {1}\n<DIV>\n    \n</div>\n```",
+      "probe": "``` HTML {1}\n<DIV>\n    X\n</div>\n```",
+      "target": 10
     }
   ]
 }
