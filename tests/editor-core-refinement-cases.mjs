@@ -31,6 +31,19 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r09-integer-source-intervals',
+    expected: { fractionalStart: false, fractionalEnd: false, valid: true },
+    run(h) {
+      function bind(start, end) {
+        const node = h.root('<p>abc</p>');
+        return !!h.own(EditorCore.source.createProjection(node, 'abcde',
+          [{ sourceStart: start, sourceEnd: end, rendered: 'abc' }],
+          value => typeof value === 'string' ? value : value.textContent));
+      }
+      return { fractionalStart: bind(0.5, 3), fractionalEnd: bind(0, 3.5), valid: bind(0, 3) };
+    }
+  },
+  {
     id: 'hill-r08-projection-disposal',
     expected: { disconnects: 1, disposed: true, source: null },
     run(h) {

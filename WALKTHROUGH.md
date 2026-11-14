@@ -551,3 +551,9 @@
 - done: Candidate accepted. Repeated projection disposal must release the actual MutationObserver only once and permanently refuse patching. Neighbor: Guard the disposed transition before disconnecting its observer and clearing ownership. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r08-projection-disposal. Retained shared-state SHA-256 1e5edf62bc20f019dc9f1d7ccd38900570af0dd15d7a450712118b65b619fcf0. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. The test counts actual observer disconnect calls and verifies the permanent null patch result. Existing projection lifecycle guards pass.
 - next: Continue the requested hill climb at round 09/50.
 
+### WT-067 · 2026-11-14T20:24:25Z · Core hill climb round 09: Require integer UTF-16 source intervals
+- agent: shared-editor
+- local: 2026-11-15 04:24:25 +0800
+- done: Candidate accepted. Source projection intervals must have integer UTF-16 boundaries so later splices cannot silently truncate fractional metadata. Neighbor: Reject fractional starts and ends during interval validation while retaining valid integer intervals. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r09-integer-source-intervals. Retained shared-state SHA-256 92252a3be8e5d620c0a45bf97cb8140559347be066d52ec45aba1380f2867b9f. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Fractional metadata now requests fallback before slicing. Valid intervals, exact task source, and projection work bounds remain covered.
+- next: Continue the requested hill climb at round 10/50.
+

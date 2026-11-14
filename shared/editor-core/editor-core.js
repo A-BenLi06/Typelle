@@ -1189,7 +1189,7 @@
     if (elements.length !== blocks.length) return null;
     for (var i = 0; i < blocks.length; i++) {
       var block = blocks[i];
-      if (!isFinite(block.sourceStart) || !isFinite(block.sourceEnd) || typeof block.sourceStart !== "number" || typeof block.sourceEnd !== "number" || block.sourceStart < previousEnd || block.sourceEnd > markdown.length || block.sourceEnd <= block.sourceStart) return null;
+      if (!isFinite(block.sourceStart) || !isFinite(block.sourceEnd) || typeof block.sourceStart !== "number" || typeof block.sourceEnd !== "number" || block.sourceStart % 1 || block.sourceEnd % 1 || block.sourceStart < previousEnd || block.sourceEnd > markdown.length || block.sourceEnd <= block.sourceStart) return null;
       var rendered = serialize(elements[i]), expected = serialize(block.rendered);
       if (rendered !== expected) return null;
       entries.push({ node: elements[i], start: block.sourceStart, end: block.sourceEnd, rendered: rendered, checks: checkboxes(elements[i]) });

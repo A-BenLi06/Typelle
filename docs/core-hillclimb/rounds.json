@@ -93,6 +93,17 @@
       "beforeState": "68ed1cfec1d4529d403fc2d6986876838b6aae2042917f1e0d159d8d9f56c00d",
       "candidateState": "1e5edf62bc20f019dc9f1d7ccd38900570af0dd15d7a450712118b65b619fcf0",
       "retainedState": "1e5edf62bc20f019dc9f1d7ccd38900570af0dd15d7a450712118b65b619fcf0"
+    },
+    {
+      "round": 9,
+      "utc": "2026-11-14T20:24:25.302477+00:00",
+      "hypothesis": "Source projection intervals must have integer UTF-16 boundaries so later splices cannot silently truncate fractional metadata.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 2,
+      "beforeState": "1e5edf62bc20f019dc9f1d7ccd38900570af0dd15d7a450712118b65b619fcf0",
+      "candidateState": "92252a3be8e5d620c0a45bf97cb8140559347be066d52ec45aba1380f2867b9f",
+      "retainedState": "92252a3be8e5d620c0a45bf97cb8140559347be066d52ec45aba1380f2867b9f"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
