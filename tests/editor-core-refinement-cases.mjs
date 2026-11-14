@@ -31,6 +31,23 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r19-unmapped-root-text',
+    expected: { initiallyUnmapped: false, newlyUnmapped: null, whitespace: 'body' },
+    run(h) {
+      function bind(html) {
+        const root = h.root(html);
+        const projection = h.own(EditorCore.source.createProjection(root, 'body',
+          [{ sourceStart: 0, sourceEnd: 4, rendered: 'body' }],
+          value => typeof value === 'string' ? value : value.textContent));
+        return { root, projection };
+      }
+      const initial = bind('unmapped<p>body</p>'), changed = bind('<p>body</p>');
+      changed.root.appendChild(document.createTextNode('new text'));
+      const whitespace = bind('\n<p>body</p>\n');
+      return { initiallyUnmapped: !!initial.projection, newlyUnmapped: changed.projection.patch('body'), whitespace: whitespace.projection.patch('body') };
+    }
+  },
+  {
     id: 'hill-r18-typing-boundary-disposal-isolation',
     expected: { text: 'bold', prevented: false, inputs: 0 },
     run(h) {

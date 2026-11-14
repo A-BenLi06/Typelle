@@ -1178,6 +1178,10 @@
   function createSourceProjection(root, markdown, blocks, serialize, options) {
     var previousProjection = sourceProjections.get(root);
     if (previousProjection) previousProjection.dispose();
+    function hasUnmappedText() {
+      return root.childNodes && Array.prototype.some.call(root.childNodes, function (node) { return node.nodeType === 3 && !!node.data.trim(); });
+    }
+    if (hasUnmappedText()) return null;
     function nodes(auxiliary) {
       return Array.prototype.filter.call(root.children, function (node) {
         // Only bare editing lineboxes are source-neutral. An empty link or
@@ -1227,7 +1231,7 @@
         if (sourceProjections.get(root) === projection) sourceProjections.delete(root);
       },
       patch: function (source) {
-        if (disposed || source !== markdown) return null;
+        if (disposed || source !== markdown || hasUnmappedText()) return null;
         if (observer) mutations(observer.takeRecords());
         var current = nodes(), replacements = [], delta = 0, changed = false;
         var auxiliary = nodes(true);

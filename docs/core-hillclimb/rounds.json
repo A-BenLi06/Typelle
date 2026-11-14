@@ -203,6 +203,17 @@
       "beforeState": "b2d819c6acb8d057229c98d8ed439be5d0a51d6f0d043e52a8e9cee64835ee3e",
       "candidateState": "295e89eb69007a761af861ad0c808c42b9612b9e74c5ed0566545bdfaec8ab86",
       "retainedState": "295e89eb69007a761af861ad0c808c42b9612b9e74c5ed0566545bdfaec8ab86"
+    },
+    {
+      "round": 19,
+      "utc": "2026-11-14T20:37:03.098872+00:00",
+      "hypothesis": "Non-whitespace root text outside mapped block elements must request full serialization rather than disappear from a successful source patch.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 2,
+      "beforeState": "295e89eb69007a761af861ad0c808c42b9612b9e74c5ed0566545bdfaec8ab86",
+      "candidateState": "b1e635defd94993240cb8478c809bd98d0019f4a7180c2e2a17da0d9a240c2be",
+      "retainedState": "b1e635defd94993240cb8478c809bd98d0019f4a7180c2e2a17da0d9a240c2be"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

@@ -611,3 +611,9 @@
 - done: Candidate accepted. A new editor bound to a reused root must not inherit a disposed editor's temporary typing boundary or retained pair nodes. Neighbor: Clear the root typing boundary and release the old pair tracker as part of permanent disposal cleanup. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r18-typing-boundary-disposal-isolation. Retained shared-state SHA-256 295e89eb69007a761af861ad0c808c42b9612b9e74c5ed0566545bdfaec8ab86. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Rebinding the same DOM root cannot inherit a plain-typing boundary; disposal also drops the prior pair tracker references.
 - next: Continue the requested hill climb at round 19/50.
 
+### WT-077 · 2026-11-14T20:37:03Z · Core hill climb round 19: Fall back when root text is outside mapped source blocks
+- agent: shared-editor
+- local: 2026-11-15 04:37:03 +0800
+- done: Candidate accepted. Non-whitespace root text outside mapped block elements must request full serialization rather than disappear from a successful source patch. Neighbor: Validate unrepresented root text during both projection binding and patching, allowing source-neutral separator whitespace. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r19-unmapped-root-text. Retained shared-state SHA-256 b1e635defd94993240cb8478c809bd98d0019f4a7180c2e2a17da0d9a240c2be. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Initial and newly inserted non-whitespace root text are protected; neutral separators and the 1000-block performance contract remain unchanged.
+- next: Continue the requested hill climb at round 20/50.
+
