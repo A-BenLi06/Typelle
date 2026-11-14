@@ -1011,6 +1011,26 @@
       "after": "~~~ js  \n{\n    \n}\n~~~",
       "probe": "~~~ js  \n{\n    X\n}\n~~~",
       "target": 6
+    },
+    {
+      "id": "hill-r23-yaml-explicit-literal",
+      "key": "Enter",
+      "markdown": "```yaml\nkey: |2\n```",
+      "anchor": 7,
+      "focus": 7,
+      "after": "```yaml\nkey: |2\n  \n```",
+      "probe": "```yaml\nkey: |2\n  X\n```",
+      "target": 10
+    },
+    {
+      "id": "hill-r23-yaml-explicit-folded",
+      "key": "Enter",
+      "markdown": "```yaml\n  key: >-3 # folded\n```",
+      "anchor": 19,
+      "focus": 19,
+      "after": "```yaml\n  key: >-3 # folded\n     \n```",
+      "probe": "```yaml\n  key: >-3 # folded\n     X\n```",
+      "target": 25
     }
   ]
 }

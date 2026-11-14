@@ -897,11 +897,13 @@
         end += right[0].length - 1;
         if (open.position >= lineStart && !lexical.code.slice(open.position + 1, start).trim()) start = open.position + 1;
       }
+      var yamlScalar = policy.kind === "yaml" && /:\s*[|>]([1-9][-+]?|[-+]?[1-9]?)\s*(?:#.*)?$/.exec(prefix);
+      if (yamlScalar && lexical.code.charAt(lineStart + yamlScalar.index) !== ":") yamlScalar = null;
       var increase = policy.kind === "python" && /^(?:async\s+)?(?:def|class|if|elif|else|for|while|try|except|finally|with|match|case)\b.*:\s*$/.test(active) ||
         policy.kind === "coffee" && (/^(?:class|if|unless|else|try|catch|finally|for|while|switch|when)\b/.test(active) || /(?:->|=>)\s*$/.test(active)) ||
         policy.kind === "nim" && (/^(?:if|elif|else|for|while|case|of|try|except|finally|block)\b.*:\s*$/.test(active) || /^(?:proc|func|method|iterator|template|macro)\b.*=\s*$/.test(active)) ||
         policy.kind === "julia" && (/^(?:(?:mutable\s+)?struct|module|baremodule|function|macro|for|while|if|elseif|else|try|catch|finally|begin|let|quote)\b/.test(active) || /\bdo\s*$/.test(active)) ||
-        policy.kind === "yaml" && (/:\s*(?:#.*)?$/.test(prefix) && /:$/.test(active) || /:\s*[|>][-+]?\s*(?:#.*)?$/.test(prefix)) ||
+        policy.kind === "yaml" && (/:\s*(?:#.*)?$/.test(prefix) && /:$/.test(active) || !!yamlScalar) ||
         policy.kind === "ruby" && (/^(?:class|module|def|if|unless|case|when|while|for|until|begin|else|elsif)\b/.test(active) || /\bdo(?:\s*\|[^|]*\|)?\s*$/.test(active)) ||
         policy.kind === "lua" && (/^(?:function\b|local\s+function\b|repeat\b|else\b)/.test(active) || /\b(?:then|do)\s*$/.test(active)) ||
         policy.kind === "shell" && (/\b(?:then|do)\s*$/.test(active) || /^case\b.*\bin\s*$/.test(active)) ||
@@ -911,6 +913,10 @@
         policy.kind === "make" && /:\s*$/.test(active) && !/[:?+]?=/.test(active) ||
         policy.kind === "braces" && /^(?:case\b.*|default)\s*:\s*$/.test(active);
       if (increase && (!open || open.position < lineStart)) nextIndent += unit;
+      if (yamlScalar) {
+        var scalarWidth = /[1-9]/.exec(yamlScalar[1]);
+        if (scalarWidth) nextIndent = indent + new Array(Number(scalarWidth[0]) + 1).join(" ");
+      }
       var decrease = policy.kind === "python" && /^(?:return|pass|break|continue|raise)\b/.test(active) ||
         /^(ruby|julia)$/.test(policy.kind) && /^end\b/.test(active) || policy.kind === "lua" && /^(?:end|until)\b/.test(active) ||
         policy.kind === "shell" && /^(?:fi|done|esac)\b/.test(active) || policy.kind === "sql" && /^END\b/i.test(active) ||
