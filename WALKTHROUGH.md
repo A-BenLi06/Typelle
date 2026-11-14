@@ -563,3 +563,9 @@
 - done: Candidate accepted. DOM/source selection mappings must clamp negative and nonnumeric inputs and return integer positions for fractional inputs. Neighbor: Normalize incoming offsets before text/child traversal and floor semantic point offsets after clamping. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r10-dom-offset-normalization. Retained shared-state SHA-256 4598c871926099833b03417f6fbfd6fa01c65c2a51d417374e7bae1961d32a7c. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Negative, undefined, NaN, fractional and overflow positions have independent expectations. Real backward-range and Enter keyboard guards pass in both adapters.
 - next: Continue the requested hill climb at round 11/50.
 
+### WT-069 · 2026-11-14T20:27:16Z · Core hill climb round 11: Refuse document adoption after editor disposal
+- agent: shared-editor
+- local: 2026-11-15 04:27:16 +0800
+- done: Candidate accepted. A disposed editor must not adopt another document or invoke its detached source adapter. Neighbor: Guard adoption at the same disposed lifecycle boundary as dispatch and flush. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r11-adopt-after-dispose. Retained shared-state SHA-256 4cf2972e9016ba4a97e2dc6ae23f20d8facda48b2fcdabe6530e97b9deaf79fd. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. The detached adapter is never read and the last snapshot remains stable. This is a browser lifecycle contract, not native IME acceptance.
+- next: Continue the requested hill climb at round 12/50.
+

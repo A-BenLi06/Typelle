@@ -31,6 +31,17 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r11-adopt-after-dispose',
+    expected: { documentId: 'original', version: 0, markdown: 'original', reads: 0 },
+    run(h) {
+      const root = h.root('<p>original</p>'); let value = 'original', reads = 0;
+      const editor = h.own(EditorCore.create({ root, documentId: 'original', sourceAdapter: { read() { reads++; return value; } } }));
+      editor.dispose(); reads = 0; value = 'other'; editor.adopt('other');
+      const snapshot = editor.snapshot();
+      return { documentId: snapshot.documentId, version: snapshot.version, markdown: snapshot.markdown, reads };
+    }
+  },
+  {
     id: 'hill-r10-dom-offset-normalization',
     expected: {
       text: [0, 0, 0, 1, 2], elements: [0, 0, 0, 2, 5],
