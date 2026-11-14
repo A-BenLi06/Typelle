@@ -569,3 +569,9 @@
 - done: Candidate accepted. A disposed editor must not adopt another document or invoke its detached source adapter. Neighbor: Guard adoption at the same disposed lifecycle boundary as dispatch and flush. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r11-adopt-after-dispose. Retained shared-state SHA-256 4cf2972e9016ba4a97e2dc6ae23f20d8facda48b2fcdabe6530e97b9deaf79fd. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. The detached adapter is never read and the last snapshot remains stable. This is a browser lifecycle contract, not native IME acceptance.
 - next: Continue the requested hill climb at round 12/50.
 
+### WT-070 · 2026-11-14T20:28:47Z · Core hill climb round 12: Guard prose pairing during composition and after disposal
+- agent: shared-editor
+- local: 2026-11-15 04:28:47 +0800
+- done: Candidate accepted. The bound prose auto-pair API must respect disposal and composition ownership just like transaction dispatch. Neighbor: Expose a lifecycle-guarded auto-pair wrapper around the retained pair tracker. Frozen focused score 0 -> 2 across both products; retained regression guards passed. Targets: target-dom: hill-r12-autopair-lifecycle. Retained shared-state SHA-256 f613f004ad2251534a4a2c88b788bad95adf16ff6f93965fc7442151d6604e57. Public before/candidate evidence and the ordered decision are under docs/core-hillclimb/. Shared manifest/resource identities verified in both repositories. Normal pairing remains enabled; compositionstart, legacy 229 and detached editor cases remain unchanged. Browser lifecycle evidence only.
+- next: Continue the requested hill climb at round 13/50.
+

@@ -31,6 +31,26 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r12-autopair-lifecycle',
+    expected: {
+      composing: [false, 'xy', 'xy', 1], disposed: [false, 'xy', 'xy', 1],
+      legacy: [false, 'xy', 'xy', 1], normal: [true, 'x()y', '(', 1]
+    },
+    run(h) {
+      function pair(stage) {
+        const root = h.root('<p>xy</p>');
+        const editor = h.own(EditorCore.create({ root, sourceAdapter: { read: () => root.textContent } }));
+        EditorCore.selection.place(root, root.firstChild, 1);
+        if (stage === 'composing') root.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+        if (stage === 'disposed') editor.dispose();
+        const handled = editor.autoPair({ key: '(', keyCode: stage === 'legacy' ? 229 : 0 }, true);
+        const selection = getSelection();
+        return [handled, root.textContent, selection.anchorNode.data, selection.anchorOffset];
+      }
+      return { composing: pair('composing'), disposed: pair('disposed'), legacy: pair('legacy'), normal: pair('normal') };
+    }
+  },
+  {
     id: 'hill-r11-adopt-after-dispose',
     expected: { documentId: 'original', version: 0, markdown: 'original', reads: 0 },
     run(h) {

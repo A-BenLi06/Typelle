@@ -126,6 +126,17 @@
       "beforeState": "4598c871926099833b03417f6fbfd6fa01c65c2a51d417374e7bae1961d32a7c",
       "candidateState": "4cf2972e9016ba4a97e2dc6ae23f20d8facda48b2fcdabe6530e97b9deaf79fd",
       "retainedState": "4cf2972e9016ba4a97e2dc6ae23f20d8facda48b2fcdabe6530e97b9deaf79fd"
+    },
+    {
+      "round": 12,
+      "utc": "2026-11-14T20:28:47.344722+00:00",
+      "hypothesis": "The bound prose auto-pair API must respect disposal and composition ownership just like transaction dispatch.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 2,
+      "beforeState": "4cf2972e9016ba4a97e2dc6ae23f20d8facda48b2fcdabe6530e97b9deaf79fd",
+      "candidateState": "f613f004ad2251534a4a2c88b788bad95adf16ff6f93965fc7442151d6604e57",
+      "retainedState": "f613f004ad2251534a4a2c88b788bad95adf16ff6f93965fc7442151d6604e57"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
