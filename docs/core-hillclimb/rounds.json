@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "targetRounds": 50,
+  "baselineCommits": {
+    "Typora": "5eb421c",
+    "Obsidian": "0719ea4"
+  },
+  "rounds": [],
+  "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
+}

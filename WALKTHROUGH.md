@@ -497,3 +497,9 @@
 - 坑: DOMStore XML files are hidden on Windows. Include hidden files when auditing persisted values; an empty enumeration cannot establish preservation. Snapshot record rotation must be distinguished from loss of distinct file content.
 - next: Native bracket/indentation, caret/undo and actual Windows IME/layout verification remains pending a working capture/focus/readback path. Extend nested source containers, indented source code and a coloring overlay as separate scopes; continue unrelated editor-plan work from its existing reports.
 
+### WT-058 · 2026-11-14T19:44:23Z · Design and validate the measured fifty-round shared-core hill climb
+- agent: shared-editor
+- local: 2026-11-15 03:44:23 +0800
+- done: Established the actual incumbent at Typora 5eb421c / Obsidian 0719ea4 and the matching EditorCore 1.7.0 modules. Added an explicit first-improvement method, frozen per-round plans/oracles, a public ordered ledger and a controller that measures both products, rejects invalid or ineffective trials, and verifies historical core/fixture bytes and author/committer identity. Setup is outside the 50 numbered refinement rounds. Added named code-policy filtering and structured result receipts so a selected target, zero execution, wrong case or failure cannot be mistaken for a measured pass. Initial core transaction, 86 code-policy and 29 source-cache lifecycle/work checks pass in both repositories. Improvement, tie, regression, unchanged-state, incomplete-peer and invalid-comparison controls pass; explicit code-policy selection succeeds and missing/empty filters fail. No shared runtime asset changed in this setup batch.
+- next: Start round 01 with the Python terminating-statement/open-delimiter indentation boundary; compare the same focused input/source/policy cases before and after one candidate, preserve incumbent guards and commit each completed round in both repositories.
+
