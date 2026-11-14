@@ -1063,14 +1063,15 @@
   }
 
   function highlightCode(root, pre, language, render) {
-    var source = codeText(pre), cached = codeHighlights.get(pre);
-    if (cached && cached.source === source && cached.language === language) return true;
+    var source = codeText(pre), cached = codeHighlights.get(pre), elements = pre.querySelectorAll(".code-line");
+    if (cached && cached.source === source && cached.language === language && cached.lines.length === elements.length &&
+        cached.lines.every(function (line, index) { return line.node === elements[index] && line.html === line.node.innerHTML; })) return true;
     var html;
     try { html = render(source); } catch (error) { return false; }
     if (typeof html !== "string") return false;
     var holder = pre.ownerDocument.createElement("code"); holder.innerHTML = html;
     if (holder.textContent !== source) return false;
-    var fragments = splitCodeHighlight(html), elements = pre.querySelectorAll(".code-line");
+    var fragments = splitCodeHighlight(html);
     if (fragments.length !== elements.length) return false;
     var selection = root.ownerDocument.defaultView.getSelection();
     var active = root.ownerDocument.activeElement, ownsFocus = active === root || root.contains(active);
@@ -1081,7 +1082,8 @@
       if (line.innerHTML !== value) line.innerHTML = value;
       if (!codeText(line) && !line.querySelector("br")) { var br = pre.ownerDocument.createElement("br"); br.setAttribute("data-editor-linebox", "true"); line.appendChild(br); }
     });
-    codeHighlights.set(pre, { source: source, language: language, tokens: codeTokenMask(holder) });
+    codeHighlights.set(pre, { source: source, language: language, tokens: codeTokenMask(holder),
+      lines: Array.prototype.map.call(elements, function (line) { return { node: line, html: line.innerHTML }; }) });
     if (bookmark) restore(root, bookmark);
     return true;
   }

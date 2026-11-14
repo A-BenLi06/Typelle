@@ -214,6 +214,17 @@
       "beforeState": "295e89eb69007a761af861ad0c808c42b9612b9e74c5ed0566545bdfaec8ab86",
       "candidateState": "b1e635defd94993240cb8478c809bd98d0019f4a7180c2e2a17da0d9a240c2be",
       "retainedState": "b1e635defd94993240cb8478c809bd98d0019f4a7180c2e2a17da0d9a240c2be"
+    },
+    {
+      "round": 20,
+      "utc": "2026-11-14T20:38:13.135388+00:00",
+      "hypothesis": "A cached highlighter result must be reapplied when equivalent source DOM loses its token markup, while a truly unchanged result remains cached.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 2,
+      "beforeState": "b1e635defd94993240cb8478c809bd98d0019f4a7180c2e2a17da0d9a240c2be",
+      "candidateState": "c67f1207357c46e079457fcedc54ff8a072da2d3fa78f1c7ee1e1d6b81329d60",
+      "retainedState": "c67f1207357c46e079457fcedc54ff8a072da2d3fa78f1c7ee1e1d6b81329d60"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

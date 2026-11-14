@@ -31,6 +31,21 @@ export function fixture() {
 
 export const cases = [
   {
+    id: 'hill-r20-highlight-dom-cache',
+    expected: { first: true, stable: true, repaired: true, keyword: 'a', source: 'a\nb', calls: 2, stableCalls: 1, caret: 1 },
+    run(h) {
+      const root = h.root('<pre data-lang="js"></pre>'), pre = root.firstChild;
+      EditorCore.code.reconcile(pre, 'a\nb'); let calls = 0;
+      const render = () => { calls++; return '<span class="hljs-keyword">a</span>\nb'; };
+      const first = EditorCore.code.highlight(root, pre, 'javascript', render);
+      const stable = EditorCore.code.highlight(root, pre, 'javascript', render), stableCalls = calls;
+      pre.querySelector('.code-line').textContent = 'a'; EditorCore.selection.place(root, pre, 1);
+      const repaired = EditorCore.code.highlight(root, pre, 'javascript', render);
+      return { first, stable, repaired, keyword: pre.querySelector('.hljs-keyword')?.textContent || null,
+        source: EditorCore.code.text(pre), calls, stableCalls, caret: EditorCore.selection.capture(root).anchor.offset };
+    }
+  },
+  {
     id: 'hill-r19-unmapped-root-text',
     expected: { initiallyUnmapped: false, newlyUnmapped: null, whitespace: 'body' },
     run(h) {
