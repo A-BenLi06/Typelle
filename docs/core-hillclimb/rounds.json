@@ -511,6 +511,17 @@
       "beforeState": "5597e8b294656625868dd1dcca161bcc72b94a906682825380191800cb82f0c3",
       "candidateState": "1d9ad06d5fd6098e843fea50a30d170e02dd5fc9b61eb12f26593bd51d418ab2",
       "retainedState": "1d9ad06d5fd6098e843fea50a30d170e02dd5fc9b61eb12f26593bd51d418ab2"
+    },
+    {
+      "round": 47,
+      "utc": "2026-11-14T23:30:39.474142+00:00",
+      "hypothesis": "Comment spans must retain their lexical ownership through closing delimiters; MATLAB block markers require otherwise blank lines, and completed comments must not affect active-code brackets or regexp positioning.",
+      "decision": "accepted",
+      "beforeScore": 46,
+      "candidateScore": 60,
+      "beforeState": "1d9ad06d5fd6098e843fea50a30d170e02dd5fc9b61eb12f26593bd51d418ab2",
+      "candidateState": "09d6d3d879b898e100a166d82d7a2ef6ae8e6b1464b4edb1069bd606b56559fc",
+      "retainedState": "09d6d3d879b898e100a166d82d7a2ef6ae8e6b1464b4edb1069bd606b56559fc"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"

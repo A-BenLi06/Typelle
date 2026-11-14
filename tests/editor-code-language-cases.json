@@ -1651,6 +1651,106 @@
       "after": "```coffee\nif ready then ### comment ###\n    \n```",
       "probe": "```coffee\nif ready then ### comment ###\n    X\n```",
       "target": 34
+    },
+    {
+      "id": "hill-r47-matlab-line-pair",
+      "key": "(",
+      "markdown": "```matlab\n% comment \n```",
+      "anchor": 10,
+      "focus": 10,
+      "after": "```matlab\n% comment (\n```",
+      "probe": "```matlab\n% comment (X\n```",
+      "target": 11
+    },
+    {
+      "id": "hill-r47-matlab-line-indent",
+      "key": "Enter",
+      "markdown": "```matlab\n% comment {\n```",
+      "anchor": 11,
+      "focus": 11,
+      "after": "```matlab\n% comment {\n\n```",
+      "probe": "```matlab\n% comment {\nX\n```",
+      "target": 12
+    },
+    {
+      "id": "hill-r47-matlab-block-pair",
+      "key": "(",
+      "markdown": "```matlab\n%{\ncomment \n%}\n```",
+      "anchor": 11,
+      "focus": 11,
+      "after": "```matlab\n%{\ncomment (\n%}\n```",
+      "probe": "```matlab\n%{\ncomment (X\n%}\n```",
+      "target": 12
+    },
+    {
+      "id": "hill-r47-matlab-inline-opener",
+      "key": "(",
+      "markdown": "```matlab\nvalue %{\nnext \n```",
+      "anchor": 14,
+      "focus": 14,
+      "after": "```matlab\nvalue %{\nnext ()\n```",
+      "probe": "```matlab\nvalue %{\nnext (X)\n```",
+      "target": 15
+    },
+    {
+      "id": "hill-r47-matlab-inline-closer",
+      "key": "(",
+      "markdown": "```matlab\n%{\nvalue %}\nnext \n%}\n```",
+      "anchor": 17,
+      "focus": 17,
+      "after": "```matlab\n%{\nvalue %}\nnext (\n%}\n```",
+      "probe": "```matlab\n%{\nvalue %}\nnext (X\n%}\n```",
+      "target": 18
+    },
+    {
+      "id": "hill-r47-matlab-closing-span",
+      "key": "(",
+      "markdown": "```matlab\n%{\ncomment\n%}\n```",
+      "anchor": 12,
+      "focus": 12,
+      "after": "```matlab\n%{\ncomment\n%(}\n```",
+      "probe": "```matlab\n%{\ncomment\n%(X}\n```",
+      "target": 13
+    },
+    {
+      "id": "hill-r47-js-comment-regexp",
+      "key": "Enter",
+      "markdown": "```js\nconst value = /* comment */ /[(]/;\n```",
+      "anchor": 34,
+      "focus": 34,
+      "after": "```js\nconst value = /* comment */ /[(]/;\n\n```",
+      "probe": "```js\nconst value = /* comment */ /[(]/;\nX\n```",
+      "target": 35
+    },
+    {
+      "id": "hill-r47-haskell-comment-record",
+      "key": "Enter",
+      "markdown": "```haskell\nvalue = { field = {- note -} 1\n```",
+      "anchor": 30,
+      "focus": 30,
+      "after": "```haskell\nvalue = { field = {- note -} 1\n    \n```",
+      "probe": "```haskell\nvalue = { field = {- note -} 1\n    X\n```",
+      "target": 35
+    },
+    {
+      "id": "hill-r47-js-string-division",
+      "key": "Enter",
+      "markdown": "```js\nconst value = \"done\" / (count\n```",
+      "anchor": 29,
+      "focus": 29,
+      "after": "```js\nconst value = \"done\" / (count\n    \n```",
+      "probe": "```js\nconst value = \"done\" / (count\n    X\n```",
+      "target": 34
+    },
+    {
+      "id": "hill-r47-coffee-closing-span",
+      "key": "(",
+      "markdown": "```coffee\n###\ncomment\n###\n```",
+      "anchor": 13,
+      "focus": 13,
+      "after": "```coffee\n###\ncomment\n#(##\n```",
+      "probe": "```coffee\n###\ncomment\n#(X##\n```",
+      "target": 14
     }
   ]
 }

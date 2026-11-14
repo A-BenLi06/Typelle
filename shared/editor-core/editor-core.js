@@ -738,6 +738,7 @@
     else if (language === "lua") { kind = "lua"; lineComment = "--"; blockStart = "--[["; blockEnd = "]]"; }
     else if (/^(bash|shell)$/.test(language)) { kind = "shell"; lineComment = "#"; blockStart = blockEnd = ""; quotes += "`"; }
     else if (language === "powershell") { lineComment = "#"; blockStart = "<#"; blockEnd = "#>"; escape = "`"; }
+    else if (language === "matlab") { lineComment = "%"; blockStart = "%{"; blockEnd = "%}"; }
     else if (language === "xml") { kind = "markup"; lineComment = ""; blockStart = "<!--"; blockEnd = "-->"; }
     else if (/^(sql|pgsql)$/.test(language)) { kind = "sql"; lineComment = "--"; }
     else if (/^(vbnet|vbscript|basic)$/.test(language)) { kind = "basic"; lineComment = "'"; blockStart = blockEnd = ""; quotes = "\""; }
@@ -753,6 +754,7 @@
     if (language === "plaintext" || codeLanguageCatalog.languages.indexOf(language) < 0) { kind = "plain"; lineComment = blockStart = blockEnd = ""; }
     return { language: language, kind: kind, quotes: quotes, escape: escape, lineComment: lineComment, blockStart: blockStart, blockEnd: blockEnd,
       regexpLiterals: /^(javascript|typescript)$/.test(language),
+      blockCommentsOnOwnLine: language === "matlab",
       nestedComments: /^(rust|ocaml|sml|fsharp|haskell|elm)$/.test(language) || /^(nim|julia)$/.test(kind),
       html: /^(html|htm|xhtml|vue)$/.test(raw) };
   }
@@ -782,6 +784,18 @@
     return /(?:^|[^\w.$])(?:return|throw|case|yield|await|void|typeof|delete|new|in|instanceof|of|else|do)$/.test(previous);
   }
 
+  function codeCommentStartsLine(text, position) {
+    var start = position > 0 ? text.lastIndexOf("\n", position - 1) + 1 : 0;
+    return /^[ \t\r]*$/.test(text.slice(start, position));
+  }
+
+  function codeCommentMarkerMatches(text, position, marker, ownLine) {
+    if (!marker || text.slice(position, position + marker.length) !== marker) return false;
+    if (!ownLine) return true;
+    var end = text.indexOf("\n", position + marker.length);
+    return codeCommentStartsLine(text, position) && /^[ \t\r]*$/.test(text.slice(position + marker.length, end < 0 ? text.length : end));
+  }
+
   function fallbackCodeMask(text, position, policy) {
     var code = "", comments = "", mode = "", closer = "", inactive = "", activeCloser = "", rawString = false, activeRaw = false, doubledQuote = false, canClose = false, regexp = false, regexpClass = false, commentDepth = 0, templates = [], i = 0;
     while (i < text.length) {
@@ -790,12 +804,12 @@
         canClose = mode === "string" && text.slice(i, i + closer.length) === closer &&
           (!doubledQuote || text.charAt(i + 1) !== closer) && (!regexp || !regexpClass);
       }
-      var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false, commentPart = mode === "comment";
+      var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false, commentPart = mode === "comment", commentCloser = closer;
       var rawMatch = policy.language === "rust" && !/[\w\u00c0-\uffff]/.test(text.charAt(i - 1)) && /^(?:br|r)(#*)"/.exec(text.slice(i));
       if (mode === "comment") {
         if (closer === "\n" && ch === "\n") { mode = ""; closer = ""; }
-        else if (closer !== "\n" && policy.nestedComments && text.slice(i, i + policy.blockStart.length) === policy.blockStart) { commentDepth++; size = policy.blockStart.length; }
-        else if (closer !== "\n" && text.slice(i, i + closer.length) === closer) { size = closer.length; if (--commentDepth === 0) { mode = ""; closer = ""; } }
+        else if (closer !== "\n" && policy.nestedComments && codeCommentMarkerMatches(text, i, policy.blockStart, policy.blockCommentsOnOwnLine)) { commentDepth++; size = policy.blockStart.length; }
+        else if (closer !== "\n" && codeCommentMarkerMatches(text, i, closer, policy.blockCommentsOnOwnLine)) { size = closer.length; if (--commentDepth === 0) { mode = ""; closer = ""; } }
       } else if (mode === "string") {
         if (ch === policy.escape && !rawString) size = Math.min(2, text.length - i);
         else if (regexp && ch === "[") regexpClass = true;
@@ -806,7 +820,7 @@
           templates.push({ depth: 1 }); size = 2; templateOpen = true; mode = ""; closer = "";
         }
         else if (!regexp && text.slice(i, i + closer.length) === closer) { size = closer.length; mode = ""; closer = ""; }
-      } else if (policy.blockStart && text.slice(i, i + policy.blockStart.length) === policy.blockStart) {
+      } else if (codeCommentMarkerMatches(text, i, policy.blockStart, policy.blockCommentsOnOwnLine)) {
         mode = "comment"; closer = policy.blockEnd; size = policy.blockStart.length; commentDepth = 1;
       } else if (policy.lineComment && text.slice(i, i + policy.lineComment.length) === policy.lineComment) {
         mode = "comment"; closer = "\n"; size = policy.lineComment.length;
@@ -830,7 +844,7 @@
       var part = text.slice(i, i + size), maskedComment = commentPart || mode === "comment";
       code += maskedComment || mode && !activePart ? part.replace(/[^\n]/g, " ") : part;
       comments += part.replace(/[^\n]/g, maskedComment ? "c" : " ");
-      if (i < position && i + size > position) { inactive = templateOpen ? "string" : mode; activeCloser = templateOpen ? "\x60" : closer; activeRaw = rawString; canClose = false; }
+      if (i < position && i + size > position) { inactive = commentPart ? "comment" : templateOpen ? "string" : mode; activeCloser = commentPart ? commentCloser : templateOpen ? "\x60" : closer; activeRaw = rawString; canClose = false; }
       i += size;
     }
     if (position === text.length) { inactive = mode; activeCloser = closer; activeRaw = rawString; }
@@ -840,7 +854,7 @@
 
   function codeLexicalState(context, position, policy) {
     var text = context.text, cached = codeHighlights.get(context.pre), mask, inactive = "", closingQuote = "", rawString = false;
-    if (!policy.regexpLiterals && host.hljs && host.hljs.getLanguage(policy.language)) {
+    if (!policy.regexpLiterals && !policy.blockCommentsOnOwnLine && host.hljs && host.hljs.getLanguage(policy.language)) {
       try {
         if (cached && cached.source === text && cached.language === policy.language) mask = cached.tokens;
         if (!mask) {
