@@ -1458,6 +1458,26 @@
       "after": "```csharp\nvar path = @\"a\\\";\n```",
       "probe": "```csharp\nvar path = @\"a\\\"X;\n```",
       "target": 16
+    },
+    {
+      "id": "hill-r42-shell-single-close-paren",
+      "key": "(",
+      "markdown": "```bash\necho 'a\\'\n```",
+      "anchor": 9,
+      "focus": 9,
+      "after": "```bash\necho 'a\\'()\n```",
+      "probe": "```bash\necho 'a\\'(X)\n```",
+      "target": 10
+    },
+    {
+      "id": "hill-r42-shell-single-close-brace",
+      "key": "{",
+      "markdown": "```bash\necho 'a\\'\n```",
+      "anchor": 9,
+      "focus": 9,
+      "after": "```bash\necho 'a\\'{}\n```",
+      "probe": "```bash\necho 'a\\'{X}\n```",
+      "target": 10
     }
   ]
 }

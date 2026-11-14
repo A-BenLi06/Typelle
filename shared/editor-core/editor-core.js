@@ -814,7 +814,7 @@
         mode = "string"; closer = "'"; rawString = false; doubledQuote = false;
       } else if (policy.quotes.indexOf(ch) >= 0) {
         mode = "string"; closer = ch; doubledQuote = policy.language === "cs" && ch === '"' && text.charAt(i - 1) === "@";
-        rawString = doubledQuote || policy.language === "go" && ch === "\x60";
+        rawString = doubledQuote || policy.language === "go" && ch === "\x60" || policy.kind === "shell" && ch === "'" && text.charAt(i - 1) !== "$";
         if (policy.kind === "python" && text.slice(i, i + 3) === ch + ch + ch) { closer = ch + ch + ch; size = 3; }
       } else if (templates.length) {
         var template = templates[templates.length - 1];
@@ -863,7 +863,7 @@
       } catch (_) { mask = null; }
     }
     if (!mask) { mask = fallbackCodeMask(text, position, policy); inactive = mask.inactive; closingQuote = mask.closingQuote; rawString = mask.rawString; }
-    else if (/^(rust|cs|go)$/.test(policy.language) || policy.nestedComments) {
+    else if (/^(rust|cs|go)$/.test(policy.language) || policy.kind === "shell" || policy.nestedComments) {
       var rawState = fallbackCodeMask(text, position, policy);
       if (rawState.rawString) { inactive = rawState.inactive; closingQuote = rawState.closingQuote; rawString = true; }
       if (policy.nestedComments && rawState.blockComment) { mask = rawState; inactive = "comment"; closingQuote = ""; }
