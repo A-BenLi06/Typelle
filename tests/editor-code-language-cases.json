@@ -1092,6 +1092,26 @@
       "after": "```lua\n    callback = function (...)\n      \n```",
       "probe": "```lua\n    callback = function (...)\n      X\n```",
       "target": 36
+    },
+    {
+      "id": "hill-r27-julia-inline-function",
+      "key": "Enter",
+      "markdown": "```julia\n    function f() 1 end\n```",
+      "anchor": 22,
+      "focus": 22,
+      "after": "```julia\n    function f() 1 end\n    \n```",
+      "probe": "```julia\n    function f() 1 end\n    X\n```",
+      "target": 27
+    },
+    {
+      "id": "hill-r27-julia-inline-begin",
+      "key": "Enter",
+      "markdown": "```julia\nbegin value = 1 end # done\n```",
+      "anchor": 26,
+      "focus": 26,
+      "after": "```julia\nbegin value = 1 end # done\n\n```",
+      "probe": "```julia\nbegin value = 1 end # done\nX\n```",
+      "target": 27
     }
   ]
 }

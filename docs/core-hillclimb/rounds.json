@@ -291,6 +291,17 @@
       "beforeState": "9732ece39990c938bcf6bb0abeb0295146294896191bbe369a2a6db9cbbb6786",
       "candidateState": "8d8d1e5b99aaed1f381a4db02a74300e7316e473facb6251c82c2d3406364c9e",
       "retainedState": "8d8d1e5b99aaed1f381a4db02a74300e7316e473facb6251c82c2d3406364c9e"
+    },
+    {
+      "round": 27,
+      "utc": "2026-11-14T20:54:50.113725+00:00",
+      "hypothesis": "A Julia block completed by end on its opening line must not create a deeper line on Enter.",
+      "decision": "accepted",
+      "beforeScore": 0,
+      "candidateScore": 12,
+      "beforeState": "8d8d1e5b99aaed1f381a4db02a74300e7316e473facb6251c82c2d3406364c9e",
+      "candidateState": "f8d2a15f0ee0fdccd6110479fe4b135f9fb64021ef4b1ef484dd0ef91496fbf1",
+      "retainedState": "f8d2a15f0ee0fdccd6110479fe4b135f9fb64021ef4b1ef484dd0ef91496fbf1"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
