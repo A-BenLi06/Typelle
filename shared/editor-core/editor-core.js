@@ -739,6 +739,7 @@
     else if (/^(bash|shell)$/.test(language)) { kind = "shell"; lineComment = "#"; blockStart = blockEnd = ""; quotes += "`"; }
     else if (language === "powershell") { lineComment = "#"; blockStart = "<#"; blockEnd = "#>"; escape = "`"; }
     else if (language === "matlab") { lineComment = "%"; blockStart = "%{"; blockEnd = "%}"; }
+    else if (language === "fortran") { lineComment = "!"; blockStart = blockEnd = ""; }
     else if (language === "xml") { kind = "markup"; lineComment = ""; blockStart = "<!--"; blockEnd = "-->"; }
     else if (/^(sql|pgsql)$/.test(language)) { kind = "sql"; lineComment = "--"; }
     else if (/^(vbnet|vbscript|basic)$/.test(language)) { kind = "basic"; lineComment = "'"; blockStart = blockEnd = ""; quotes = "\""; }

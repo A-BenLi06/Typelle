@@ -1751,6 +1751,36 @@
       "after": "```coffee\n###\ncomment\n#(##\n```",
       "probe": "```coffee\n###\ncomment\n#(X##\n```",
       "target": 14
+    },
+    {
+      "id": "hill-r48-fortran-comment-pair",
+      "key": "(",
+      "markdown": "```f90\n! comment \n```",
+      "anchor": 10,
+      "focus": 10,
+      "after": "```f90\n! comment (\n```",
+      "probe": "```f90\n! comment (X\n```",
+      "target": 11
+    },
+    {
+      "id": "hill-r48-fortran-comment-indent",
+      "key": "Enter",
+      "markdown": "```f90\n! comment {\n```",
+      "anchor": 11,
+      "focus": 11,
+      "after": "```f90\n! comment {\n\n```",
+      "probe": "```f90\n! comment {\nX\n```",
+      "target": 12
+    },
+    {
+      "id": "hill-r48-fortran-active-c-markers",
+      "key": "(",
+      "markdown": "```fortran\nvalue /* operators\nnext \n```",
+      "anchor": 24,
+      "focus": 24,
+      "after": "```fortran\nvalue /* operators\nnext ()\n```",
+      "probe": "```fortran\nvalue /* operators\nnext (X)\n```",
+      "target": 25
     }
   ]
 }

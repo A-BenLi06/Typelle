@@ -522,6 +522,17 @@
       "beforeState": "1d9ad06d5fd6098e843fea50a30d170e02dd5fc9b61eb12f26593bd51d418ab2",
       "candidateState": "09d6d3d879b898e100a166d82d7a2ef6ae8e6b1464b4edb1069bd606b56559fc",
       "retainedState": "09d6d3d879b898e100a166d82d7a2ef6ae8e6b1464b4edb1069bd606b56559fc"
+    },
+    {
+      "round": 48,
+      "utc": "2026-11-14T23:35:37.061397+00:00",
+      "hypothesis": "Fortran exclamation comments must suppress code pairing and delimiter continuation indentation.",
+      "decision": "accepted",
+      "beforeScore": 8,
+      "candidateScore": 18,
+      "beforeState": "09d6d3d879b898e100a166d82d7a2ef6ae8e6b1464b4edb1069bd606b56559fc",
+      "candidateState": "5f7eabd12a4cd3d1768d38ab5589ab3e2f12175f6afe7182b633a65914c45510",
+      "retainedState": "5f7eabd12a4cd3d1768d38ab5589ab3e2f12175f6afe7182b633a65914c45510"
     }
   ],
   "baselineState": "c2c679b222e14ea50ff6342155a7f77ec525e0e3c199ee6b24eef440047a336b"
