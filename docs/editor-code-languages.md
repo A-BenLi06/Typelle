@@ -1,6 +1,6 @@
 # Code language editing coverage
 
-This report records the November 14, 2026 language editing batch for Typora and Obsidian UWP. Follow the [current acceptance workflow](editor-acceptance-workflow.md) when extending this work. The two products share EditorCore 1.7.0 and retain their own adapters, settings and UI.
+This report records the November 14, 2026 language editing batch for Typora and Obsidian UWP. Follow the [current acceptance workflow](editor-acceptance-workflow.md) when extending this work. The original batch shipped EditorCore 1.7.0. The subsequent [fifty-round shared-core refinement](core-hillclimb/final-report.md) uses EditorCore 1.8.0 and records its final automated/build checks and unavailable native keyboard acceptance. Each product retains its own adapter, settings and UI.
 
 ## Shipped behavior
 

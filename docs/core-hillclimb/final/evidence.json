@@ -1,0 +1,1379 @@
+{
+  "utc": "2026-11-15T00:14:30.834211+00:00",
+  "local": "2026-11-15T08:14:30.834211+08:00",
+  "roundCount": 50,
+  "decisions": {
+    "accepted": 49,
+    "rejected": 1
+  },
+  "retainedState": "15fc57ac730b776c77be9ef825c8c5e03eae5032cf5f81689b1a029926d0e1dc",
+  "integrity": {
+    "utc": "2026-11-14T23:44:40.659Z",
+    "ecmaVersion": 5,
+    "products": [
+      {
+        "root": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp",
+        "languageModules": 185,
+        "upstreamAliases": 161,
+        "files": [
+          {
+            "file": "shared/editor-core/editor-core.js",
+            "sha256": "6145925d9f41ce7b3909729bbc9599b939c742064dc0fa832c11392ddba2b70b",
+            "es5Parsed": true
+          },
+          {
+            "file": "shared/editor-core/code-language-catalog.js",
+            "sha256": "ea8f236786f01c7355549cac8c47936a2eb853b5145de916e617ffae43ba47b9",
+            "es5Parsed": true
+          },
+          {
+            "file": "vendor/highlight/highlight.min.js",
+            "sha256": "33599c75b23fe2b2b9fc415abde9d6eb2b6243fab78081df4dc25dc0b114a14b",
+            "es5Parsed": true
+          }
+        ]
+      },
+      {
+        "root": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp-wt",
+        "languageModules": 185,
+        "upstreamAliases": 161,
+        "files": [
+          {
+            "file": "shared/editor-core/editor-core.js",
+            "sha256": "6145925d9f41ce7b3909729bbc9599b939c742064dc0fa832c11392ddba2b70b",
+            "es5Parsed": true
+          },
+          {
+            "file": "shared/editor-core/code-language-catalog.js",
+            "sha256": "ea8f236786f01c7355549cac8c47936a2eb853b5145de916e617ffae43ba47b9",
+            "es5Parsed": true
+          },
+          {
+            "file": "vendor/highlight/highlight.min.js",
+            "sha256": "33599c75b23fe2b2b9fc415abde9d6eb2b6243fab78081df4dc25dc0b114a14b",
+            "es5Parsed": true
+          }
+        ]
+      }
+    ],
+    "productBytesIdentical": true
+  },
+  "native": {
+    "utc": "2026-11-14T23:53:37.755799+00:00",
+    "interfaces": [
+      "@oai/sky Window2",
+      "Unified Computer Use cua_repl"
+    ],
+    "procedure": [
+      "Fresh app inventory and unique window selection",
+      "get_window rehydration and activation",
+      "Accessibility-only observation",
+      "Screenshot capture",
+      "Fresh-selection and rehydration capture retry",
+      "Unified native app binding and screenshot observation"
+    ],
+    "nativeInputVerified": false,
+    "products": {
+      "Typora": {
+        "appId": "MarkdownStudio.Uwp_br028s3c2nkdt!App",
+        "windowId": 1971414,
+        "windowSelectionConfirmed": true,
+        "windowRehydrationSucceeded": true,
+        "installedPackageStatus": "Ok",
+        "installedPackageVersion": "0.1.0.0",
+        "installedPath": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp\\uwp\\MarkdownStudio.Uwp\\bin\\x64\\Debug\\AppX",
+        "installedPathMatchesBuiltResources": true,
+        "accessibilityAvailable": false,
+        "unifiedAccessibilityResult": "Accessibility state unavailable for window 1971414.",
+        "captureErrors": [
+          "Error: FrameArrived timed out: timed out waiting on channel",
+          "Error: window capture timed out: timed out waiting on channel",
+          "Error: window capture timed out: timed out waiting on channel"
+        ],
+        "focusConfirmed": false,
+        "keyboardInputApplied": false,
+        "currentRuntimeIdentityVerified": false,
+        "status": "environment_unavailable"
+      },
+      "Obsidian": {
+        "appId": "ObsidianUwp_3vdz4g8swy9n8!App",
+        "windowId": 2233768,
+        "windowSelectionConfirmed": true,
+        "windowRehydrationSucceeded": true,
+        "installedPackageStatus": "Ok",
+        "installedPackageVersion": "0.1.0.0",
+        "installedPath": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp-wt\\uwp\\MarkdownStudio.Uwp\\bin\\x64\\Debug\\AppX",
+        "installedPathMatchesBuiltResources": true,
+        "accessibilityAvailable": false,
+        "unifiedAccessibilityResult": "Accessibility state unavailable for window 2233768.",
+        "captureErrors": [
+          "Error: window capture timed out: timed out waiting on channel",
+          "Error: window capture timed out: timed out waiting on channel",
+          "Error: window capture timed out: timed out waiting on channel"
+        ],
+        "focusConfirmed": false,
+        "keyboardInputApplied": false,
+        "currentRuntimeIdentityVerified": false,
+        "status": "environment_unavailable"
+      }
+    },
+    "limitation": "Both interfaces could bind each running app but returned no accessibility state and timed out capturing the window. No native test text or keyboard fixture was applied. Browser replay, installed-package status and AppX resource hashes do not establish runtime focus, keyboard behavior, layout or real Windows IME acceptance."
+  },
+  "products": {
+    "Typora": {
+      "sourceRevision": "511d581d48949e62526f1ca7fca8066bec545d50",
+      "assetToken": "assets-45a2aa282340fe279a295e3f",
+      "checks": [
+        {
+          "label": "validation",
+          "command": [
+            "node",
+            "tests/run-validation.mjs"
+          ],
+          "env": {},
+          "exitCode": 0,
+          "log": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp\\artifacts\\core-hillclimb\\final\\validation.log",
+          "results": [
+            {
+              "kind": "rendered",
+              "caseCount": 226,
+              "passedCount": 226,
+              "sha256": "0bd9f05ca0f52e3f417ea2cc9bc64a8c630fff489317beec73b614dc898fc29d"
+            },
+            {
+              "kind": "source",
+              "caseCount": 207,
+              "passedCount": 207,
+              "sha256": "3d3829f8e81cb4e687169ebac124df6ff7649c3a95751c56d2ecd592823dc9ab"
+            },
+            {
+              "kind": "policies",
+              "caseCount": 185,
+              "passedCount": 185,
+              "sha256": "3115d5d7eb25fbcf98915427bb08137418aa0012d8db65c9b38bbeea0a05c04b"
+            }
+          ]
+        },
+        {
+          "label": "refinement",
+          "command": [
+            "node",
+            "tests/run-editor-core-refinement.mjs"
+          ],
+          "env": {},
+          "exitCode": 0,
+          "log": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp\\artifacts\\core-hillclimb\\final\\refinement.log",
+          "results": [
+            {
+              "kind": "dom",
+              "caseCount": 22,
+              "passedCount": 22,
+              "sha256": "c5d9df09f98d6870bc7ad7ca912f4c268fb46c79a0533c391a0021d4250f17f8"
+            }
+          ]
+        },
+        {
+          "label": "rendered-fallback",
+          "command": [
+            "node",
+            "tests/run-editor-code.mjs"
+          ],
+          "env": {
+            "EDITOR_CODE_BEFOREINPUT": "0",
+            "EDITOR_CODE_CASE": "hill-r38-csharp-verbatim-close,hill-r40-regex-brace-class,hill-r40-postfix-division-call,hill-r41-go-raw-close-paren,hill-r41-go-raw-closer,hill-r42-shell-single-close-paren,hill-r43-powershell-single-close-paren,hill-r43-powershell-single-closer,hill-r43-powershell-doubled-quote,hill-r43-csharp-doubled-quote,hill-r43-powershell-doubled-context,hill-r44-ruby-inline-method,hill-r46-coffee-inline-if,hill-r46-coffee-inline-string,hill-r46-coffee-pending-comment,hill-r46-nim-object-body,hill-r47-matlab-block-pair,hill-r48-fortran-comment-pair,hill-r49-php-hash-pair,hill-r50-docker-comment-pair,hill-r46-nim-enum-body,hill-r46-nim-ref-object-body,hill-r46-coffee-inline-unless,hill-r46-coffee-inline-arrow,hill-r46-coffee-pending-block-comment,hill-r47-matlab-line-pair,hill-r47-matlab-line-indent,hill-r47-matlab-inline-opener,hill-r47-matlab-inline-closer,hill-r47-matlab-closing-span,hill-r47-js-comment-regexp,hill-r47-haskell-comment-record,hill-r47-js-string-division,hill-r47-coffee-closing-span,hill-r48-fortran-comment-indent,hill-r48-fortran-active-c-markers,hill-r49-php-hash-indent,hill-r49-php-slash-guard,hill-r50-docker-comment-indent,hill-r50-docker-indented-comment,hill-r50-docker-inline-hash,hill-r50-docker-json-array,hill-r50-docker-active-c-markers,indented-opening-fence,indented-fence-python-body"
+          },
+          "exitCode": 0,
+          "log": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp\\artifacts\\core-hillclimb\\final\\rendered-fallback.log",
+          "results": [
+            {
+              "kind": "rendered",
+              "caseCount": 45,
+              "passedCount": 45,
+              "sha256": "5e942bf1f2460cfd4b249e211027d4f1b3ca339d09abb8408bd5b14d854fcb4e"
+            }
+          ]
+        },
+        {
+          "label": "source-fallback",
+          "command": [
+            "node",
+            "tests/run-editor-source-code.mjs"
+          ],
+          "env": {
+            "EDITOR_CODE_BEFOREINPUT": "0",
+            "EDITOR_SOURCE_CODE_CASE": "hill-r38-csharp-verbatim-close,hill-r40-regex-brace-class,hill-r40-postfix-division-call,hill-r41-go-raw-close-paren,hill-r41-go-raw-closer,hill-r42-shell-single-close-paren,hill-r43-powershell-single-close-paren,hill-r43-powershell-single-closer,hill-r43-powershell-doubled-quote,hill-r43-csharp-doubled-quote,hill-r43-powershell-doubled-context,hill-r44-ruby-inline-method,hill-r46-coffee-inline-if,hill-r46-coffee-inline-string,hill-r46-coffee-pending-comment,hill-r46-nim-object-body,hill-r47-matlab-block-pair,hill-r48-fortran-comment-pair,hill-r49-php-hash-pair,hill-r50-docker-comment-pair,hill-r46-nim-enum-body,hill-r46-nim-ref-object-body,hill-r46-coffee-inline-unless,hill-r46-coffee-inline-arrow,hill-r46-coffee-pending-block-comment,hill-r47-matlab-line-pair,hill-r47-matlab-line-indent,hill-r47-matlab-inline-opener,hill-r47-matlab-inline-closer,hill-r47-matlab-closing-span,hill-r47-js-comment-regexp,hill-r47-haskell-comment-record,hill-r47-js-string-division,hill-r47-coffee-closing-span,hill-r48-fortran-comment-indent,hill-r48-fortran-active-c-markers,hill-r49-php-hash-indent,hill-r49-php-slash-guard,hill-r50-docker-comment-indent,hill-r50-docker-indented-comment,hill-r50-docker-inline-hash,hill-r50-docker-json-array,hill-r50-docker-active-c-markers,source-indented-fence-python-body"
+          },
+          "exitCode": 0,
+          "log": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp\\artifacts\\core-hillclimb\\final\\source-fallback.log",
+          "results": [
+            {
+              "kind": "source",
+              "caseCount": 44,
+              "passedCount": 44,
+              "sha256": "e4385560a6de60f0e056a1ea748b3523ef23acd8b36e922eef673f7bbf3e2648"
+            }
+          ]
+        }
+      ],
+      "build": {
+        "utc": "2026-11-14T23:45:25.127995+00:00",
+        "root": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp",
+        "command": [
+          "C:\\Program Files (x86)\\MSBuild\\14.0\\Bin\\MSBuild.exe",
+          "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp\\uwp\\MarkdownStudio.Uwp.sln",
+          "/t:Build",
+          "/p:Configuration=Debug",
+          "/p:Platform=x64",
+          "/nologo",
+          "/v:minimal",
+          "/fl",
+          "/flp:logfile=C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp\\artifacts\\core-hillclimb\\final\\msbuild-detail.log;verbosity=normal"
+        ],
+        "exitCode": 0,
+        "configuration": "Debug",
+        "platform": "x64",
+        "resources": [
+          {
+            "source": "version.txt",
+            "appx": "www/version.txt",
+            "expectedSha256": "a3787fee99cfdfcd7df6b7928cb15ae63e13270b2edc22386dfcf6821b8c3f26",
+            "actualSha256": "a3787fee99cfdfcd7df6b7928cb15ae63e13270b2edc22386dfcf6821b8c3f26",
+            "matched": true
+          },
+          {
+            "source": "index.html",
+            "appx": "www/index.html",
+            "expectedSha256": "3597dfe805721b82614e2a0326879dbacc429a5e69214c8c1e129527fe1033e5",
+            "actualSha256": "3597dfe805721b82614e2a0326879dbacc429a5e69214c8c1e129527fe1033e5",
+            "matched": true
+          },
+          {
+            "source": "app.js",
+            "appx": "www/app.js",
+            "expectedSha256": "bc82fd4cf8c1ed49728eccf5c921e9abd66d3e7be7fe1db5f3d5c2b533316c14",
+            "actualSha256": "bc82fd4cf8c1ed49728eccf5c921e9abd66d3e7be7fe1db5f3d5c2b533316c14",
+            "matched": true
+          },
+          {
+            "source": "styles.css",
+            "appx": "www/styles.css",
+            "expectedSha256": "6045cf86191da696da6b592728a6352248a46462ba82af581654ef440ea88669",
+            "actualSha256": "6045cf86191da696da6b592728a6352248a46462ba82af581654ef440ea88669",
+            "matched": true
+          },
+          {
+            "source": "shared\\editor-core\\code-language-catalog.js",
+            "appx": "www/shared/editor-core/code-language-catalog.js",
+            "expectedSha256": "ea8f236786f01c7355549cac8c47936a2eb853b5145de916e617ffae43ba47b9",
+            "actualSha256": "ea8f236786f01c7355549cac8c47936a2eb853b5145de916e617ffae43ba47b9",
+            "matched": true
+          },
+          {
+            "source": "shared\\editor-core\\editor-core.js",
+            "appx": "www/shared/editor-core/editor-core.js",
+            "expectedSha256": "6145925d9f41ce7b3909729bbc9599b939c742064dc0fa832c11392ddba2b70b",
+            "actualSha256": "6145925d9f41ce7b3909729bbc9599b939c742064dc0fa832c11392ddba2b70b",
+            "matched": true
+          },
+          {
+            "source": "shared\\editor-core\\manifest.json",
+            "appx": "www/shared/editor-core/manifest.json",
+            "expectedSha256": "ea6b99713c4a31479246ec71772a877be9d89b75fcbd688e9758dbb527a6e2b2",
+            "actualSha256": "ea6b99713c4a31479246ec71772a877be9d89b75fcbd688e9758dbb527a6e2b2",
+            "matched": true
+          },
+          {
+            "source": "vendor\\highlight\\highlight.min.js",
+            "appx": "www/vendor/highlight/highlight.min.js",
+            "expectedSha256": "33599c75b23fe2b2b9fc415abde9d6eb2b6243fab78081df4dc25dc0b114a14b",
+            "actualSha256": "33599c75b23fe2b2b9fc415abde9d6eb2b6243fab78081df4dc25dc0b114a14b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\highlight\\manifest.json",
+            "appx": "www/vendor/highlight/manifest.json",
+            "expectedSha256": "c59ddd2ff7384c17391b775c1c17e385ad7beb7718ee737f01beecf11bed9911",
+            "actualSha256": "c59ddd2ff7384c17391b775c1c17e385ad7beb7718ee737f01beecf11bed9911",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_AMS-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_AMS-Regular.ttf",
+            "expectedSha256": "68534840bcfdd2bffb6f0e8deb48684dd01e7f04ea2813267577afb906de1d13",
+            "actualSha256": "68534840bcfdd2bffb6f0e8deb48684dd01e7f04ea2813267577afb906de1d13",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_AMS-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_AMS-Regular.woff",
+            "expectedSha256": "30da91e84c893f875e252689faebdc590b2871145e8adc7f9a9d4dbd8ce0b251",
+            "actualSha256": "30da91e84c893f875e252689faebdc590b2871145e8adc7f9a9d4dbd8ce0b251",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_AMS-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_AMS-Regular.woff2",
+            "expectedSha256": "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308",
+            "actualSha256": "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Caligraphic-Bold.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Caligraphic-Bold.ttf",
+            "expectedSha256": "07d8e303ce4fc12b4bb54f1004170dd190a1f3db45d400fe68060df3e0897268",
+            "actualSha256": "07d8e303ce4fc12b4bb54f1004170dd190a1f3db45d400fe68060df3e0897268",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Caligraphic-Bold.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Caligraphic-Bold.woff",
+            "expectedSha256": "1ae6bd7475590e97e7f145a89e09ccde322f7a6bc0b91607b1c8b8ee28290fed",
+            "actualSha256": "1ae6bd7475590e97e7f145a89e09ccde322f7a6bc0b91607b1c8b8ee28290fed",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Caligraphic-Bold.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Caligraphic-Bold.woff2",
+            "expectedSha256": "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c",
+            "actualSha256": "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Caligraphic-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Caligraphic-Regular.ttf",
+            "expectedSha256": "ed0b74372feefcbb9c0666b2e210da37b7e49fa7fbbf3eeb11db5f693dacfbb7",
+            "actualSha256": "ed0b74372feefcbb9c0666b2e210da37b7e49fa7fbbf3eeb11db5f693dacfbb7",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Caligraphic-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Caligraphic-Regular.woff",
+            "expectedSha256": "3398dd02302557a793f2863f88e02d96ce10df2abffa07c8e9fa90775116e65c",
+            "actualSha256": "3398dd02302557a793f2863f88e02d96ce10df2abffa07c8e9fa90775116e65c",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Caligraphic-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Caligraphic-Regular.woff2",
+            "expectedSha256": "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b",
+            "actualSha256": "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Fraktur-Bold.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Fraktur-Bold.ttf",
+            "expectedSha256": "9163df9c7122432e6495b4229fa9071cf9ae86a758ae5efc4924ec2e1a6dbce1",
+            "actualSha256": "9163df9c7122432e6495b4229fa9071cf9ae86a758ae5efc4924ec2e1a6dbce1",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Fraktur-Bold.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Fraktur-Bold.woff",
+            "expectedSha256": "9be7ceb88004ab8ad124082246fbfcca4091e36385d4ec6ed1df67375dad50fb",
+            "actualSha256": "9be7ceb88004ab8ad124082246fbfcca4091e36385d4ec6ed1df67375dad50fb",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Fraktur-Bold.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Fraktur-Bold.woff2",
+            "expectedSha256": "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f",
+            "actualSha256": "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Fraktur-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Fraktur-Regular.ttf",
+            "expectedSha256": "1e6f9579e90e2cac37f8f60a597c436e075c114385652b7cbeb0dec0421291b3",
+            "actualSha256": "1e6f9579e90e2cac37f8f60a597c436e075c114385652b7cbeb0dec0421291b3",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Fraktur-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Fraktur-Regular.woff",
+            "expectedSha256": "5e28753be717dac97f559f49bc10be9cf3c124ddcabda6659d11cb68febc6463",
+            "actualSha256": "5e28753be717dac97f559f49bc10be9cf3c124ddcabda6659d11cb68febc6463",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Fraktur-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Fraktur-Regular.woff2",
+            "expectedSha256": "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc",
+            "actualSha256": "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Bold.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Bold.ttf",
+            "expectedSha256": "138ac28d1663b3037e9c5f52371fa5c63d8324f4a38d22cd573e6ea3a3fd0cf8",
+            "actualSha256": "138ac28d1663b3037e9c5f52371fa5c63d8324f4a38d22cd573e6ea3a3fd0cf8",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Bold.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Bold.woff",
+            "expectedSha256": "c76c5d696297d51b9cb1639c7da4334f0e7dec81b42b11213b5e25ef671bb822",
+            "actualSha256": "c76c5d696297d51b9cb1639c7da4334f0e7dec81b42b11213b5e25ef671bb822",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Bold.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Bold.woff2",
+            "expectedSha256": "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021",
+            "actualSha256": "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-BoldItalic.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-BoldItalic.ttf",
+            "expectedSha256": "70ee1f64a20f2048c21940ef46d0144fd215baa953ca69afd1e31e98544f708f",
+            "actualSha256": "70ee1f64a20f2048c21940ef46d0144fd215baa953ca69afd1e31e98544f708f",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-BoldItalic.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-BoldItalic.woff",
+            "expectedSha256": "a6f7ec0d846ac7ad975adb8959c37ed49b94acbc4ae436db9ce9e20287e4a64c",
+            "actualSha256": "a6f7ec0d846ac7ad975adb8959c37ed49b94acbc4ae436db9ce9e20287e4a64c",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-BoldItalic.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-BoldItalic.woff2",
+            "expectedSha256": "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b",
+            "actualSha256": "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Italic.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Italic.ttf",
+            "expectedSha256": "0d85ae7cc30f23790a7f1a58c4a112fdca8aae769b6ba11429af1d98b1b6cb3a",
+            "actualSha256": "0d85ae7cc30f23790a7f1a58c4a112fdca8aae769b6ba11429af1d98b1b6cb3a",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Italic.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Italic.woff",
+            "expectedSha256": "f1d6ef86f3b11a528bd5185199bd2443ecb2b0dead96d88674b5a2c12be24bdf",
+            "actualSha256": "f1d6ef86f3b11a528bd5185199bd2443ecb2b0dead96d88674b5a2c12be24bdf",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Italic.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Italic.woff2",
+            "expectedSha256": "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267",
+            "actualSha256": "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Regular.ttf",
+            "expectedSha256": "d0332f52868370fd83ae7fa46470f90c8f2eab2fcf12bc4f88080b340c95a830",
+            "actualSha256": "d0332f52868370fd83ae7fa46470f90c8f2eab2fcf12bc4f88080b340c95a830",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Regular.woff",
+            "expectedSha256": "c6368d87e8a1a3a5d337623d83d8dc4b868f242a9ad476237d6f8d1e0f168cdc",
+            "actualSha256": "c6368d87e8a1a3a5d337623d83d8dc4b868f242a9ad476237d6f8d1e0f168cdc",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Regular.woff2",
+            "expectedSha256": "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866",
+            "actualSha256": "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Math-BoldItalic.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Math-BoldItalic.ttf",
+            "expectedSha256": "f9377ab0271cda59af24bcffbd46a4d0c8a3572ffafdbb38de2ad5ea7b0d5ee5",
+            "actualSha256": "f9377ab0271cda59af24bcffbd46a4d0c8a3572ffafdbb38de2ad5ea7b0d5ee5",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Math-BoldItalic.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Math-BoldItalic.woff",
+            "expectedSha256": "850c0af5c2238497febaf5e461d880bf458c341f42f4f330f1b1ab5698b1998e",
+            "actualSha256": "850c0af5c2238497febaf5e461d880bf458c341f42f4f330f1b1ab5698b1998e",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Math-BoldItalic.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Math-BoldItalic.woff2",
+            "expectedSha256": "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1",
+            "actualSha256": "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Math-Italic.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Math-Italic.ttf",
+            "expectedSha256": "08ce98e51b04d58945a301e639e02b6998af29fdfd61a7b8afdd07bbfc479d4a",
+            "actualSha256": "08ce98e51b04d58945a301e639e02b6998af29fdfd61a7b8afdd07bbfc479d4a",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Math-Italic.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Math-Italic.woff",
+            "expectedSha256": "8a8d244581371912b8f3f5a23e2437cb2a59cd9bcaebb0346e722c05737a2571",
+            "actualSha256": "8a8d244581371912b8f3f5a23e2437cb2a59cd9bcaebb0346e722c05737a2571",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Math-Italic.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Math-Italic.woff2",
+            "expectedSha256": "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264",
+            "actualSha256": "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Bold.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Bold.ttf",
+            "expectedSha256": "1ece03f79f95277d57dc7f6b435a74e1379b0d46104a8530286b60ff49369ea0",
+            "actualSha256": "1ece03f79f95277d57dc7f6b435a74e1379b0d46104a8530286b60ff49369ea0",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Bold.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Bold.woff",
+            "expectedSha256": "ece03cfd83e22c212cdef66feb8442d25a083beb988db3f1883f3f9738d750ba",
+            "actualSha256": "ece03cfd83e22c212cdef66feb8442d25a083beb988db3f1883f3f9738d750ba",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Bold.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Bold.woff2",
+            "expectedSha256": "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62",
+            "actualSha256": "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Italic.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Italic.ttf",
+            "expectedSha256": "3931dd81faed86ba021bb2bbdc36f5bed9a38d6b4f4077aca59b265aa1b02083",
+            "actualSha256": "3931dd81faed86ba021bb2bbdc36f5bed9a38d6b4f4077aca59b265aa1b02083",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Italic.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Italic.woff",
+            "expectedSha256": "91ee67500cc0129aa0ace3ac5c61ff1692102f0f31d02b69347fba35dcb75bf2",
+            "actualSha256": "91ee67500cc0129aa0ace3ac5c61ff1692102f0f31d02b69347fba35dcb75bf2",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Italic.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Italic.woff2",
+            "expectedSha256": "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a",
+            "actualSha256": "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Regular.ttf",
+            "expectedSha256": "f36ea897e19f4a2e571d1e900e4e3710e438deb05a842486045ba0a3e616a4ad",
+            "actualSha256": "f36ea897e19f4a2e571d1e900e4e3710e438deb05a842486045ba0a3e616a4ad",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Regular.woff",
+            "expectedSha256": "11e4dc8a6471ff6d6ee561d53d10fde8f7489e798257ff449c5d37c197435605",
+            "actualSha256": "11e4dc8a6471ff6d6ee561d53d10fde8f7489e798257ff449c5d37c197435605",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Regular.woff2",
+            "expectedSha256": "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342",
+            "actualSha256": "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Script-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Script-Regular.ttf",
+            "expectedSha256": "1c67f068fea8bb09bf099c088b1cf64bd27516a6e07f4684344873564bb66a67",
+            "actualSha256": "1c67f068fea8bb09bf099c088b1cf64bd27516a6e07f4684344873564bb66a67",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Script-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Script-Regular.woff",
+            "expectedSha256": "d96cdf2b3bdd4d64a8fd5f74a4c467f123a8a73931cd435889f08ffaf9bf947a",
+            "actualSha256": "d96cdf2b3bdd4d64a8fd5f74a4c467f123a8a73931cd435889f08ffaf9bf947a",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Script-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Script-Regular.woff2",
+            "expectedSha256": "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b",
+            "actualSha256": "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size1-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size1-Regular.ttf",
+            "expectedSha256": "95b6d2f1a50173bfedb8c63e1d1c99b10427d0a4df4201cb44513b226951a22b",
+            "actualSha256": "95b6d2f1a50173bfedb8c63e1d1c99b10427d0a4df4201cb44513b226951a22b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size1-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size1-Regular.woff",
+            "expectedSha256": "c943cc986384f59e86bea5fd7dc50a9c4dfe567a7c05eb40d6790720dead97c9",
+            "actualSha256": "c943cc986384f59e86bea5fd7dc50a9c4dfe567a7c05eb40d6790720dead97c9",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size1-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size1-Regular.woff2",
+            "expectedSha256": "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe",
+            "actualSha256": "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size2-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size2-Regular.ttf",
+            "expectedSha256": "a6b2099fb555c60e3a0db3a08842ebf1d732c6eb4e4bf44913613bed4fc4e39b",
+            "actualSha256": "a6b2099fb555c60e3a0db3a08842ebf1d732c6eb4e4bf44913613bed4fc4e39b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size2-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size2-Regular.woff",
+            "expectedSha256": "2014c523c3210bcc166648c4d4cc57f05b747df07a24277bf71c51e67dc79e3d",
+            "actualSha256": "2014c523c3210bcc166648c4d4cc57f05b747df07a24277bf71c51e67dc79e3d",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size2-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size2-Regular.woff2",
+            "expectedSha256": "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd",
+            "actualSha256": "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size3-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size3-Regular.ttf",
+            "expectedSha256": "500e04d54f0d51666332c9d2089aa803be22aa878eca539e59fa53c6e522b082",
+            "actualSha256": "500e04d54f0d51666332c9d2089aa803be22aa878eca539e59fa53c6e522b082",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size3-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size3-Regular.woff",
+            "expectedSha256": "6ab6b62e9b62dae2c00dd90f791bd10950be0ecc3490d7d6045f51c2e8fe0949",
+            "actualSha256": "6ab6b62e9b62dae2c00dd90f791bd10950be0ecc3490d7d6045f51c2e8fe0949",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size3-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size3-Regular.woff2",
+            "expectedSha256": "73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995",
+            "actualSha256": "73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size4-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size4-Regular.ttf",
+            "expectedSha256": "c647367d1dd4e162468717d020e1fc0f1dc5c26ebfdffbe55261713bf88c5877",
+            "actualSha256": "c647367d1dd4e162468717d020e1fc0f1dc5c26ebfdffbe55261713bf88c5877",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size4-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size4-Regular.woff",
+            "expectedSha256": "99f9c6750b489c9462bf04900bd3f939df9b829339daaaaa99ef5495cdddea58",
+            "actualSha256": "99f9c6750b489c9462bf04900bd3f939df9b829339daaaaa99ef5495cdddea58",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size4-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size4-Regular.woff2",
+            "expectedSha256": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
+            "actualSha256": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Typewriter-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Typewriter-Regular.ttf",
+            "expectedSha256": "f01f3e87d9c6a61c0c081ceb577abd864eb00a612f7ac1620dd6915fad2ef5aa",
+            "actualSha256": "f01f3e87d9c6a61c0c081ceb577abd864eb00a612f7ac1620dd6915fad2ef5aa",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Typewriter-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Typewriter-Regular.woff",
+            "expectedSha256": "e14fed02b1aba7ce9f5afd5844b5d0321b22351febc720e0de8b8723527609f7",
+            "actualSha256": "e14fed02b1aba7ce9f5afd5844b5d0321b22351febc720e0de8b8723527609f7",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Typewriter-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Typewriter-Regular.woff2",
+            "expectedSha256": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
+            "actualSha256": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\katex.full.css",
+            "appx": "www/vendor/katex/katex.full.css",
+            "expectedSha256": "c715677b63c0d723d4c289f2e7685d6ccad3aa1db4eb9981f6599214c04a1779",
+            "actualSha256": "c715677b63c0d723d4c289f2e7685d6ccad3aa1db4eb9981f6599214c04a1779",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\katex.min.css",
+            "appx": "www/vendor/katex/katex.min.css",
+            "expectedSha256": "4d3844b51f976a58562a47c5dfcdd82ceac8e7434635e22aaf34beab4f1a7eb6",
+            "actualSha256": "4d3844b51f976a58562a47c5dfcdd82ceac8e7434635e22aaf34beab4f1a7eb6",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\katex.min.js",
+            "appx": "www/vendor/katex/katex.min.js",
+            "expectedSha256": "41d312281727d87cb0ce1fe496e07f5fe080f881a50594d4e6efe22c013eb2c6",
+            "actualSha256": "41d312281727d87cb0ce1fe496e07f5fe080f881a50594d4e6efe22c013eb2c6",
+            "matched": true
+          },
+          {
+            "source": "vendor\\mermaid\\mermaid.min.js",
+            "appx": "www/vendor/mermaid/mermaid.min.js",
+            "expectedSha256": "ef04f7e13234a4405e105a22e33faf86e49d74687abd44cc59da89d920deda38",
+            "actualSha256": "ef04f7e13234a4405e105a22e33faf86e49d74687abd44cc59da89d920deda38",
+            "matched": true
+          }
+        ],
+        "assetToken": "assets-45a2aa282340fe279a295e3f",
+        "resourcesMatched": true,
+        "nativeInputVerified": false
+      },
+      "collectionCorrection": "The source fallback runner writes source-fallback.json. The initial collector copied source.json from the full beforeinput replay. Counts and hashes were repaired from the completed fallback run after verifying its 44 selected IDs, passed results, beforeinput=false and current-run timestamp; no implementation, fixture or executed test changed."
+    },
+    "Obsidian": {
+      "sourceRevision": "14bbab85eb900fab2ffd131142e93d49660b9d9c",
+      "assetToken": "assets-4f0f2e8f5516839ab8d8fd39",
+      "checks": [
+        {
+          "label": "validation",
+          "command": [
+            "node",
+            "tests/run-validation.mjs"
+          ],
+          "env": {},
+          "exitCode": 0,
+          "log": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp-wt\\artifacts\\core-hillclimb\\final\\validation.log",
+          "results": [
+            {
+              "kind": "rendered",
+              "caseCount": 226,
+              "passedCount": 226,
+              "sha256": "5af3825fc096b609669b31218b211217fe0674093267166f3304104991c4c134"
+            },
+            {
+              "kind": "source",
+              "caseCount": 207,
+              "passedCount": 207,
+              "sha256": "e08a4e76edf7f7f5baa8364180f1f862dc36576943c814fae73133d5a57ee658"
+            },
+            {
+              "kind": "policies",
+              "caseCount": 185,
+              "passedCount": 185,
+              "sha256": "63607e55c26145b7dd0068dad0f5c5b813ac676700b7f98151fceaf2cb2980f9"
+            }
+          ]
+        },
+        {
+          "label": "refinement",
+          "command": [
+            "node",
+            "tests/run-editor-core-refinement.mjs"
+          ],
+          "env": {},
+          "exitCode": 0,
+          "log": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp-wt\\artifacts\\core-hillclimb\\final\\refinement.log",
+          "results": [
+            {
+              "kind": "dom",
+              "caseCount": 22,
+              "passedCount": 22,
+              "sha256": "2505649bbffbea23872f433bfd8cddbcd2d95c99be3a6428ef3a5229218b8e26"
+            }
+          ]
+        },
+        {
+          "label": "rendered-fallback",
+          "command": [
+            "node",
+            "tests/run-editor-code.mjs"
+          ],
+          "env": {
+            "EDITOR_CODE_BEFOREINPUT": "0",
+            "EDITOR_CODE_CASE": "hill-r38-csharp-verbatim-close,hill-r40-regex-brace-class,hill-r40-postfix-division-call,hill-r41-go-raw-close-paren,hill-r41-go-raw-closer,hill-r42-shell-single-close-paren,hill-r43-powershell-single-close-paren,hill-r43-powershell-single-closer,hill-r43-powershell-doubled-quote,hill-r43-csharp-doubled-quote,hill-r43-powershell-doubled-context,hill-r44-ruby-inline-method,hill-r46-coffee-inline-if,hill-r46-coffee-inline-string,hill-r46-coffee-pending-comment,hill-r46-nim-object-body,hill-r47-matlab-block-pair,hill-r48-fortran-comment-pair,hill-r49-php-hash-pair,hill-r50-docker-comment-pair,hill-r46-nim-enum-body,hill-r46-nim-ref-object-body,hill-r46-coffee-inline-unless,hill-r46-coffee-inline-arrow,hill-r46-coffee-pending-block-comment,hill-r47-matlab-line-pair,hill-r47-matlab-line-indent,hill-r47-matlab-inline-opener,hill-r47-matlab-inline-closer,hill-r47-matlab-closing-span,hill-r47-js-comment-regexp,hill-r47-haskell-comment-record,hill-r47-js-string-division,hill-r47-coffee-closing-span,hill-r48-fortran-comment-indent,hill-r48-fortran-active-c-markers,hill-r49-php-hash-indent,hill-r49-php-slash-guard,hill-r50-docker-comment-indent,hill-r50-docker-indented-comment,hill-r50-docker-inline-hash,hill-r50-docker-json-array,hill-r50-docker-active-c-markers,indented-opening-fence,indented-fence-python-body"
+          },
+          "exitCode": 0,
+          "log": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp-wt\\artifacts\\core-hillclimb\\final\\rendered-fallback.log",
+          "results": [
+            {
+              "kind": "rendered",
+              "caseCount": 45,
+              "passedCount": 45,
+              "sha256": "3076f3983a31001a3fb33f448894bfce45a8c41770682d30d59157d318f61a96"
+            }
+          ]
+        },
+        {
+          "label": "source-fallback",
+          "command": [
+            "node",
+            "tests/run-editor-source-code.mjs"
+          ],
+          "env": {
+            "EDITOR_CODE_BEFOREINPUT": "0",
+            "EDITOR_SOURCE_CODE_CASE": "hill-r38-csharp-verbatim-close,hill-r40-regex-brace-class,hill-r40-postfix-division-call,hill-r41-go-raw-close-paren,hill-r41-go-raw-closer,hill-r42-shell-single-close-paren,hill-r43-powershell-single-close-paren,hill-r43-powershell-single-closer,hill-r43-powershell-doubled-quote,hill-r43-csharp-doubled-quote,hill-r43-powershell-doubled-context,hill-r44-ruby-inline-method,hill-r46-coffee-inline-if,hill-r46-coffee-inline-string,hill-r46-coffee-pending-comment,hill-r46-nim-object-body,hill-r47-matlab-block-pair,hill-r48-fortran-comment-pair,hill-r49-php-hash-pair,hill-r50-docker-comment-pair,hill-r46-nim-enum-body,hill-r46-nim-ref-object-body,hill-r46-coffee-inline-unless,hill-r46-coffee-inline-arrow,hill-r46-coffee-pending-block-comment,hill-r47-matlab-line-pair,hill-r47-matlab-line-indent,hill-r47-matlab-inline-opener,hill-r47-matlab-inline-closer,hill-r47-matlab-closing-span,hill-r47-js-comment-regexp,hill-r47-haskell-comment-record,hill-r47-js-string-division,hill-r47-coffee-closing-span,hill-r48-fortran-comment-indent,hill-r48-fortran-active-c-markers,hill-r49-php-hash-indent,hill-r49-php-slash-guard,hill-r50-docker-comment-indent,hill-r50-docker-indented-comment,hill-r50-docker-inline-hash,hill-r50-docker-json-array,hill-r50-docker-active-c-markers,source-indented-fence-python-body"
+          },
+          "exitCode": 0,
+          "log": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp-wt\\artifacts\\core-hillclimb\\final\\source-fallback.log",
+          "results": [
+            {
+              "kind": "source",
+              "caseCount": 44,
+              "passedCount": 44,
+              "sha256": "436b4ed3da7c620f70c1dddd9135c7155091cd4955b76b693c55362a857569e6"
+            }
+          ]
+        }
+      ],
+      "build": {
+        "utc": "2026-11-14T23:45:25.132545+00:00",
+        "root": "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp-wt",
+        "command": [
+          "C:\\Program Files (x86)\\MSBuild\\14.0\\Bin\\MSBuild.exe",
+          "C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp-wt\\uwp\\MarkdownStudio.Uwp.sln",
+          "/t:Build",
+          "/p:Configuration=Debug",
+          "/p:Platform=x64",
+          "/nologo",
+          "/v:minimal",
+          "/fl",
+          "/flp:logfile=C:\\Users\\ben_l\\Documents\\Coding\\obsidian-uwp-wt\\artifacts\\core-hillclimb\\final\\msbuild-detail.log;verbosity=normal"
+        ],
+        "exitCode": 0,
+        "configuration": "Debug",
+        "platform": "x64",
+        "resources": [
+          {
+            "source": "version.txt",
+            "appx": "www/version.txt",
+            "expectedSha256": "35833a97dbfd19dffb70c6167ad5c85414c82221b70d2c4f21afc933fe41d086",
+            "actualSha256": "35833a97dbfd19dffb70c6167ad5c85414c82221b70d2c4f21afc933fe41d086",
+            "matched": true
+          },
+          {
+            "source": "index.html",
+            "appx": "www/index.html",
+            "expectedSha256": "56e7abd725f3e861c28977b946c78f350743613e392ce16c40495361438032e7",
+            "actualSha256": "56e7abd725f3e861c28977b946c78f350743613e392ce16c40495361438032e7",
+            "matched": true
+          },
+          {
+            "source": "app.js",
+            "appx": "www/app.js",
+            "expectedSha256": "935e2c4d89478e26b7f54635982385c0f6548667966ed2971e02c3f419dfb47b",
+            "actualSha256": "935e2c4d89478e26b7f54635982385c0f6548667966ed2971e02c3f419dfb47b",
+            "matched": true
+          },
+          {
+            "source": "styles.css",
+            "appx": "www/styles.css",
+            "expectedSha256": "c2a4edbf7f886637c30a9d7a5b82f87cdcba233768202e8f99ad6be6646f14b4",
+            "actualSha256": "c2a4edbf7f886637c30a9d7a5b82f87cdcba233768202e8f99ad6be6646f14b4",
+            "matched": true
+          },
+          {
+            "source": "shared\\editor-core\\code-language-catalog.js",
+            "appx": "www/shared/editor-core/code-language-catalog.js",
+            "expectedSha256": "ea8f236786f01c7355549cac8c47936a2eb853b5145de916e617ffae43ba47b9",
+            "actualSha256": "ea8f236786f01c7355549cac8c47936a2eb853b5145de916e617ffae43ba47b9",
+            "matched": true
+          },
+          {
+            "source": "shared\\editor-core\\editor-core.js",
+            "appx": "www/shared/editor-core/editor-core.js",
+            "expectedSha256": "6145925d9f41ce7b3909729bbc9599b939c742064dc0fa832c11392ddba2b70b",
+            "actualSha256": "6145925d9f41ce7b3909729bbc9599b939c742064dc0fa832c11392ddba2b70b",
+            "matched": true
+          },
+          {
+            "source": "shared\\editor-core\\manifest.json",
+            "appx": "www/shared/editor-core/manifest.json",
+            "expectedSha256": "ea6b99713c4a31479246ec71772a877be9d89b75fcbd688e9758dbb527a6e2b2",
+            "actualSha256": "ea6b99713c4a31479246ec71772a877be9d89b75fcbd688e9758dbb527a6e2b2",
+            "matched": true
+          },
+          {
+            "source": "vendor\\highlight\\highlight.min.js",
+            "appx": "www/vendor/highlight/highlight.min.js",
+            "expectedSha256": "33599c75b23fe2b2b9fc415abde9d6eb2b6243fab78081df4dc25dc0b114a14b",
+            "actualSha256": "33599c75b23fe2b2b9fc415abde9d6eb2b6243fab78081df4dc25dc0b114a14b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\highlight\\manifest.json",
+            "appx": "www/vendor/highlight/manifest.json",
+            "expectedSha256": "c59ddd2ff7384c17391b775c1c17e385ad7beb7718ee737f01beecf11bed9911",
+            "actualSha256": "c59ddd2ff7384c17391b775c1c17e385ad7beb7718ee737f01beecf11bed9911",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_AMS-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_AMS-Regular.ttf",
+            "expectedSha256": "68534840bcfdd2bffb6f0e8deb48684dd01e7f04ea2813267577afb906de1d13",
+            "actualSha256": "68534840bcfdd2bffb6f0e8deb48684dd01e7f04ea2813267577afb906de1d13",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_AMS-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_AMS-Regular.woff",
+            "expectedSha256": "30da91e84c893f875e252689faebdc590b2871145e8adc7f9a9d4dbd8ce0b251",
+            "actualSha256": "30da91e84c893f875e252689faebdc590b2871145e8adc7f9a9d4dbd8ce0b251",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_AMS-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_AMS-Regular.woff2",
+            "expectedSha256": "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308",
+            "actualSha256": "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Caligraphic-Bold.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Caligraphic-Bold.ttf",
+            "expectedSha256": "07d8e303ce4fc12b4bb54f1004170dd190a1f3db45d400fe68060df3e0897268",
+            "actualSha256": "07d8e303ce4fc12b4bb54f1004170dd190a1f3db45d400fe68060df3e0897268",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Caligraphic-Bold.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Caligraphic-Bold.woff",
+            "expectedSha256": "1ae6bd7475590e97e7f145a89e09ccde322f7a6bc0b91607b1c8b8ee28290fed",
+            "actualSha256": "1ae6bd7475590e97e7f145a89e09ccde322f7a6bc0b91607b1c8b8ee28290fed",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Caligraphic-Bold.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Caligraphic-Bold.woff2",
+            "expectedSha256": "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c",
+            "actualSha256": "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Caligraphic-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Caligraphic-Regular.ttf",
+            "expectedSha256": "ed0b74372feefcbb9c0666b2e210da37b7e49fa7fbbf3eeb11db5f693dacfbb7",
+            "actualSha256": "ed0b74372feefcbb9c0666b2e210da37b7e49fa7fbbf3eeb11db5f693dacfbb7",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Caligraphic-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Caligraphic-Regular.woff",
+            "expectedSha256": "3398dd02302557a793f2863f88e02d96ce10df2abffa07c8e9fa90775116e65c",
+            "actualSha256": "3398dd02302557a793f2863f88e02d96ce10df2abffa07c8e9fa90775116e65c",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Caligraphic-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Caligraphic-Regular.woff2",
+            "expectedSha256": "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b",
+            "actualSha256": "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Fraktur-Bold.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Fraktur-Bold.ttf",
+            "expectedSha256": "9163df9c7122432e6495b4229fa9071cf9ae86a758ae5efc4924ec2e1a6dbce1",
+            "actualSha256": "9163df9c7122432e6495b4229fa9071cf9ae86a758ae5efc4924ec2e1a6dbce1",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Fraktur-Bold.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Fraktur-Bold.woff",
+            "expectedSha256": "9be7ceb88004ab8ad124082246fbfcca4091e36385d4ec6ed1df67375dad50fb",
+            "actualSha256": "9be7ceb88004ab8ad124082246fbfcca4091e36385d4ec6ed1df67375dad50fb",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Fraktur-Bold.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Fraktur-Bold.woff2",
+            "expectedSha256": "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f",
+            "actualSha256": "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Fraktur-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Fraktur-Regular.ttf",
+            "expectedSha256": "1e6f9579e90e2cac37f8f60a597c436e075c114385652b7cbeb0dec0421291b3",
+            "actualSha256": "1e6f9579e90e2cac37f8f60a597c436e075c114385652b7cbeb0dec0421291b3",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Fraktur-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Fraktur-Regular.woff",
+            "expectedSha256": "5e28753be717dac97f559f49bc10be9cf3c124ddcabda6659d11cb68febc6463",
+            "actualSha256": "5e28753be717dac97f559f49bc10be9cf3c124ddcabda6659d11cb68febc6463",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Fraktur-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Fraktur-Regular.woff2",
+            "expectedSha256": "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc",
+            "actualSha256": "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Bold.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Bold.ttf",
+            "expectedSha256": "138ac28d1663b3037e9c5f52371fa5c63d8324f4a38d22cd573e6ea3a3fd0cf8",
+            "actualSha256": "138ac28d1663b3037e9c5f52371fa5c63d8324f4a38d22cd573e6ea3a3fd0cf8",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Bold.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Bold.woff",
+            "expectedSha256": "c76c5d696297d51b9cb1639c7da4334f0e7dec81b42b11213b5e25ef671bb822",
+            "actualSha256": "c76c5d696297d51b9cb1639c7da4334f0e7dec81b42b11213b5e25ef671bb822",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Bold.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Bold.woff2",
+            "expectedSha256": "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021",
+            "actualSha256": "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-BoldItalic.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-BoldItalic.ttf",
+            "expectedSha256": "70ee1f64a20f2048c21940ef46d0144fd215baa953ca69afd1e31e98544f708f",
+            "actualSha256": "70ee1f64a20f2048c21940ef46d0144fd215baa953ca69afd1e31e98544f708f",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-BoldItalic.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-BoldItalic.woff",
+            "expectedSha256": "a6f7ec0d846ac7ad975adb8959c37ed49b94acbc4ae436db9ce9e20287e4a64c",
+            "actualSha256": "a6f7ec0d846ac7ad975adb8959c37ed49b94acbc4ae436db9ce9e20287e4a64c",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-BoldItalic.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-BoldItalic.woff2",
+            "expectedSha256": "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b",
+            "actualSha256": "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Italic.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Italic.ttf",
+            "expectedSha256": "0d85ae7cc30f23790a7f1a58c4a112fdca8aae769b6ba11429af1d98b1b6cb3a",
+            "actualSha256": "0d85ae7cc30f23790a7f1a58c4a112fdca8aae769b6ba11429af1d98b1b6cb3a",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Italic.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Italic.woff",
+            "expectedSha256": "f1d6ef86f3b11a528bd5185199bd2443ecb2b0dead96d88674b5a2c12be24bdf",
+            "actualSha256": "f1d6ef86f3b11a528bd5185199bd2443ecb2b0dead96d88674b5a2c12be24bdf",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Italic.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Italic.woff2",
+            "expectedSha256": "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267",
+            "actualSha256": "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Regular.ttf",
+            "expectedSha256": "d0332f52868370fd83ae7fa46470f90c8f2eab2fcf12bc4f88080b340c95a830",
+            "actualSha256": "d0332f52868370fd83ae7fa46470f90c8f2eab2fcf12bc4f88080b340c95a830",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Regular.woff",
+            "expectedSha256": "c6368d87e8a1a3a5d337623d83d8dc4b868f242a9ad476237d6f8d1e0f168cdc",
+            "actualSha256": "c6368d87e8a1a3a5d337623d83d8dc4b868f242a9ad476237d6f8d1e0f168cdc",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Main-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Main-Regular.woff2",
+            "expectedSha256": "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866",
+            "actualSha256": "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Math-BoldItalic.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Math-BoldItalic.ttf",
+            "expectedSha256": "f9377ab0271cda59af24bcffbd46a4d0c8a3572ffafdbb38de2ad5ea7b0d5ee5",
+            "actualSha256": "f9377ab0271cda59af24bcffbd46a4d0c8a3572ffafdbb38de2ad5ea7b0d5ee5",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Math-BoldItalic.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Math-BoldItalic.woff",
+            "expectedSha256": "850c0af5c2238497febaf5e461d880bf458c341f42f4f330f1b1ab5698b1998e",
+            "actualSha256": "850c0af5c2238497febaf5e461d880bf458c341f42f4f330f1b1ab5698b1998e",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Math-BoldItalic.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Math-BoldItalic.woff2",
+            "expectedSha256": "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1",
+            "actualSha256": "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Math-Italic.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Math-Italic.ttf",
+            "expectedSha256": "08ce98e51b04d58945a301e639e02b6998af29fdfd61a7b8afdd07bbfc479d4a",
+            "actualSha256": "08ce98e51b04d58945a301e639e02b6998af29fdfd61a7b8afdd07bbfc479d4a",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Math-Italic.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Math-Italic.woff",
+            "expectedSha256": "8a8d244581371912b8f3f5a23e2437cb2a59cd9bcaebb0346e722c05737a2571",
+            "actualSha256": "8a8d244581371912b8f3f5a23e2437cb2a59cd9bcaebb0346e722c05737a2571",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Math-Italic.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Math-Italic.woff2",
+            "expectedSha256": "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264",
+            "actualSha256": "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Bold.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Bold.ttf",
+            "expectedSha256": "1ece03f79f95277d57dc7f6b435a74e1379b0d46104a8530286b60ff49369ea0",
+            "actualSha256": "1ece03f79f95277d57dc7f6b435a74e1379b0d46104a8530286b60ff49369ea0",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Bold.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Bold.woff",
+            "expectedSha256": "ece03cfd83e22c212cdef66feb8442d25a083beb988db3f1883f3f9738d750ba",
+            "actualSha256": "ece03cfd83e22c212cdef66feb8442d25a083beb988db3f1883f3f9738d750ba",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Bold.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Bold.woff2",
+            "expectedSha256": "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62",
+            "actualSha256": "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Italic.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Italic.ttf",
+            "expectedSha256": "3931dd81faed86ba021bb2bbdc36f5bed9a38d6b4f4077aca59b265aa1b02083",
+            "actualSha256": "3931dd81faed86ba021bb2bbdc36f5bed9a38d6b4f4077aca59b265aa1b02083",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Italic.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Italic.woff",
+            "expectedSha256": "91ee67500cc0129aa0ace3ac5c61ff1692102f0f31d02b69347fba35dcb75bf2",
+            "actualSha256": "91ee67500cc0129aa0ace3ac5c61ff1692102f0f31d02b69347fba35dcb75bf2",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Italic.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Italic.woff2",
+            "expectedSha256": "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a",
+            "actualSha256": "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Regular.ttf",
+            "expectedSha256": "f36ea897e19f4a2e571d1e900e4e3710e438deb05a842486045ba0a3e616a4ad",
+            "actualSha256": "f36ea897e19f4a2e571d1e900e4e3710e438deb05a842486045ba0a3e616a4ad",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Regular.woff",
+            "expectedSha256": "11e4dc8a6471ff6d6ee561d53d10fde8f7489e798257ff449c5d37c197435605",
+            "actualSha256": "11e4dc8a6471ff6d6ee561d53d10fde8f7489e798257ff449c5d37c197435605",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_SansSerif-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_SansSerif-Regular.woff2",
+            "expectedSha256": "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342",
+            "actualSha256": "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Script-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Script-Regular.ttf",
+            "expectedSha256": "1c67f068fea8bb09bf099c088b1cf64bd27516a6e07f4684344873564bb66a67",
+            "actualSha256": "1c67f068fea8bb09bf099c088b1cf64bd27516a6e07f4684344873564bb66a67",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Script-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Script-Regular.woff",
+            "expectedSha256": "d96cdf2b3bdd4d64a8fd5f74a4c467f123a8a73931cd435889f08ffaf9bf947a",
+            "actualSha256": "d96cdf2b3bdd4d64a8fd5f74a4c467f123a8a73931cd435889f08ffaf9bf947a",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Script-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Script-Regular.woff2",
+            "expectedSha256": "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b",
+            "actualSha256": "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size1-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size1-Regular.ttf",
+            "expectedSha256": "95b6d2f1a50173bfedb8c63e1d1c99b10427d0a4df4201cb44513b226951a22b",
+            "actualSha256": "95b6d2f1a50173bfedb8c63e1d1c99b10427d0a4df4201cb44513b226951a22b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size1-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size1-Regular.woff",
+            "expectedSha256": "c943cc986384f59e86bea5fd7dc50a9c4dfe567a7c05eb40d6790720dead97c9",
+            "actualSha256": "c943cc986384f59e86bea5fd7dc50a9c4dfe567a7c05eb40d6790720dead97c9",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size1-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size1-Regular.woff2",
+            "expectedSha256": "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe",
+            "actualSha256": "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size2-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size2-Regular.ttf",
+            "expectedSha256": "a6b2099fb555c60e3a0db3a08842ebf1d732c6eb4e4bf44913613bed4fc4e39b",
+            "actualSha256": "a6b2099fb555c60e3a0db3a08842ebf1d732c6eb4e4bf44913613bed4fc4e39b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size2-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size2-Regular.woff",
+            "expectedSha256": "2014c523c3210bcc166648c4d4cc57f05b747df07a24277bf71c51e67dc79e3d",
+            "actualSha256": "2014c523c3210bcc166648c4d4cc57f05b747df07a24277bf71c51e67dc79e3d",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size2-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size2-Regular.woff2",
+            "expectedSha256": "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd",
+            "actualSha256": "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size3-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size3-Regular.ttf",
+            "expectedSha256": "500e04d54f0d51666332c9d2089aa803be22aa878eca539e59fa53c6e522b082",
+            "actualSha256": "500e04d54f0d51666332c9d2089aa803be22aa878eca539e59fa53c6e522b082",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size3-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size3-Regular.woff",
+            "expectedSha256": "6ab6b62e9b62dae2c00dd90f791bd10950be0ecc3490d7d6045f51c2e8fe0949",
+            "actualSha256": "6ab6b62e9b62dae2c00dd90f791bd10950be0ecc3490d7d6045f51c2e8fe0949",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size3-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size3-Regular.woff2",
+            "expectedSha256": "73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995",
+            "actualSha256": "73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size4-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size4-Regular.ttf",
+            "expectedSha256": "c647367d1dd4e162468717d020e1fc0f1dc5c26ebfdffbe55261713bf88c5877",
+            "actualSha256": "c647367d1dd4e162468717d020e1fc0f1dc5c26ebfdffbe55261713bf88c5877",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size4-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size4-Regular.woff",
+            "expectedSha256": "99f9c6750b489c9462bf04900bd3f939df9b829339daaaaa99ef5495cdddea58",
+            "actualSha256": "99f9c6750b489c9462bf04900bd3f939df9b829339daaaaa99ef5495cdddea58",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Size4-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Size4-Regular.woff2",
+            "expectedSha256": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
+            "actualSha256": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Typewriter-Regular.ttf",
+            "appx": "www/vendor/katex/fonts/KaTeX_Typewriter-Regular.ttf",
+            "expectedSha256": "f01f3e87d9c6a61c0c081ceb577abd864eb00a612f7ac1620dd6915fad2ef5aa",
+            "actualSha256": "f01f3e87d9c6a61c0c081ceb577abd864eb00a612f7ac1620dd6915fad2ef5aa",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Typewriter-Regular.woff",
+            "appx": "www/vendor/katex/fonts/KaTeX_Typewriter-Regular.woff",
+            "expectedSha256": "e14fed02b1aba7ce9f5afd5844b5d0321b22351febc720e0de8b8723527609f7",
+            "actualSha256": "e14fed02b1aba7ce9f5afd5844b5d0321b22351febc720e0de8b8723527609f7",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\fonts\\KaTeX_Typewriter-Regular.woff2",
+            "appx": "www/vendor/katex/fonts/KaTeX_Typewriter-Regular.woff2",
+            "expectedSha256": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
+            "actualSha256": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\katex.min.css",
+            "appx": "www/vendor/katex/katex.min.css",
+            "expectedSha256": "315df03dc3ff94351b793b6f086a372d15ab3411a69f5db98c498388f6a0e05d",
+            "actualSha256": "315df03dc3ff94351b793b6f086a372d15ab3411a69f5db98c498388f6a0e05d",
+            "matched": true
+          },
+          {
+            "source": "vendor\\katex\\katex.min.js",
+            "appx": "www/vendor/katex/katex.min.js",
+            "expectedSha256": "41d312281727d87cb0ce1fe496e07f5fe080f881a50594d4e6efe22c013eb2c6",
+            "actualSha256": "41d312281727d87cb0ce1fe496e07f5fe080f881a50594d4e6efe22c013eb2c6",
+            "matched": true
+          },
+          {
+            "source": "vendor\\mermaid\\mermaid.min.js",
+            "appx": "www/vendor/mermaid/mermaid.min.js",
+            "expectedSha256": "d116f39e8b45978f7a523bf8337a4464cb01193f477226111dea9b6f8622c8f1",
+            "actualSha256": "d116f39e8b45978f7a523bf8337a4464cb01193f477226111dea9b6f8622c8f1",
+            "matched": true
+          }
+        ],
+        "assetToken": "assets-4f0f2e8f5516839ab8d8fd39",
+        "resourcesMatched": true,
+        "nativeInputVerified": false
+      },
+      "collectionCorrection": "The source fallback runner writes source-fallback.json. The initial collector copied source.json from the full beforeinput replay. Counts and hashes were repaired from the completed fallback run after verifying its 44 selected IDs, passed results, beforeinput=false and current-run timestamp; no implementation, fixture or executed test changed."
+    }
+  }
+}
