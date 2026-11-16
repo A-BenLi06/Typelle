@@ -1,5 +1,7 @@
 # Release Audit
 
+Current build setup and release gates are defined in [UWP build environment](uwp-build-environment.md) and [editor acceptance workflow](editor-acceptance-workflow.md). Every requested package target must now build; only explicitly partial development diagnostics may skip unavailable tools. Machine-specific results below retain their original evidence scope.
+
 Date checked: 2026-07-03
 
 ## Deliverable Snapshot

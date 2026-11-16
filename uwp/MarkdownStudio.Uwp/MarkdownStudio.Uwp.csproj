@@ -19,8 +19,10 @@
     <AppxBundle>Always</AppxBundle>
     <AppxBundlePlatforms>$(Platform)</AppxBundlePlatforms>
     <GenerateAppInstallerFile>false</GenerateAppInstallerFile>
-    <AppxPackageSigningEnabled>true</AppxPackageSigningEnabled>
-    <PackageCertificateThumbprint>63B5B30103BFAA5EE8D801CF8DD33BEA3D3D2D3D</PackageCertificateThumbprint>
+    <AppxPackageSigningEnabled Condition="'$(AppxPackageSigningEnabled)' == ''">true</AppxPackageSigningEnabled>
+    <PackageCertificateThumbprint Condition="'$(PackageCertificateThumbprint)' == ''">$(UWP_SIGNING_CERTIFICATE_THUMBPRINT)</PackageCertificateThumbprint>
+    <PackageCertificateKeyFile Condition="'$(PackageCertificateKeyFile)' == ''">$(UWP_SIGNING_CERTIFICATE_KEY_FILE)</PackageCertificateKeyFile>
+    <PackageCertificatePassword Condition="'$(PackageCertificatePassword)' == ''">$(UWP_SIGNING_CERTIFICATE_PASSWORD)</PackageCertificatePassword>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x86'">
     <PlatformTarget>x86</PlatformTarget>
@@ -153,6 +155,10 @@
     <VisualStudioVersion>14.0</VisualStudioVersion>
   </PropertyGroup>
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
+  <Target Name="ValidatePackageSigningConfiguration" BeforeTargets="PrepareForBuild" Condition="'$(AppxPackageSigningEnabled)' == 'true'">
+    <Error Condition="'$(PackageCertificateThumbprint)' == '' and '$(PackageCertificateKeyFile)' == ''" Text="Configure PackageCertificateThumbprint or PackageCertificateKeyFile (or the corresponding UWP_SIGNING_CERTIFICATE_* environment variable). See docs/uwp-build-environment.md." />
+    <Error Condition="'$(PackageCertificateKeyFile)' != '' and !Exists('$(PackageCertificateKeyFile)')" Text="The configured package-signing certificate file does not exist." />
+  </Target>
   <Target Name="SyncDebugLooseAppxWebAssets" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug' and Exists('$(OutDir)AppX')">
     <ItemGroup>
       <DebugLooseAppxWebAsset Include="$(OutDir)www\**\*.*" />

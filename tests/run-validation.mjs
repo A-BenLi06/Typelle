@@ -4,22 +4,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
+import { assertBuildAvailability, discoverMsbuildCandidates, getBuildRequest, isRequestedPackageArtifact, requireSigningConfiguration, resolveBuildPlan } from "../tools/uwp-build-plan.mjs";
 
 const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const msbuild14 = "C:/Program Files (x86)/MSBuild/14.0/Bin/MSBuild.exe";
-const defaultUwpConfigurations = ["Debug", "Release"];
-const defaultUwpPlatforms = ["x86", "x64", "ARM", "ARM64"];
 const uwpProjectRoot = path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp");
 const arm64PreflightScript = path.join(workspaceRoot, "tools", "check-uwp-arm64-toolchain.ps1");
-const visualStudioInstaller = "C:/Program Files (x86)/Microsoft Visual Studio/Installer/vs_installer.exe";
-const visualStudio18BuildTools = "C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools";
 const productVersion = "0.1.0.0";
-const modernMsbuildCandidates = [
-  "C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/MSBuild/Current/Bin/MSBuild.exe",
-  "C:/Program Files (x86)/Microsoft Visual Studio/17/BuildTools/MSBuild/Current/Bin/MSBuild.exe",
-  "C:/Program Files/Microsoft Visual Studio/18/BuildTools/MSBuild/Current/Bin/MSBuild.exe",
-  "C:/Program Files/Microsoft Visual Studio/17/BuildTools/MSBuild/Current/Bin/MSBuild.exe",
-];
 
 function runStep(label, command, args, environment = {}) {
   return new Promise((resolve, reject) => {
@@ -39,55 +29,6 @@ function runStep(label, command, args, environment = {}) {
       }
     });
   });
-}
-
-function resolveBuildPlan(platform) {
-  const normalized = platform.toUpperCase();
-  if (normalized !== "ARM64") {
-    if (!fs.existsSync(msbuild14)) {
-      return { skipReason: "Skipped because MSBuild 14 was not found." };
-    }
-    return { msbuild: msbuild14, args: [] };
-  }
-
-  const explicit = process.env.UWP_ARM64_MSBUILD || "";
-  if (explicit) {
-    if (!fs.existsSync(explicit)) {
-      return { skipReason: `Skipped because UWP_ARM64_MSBUILD does not exist: ${explicit}` };
-    }
-    return { msbuild: explicit, args: parseExtraArgs(process.env.UWP_ARM64_MSBUILD_ARGS || "") };
-  }
-
-  const candidates = modernMsbuildCandidates.filter((candidate) => fs.existsSync(candidate));
-  const supported = candidates.find((candidate) => fs.existsSync(getWindowsXamlTargetForMsbuild(candidate)));
-  if (supported) {
-    return { msbuild: supported, args: [] };
-  }
-
-  if (candidates.length) {
-    return {
-      skipReason: "Skipped because newer MSBuild was found but matching UWP WindowsXaml targets were not installed. Install the UWP workload for the newer toolchain from an elevated PowerShell prompt or set UWP_ARM64_MSBUILD.",
-      candidates,
-    };
-  }
-
-  return {
-    skipReason: "Skipped because MSBuild 14's C# compiler does not accept /platform:ARM64 and no newer UWP MSBuild toolchain was found.",
-  };
-}
-
-function parseExtraArgs(value) {
-  return value
-    .split(/\s+/)
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
-
-function getWindowsXamlTargetForMsbuild(msbuildPath) {
-  const normalized = msbuildPath.replace(/\\/g, "/");
-  const match = normalized.match(/^(.*?Microsoft Visual Studio\/(\d+)\/[^/]+)\/MSBuild\/Current\/Bin\/MSBuild\.exe$/i);
-  if (!match) return "";
-  return path.join(match[1], "MSBuild", "Microsoft", "WindowsXaml", `v${match[2]}.0`, "Microsoft.Windows.UI.Xaml.CSharp.targets");
 }
 
 function archiveUwpPackage(configuration, platform) {
@@ -228,7 +169,7 @@ const crcTable = Array.from({ length: 256 }, (_, index) => {
   return value >>> 0;
 });
 
-function writeArtifactMetadata(configuration) {
+function writeArtifactMetadata(configuration, platforms) {
   const artifactRoot = path.join(workspaceRoot, "artifacts", `uwp-${configuration.toLowerCase()}`);
   if (!fs.existsSync(artifactRoot)) return;
 
@@ -237,7 +178,7 @@ function writeArtifactMetadata(configuration) {
   }
 
   const packageFiles = listFilesRecursive(artifactRoot)
-    .filter((filePath) => !/manifest\.json$|INSTALL\.md$|VERIFY\.md$|Install\.ps1$|Uninstall\.ps1$/i.test(filePath))
+    .filter((filePath) => isRequestedPackageArtifact(path.relative(artifactRoot, filePath), configuration, platforms))
     .sort();
   const packageEntries = packageFiles.map((filePath) => {
     const stats = fs.statSync(filePath);
@@ -252,9 +193,7 @@ function writeArtifactMetadata(configuration) {
   fs.writeFileSync(path.join(artifactRoot, "Install.ps1"), renderInstallScript(configuration, packagePlatforms), "utf8");
   fs.writeFileSync(path.join(artifactRoot, "Uninstall.ps1"), renderUninstallScript(configuration), "utf8");
 
-  const files = listFilesRecursive(artifactRoot)
-    .filter((filePath) => !/manifest\.json$|INSTALL\.md$/i.test(filePath))
-    .sort();
+  const files = packageFiles.concat(["Install.ps1", "Uninstall.ps1"].map((name) => path.join(artifactRoot, name))).sort();
   const entries = files.map((filePath) => {
     const stats = fs.statSync(filePath);
     return {
@@ -268,9 +207,7 @@ function writeArtifactMetadata(configuration) {
   fs.writeFileSync(path.join(artifactRoot, "VERIFY.md"), renderVerificationGuide(configuration, packagePlatforms), "utf8");
   fs.writeFileSync(path.join(artifactRoot, "RELEASE.md"), renderReleaseNotes(configuration, packageEntries, packagePlatforms), "utf8");
 
-  const manifestFiles = listFilesRecursive(artifactRoot)
-    .filter((filePath) => !/manifest\.json$/i.test(filePath))
-    .sort();
+  const manifestFiles = packageFiles.concat(["Install.ps1", "Uninstall.ps1", "INSTALL.md", "VERIFY.md", "RELEASE.md"].map((name) => path.join(artifactRoot, name))).sort();
   const manifestEntries = manifestFiles.map((filePath) => {
     const stats = fs.statSync(filePath);
     return {
@@ -1349,7 +1286,9 @@ function writeArtifactZip(configuration) {
 
   const zipRootName = `TyporaMarkdownStudio-${productVersion}-uwp-${configuration.toLowerCase()}`;
   const zipPath = path.join(workspaceRoot, "artifacts", `${zipRootName}.zip`);
-  const artifactFiles = listFilesRecursive(artifactRoot).sort();
+  const manifest = JSON.parse(fs.readFileSync(path.join(artifactRoot, "manifest.json"), "utf8"));
+  const artifactFiles = manifest.files.map((entry) => path.join(artifactRoot, entry.path))
+    .concat(path.join(artifactRoot, "manifest.json")).sort();
   const entries = artifactFiles.map((filePath) => ({
     name: `${zipRootName}/${path.relative(artifactRoot, filePath).replace(/\\/g, "/")}`,
     data: fs.readFileSync(filePath),
@@ -1370,6 +1309,13 @@ function writeArtifactZip(configuration) {
       sourcePath: arm64PreflightScript,
     });
   }
+
+  const buildPlannerPath = path.join(workspaceRoot, "tools", "uwp-build-plan.mjs");
+  entries.push({
+    name: `${zipRootName}/tools/uwp-build-plan.mjs`,
+    data: fs.readFileSync(buildPlannerPath),
+    sourcePath: buildPlannerPath,
+  });
 
   if (fs.existsSync(zipPath)) fs.rmSync(zipPath, { force: true });
   writeZipFile(zipPath, entries);
@@ -1426,39 +1372,34 @@ function writeDistributionManifest(zipPaths) {
   console.log(`Wrote ${path.relative(workspaceRoot, manifestPath)}`);
 }
 
-function writeToolchainReport(results) {
+function writeToolchainReport(results, request, plans) {
   const artifactRoot = path.join(workspaceRoot, "artifacts");
   fs.mkdirSync(artifactRoot, { recursive: true });
   fs.writeFileSync(path.join(artifactRoot, "toolchain-report.json"), JSON.stringify({
     product: "Typora Markdown Studio",
     generatedAt: new Date().toISOString(),
-    msbuild14,
-    msbuild14Found: fs.existsSync(msbuild14),
-    arm64Preflight: {
-      script: "tools/check-uwp-arm64-toolchain.ps1",
-      command: "powershell -NoProfile -ExecutionPolicy Bypass -File tools\\check-uwp-arm64-toolchain.ps1",
-      failOnMissingCommand: "powershell -NoProfile -ExecutionPolicy Bypass -File tools\\check-uwp-arm64-toolchain.ps1 -FailOnMissing",
-    },
-    visualStudioInstaller: {
-      path: visualStudioInstaller,
-      found: fs.existsSync(visualStudioInstaller),
-      suggestedInstallCommand: fs.existsSync(visualStudioInstaller) && fs.existsSync(visualStudio18BuildTools)
-        ? `"${visualStudioInstaller}" modify --installPath "${visualStudio18BuildTools}" --add Microsoft.VisualStudio.Workload.UniversalBuildTools --includeRecommended --passive --norestart`
-        : "",
-      suggestedInstallRequiresElevation: fs.existsSync(visualStudioInstaller) && fs.existsSync(visualStudio18BuildTools),
-    },
-    modernMsbuildCandidates: modernMsbuildCandidates.map((candidate) => ({
-      path: candidate,
-      found: fs.existsSync(candidate),
-      windowsXamlTarget: getWindowsXamlTargetForMsbuild(candidate),
-      windowsXamlTargetFound: Boolean(getWindowsXamlTargetForMsbuild(candidate) && fs.existsSync(getWindowsXamlTargetForMsbuild(candidate))),
-    })),
+    validation: request.release ? "release" : "development",
+    requestedConfigurations: request.configurations,
+    requestedPlatforms: request.platforms,
+    complete: results.length === request.configurations.length * request.platforms.length && results.every((result) => result.status === "built"),
+    preflightCommand: "node tools/uwp-build-plan.mjs --preflight",
+    plans,
     results,
   }, null, 2) + "\n", "utf8");
   console.log(`Wrote ${path.relative(workspaceRoot, path.join(artifactRoot, "toolchain-report.json"))}`);
 }
 
 async function main() {
+  const request = getBuildRequest();
+  const buildCandidates = request.skip ? [] : discoverMsbuildCandidates();
+  const plans = request.platforms.map((platform) => request.skip ? { platform, skipReason: "SKIP_UWP_BUILD=1" } : resolveBuildPlan(platform, buildCandidates));
+  if (!request.skip) {
+    writeToolchainReport([], request, plans);
+    assertBuildAvailability(request, plans);
+    requireSigningConfiguration(process.env, request.release);
+  }
+  if (request.preflightOnly) return;
+  await runStep("Verify UWP build target policy", process.execPath, [path.join(workspaceRoot, "tests", "run-uwp-build-plan.mjs")]);
   await runStep("Verify acceptance harness failure detection", process.execPath, [path.join(workspaceRoot, "tests", "run-harness-regression.mjs")]);
   await runStep("Verify shared editor hashes", process.execPath, [path.join(workspaceRoot, "tools", "sync-editor-core.mjs")]);
   await runStep("Verify editor asset version", process.execPath, [path.join(workspaceRoot, "tools", "update-editor-version.mjs")]);
@@ -1481,24 +1422,17 @@ async function main() {
   await runStep("Check app.js syntax", process.execPath, ["--check", path.join(workspaceRoot, "app.js")]);
   await runStep("Check smoke runner syntax", process.execPath, ["--check", path.join(workspaceRoot, "tests", "run-smoke-cdp.mjs")]);
   await runStep("Check parser regression runner syntax", process.execPath, ["--check", path.join(workspaceRoot, "tests", "run-parser-regression.mjs")]);
-  await runStep("Run ARM64 toolchain preflight", "powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", arm64PreflightScript, "-Json"]);
   verifyUwpSourceFeatures();
   await runStep("Run browser smoke test", process.execPath, [path.join(workspaceRoot, "tests", "run-smoke-cdp.mjs")]);
   await runStep("Run Markdown parser regression test", process.execPath, [path.join(workspaceRoot, "tests", "run-parser-regression.mjs")]);
 
-  if (process.env.SKIP_UWP_BUILD === "1") {
-    console.log("\n== Rebuild UWP Debug packages ==\nSkipped because SKIP_UWP_BUILD=1.");
+  if (request.skip) {
+    console.log("\n== UWP packages ==\nNot built because SKIP_UWP_BUILD=1. This result does not establish package availability.");
+    writeToolchainReport([], request, plans);
     return;
   }
 
-  const configurations = (process.env.UWP_CONFIGURATIONS || defaultUwpConfigurations.join(","))
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-  const platforms = (process.env.UWP_PLATFORMS || defaultUwpPlatforms.join(","))
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
+  const { configurations, platforms } = request;
 
   const buildResults = [];
   const builtByConfiguration = new Map();
@@ -1506,7 +1440,7 @@ async function main() {
   for (const configuration of configurations) {
     const builtPlatforms = [];
     for (const platform of platforms) {
-      const buildPlan = resolveBuildPlan(platform);
+      const buildPlan = plans.find((plan) => plan.platform === platform);
       if (buildPlan.skipReason) {
         console.log(`\n== Rebuild UWP ${configuration}|${platform} ==\n${buildPlan.skipReason}`);
         buildResults.push({
@@ -1522,11 +1456,12 @@ async function main() {
       await runStep(`Rebuild UWP ${configuration}|${platform}`, buildPlan.msbuild, [
         path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp.sln"),
         "/t:Rebuild",
-        `/p:Configuration=${configuration}`,
-        `/p:Platform=${platform}`,
         "/v:minimal",
         "/nologo",
-      ].concat(buildPlan.args || []));
+      ].concat(buildPlan.args || [], [
+        `/p:Configuration=${configuration}`,
+        `/p:Platform=${platform}`,
+      ], request.release ? ["/p:AppxPackageSigningEnabled=true"] : []));
       archiveUwpPackage(configuration, platform);
       builtPlatforms.push(platform);
       buildResults.push({
@@ -1538,18 +1473,20 @@ async function main() {
     }
 
     if (builtPlatforms.length) {
-      writeArtifactMetadata(configuration);
+      writeArtifactMetadata(configuration, builtPlatforms);
       verifyArtifactMetadata(configuration, builtPlatforms);
     }
     builtByConfiguration.set(configuration, builtPlatforms);
   }
 
-  writeToolchainReport(buildResults);
+  writeToolchainReport(buildResults, request, plans);
   const zipPaths = configurations
     .filter((configuration) => (builtByConfiguration.get(configuration) || []).length)
     .map((configuration) => writeArtifactZip(configuration))
     .filter(Boolean);
   writeDistributionManifest(zipPaths);
+  const skipped = buildResults.filter((result) => result.status === "skipped");
+  console.log(skipped.length ? `Partial diagnostic package validation: ${skipped.length} target(s) unavailable; no complete-release claim.` : `Verified all ${buildResults.length} requested UWP package target(s).`);
 }
 
 function verifyUwpSourceFeatures() {

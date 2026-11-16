@@ -113,7 +113,7 @@ pwsh -NoProfile -Command '$env:SKIP_UWP_BUILD = "1"; node tests/run-validation.m
 pwsh -NoProfile -Command '$env:SKIP_UWP_BUILD = "0"; $env:UWP_CONFIGURATIONS = "Release"; $env:UWP_PLATFORMS = "x64"; node tests/run-validation.mjs; exit $LASTEXITCODE'
 ```
 
-Without overrides, `node tests/run-validation.mjs` requests Debug/Release and x86/x64/ARM/ARM64. Inspect per-target output: unavailable toolchains can be skipped even when the process exits zero. List verified targets and unavailable targets separately. Packaging checks do not launch the installed application.
+Without overrides, `node tests/run-validation.mjs` requests Debug/Release and x86/x64/ARM/ARM64 and requires every requested target. Missing toolchains fail the run. Only an explicit development diagnostic with `UWP_ALLOW_MISSING_TARGETS=1` permits a partial matrix; `--release` rejects that option and `SKIP_UWP_BUILD=1`. Use `node tests/run-validation.mjs --release` for formal signed-package validation, selecting the delivered `UWP_PLATFORMS` explicitly. `--preflight` validates the selected tools and signing configuration before running editor checks. See [UWP build environment](uwp-build-environment.md) for toolchain discovery, pinned dependencies, certificate configuration and clean-checkout setup. Packaging checks do not launch the installed application.
 
 ## 6. Record a scoped decision and continue
 

@@ -70,6 +70,8 @@ If activated-file loading fails, or the editor rejects activation because the cu
 
 ## Build
 
+For current setup and commands, use [UWP build environment](../docs/uwp-build-environment.md). Package validation requires every requested target; explicit partial diagnostics are development-only. The machine-specific build observations below are historical evidence, and direct MSBuild commands require an explicitly configured signing identity.
+
 On this machine, Visual Studio 2015 plus MSBuild 14 can build and sign `Debug` and `Release` packages for `x86`, `x64`, and `ARM`:
 
 ```powershell
@@ -109,19 +111,12 @@ The project currently sets:
 
 This keeps VS2015 local validation focused on the selected platform. A multi-platform bundle on VS2015 tries to build incompatible subpackages such as ARM64 and can block ordinary x86 WebView debugging.
 
-Package signing is enabled with a local CurrentUser test certificate whose subject matches the manifest publisher:
-
-```xml
-<AppxPackageSigningEnabled>true</AppxPackageSigningEnabled>
-<PackageCertificateThumbprint>63B5B30103BFAA5EE8D801CF8DD33BEA3D3D2D3D</PackageCertificateThumbprint>
-```
-
-VS2015 F5/development deployment works with the local certificate setup. Direct sideloading of the generated `.appx`/`.appxbundle` on another machine requires trusting an equivalent test certificate or replacing the thumbprint with that machine's certificate.
+Package signing is enabled by default and requires an explicit certificate identity. Set `UWP_SIGNING_CERTIFICATE_THUMBPRINT`, or an external `UWP_SIGNING_CERTIFICATE_KEY_FILE` and password through the build environment. Standard MSBuild signing properties remain supported. No developer certificate thumbprint is stored in the project. See [UWP build environment](../docs/uwp-build-environment.md) for provisioning, toolchain discovery, clean-checkout restore and strict `--release` validation.
 
 ## Platform Notes
 
 Visual Studio 2015 is useful here for `x86`, `x64`, and `ARM` (ARM32) UWP validation when the VS2015 Tools for Universal Windows Apps components are installed. The project uses the VS2015 `project.json` UWP restore path with `Microsoft.NETCore.UniversalWindowsPlatform` 5.1.0.
 
-`ARM64` remains in the solution/platform target matrix and `project.json` runtime list for the product target, but MSBuild 14's C# compiler rejects `/platform:ARM64`. The validation runner and `tools/check-uwp-arm64-toolchain.ps1` audit ARM64 by looking for a newer MSBuild with matching UWP `WindowsXaml` targets. On this machine, MSBuild 18 is present but that UWP target set is missing, so ARM64 is recorded as skipped in `artifacts/toolchain-report.json`. Actual ARM64 package generation requires installing a newer UWP workload/toolchain with ARM64 support from an elevated PowerShell prompt; after that, set `UWP_ARM64_MSBUILD` to the newer `MSBuild.exe` if the runner does not auto-detect it.
+`ARM64` remains in the solution/platform target matrix and `project.json` runtime list for the product target, but MSBuild 14's C# compiler rejects `/platform:ARM64`. The validation runner and `tools/check-uwp-arm64-toolchain.ps1` audit ARM64 by looking for a newer MSBuild with matching UWP `WindowsXaml` targets. In the previous machine audit, MSBuild 18 was present without its UWP target set. Current validation fails a requested ARM64 target in that state unless an explicit development-only partial run is selected. Actual ARM64 package generation requires installing a newer UWP workload/toolchain with ARM64 support from an elevated PowerShell prompt; after that, set `UWP_ARM64_MSBUILD` to the newer `MSBuild.exe` if the runner does not auto-detect it.
 
 This project intentionally targets the UWP `Windows.Universal` app model. It is not a WinUI 3 desktop app, Desktop Bridge app, WPF shell, or WinForms shell.
