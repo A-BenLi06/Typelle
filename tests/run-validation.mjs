@@ -1401,6 +1401,7 @@ async function main() {
   if (request.preflightOnly) return;
   await runStep("Verify UWP build target policy", process.execPath, [path.join(workspaceRoot, "tests", "run-uwp-build-plan.mjs")]);
   await runStep("Verify acceptance harness failure detection", process.execPath, [path.join(workspaceRoot, "tests", "run-harness-regression.mjs")]);
+  await runStep("Verify file lifecycle transactions", process.execPath, [path.join(workspaceRoot, "tests", "run-file-lifecycle.mjs")]);
   await runStep("Verify shared editor hashes", process.execPath, [path.join(workspaceRoot, "tools", "sync-editor-core.mjs")]);
   await runStep("Verify editor asset version", process.execPath, [path.join(workspaceRoot, "tools", "update-editor-version.mjs")]);
   await runStep("Verify command registration and execution", process.execPath, [path.join(workspaceRoot, "tools", "command-sweep.mjs")]);
@@ -1416,6 +1417,7 @@ async function main() {
     EDITOR_CODE_CASE: "pair-js-brace,pair-python-comment-literal,pair-js-interpolation,pair-inner-quote-literal,indent-js-spaced-pair,indent-python-suite,indent-make-prefix,indent-nim-procedure,indent-rust-tabs",
   });
   await runStep("Replay fenced code in source mode", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-source-code.mjs")]);
+  await runStep("Verify deferred source refresh ownership", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-source-refresh.mjs")]);
   await runStep("Verify source projection work bounds", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-performance.mjs")]);
   await runStep("Replay syntax, insertion ownership and undo branches", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-syntax.mjs")]);
   await runStep("Verify delayed diagram render ownership", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-async.mjs")]);
@@ -1461,7 +1463,9 @@ async function main() {
       ].concat(buildPlan.args || [], [
         `/p:Configuration=${configuration}`,
         `/p:Platform=${platform}`,
-      ], request.release ? ["/p:AppxPackageSigningEnabled=true"] : []));
+        // Keep this build finite; retained MSBuild worker nodes can hold inherited output handles.
+        "/nr:false",
+      ], request.release ? ["/p:AppxPackageSigningEnabled=true"] : []), { MSBUILDDISABLENODEREUSE: "1" });
       archiveUwpPackage(configuration, platform);
       builtPlatforms.push(platform);
       buildResults.push({

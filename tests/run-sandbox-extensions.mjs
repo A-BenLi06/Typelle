@@ -134,6 +134,87 @@ await withBrowser(root, async ({send, evaluate, baseUrl, logs}) => {
   await check('!document.querySelector("#preview [data-md-inline-footnote-definition]")', 'Removing note clears generated body');
   await evaluate("UpstreamTest.mode('source'); UpstreamTest.mode('read');");
   await check('!document.querySelector("#preview .md-footnotes")', 'Mode changes do not recreate deleted definitions');
+
+  const explicit = '__before__\n\n\nFirst[^n] and second[^n].\n\n\n[^n]: shared\n    continued\n\n\n__after__\n\n';
+  const splitExplicit = '__before__\n\n\nFirst[^m] and second[^n].\n\n\n[^n]: shared\n    continued\n\n[^m]: separate body\n\n\n__after__\n\n';
+  await load(explicit, true);
+  await click('#preview [data-md-footnote-ref="n"][data-md-footnote-index="1"] a');
+  await click('#visualFootnoteLabel');
+  await key('a', 2);
+  await send('Input.insertText', {text:'m'});
+  await click('#visualFootnoteText');
+  await key('a', 2);
+  await send('Input.insertText', {text:'separate body'});
+  await click('#visualFootnotePopover [data-footnote-action=apply]');
+  await check(`UpstreamTest.source() === ${JSON.stringify(splitExplicit)}`, 'Renaming one shared reference preserves the old definition and all outside source');
+  await check('document.querySelectorAll("#preview [data-md-footnote-ref=n]").length === 1 && document.querySelectorAll("#preview [data-md-footnote-ref=m]").length === 1', 'Shared reference rename leaves both references resolved');
+  await check('document.querySelector("#preview #fn-n .footnote-body").textContent === "sharedcontinued" && document.querySelector("#preview #fn-m .footnote-body").textContent === "separate body"', 'Original and renamed references own their intended bodies');
+  await key('Escape');
+  await evaluate('document.getElementById("preview").focus()');
+  await key('z', 2);
+  await check(`UpstreamTest.source() === ${JSON.stringify(explicit)}`, 'Shared reference rename undo restores exact source');
+  await key('y', 2);
+  await check(`UpstreamTest.source() === ${JSON.stringify(splitExplicit)}`, 'Shared reference rename redo restores exact source');
+  await evaluate("UpstreamTest.mode('source'); UpstreamTest.mode('write');");
+  await check(`UpstreamTest.source() === ${JSON.stringify(splitExplicit)}`, 'Shared reference rename survives mode changes without source loss');
+
+  const bodyEdited = explicit.replace('[^n]: shared\n    continued', '[^n]: replacement\n  second line');
+  await load(explicit, true);
+  await click('#preview [data-md-footnote-ref="n"][data-md-footnote-index="2"] a');
+  await send('Input.insertText', {text:'replacement\nsecond line'});
+  await key('Enter', 2);
+  await check(`UpstreamTest.source() === ${JSON.stringify(bodyEdited)}`, 'Body-only edit changes the definition without collapsing blank lines or terminal newlines');
+  await check('document.querySelectorAll("#preview #fn-n .footnote-backref").length === 2', 'Body-only edit retains both shared backlinks');
+  await key('Escape');
+  await evaluate('document.getElementById("preview").focus()');
+  await key('z', 2);
+  await check(`UpstreamTest.source() === ${JSON.stringify(explicit)}`, 'Body-only undo restores exact original definition and source');
+  await key('y', 2);
+  await check(`UpstreamTest.source() === ${JSON.stringify(bodyEdited)}`, 'Body-only redo restores exact edited definition and source');
+
+  const single = 'A[^one].\n\n\n[^one]: body\n\n';
+  const singleRenamed = 'A[^two].\n\n\n[^two]: body\n\n';
+  await load(single, true);
+  await click('#preview [data-md-footnote-ref=one] a');
+  await click('#visualFootnoteLabel');
+  await key('a', 2);
+  await send('Input.insertText', {text:'two'});
+  await click('#visualFootnotePopover [data-footnote-action=apply]');
+  await check(`UpstreamTest.source() === ${JSON.stringify(singleRenamed)}`, 'Renaming an unshared reference replaces its definition in place');
+
+  const untouchedBody = 'A[^keep].\n\n\n[^keep]: __bold__\n    _second_\n\n';
+  await load(untouchedBody, true);
+  await click('#preview [data-md-footnote-ref=keep] a');
+  await check('document.getElementById("visualFootnoteText").value === "__bold__\\n_second_"', 'Popover retains original Markdown delimiters in an unchanged definition');
+  await click('#visualFootnotePopover [data-footnote-action=apply]');
+  await check(`UpstreamTest.source() === ${JSON.stringify(untouchedBody)}`, 'No-op explicit note apply preserves exact definition formatting');
+  await click('#visualFootnoteLabel');
+  await key('a', 2);
+  await send('Input.insertText', {text:'renamed'});
+  await click('#visualFootnotePopover [data-footnote-action=apply]');
+  await check(`UpstreamTest.source() === ${JSON.stringify(untouchedBody.replaceAll('[^keep]', '[^renamed]'))}`, 'Label-only rename preserves original body delimiters and continuation indentation');
+
+  const collision = 'A[^old] and B[^new].\n\n\n[^old]: old body\n\n[^new]: target body\n\n';
+  const collisionEdited = 'A[^new] and B[^new].\n\n\n[^old]: old body\n\n[^new]: merged body\n\n';
+  await load(collision, true);
+  await click('#preview [data-md-footnote-ref=old] a');
+  await click('#visualFootnoteLabel');
+  await key('a', 2);
+  await send('Input.insertText', {text:'new'});
+  await click('#visualFootnoteText');
+  await key('a', 2);
+  await send('Input.insertText', {text:'merged body'});
+  await click('#visualFootnotePopover [data-footnote-action=apply]');
+  await check(`UpstreamTest.source() === ${JSON.stringify(collisionEdited)}`, 'Renaming to an existing note updates its single definition without duplicating it');
+  await check('document.querySelectorAll("#preview #fn-new .footnote-backref").length === 2 && document.querySelectorAll("#preview #fn-new").length === 1', 'Merged note regenerates unique anchors and both backlinks');
+
+  const missing = 'A[^missing].\n\n';
+  await load(missing, true);
+  await click('#preview [data-md-footnote-ref=missing] a');
+  await send('Input.insertText', {text:'new body'});
+  await key('Enter', 2);
+  await check('UpstreamTest.source() === "A[^missing].\\n\\n[^missing]: new body\\n\\n"', 'Creating a missing definition preserves the original terminal newlines');
+
   assert.ok(!logs.some(log => log.type === 'exception' || log.type === 'console' && log.level === 'error'), 'No runtime errors');
 });
 fs.mkdirSync(path.join(root, 'artifacts/upstream-markdown'), {recursive:true});

@@ -26,7 +26,7 @@ $env:UWP_ARM64_MSBUILD = 'D:\ARM64 Build Tools\MSBuild\Current\Bin\MSBuild.exe'
 $env:UWP_MSBUILD_ARGS = '["/p:ExampleProperty=custom value"]'
 ```
 
-`UWP_ARM64_MSBUILD` takes precedence for ARM64. Its companion is `UWP_ARM64_MSBUILD_ARGS`. Leave example overrides unset when using normal discovery. The runner supplies the selected installed XAML target's VisualStudioVersion and pins the requested Configuration/Platform after extra arguments.
+`UWP_ARM64_MSBUILD` takes precedence for ARM64. Its companion is `UWP_ARM64_MSBUILD_ARGS`. Leave example overrides unset when using normal discovery. The runner supplies the selected installed XAML target's VisualStudioVersion and pins the requested Configuration/Platform after extra arguments. Build subprocesses disable MSBuild node reuse so retained workers do not keep inherited output handles open after compilation.
 
 ## Configure signing
 

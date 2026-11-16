@@ -64,6 +64,7 @@ Run these from the applicable worktree. Select the relevant commands; this list 
 ```powershell
 node tests/run-harness-regression.mjs
 node tests/run-editor-core-unit.mjs
+node tests/run-file-lifecycle.mjs
 node tests/run-editor-selection.mjs
 node tests/run-editor-input.mjs
 node tests/run-editor-structure.mjs
@@ -76,6 +77,7 @@ node tests/run-editor-source-code.mjs
 # Check browser code input when beforeinput does not reach the editor.
 pwsh -NoProfile -Command '$env:EDITOR_CODE_BEFOREINPUT = "0"; $env:EDITOR_CODE_CASE = "indent-rust-tabs,pair-js-interpolation,indent-make-prefix"; node tests/run-editor-code.mjs; exit $LASTEXITCODE'
 node tests/run-editor-performance.mjs
+node tests/run-editor-source-refresh.mjs
 node tests/run-editor-syntax.mjs
 node tests/run-editor-async.mjs
 node tests/run-parser-regression.mjs
@@ -102,6 +104,10 @@ Code replay supports `EDITOR_CODE_CASE` with comma-separated IDs from `tests/edi
 `run-editor-source-code.mjs` exercises top-level fenced code in the source textarea with `EDITOR_SOURCE_CODE_CASE` filters from `tests/editor-code-language-cases.json` and `tests/editor-source-code-cases.json`. It also accepts `EDITOR_CODE_BEFOREINPUT=0`. These source checks cover exact full Markdown, independent caret/ranges, continued insertion, history and mode transitions; they do not establish a source-textarea coloring overlay or nested list/quote code editing. See the [language editing report](editor-code-languages.md) for the shipped language and indentation scope.
 
 `run-editor-performance.mjs` asserts source serialization work counts and cache invalidation/lifecycle behavior; its timings are diagnostic. `EDITOR_PERF_BASELINE=<revision>` selects a diagnostic baseline rather than an acceptance run.
+
+`run-file-lifecycle.mjs` uses the real page and confirmation dialog with a delayed native bridge. It verifies canceled/failed/incomplete writes, edits and title changes during saving, queued Save after Save As, stale callbacks after document replacement, independent document history, native open cancellation, picker latency, backup confirmation and re-reading a file after saving in the open dialog. Save requests are serialized and addressed to an explicit file token; only a complete write advances the saved snapshot. The host acknowledges asynchronous open acceptance through `completeDocumentOpen`, rather than interpreting an immediate JavaScript Promise as acceptance. The current StorageFile remains usable when its recent-file entry is removed. Browser downloads cannot acknowledge a completed filesystem write and therefore leave the document dirty. These browser checks do not prove StorageFile permissions, EdgeHTML transport or physical disk updates; confirm those in the installed host before claiming native acceptance.
+
+`run-editor-source-refresh.mjs` checks the full source-input path with a large document: ordinary typing performs no synchronous full parse or preview replacement, while text, dirty state and undo availability update immediately. Derived parsing and panels share a refresh after 100 ms of idle time, with a 400 ms maximum wait during continuous typing. Code editing, mode changes, exports, TOC generation and persistence flush pending work at their read boundaries. The runner checks actual code key input, immediate undo/redo and cancellation of flushed tasks; its input timings are diagnostic rather than a UWP speed benchmark.
 
 The existing broad runner remains available. It checks the harness, shared manifest, assets, commands, core, code policies/languages, selection, input, structure, rendered/source code, selected fallback code input, source-work bounds, syntax, async, host source, browser and parser before building packages. It also performs ARM64 toolchain preflight. The following commands isolate environment choices in a child PowerShell process and propagate the runner's exit status:
 

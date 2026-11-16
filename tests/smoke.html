@@ -80,6 +80,9 @@
 
       function input(target) {
         target.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: null }));
+        // Most smoke fixtures inspect the settled preview immediately. Flush
+        // that read boundary explicitly; source typing itself stays deferred.
+        if (target.id === "markdownInput") target.ownerDocument.defaultView.__MarkdownStudioTest.flushInput();
       }
 
       function move(target) {

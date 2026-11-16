@@ -9,6 +9,8 @@
   var PRODUCT_BUILD_DATE = "2026-07-01";
   var PRODUCT_PACKAGE_TARGET = "Windows.Universal 10.0.10240+";
   var AUTO_SAVE_DELAY = 450;
+  var SOURCE_REFRESH_DELAY = 100;
+  var SOURCE_REFRESH_MAX_DELAY = 400;
   var HISTORY_LIMIT = 100;
   var visualEditorCore = null;
   var visualInputPending = false;
@@ -16,6 +18,8 @@
   var visualSourceProjection = null;
   var diagramRenderVersions = new WeakMap();
   var sourceEditorCore = null;
+  var sourceRefreshTimer = null;
+  var sourceRefreshStarted = 0;
   var RECENT_LIMIT = 8;
   var DEFAULT_TITLE = "Welcome";
   var THEME_IDS = ["github", "night", "newsprint", "pixyll"];
@@ -296,6 +300,9 @@
     historyPending: false,
     currentFileName: "",
     nativeFileBound: false,
+    nativeFileToken: "",
+    documentEpoch: 0,
+    saveQueue: Promise.resolve(),
     lastPersistedSignature: "",
     lastBrowserWindowTitle: "",
     lastNativeWindowTitle: "",
@@ -421,8 +428,12 @@
 
   window.MarkdownStudioUwp = {
     receive: receiveNativeBridgeMessage,
-    openFromNative: function (fileName, markdown, token) {
-      return applyImportedMarkdown(markdown || "", fileName || "", { token: token || "" });
+    openFromNative: function (fileName, markdown, token, requestId) {
+      return applyImportedMarkdown(markdown || "", fileName || "", { token: token || "", requestId: requestId || "" }).catch(function (error) {
+        saveState.textContent = error.message || "Import failed";
+        if (!requestId) return false;
+        return callNativeBridge("completeDocumentOpen", { requestId: requestId, accepted: false }).then(function () { return false; }, function () { return false; });
+      });
     },
     bridgeReadyCheck: bridgeReadyCheck,
     saveForSuspension: saveForSuspension,
@@ -482,6 +493,7 @@
     visualListEnter: handleVisualListEnter,
     visualListIndent: handleVisualListIndent,
     getMode: function () { return state.mode; },
+    flushInput: flushEditorInput,
     visualQuoteEnter: handleVisualQuoteEnter,
     visualTableTab: handleVisualTableTab,
     openShortcuts: openShortcuts,
@@ -677,19 +689,21 @@
   }
 
   function handleEmojiInput() {
-    if (sourceEditorCore && sourceEditorCore.isComposing() || sourceCodeRegion()) return;
+    if (sourceEditorCore && sourceEditorCore.isComposing()) return;
+    if (input.value.charAt(input.selectionStart - 1) !== ":" || sourceCodeRegion()) return;
     if (expandEmojiBeforeCaret()) {
-      updateAll();
+      refreshSourceInput();
       scheduleSave();
     }
   }
 
   function handleSmartyInput(event) {
-    if (sourceEditorCore && sourceEditorCore.isComposing(event) || sourceCodeRegion()) return;
+    if (sourceEditorCore && sourceEditorCore.isComposing(event)) return;
     var settings = state.settings;
     if (!settings || settings.smartyMode === "off") return;
     var ch = event && event.data;
-    if (!ch || ch.length !== 1) return;
+    if (!ch || ch.length !== 1 || !/^["'-]$/.test(ch)) return;
+    if (sourceCodeRegion()) return;
     var pos = input.selectionStart;
     if (pos < 1) return;
     var before = input.value.slice(0, pos);
@@ -706,6 +720,7 @@
       if (replacement !== ch) {
         input.value = prev + replacement + after;
         input.setSelectionRange(pos, pos);
+        refreshSourceInput();
         scheduleSave();
       }
       return;
@@ -717,6 +732,7 @@
         var cut = dashes[1].length + 1;
         input.value = before.slice(0, before.length - cut) + dash + after;
         input.setSelectionRange(before.length - dashes[1].length, before.length - dashes[1].length);
+        refreshSourceInput();
         scheduleSave();
       }
     }
@@ -829,7 +845,6 @@
     callNativeBridge("openRecentMarkdown", { token: first.token }).then(function (result) {
       if (!result || result.canceled) return;
       applyImportedMarkdown(result.markdown || "", result.fileName || first.fileName, {
-        skipConfirm: true,
         token: result.token || first.token,
       });
       saveState.textContent = "Reopened last document";
@@ -894,7 +909,7 @@
     input.addEventListener("input", function () {
       if (sourceEditorCore && sourceEditorCore.isComposing()) return;
       state.referenceEdits = {};
-      updateAll();
+      refreshSourceInput();
       scheduleSave();
       updateSlash();
       queueHistory("source");
@@ -1795,7 +1810,33 @@
     return false;
   }
 
+  function cancelSourceRefresh() {
+    window.clearTimeout(sourceRefreshTimer);
+    sourceRefreshTimer = null;
+    sourceRefreshStarted = 0;
+  }
+
+  function flushSourceRefresh() {
+    if (sourceRefreshTimer !== null) updateAll();
+  }
+
+  function refreshSourceInput() {
+    if (state.mode !== "source") {
+      updateAll();
+      return;
+    }
+    // Text, history and dirty state belong to the input transaction. Parsing
+    // and the hidden preview/panels are derived work and can share one refresh
+    // across a typing burst. Bound the delay during continuous typing.
+    if (sourceRefreshTimer === null) sourceRefreshStarted = Date.now();
+    window.clearTimeout(sourceRefreshTimer);
+    var remaining = SOURCE_REFRESH_MAX_DELAY - (Date.now() - sourceRefreshStarted);
+    sourceRefreshTimer = window.setTimeout(function () { updateAll(); }, Math.max(0, Math.min(SOURCE_REFRESH_DELAY, remaining)));
+    updateCursor();
+  }
+
   function updateAll(options) {
+    cancelSourceRefresh();
     options = options || {};
     state.lastParse = parseMarkdown(input.value);
     if (!options.preservePreview) {
@@ -2939,14 +2980,17 @@
     });
   }
 
-  function markDocumentPersisted(fileName, token) {
+  function markDocumentPersisted(fileName, token, snapshot) {
     if (fileName) {
       state.currentFileName = fileName;
-      docTitle.value = fileName.replace(/\.(md|markdown|txt)$/i, "");
+      if (!snapshot || docTitle.value === snapshot.title) docTitle.value = fileName.replace(/\.(md|markdown|txt)$/i, "");
     }
     if (fileName && token) addRecentDocument(fileName, token);
     state.nativeFileBound = Boolean(fileName && token);
-    state.lastPersistedSignature = documentSignature();
+    state.nativeFileToken = token || "";
+    state.lastPersistedSignature = snapshot
+      ? (fileName ? fileName.replace(/\.(md|markdown|txt)$/i, "") : snapshot.title) + "\u0000" + snapshot.markdown.replace(/\r\n?/g, "\n")
+      : documentSignature();
     updateDirtyState();
     saveNow();
   }
@@ -3024,7 +3068,11 @@
   }
 
   function confirmDiscardChanges() {
+    flushEditorInput();
+    updateDirtyState();
     if (!state.dirty) return Promise.resolve(true);
+    var epoch = state.documentEpoch;
+    var signature = documentSignature();
     return showDialog({
       message: "是否保存对当前文档的更改？如果不保存，您的更改将会丢失。",
       buttons: [
@@ -3033,8 +3081,13 @@
         { label: "取消", value: "cancel" }
       ]
     }).then(function (choice) {
-      if (choice === "save") saveNow();
-      return choice !== "cancel";
+      if (epoch !== state.documentEpoch) return false;
+      if (choice === "save") return handleSaveClick().then(function (saved) {
+        flushEditorInput();
+        updateDirtyState();
+        return saved && epoch === state.documentEpoch && !state.dirty;
+      });
+      return choice === "discard" && signature === documentSignature();
     });
   }
 
@@ -3104,6 +3157,7 @@
 
   function clearNativeCurrentFile() {
     state.nativeFileBound = false;
+    state.nativeFileToken = "";
     if (!hasNativeBridge()) return;
     callNativeBridge("clearCurrentFile").catch(function () {
       saveState.textContent = "Native file binding could not be cleared";
@@ -3117,9 +3171,28 @@
     });
   }
 
+  function beginDocumentReplacement() {
+    flushEditorInput();
+    state.documentEpoch += 1;
+    window.clearTimeout(state.historyTimer);
+    window.clearTimeout(state.saveTimer);
+    state.history = [];
+    state.historyIndex = -1;
+    state.historyPending = false;
+    state.referenceEdits = {};
+    state.visualSelectionRange = null;
+  }
+
+  function adoptCurrentDocument() {
+    var key = String(state.documentEpoch);
+    if (visualEditorCore) visualEditorCore.adopt(key);
+    if (sourceEditorCore) sourceEditorCore.adopt(key);
+  }
+
   function createNewDocument() {
     return confirmDiscardChanges().then(function (ok) {
       if (!ok) return false;
+      beginDocumentReplacement();
       input.value = "";
       docTitle.value = "Untitled";
       state.currentFileName = "";
@@ -3127,6 +3200,7 @@
       clearNativeCurrentFile();
       updateAll();
       markDocumentPersisted("");
+      adoptCurrentDocument();
       flushHistory("new-document");
       input.focus();
       return true;
@@ -3136,6 +3210,7 @@
   function resetWorkspace(options) {
     options = options || {};
     var perform = function () {
+      beginDocumentReplacement();
       window.clearTimeout(state.saveTimer);
       window.clearTimeout(state.historyTimer);
       try {
@@ -3174,6 +3249,7 @@
     applyShellState();
     updateSettingsControls();
     updateAll();
+    adoptCurrentDocument();
     pushHistory("workspace-reset", true);
     updateDirtyState();
     saveState.textContent = "Workspace reset";
@@ -3193,64 +3269,118 @@
       try { saveNow(); } catch (error) { /* keep switching */ }
     }
     options = options || {};
+    var persistedBeforeConfirmation = state.lastPersistedSignature;
     var apply = function () {
+      beginDocumentReplacement();
+      state.currentFileName = name || "";
       input.value = String(text || "").replace(/\r\n?/g, "\n");
       if (name) docTitle.value = name.replace(/\.(md|markdown|txt)$/i, "");
       updateAll();
       markDocumentPersisted(name || "", options.token || "");
+      adoptCurrentDocument();
       flushHistory("import");
       return true;
     };
-    if (options.skipConfirm) return apply();
-    return confirmDiscardChanges().then(function (ok) {
-      return ok ? apply() : false;
-    });
-  }
-
-  function handleImportClick() {
-    return confirmDiscardChanges().then(function (ok) {
-      if (!ok) return;
-      if (!hasNativeBridge()) {
-        state.skipNextImportConfirm = true;
-        fileInput.click();
-        return;
-      }
-      return callNativeBridge("openMarkdown").then(function (result) {
-        if (!result || result.canceled) return;
-        applyImportedMarkdown(result.markdown || "", result.fileName || "", { skipConfirm: true, token: result.token || "" });
-      }).catch(function (error) {
+    var confirmation = options.skipConfirm ? Promise.resolve(true) : confirmDiscardChanges();
+    function acknowledge(ok) {
+      if (!hasNativeBridge()) return ok;
+      return callNativeBridge(options.requestId ? "completeDocumentOpen" : "bindMarkdownFile", {
+        requestId: options.requestId || "", accepted: ok, token: options.token || ""
+      }).then(function () { return ok; });
+    }
+    return confirmation.then(function (ok) {
+      if (!ok) return acknowledge(false);
+      // Saving in the confirmation can change the very file offered by Open
+      // or Reload. Do not install bytes read before that successful write.
+      var refresh = options.token && hasNativeBridge() && persistedBeforeConfirmation !== state.lastPersistedSignature;
+      var epoch = state.documentEpoch;
+      var signature = documentSignature();
+      var request = refresh ? callNativeBridge(options.requestId ? "readDocumentOpen" : "openRecentMarkdown", {
+        requestId: options.requestId || "", token: options.token
+      }) : Promise.resolve(null);
+      return request.then(function (result) {
+        if (epoch !== state.documentEpoch || signature !== documentSignature()) return acknowledge(false);
+        if (refresh) {
+          if (!result || result.canceled || typeof result.markdown !== "string") return acknowledge(false);
+          text = result.markdown;
+        }
+        apply();
+        return acknowledge(true);
+      }, function (error) {
         saveState.textContent = error.message || "Import failed";
+        return acknowledge(false);
       });
     });
   }
 
+  function handleImportClick() {
+      if (!hasNativeBridge()) {
+        fileInput.click();
+        return Promise.resolve(false);
+      }
+      return callNativeBridge("openMarkdown").then(function (result) {
+        if (!result || result.canceled) return;
+        return applyImportedMarkdown(result.markdown || "", result.fileName || "", { token: result.token || "" });
+      }).catch(function (error) {
+        saveState.textContent = error.message || "Import failed";
+      });
+  }
+
   function handleSaveClick() {
+    return persistDocument(false);
+  }
+
+  function persistDocument(saveAs) {
     saveNow();
-    if (!hasNativeBridge()) return;
-    callNativeBridge(state.nativeFileBound ? "saveMarkdown" : "saveMarkdownAs", {
-      title: docTitle.value || "document",
-      markdown: input.value,
-    }).then(function (result) {
-      if (!result || result.canceled) return;
-      if (result.complete !== false) markDocumentPersisted(result.fileName || state.currentFileName, result.token || "");
-      saveState.textContent = result.complete === false ? "Save incomplete" : "Saved to file";
+    var snapshot = { epoch: state.documentEpoch, title: docTitle.value, markdown: markdownForSave(), token: state.nativeFileToken };
+    if (!hasNativeBridge()) {
+      download(snapshot.title || "document", "md", snapshot.markdown, "text/markdown");
+      saveState.textContent = "Download started";
+      return Promise.resolve(false);
+    }
+    var operation = state.saveQueue.then(function () {
+      if (snapshot.epoch !== state.documentEpoch) return false;
+      var targetToken = state.nativeFileToken || snapshot.token;
+      return callNativeBridge(saveAs || !targetToken ? "saveMarkdownAs" : "saveMarkdown", {
+        title: snapshot.title || "document", markdown: snapshot.markdown, token: targetToken,
+        ext: (state.settings && state.settings.defaultExt) || ".md",
+      }).then(function (result) {
+        if (snapshot.epoch !== state.documentEpoch) return false;
+        if (!result || result.canceled) return false;
+        if (result.complete !== true) {
+          saveState.textContent = "Save incomplete";
+          return false;
+        }
+        markDocumentPersisted(result.fileName || state.currentFileName, result.token || targetToken, snapshot);
+        return callNativeBridge("bindMarkdownFile", { accepted: true, token: state.nativeFileToken }).then(function () {
+          if (snapshot.epoch === state.documentEpoch) saveState.textContent = state.dirty ? "Saved snapshot; newer changes remain" : "Saved to file";
+          return snapshot.epoch === state.documentEpoch;
+        });
+      });
     }).catch(function (error) {
-      saveState.textContent = error.message || "Save failed";
+      if (snapshot.epoch === state.documentEpoch) saveState.textContent = error.message || "Save failed";
+      return false;
     });
+    state.saveQueue = operation.then(function () {});
+    return operation;
   }
 
   function debugRunFileSelfTest() {
     if (!hasNativeBridge()) return Promise.resolve(null);
+    var epoch = state.documentEpoch;
+    var signature = documentSignature();
     return callNativeBridge("debugRunFileSelfTest", {
       title: docTitle.value || "document",
       markdown: input.value,
     }).then(function (result) {
       if (!result || result.canceled) return result;
-      if (result.markdown) {
+      if (result.markdown && !result.applied && epoch === state.documentEpoch && signature === documentSignature()) {
+        beginDocumentReplacement();
         input.value = String(result.markdown).replace(/\r\n?/g, "\n");
         if (result.fileName) docTitle.value = result.fileName.replace(/\.(md|markdown|txt)$/i, "");
         updateAll();
         markDocumentPersisted(result.fileName || state.currentFileName, result.token || "");
+        adoptCurrentDocument();
         flushHistory("uwp-self-test");
       }
       saveState.textContent = result.ok ? "UWP self-test passed" : "UWP self-test failed";
@@ -5461,25 +5591,20 @@
   function openRecentDocument(index) {
     var item = state.recentDocuments[index];
     if (!item) return;
-    confirmDiscardChanges().then(function (ok) {
-      if (!ok) return;
       if (!hasNativeBridge()) {
         saveState.textContent = "Recent files require UWP";
         return;
       }
-      callNativeBridge("openRecentMarkdown", {
+      return callNativeBridge("openRecentMarkdown", {
         token: item.token,
       }).then(function (result) {
         if (!result || result.canceled) return;
-        applyImportedMarkdown(result.markdown || "", result.fileName || item.fileName, {
-          skipConfirm: true,
+        return applyImportedMarkdown(result.markdown || "", result.fileName || item.fileName, {
           token: result.token || item.token,
         });
-        saveState.textContent = "Opened recent";
       }).catch(function (error) {
         saveState.textContent = error.message || "Recent file failed";
       });
-    });
   }
 
   // Discard the in-memory buffer and re-read the bound file: recovery for
@@ -5499,25 +5624,20 @@
     Array.prototype.forEach.call(state.recentDocuments || [], function (item) {
       if (!recent && item.fileName === state.currentFileName) recent = item;
     });
-    confirmDiscardChanges().then(function (ok) {
-      if (!ok) return;
       var request = recent
         ? callNativeBridge("openRecentMarkdown", { token: recent.token })
         : callNativeBridge("reloadCurrentMarkdown", {});
-      request.then(function (result) {
+      return request.then(function (result) {
         if (!result || result.canceled || result.available === false) {
           saveState.textContent = "No file bound to reload";
           return;
         }
-        applyImportedMarkdown(result.markdown || "", result.fileName || state.currentFileName, {
-          skipConfirm: true,
+        return applyImportedMarkdown(result.markdown || "", result.fileName || state.currentFileName, {
           token: result.token || (recent ? recent.token : ""),
         });
-        saveState.textContent = "Reloaded from disk";
       }).catch(function (error) {
         saveState.textContent = error.message || "Reload failed";
       });
-    });
   }
 
   function withSourceLine(html, lineNumber, type) {
@@ -5561,13 +5681,13 @@
     if (end > start) {
       var selectedStats = countDocumentStats(input.value.slice(start, end));
       cursorState.textContent = "Sel " + selectedStats.words + " words, " + selectedStats.characters + " chars";
-      if (state.mode !== "write") {
+      if (state.mode !== "write" && sourceRefreshTimer === null) {
         markSourceLine(lines.length - 1);
       }
       return;
     }
     cursorState.textContent = "Ln " + lines.length + ", Col " + lines[lines.length - 1].length;
-    if (state.mode !== "write") {
+    if (state.mode !== "write" && sourceRefreshTimer === null) {
       markSourceLine(lines.length - 1);
     }
   }
@@ -6147,6 +6267,7 @@
   }
 
   function sourceCodeRegion() {
+    flushSourceRefresh();
     var value = input.value, start = input.selectionStart, end = input.selectionEnd;
     var blocks = state.lastParse && state.lastParse.blocks || [];
     for (var index = 0; index < blocks.length; index++) {
@@ -6173,7 +6294,10 @@
 
   function handleSourceCodeKey(event) {
     if (sourceEditorCore && sourceEditorCore.isComposing(event)) return;
-    if (event.key.length !== 1 && !/^(Enter|Tab|Backspace|Delete)$/.test(event.key)) return;
+    // Plain textarea insertion already has the correct text/caret semantics.
+    // Only keys with a code editing policy need current parsed context.
+    if (event.ctrlKey || event.altKey || event.metaKey ||
+        !/^[()[\]{}"'`]$/.test(event.key) && !/^(Enter|Tab|Backspace|Delete)$/.test(event.key)) return;
     var region = sourceCodeRegion();
     if (!region) return;
     var backwards = input.selectionDirection === "backward";
@@ -6477,13 +6601,14 @@
   }
 
   function handleSourceAutoPair(event) {
-    if (sourceEditorCore && sourceEditorCore.isComposing(event) || sourceCodeRegion()) return;
+    if (sourceEditorCore && sourceEditorCore.isComposing(event)) return;
     if (!state.settings) return;
     var opener = event.key;
     if (!(opener.length === 1)) return;
     var closer = autoPairCloserFor(opener);
     if (!closer) return;
     if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (sourceCodeRegion()) return;
     var start = input.selectionStart;
     var end = input.selectionEnd;
     if (end !== start) {
@@ -7985,21 +8110,46 @@
       flushHistory("visual-footnote");
       return;
     }
-    ref.setAttribute("data-md-footnote-ref", nextId);
-    ref.id = "fnref-" + nextId;
-    ref.setAttribute("data-md-footnote-index", "1");
-    ref.innerHTML = "<a href=\"#fn-" + escapeAttr(nextId) + "\">" + escapeHtml(nextId) + "</a>";
-    var definition = getVisualFootnoteDefinition(oldId) || getVisualFootnoteDefinition(nextId);
-    if (!definition) {
-      definition = createVisualFootnoteDefinition(nextId);
+    var shared = Array.prototype.some.call(preview.querySelectorAll("[data-md-footnote-ref]"), function (other) {
+      return other !== ref && !other.hasAttribute("data-md-inline-footnote") && getVisualFootnoteRefId(other) === oldId;
+    });
+    if (nextId !== oldId) {
+      ref.setAttribute("data-md-footnote-ref", nextId);
+      ref.innerHTML = "<a href=\"#fn-" + escapeAttr(nextId) + "\">" + escapeHtml(nextId) + "</a>";
     }
-    updateVisualFootnoteDefinition(definition, nextId, text);
+    var referenceIndex = Array.prototype.indexOf.call(preview.querySelectorAll('[data-md-footnote-ref="' + cssEscape(nextId) + '"]'), ref);
+    // Patch the reference while the generated definitions are still unchanged.
+    // Their combined DOM does not own the source gaps between definitions.
     syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
-    state.visualFootnoteRef = ref;
-    positionVisualFootnotePopover(ref);
+    var definitions = state.lastParse.footnoteDefinitions || {};
+    var previous = definitions[oldId];
+    var definition = definitions[nextId] || (!shared ? previous : null);
+    var original = definition || previous;
+    var raw = original && normalizeDefinitionBody(original.text) === text ?
+      "[^" + nextId + "]" + original.raw.slice(original.raw.indexOf("]") + 1) : formatFootnoteDefinition(nextId, text);
+    if (definition && (definition.id !== nextId || normalizeDefinitionBody(definition.text) !== text)) {
+      replaceVisualFootnoteSource(definition, raw);
+    } else if (!definition) {
+      if (previous) {
+        replaceVisualFootnoteSource(previous, previous.raw + "\n\n" + raw);
+      } else {
+        var trailing = /\n*$/.exec(input.value);
+        var end = trailing.index;
+        input.value = input.value.slice(0, end) + (end ? "\n\n" : "") + raw + trailing[0];
+      }
+    }
+    updateAll();
+    var updated = preview.querySelectorAll('[data-md-footnote-ref="' + cssEscape(nextId) + '"]')[referenceIndex];
+    if (updated) showVisualFootnotePopover(updated);
+    scheduleSave();
     saveState.textContent = "Edited";
     flushHistory("visual-footnote");
+  }
+
+  function replaceVisualFootnoteSource(definition, raw) {
+    var preceding = input.value.split("\n").slice(0, definition.start).join("\n");
+    var start = preceding.length + (definition.start ? 1 : 0);
+    input.value = input.value.slice(0, start) + raw + input.value.slice(start + definition.raw.length);
   }
 
   function focusVisualFootnoteDefinition() {
@@ -8039,45 +8189,11 @@
   function getVisualFootnoteDefinitionText(id) {
     var definition = getVisualFootnoteDefinition(id);
     if (!definition) return "";
-    return getRenderedFootnoteBodyMarkdown(definition);
-  }
-
-  function createVisualFootnoteDefinition(id) {
-    var section = preview.querySelector(".md-footnotes");
-    if (!section) {
-      section = document.createElement("section");
-      section.className = "md-footnotes";
-      section.innerHTML = "<strong>Footnotes</strong><ol></ol>";
-      var trailing = preview.querySelector(".trailing-paragraph");
-      preview.insertBefore(section, trailing || null);
-    }
-    var list = section.querySelector("ol");
-    var item = document.createElement("li");
-    list.appendChild(item);
-    return item;
-  }
-
-  function updateVisualFootnoteDefinition(item, id, text) {
-    var body = text || "Footnote definition";
-    item.id = "fn-" + id;
-    item.setAttribute("data-md-footnote-id", id);
-    item.setAttribute("data-md-raw", encodeDataAttr(formatFootnoteDefinition(id, body)));
-    item.setAttribute("data-md-signature", encodeDataAttr(normalizeDefinitionBody(body)));
-    item.innerHTML = "<div class=\"footnote-body\">" +
-      renderFootnoteBody(body, state.lastParse.references || {}, state.lastParse.footnotes || {}) +
-      "</div>" + renderVisualFootnoteBackrefs(id);
-  }
-
-  function renderVisualFootnoteBackrefs(id) {
-    var refs = Array.prototype.map.call(preview.querySelectorAll("[data-md-footnote-ref=\"" + cssEscape(id) + "\"]"), function (ref, index) {
-      var anchor = ref.id || (index === 0 ? "fnref-" + id : "fnref-" + id + "-" + (index + 1));
-      return { index: index + 1, anchor: anchor };
-    });
-    return renderFootnoteBackrefs(id, { footnoteBackrefs: (function () {
-      var map = {};
-      map[id] = refs;
-      return map;
-    }()) });
+    var rendered = getRenderedFootnoteBodyMarkdown(definition);
+    var original = decodeDataAttr(definition.getAttribute("data-md-signature"));
+    var originalRendered = normalizeDefinitionBody(htmlToMarkdown(renderFootnoteBody(original,
+      state.lastParse.references || {}, state.lastParse.footnotes || {})));
+    return rendered === originalRendered ? original : rendered;
   }
 
   function handleVisualImageClick(event) {
@@ -9574,8 +9690,8 @@
       sourceAdapter: {
         read: function () { return input.value; },
         beforeEdit: function (reason) { flushHistory(reason + "-before"); rememberEditorSelection(); },
-        cancelPending: function () { window.clearTimeout(state.historyTimer); window.clearTimeout(state.saveTimer); },
-        flush: function () {}
+        cancelPending: function () { cancelSourceRefresh(); window.clearTimeout(state.historyTimer); window.clearTimeout(state.saveTimer); },
+        flush: function () { flushSourceRefresh(); }
       },
       onCommit: function (snapshot, reason) {
         if (reason === "composition") { updateAll(); scheduleSave(); flushHistory("composition"); }
@@ -9595,6 +9711,7 @@
   function flushEditorInput() {
     if (visualEditorCore) visualEditorCore.flush("boundary");
     if (sourceEditorCore) sourceEditorCore.flush("boundary");
+    flushSourceRefresh();
   }
 
   function finishVisualStructure(reason, target, offset) {
@@ -10065,17 +10182,13 @@
         return;
       }
       if (markdownFiles.length) {
-        readDroppedFileParts(supportedFiles, applyCombinedDroppedFileParts);
+        readDroppedFileParts(supportedFiles, function (parts) {
+          confirmDiscardChanges().then(function (ok) { if (ok) applyCombinedDroppedFileParts(parts); });
+        });
         return;
       }
       imageFiles.forEach(insertImageFile);
     };
-    if (markdownFiles.length) {
-      confirmDiscardChanges().then(function (ok) {
-        if (ok) proceedWithDrop();
-      });
-      return;
-    }
     proceedWithDrop();
   }
 
@@ -10087,7 +10200,11 @@
     return /^image\//.test(file && file.type);
   }
 
-  function applyDroppedMarkdown(text, fileName, associate) {
+  function applyDroppedMarkdown(text, fileName, associate, skipConfirm) {
+    if (!skipConfirm) return confirmDiscardChanges().then(function (ok) {
+      return ok ? applyDroppedMarkdown(text, fileName, associate, true) : false;
+    });
+    beginDocumentReplacement();
     input.value = String(text || "").replace(/\r\n?/g, "\n");
     docTitle.value = String(fileName || "Dropped file").replace(/\.(md|markdown|txt)$/i, "");
     updateAll();
@@ -10098,6 +10215,7 @@
       markDocumentPersisted(fileName || "", "");
     }
     clearNativeCurrentFile();
+    adoptCurrentDocument();
     flushHistory("drop");
   }
 
@@ -10131,11 +10249,13 @@
   function applyCombinedDroppedFileParts(parts) {
     parts = (parts || []).filter(function (part) { return part && part.fileName; });
     if (!parts.length) return false;
+    beginDocumentReplacement();
     input.value = createCombinedDroppedFilesMarkdown(parts);
     docTitle.value = "Dropped files";
     updateAll();
     markDocumentPersisted("Dropped files.md", "");
     clearNativeCurrentFile();
+    adoptCurrentDocument();
     flushHistory("drop");
     saveState.textContent = "Merged dropped files";
     return true;
@@ -10978,23 +11098,7 @@
   }
 
   function exportMarkdown() {
-    if (hasNativeBridge()) {
-      callNativeBridge("saveMarkdownAs", {
-        title: docTitle.value || "document",
-        markdown: input.value,
-        ext: (state.settings && state.settings.defaultExt) || ".md",
-      }).then(function (result) {
-        if (!result || result.canceled) return;
-        if (result.complete !== false) markDocumentPersisted(result.fileName || state.currentFileName, result.token || "");
-        saveState.textContent = result.complete === false ? "Markdown export incomplete" : "Exported Markdown";
-      }).catch(function (error) {
-        saveState.textContent = error.message || "Export failed";
-      });
-      return;
-    }
-    download(docTitle.value || "document", "md", input.value, "text/markdown");
-    markDocumentPersisted(state.currentFileName);
-    saveState.textContent = "Exported Markdown";
+    return persistDocument(true);
   }
 
   function exportHtml() {
@@ -11101,6 +11205,7 @@
   }
 
   function buildMarkdownToc() {
+    flushSourceRefresh();
     var parse = state.lastParse || parseMarkdown(input.value);
     var outline = ((parse && parse.outline) || []).filter(function (item) {
       return !/^table of contents$/i.test(String(item.text || "").trim());
@@ -11305,20 +11410,17 @@
       if (hasNativeBridge()) {
         return callNativeBridge("openBackup").then(function (result) {
           if (!result || result.canceled) return false;
-          return applyWorkspaceBackup(result.backup || result.text || "", result.fileName || "", { skipConfirm: true });
+          return applyWorkspaceBackup(result.backup || result.text || "", result.fileName || "", options);
         }).catch(function (error) {
           saveState.textContent = error.message || "Backup import failed";
           return false;
         });
       }
-      state.skipNextBackupConfirm = true;
+      state.skipNextBackupConfirm = Boolean(options.skipConfirm);
       backupInput.click();
       return Promise.resolve(null);
     };
-    if (options.skipConfirm) return perform();
-    return confirmDiscardChanges().then(function (ok) {
-      return ok ? perform() : false;
-    });
+    return perform();
   }
 
   function buildWorkspaceBackup() {
@@ -11349,13 +11451,16 @@
 
   function applyWorkspaceBackup(text, fileName, options) {
     options = options || {};
-    if (!options.skipConfirm && !confirmDiscardChanges("importing a workspace backup")) return false;
     var backup = parseWorkspaceBackup(text);
     if (!backup) {
       saveState.textContent = "Invalid backup";
       return false;
     }
+    if (!options.skipConfirm) return confirmDiscardChanges().then(function (ok) {
+      return ok ? applyWorkspaceBackup(text, fileName, { skipConfirm: true }) : false;
+    });
 
+    beginDocumentReplacement();
     input.value = backup.markdown;
     docTitle.value = backup.title;
     state.theme = backup.theme;
@@ -11372,6 +11477,7 @@
     state.lastPersistedSignature = documentSignature();
     state.history = [];
     state.historyIndex = -1;
+    adoptCurrentDocument();
     pushHistory("backup-import", true);
     updateDirtyState();
     saveNow();
@@ -11492,6 +11598,7 @@
   }
 
   function createExportPreviewClone(options) {
+    flushSourceRefresh();
     options = options || {};
     var renderedMath = Boolean(exportKatexCssText);
     var clone = preview.cloneNode(true);

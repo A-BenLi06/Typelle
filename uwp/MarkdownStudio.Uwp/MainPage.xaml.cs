@@ -97,6 +97,15 @@ namespace MarkdownStudio.Uwp
             }())";
 
         private StorageFile currentMarkdownFile;
+        private string currentMarkdownToken = string.Empty;
+        private int fileBindingGeneration;
+        private sealed class DocumentOpenRequest
+        {
+            public StorageFile File;
+            public string Token;
+            public TaskCompletionSource<bool> Completion = new TaskCompletionSource<bool>();
+        }
+        private readonly Dictionary<string, DocumentOpenRequest> documentOpenRequests = new Dictionary<string, DocumentOpenRequest>();
         private StorageFile pendingActivatedFile;
         private App.PendingSharedDocument pendingSharedDocument;
         private string pendingShareTitle;
@@ -214,6 +223,11 @@ namespace MarkdownStudio.Uwp
 
         private void OnEditorNavigationStarting(WebView sender, WebViewNavigationStartingEventArgs args)
         {
+            foreach (var request in documentOpenRequests.Values.ToArray()) request.Completion.TrySetResult(false);
+            documentOpenRequests.Clear();
+            fileBindingGeneration += 1;
+            currentMarkdownFile = null;
+            currentMarkdownToken = string.Empty;
             editorReady = false;
             StatusOverlay.Visibility = Visibility.Visible;
             StatusText.Text = "Opening " + (args.Uri == null ? "editor" : args.Uri.ToString());
@@ -313,11 +327,22 @@ namespace MarkdownStudio.Uwp
                         responsePayload = ClearRecentMarkdown();
                         break;
                     case "clearCurrentFile":
+                        fileBindingGeneration += 1;
                         currentMarkdownFile = null;
+                        currentMarkdownToken = string.Empty;
                         responsePayload = new JsonObject
                         {
                             ["cleared"] = JsonValue.CreateBooleanValue(true)
                         };
+                        break;
+                    case "completeDocumentOpen":
+                        responsePayload = CompleteDocumentOpen(GetString(payload, "requestId"), GetBoolean(payload, "accepted"));
+                        break;
+                    case "readDocumentOpen":
+                        responsePayload = await ReadDocumentOpenAsync(GetString(payload, "requestId"));
+                        break;
+                    case "bindMarkdownFile":
+                        responsePayload = await BindMarkdownFileAsync(GetString(payload, "token"), GetBoolean(payload, "accepted"));
                         break;
                     case "setWindowTitle":
                         responsePayload = SetWindowTitle(GetString(payload, "title"));
@@ -349,7 +374,7 @@ namespace MarkdownStudio.Uwp
                         responsePayload = await SaveMarkdownAsync(
                             GetString(payload, "title"),
                             GetString(payload, "markdown"),
-                            false);
+                            false, ".md", GetString(payload, "token"));
                         break;
                     case "saveMarkdownAs":
                         responsePayload = await SaveMarkdownAsync(
@@ -722,7 +747,6 @@ namespace MarkdownStudio.Uwp
             result["fileName"] = JsonValue.CreateStringValue(file.Name);
             result["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(file));
             result["token"] = JsonValue.CreateStringValue(AddToRecentFiles(file));
-            currentMarkdownFile = file;
             return result;
         }
 
@@ -736,28 +760,31 @@ namespace MarkdownStudio.Uwp
                 return result;
             }
 
-            var file = await StorageApplicationPermissions.MostRecentlyUsedList.GetFileAsync(token);
+            var file = token == currentMarkdownToken && currentMarkdownFile != null ? currentMarkdownFile :
+                await StorageApplicationPermissions.MostRecentlyUsedList.GetFileAsync(token);
             result["canceled"] = JsonValue.CreateBooleanValue(false);
             result["fileName"] = JsonValue.CreateStringValue(file.Name);
             result["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(file));
             result["token"] = JsonValue.CreateStringValue(AddToRecentFiles(file));
-            currentMarkdownFile = file;
             return result;
         }
 
         private async Task<JsonObject> ReloadCurrentMarkdownAsync()
         {
             var result = new JsonObject();
+            var file = currentMarkdownFile;
+            var token = currentMarkdownToken;
 
-            if (currentMarkdownFile == null)
+            if (file == null)
             {
                 result["available"] = JsonValue.CreateBooleanValue(false);
                 return result;
             }
 
             result["available"] = JsonValue.CreateBooleanValue(true);
-            result["fileName"] = JsonValue.CreateStringValue(currentMarkdownFile.Name);
-            result["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(currentMarkdownFile));
+            result["fileName"] = JsonValue.CreateStringValue(file.Name);
+            result["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(file));
+            result["token"] = JsonValue.CreateStringValue(token);
             return result;
         }
 
@@ -977,6 +1004,63 @@ namespace MarkdownStudio.Uwp
                 : name + ".md";
         }
 
+        private async Task<JsonObject> ReadDocumentOpenAsync(string requestId)
+        {
+            DocumentOpenRequest request;
+            if (!documentOpenRequests.TryGetValue(requestId, out request) || request.File == null)
+                throw new InvalidOperationException("No file belongs to this document open request.");
+            return new JsonObject { ["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(request.File)) };
+        }
+
+        private JsonObject CompleteDocumentOpen(string requestId, bool accepted)
+        {
+            DocumentOpenRequest request;
+            if (!documentOpenRequests.TryGetValue(requestId, out request)) throw new InvalidOperationException("Unknown document open request.");
+            documentOpenRequests.Remove(requestId);
+            if (accepted)
+            {
+                fileBindingGeneration += 1;
+                currentMarkdownFile = request.File;
+                currentMarkdownToken = request.Token;
+            }
+            request.Completion.TrySetResult(accepted);
+            return new JsonObject { ["accepted"] = JsonValue.CreateBooleanValue(accepted) };
+        }
+
+        private async Task<JsonObject> BindMarkdownFileAsync(string token, bool accepted)
+        {
+            if (!accepted) return new JsonObject();
+            var generation = ++fileBindingGeneration;
+            var file = string.IsNullOrEmpty(token) ? null : token == currentMarkdownToken ? currentMarkdownFile :
+                await StorageApplicationPermissions.MostRecentlyUsedList.GetFileAsync(token);
+            if (generation == fileBindingGeneration)
+            {
+                currentMarkdownFile = file;
+                currentMarkdownToken = token;
+            }
+            return new JsonObject { ["bound"] = JsonValue.CreateBooleanValue(generation == fileBindingGeneration) };
+        }
+
+        private async Task<bool> OfferDocumentAsync(StorageFile file, string fileName, string markdown, string token)
+        {
+            var requestId = Guid.NewGuid().ToString("N");
+            var request = new DocumentOpenRequest { File = file, Token = token };
+            documentOpenRequests.Add(requestId, request);
+            try
+            {
+                // InvokeScriptAsync cannot await a JavaScript Promise. Acceptance
+                // arrives through ScriptNotify after the editor's async dialog.
+                var script = "window.MarkdownStudioUwp.openFromNative(" +
+                    JsonValue.CreateStringValue(fileName).Stringify() + "," +
+                    JsonValue.CreateStringValue(markdown).Stringify() + "," +
+                    JsonValue.CreateStringValue(token).Stringify() + "," +
+                    JsonValue.CreateStringValue(requestId).Stringify() + "); 'pending';";
+                await EditorWebView.InvokeScriptAsync("eval", new[] { script });
+                return await request.Completion.Task;
+            }
+            finally { documentOpenRequests.Remove(requestId); }
+        }
+
         private async Task<string> LoadActivatedFileAsync()
         {
             var file = pendingActivatedFile;
@@ -989,23 +1073,17 @@ namespace MarkdownStudio.Uwp
             {
                 var markdown = await FileIO.ReadTextAsync(file);
                 var recentToken = AddToRecentFiles(file);
-                var script = "window.MarkdownStudioUwp && window.MarkdownStudioUwp.openFromNative(" +
-                    JsonValue.CreateStringValue(file.Name).Stringify() + "," +
-                    JsonValue.CreateStringValue(markdown).Stringify() + "," +
-                    JsonValue.CreateStringValue(recentToken).Stringify() + ");";
-                var openResult = await EditorWebView.InvokeScriptAsync("eval", new[] { script });
-                if (string.Equals(openResult, "false", StringComparison.OrdinalIgnoreCase))
+                if (!await OfferDocumentAsync(file, file.Name, markdown, recentToken))
                 {
+                    if (pendingActivatedFile == file) pendingActivatedFile = null;
                     return "File activation was canceled because the current document has unsaved changes.";
                 }
 
-                pendingActivatedFile = null;
-                currentMarkdownFile = file;
+                if (pendingActivatedFile == file) pendingActivatedFile = null;
                 return null;
             }
             catch (Exception ex)
             {
-                pendingActivatedFile = file;
                 return "Failed to open activated file '" + file.Name + "': " + ex.Message;
             }
         }
@@ -1022,33 +1100,30 @@ namespace MarkdownStudio.Uwp
             {
                 var fileName = string.IsNullOrWhiteSpace(document.FileName) ? "Shared document.md" : document.FileName;
                 var markdown = document.Markdown ?? string.Empty;
-                var script = "window.MarkdownStudioUwp && window.MarkdownStudioUwp.openFromNative(" +
-                    JsonValue.CreateStringValue(fileName).Stringify() + "," +
-                    JsonValue.CreateStringValue(markdown).Stringify() + "," +
-                    JsonValue.CreateStringValue(string.Empty).Stringify() + ");";
-                var openResult = await EditorWebView.InvokeScriptAsync("eval", new[] { script });
-                if (string.Equals(openResult, "false", StringComparison.OrdinalIgnoreCase))
+                if (!await OfferDocumentAsync(null, fileName, markdown, string.Empty))
                 {
+                    if (pendingSharedDocument == document) pendingSharedDocument = null;
                     return "Shared content was canceled because the current document has unsaved changes.";
                 }
 
-                pendingSharedDocument = null;
-                currentMarkdownFile = null;
+                if (pendingSharedDocument == document) pendingSharedDocument = null;
                 ShowStatus("Opened shared document");
                 return null;
             }
             catch (Exception ex)
             {
-                pendingSharedDocument = document;
                 return "Failed to open shared content: " + ex.Message;
             }
         }
 
-        private async Task<JsonObject> SaveMarkdownAsync(string title, string text, bool saveAs, string preferredExtension = ".md")
+        private async Task<JsonObject> SaveMarkdownAsync(string title, string text, bool saveAs, string preferredExtension = ".md", string token = null)
         {
-            if (!saveAs && currentMarkdownFile != null)
+            if (!saveAs)
             {
-                return await WriteTextToFileAsync(currentMarkdownFile, text);
+                var target = token == null || token == currentMarkdownToken ? currentMarkdownFile :
+                    (string.IsNullOrEmpty(token) ? null : await StorageApplicationPermissions.MostRecentlyUsedList.GetFileAsync(token));
+                if (target == null) throw new InvalidOperationException("No Markdown save target was supplied.");
+                return await WriteTextToFileAsync(target, text);
             }
 
             var extension = new[] { ".md", ".markdown", ".txt" }.Contains(preferredExtension) ? preferredExtension : ".md";
@@ -1061,22 +1136,22 @@ namespace MarkdownStudio.Uwp
                 return result;
             }
 
-            currentMarkdownFile = file;
             return await WriteTextToFileAsync(file, text);
         }
 
         private async Task<JsonObject> RevealCurrentFileAsync()
         {
             var result = new JsonObject();
+            var file = currentMarkdownFile;
 
-            if (currentMarkdownFile == null)
+            if (file == null)
             {
                 result["launched"] = JsonValue.CreateBooleanValue(false);
                 result["error"] = JsonValue.CreateStringValue("No current Markdown file is bound.");
                 return result;
             }
 
-            var parent = await currentMarkdownFile.GetParentAsync();
+            var parent = await file.GetParentAsync();
             if (parent == null)
             {
                 result["launched"] = JsonValue.CreateBooleanValue(false);
@@ -1086,7 +1161,7 @@ namespace MarkdownStudio.Uwp
 
             var launched = await Launcher.LaunchFolderAsync(parent);
             result["launched"] = JsonValue.CreateBooleanValue(launched);
-            result["fileName"] = JsonValue.CreateStringValue(currentMarkdownFile.Name);
+            result["fileName"] = JsonValue.CreateStringValue(file.Name);
             result["folderName"] = JsonValue.CreateStringValue(parent.Name);
             if (!launched)
             {
@@ -1231,6 +1306,8 @@ namespace MarkdownStudio.Uwp
             }
 
             result["ok"] = JsonValue.CreateBooleanValue(ok);
+            result["applied"] = JsonValue.CreateBooleanValue(true);
+            result["token"] = JsonValue.CreateStringValue(currentMarkdownToken);
             result["fileName"] = JsonValue.CreateStringValue(file.Name);
             result["markdown"] = JsonValue.CreateStringValue(savedText);
             result["complete"] = JsonValue.CreateBooleanValue(GetBoolean(writeResult, "complete"));
