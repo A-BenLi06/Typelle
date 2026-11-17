@@ -9,9 +9,9 @@ window.ZenMDRelease = {
   "packagePublisher": "CN=MarkdownStudio",
   "supportedWindows": "Windows 10 22H2",
   "supportUrl": "",
-  "sourceRevision": "87a27210f394b07a67c44417aac986e357d56693",
-  "sourceDirty": true,
-  "builtAt": "2026-11-17T06:14:28.179Z",
+  "sourceRevision": "02ad8ffe3a506917a8d484639bad14d5fab6180b",
+  "sourceDirty": false,
+  "builtAt": "2026-11-17T06:29:05.754Z",
   "resourceDigest": "f76cdabbd681d595f087cb4d5eea3ea7c5a508b8f7a5207bdc311e5b93173e35",
   "resources": {
     "THIRD_PARTY_NOTICES.md": "b825bbe723b013d56e17edc3981b5d2ce32222c29025f6f411858f0ddb3dae11",
