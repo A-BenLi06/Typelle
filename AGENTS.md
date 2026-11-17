@@ -9,6 +9,7 @@ The editor entry points are `index.html`, `app.js` and `styles.css`; the UWP hos
 - Implement correct behavior and address root causes. Keep project workflow requirements out of the product UI.
 - Commit each completed change batch as **A-BenLi06 <ben_li06@outlook.com>**, including the committer identity.
 - Record the changes, reasoning and checks in the root walkthrough with a timestamp and explicit UTC offset. `python tools/walkthrough.py add` provides machine-generated UTC timestamps and local offsets.
+- Public product versions start at `0.2.0` and automatically advance only the final component (`0.2.10` to `0.2.11`). Never carry into the middle component. Run `node tools/release-metadata.mjs --write` and `node tools/update-editor-version.mjs --write` before committing a completed product iteration. Changed product/build inputs advance the patch; unchanged rebuilds, provenance stamps and generated tokens do not. UWP package and assembly versions append a fixed `.0` internally.
 
 ## Working and validation
 

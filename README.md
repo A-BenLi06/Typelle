@@ -17,7 +17,7 @@ A recovery draft is stored in application data. It supplements the Markdown file
 
 ## Build and verify
 
-The native host is `uwp/MarkdownStudio.Uwp.sln`. Its existing package Name and Publisher are intentionally retained so a correctly signed higher-version ZenMD UWP package can update an existing installation without creating a separate app. Display branding and package versions come from `product.json`.
+The native host is `uwp/MarkdownStudio.Uwp.sln`. Its existing package Name and Publisher are intentionally retained so a correctly signed higher-version ZenMD UWP package can update an existing installation without creating a separate app. Display branding and the three-component public version come from `product.json`. Public versions start at `0.2.0`; each changed packaged-source iteration increments only the last component (`0.2.1`, `0.2.2`, …, `0.2.11`). The middle component stays `2`. UWP requires four numeric components, so the physical package and assembly version append `.0` (public `0.2.11` becomes package `0.2.11.0`).
 
 Read [UWP build environment](docs/uwp-build-environment.md) before building. Signing requires an explicitly configured publisher certificate. No private key or machine-specific certificate identity is committed.
 
@@ -26,13 +26,14 @@ node tools/release-metadata.mjs --write
 node tools/update-editor-version.mjs --write
 node tests/run-release-metadata.mjs
 node tests/run-uwp-build-plan.mjs
+node tests/run-distribution-version.mjs
 $env:SKIP_UWP_BUILD = '1'
 node tests/run-validation.mjs
 ```
 
-For a signed candidate, commit source changes first, regenerate metadata, select exactly the delivery architectures, remove the skip flag, and run `node tests/run-validation.mjs --release`. This is package validation, not stable release approval. Every selected architecture must build. The current machine has VS2015 UWP tools for x86/x64/ARM; ARM64 requires a compatible newer UWP workload. Architecture support is established by a successful build and device acceptance, not by a project configuration entry.
+`release-metadata.mjs --write` automatically advances the last public component when packaged source changes; repeated timestamp/revision stamping, rebuilds, and asset-token updates keep that version. Run it before committing a completed source iteration so its automatic version and native manifest changes are included. After the source commit, regenerate the clean-source metadata and resource tokens, select exactly the delivery architectures, remove the skip flag, and run `node tests/run-validation.mjs --release` for a signed candidate. This is package validation, not stable release approval. Every selected architecture must build. The current machine has VS2015 UWP tools for x86/x64/ARM; ARM64 requires a compatible newer UWP workload. Architecture support is established by a successful build and device acceptance, not by a project configuration entry.
 
-`release-metadata.json` and its browser companion carry the version, channel, source revision, working-change status, UTC build time, and source/resource hashes. Fresh per-run package output and byte-for-byte source checks prevent old bundles from entering a new distribution. A generated artifact manifest records ZIP/package hashes.
+`release-metadata.json` and its browser companion carry the public version, separate UWP package version, channel, source revision, working-change status, UTC build time, and source/resource hashes. Fresh per-run package output and byte-for-byte source checks prevent old bundles from entering a new distribution. A generated artifact manifest records ZIP/package hashes.
 
 ## Reuse and contribute
 

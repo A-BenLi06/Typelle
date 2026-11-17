@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import vm from 'node:vm';
 import childProcess from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readProduct, buildMetadata, verifyMetadata, sourceIdentity, verifyReleaseSource } from '../tools/release-metadata.mjs';
+import { readProduct, buildMetadata, verifyMetadata, sourceIdentity, verifyReleaseSource, toPackageVersion, nextProductVersion, selectIterationVersion, writeReleaseMetadata } from '../tools/release-metadata.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const product = readProduct(root);
@@ -16,7 +16,7 @@ const builtAt = '2026-11-17T00:00:00.000Z';
 const metadata = buildMetadata(product, resources, source, builtAt);
 assert.deepEqual(buildMetadata(product, resources, source, builtAt), metadata, 'Same inputs and timestamp produce the same release identity');
 assert.equal(metadata.version, product.version);
-assert.equal(metadata.packageVersion, product.version);
+assert.equal(metadata.packageVersion, toPackageVersion(product.version));
 assert.equal(metadata.productName, product.name);
 assert.equal(metadata.channel, product.channel);
 assert.deepEqual(verifyMetadata(metadata, product, resources), metadata);
@@ -33,7 +33,7 @@ assert.throws(() => verifyReleaseSource(metadata, { ...source, sourceRevision: '
 
 const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zenmd-release-config-'));
 try {
-  for (const bad of [{ ...product, version: '1.2.3' }, { ...product, version: '65536.0.0.0' }, { ...product, channel: 'nightly-unknown' }, { ...product, supportUrl: 'http://example.test/' }]) {
+  for (const bad of [{ ...product, version: '1.2.3.0' }, { ...product, version: '65536.0.0' }, { ...product, version: '0.02.1' }, { ...product, version: '0.2.-1' }, { ...product, version: '0.2.1.5' }, { ...product, channel: 'nightly-unknown' }, { ...product, supportUrl: 'http://example.test/' }]) {
     fs.writeFileSync(path.join(fixtureRoot, 'product.json'), JSON.stringify(bad));
     assert.throws(() => readProduct(fixtureRoot));
   }
@@ -63,6 +63,86 @@ try {
   fs.rmSync(resolvedFixture, { recursive: true, force: true });
 }
 
+assert.equal(toPackageVersion('0.2.0'), '0.2.0.0');
+assert.equal(toPackageVersion('0.2.11'), '0.2.11.0');
+assert.equal(nextProductVersion('0.2.9'), '0.2.10');
+assert.equal(nextProductVersion('0.2.10'), '0.2.11');
+assert.equal(nextProductVersion('0.2.99'), '0.2.100');
+assert.equal(nextProductVersion('1.7.999'), '1.7.1000', 'Keep the configured major/minor without hardcoding a version line');
+assert.throws(() => nextProductVersion('0.2.65535'), /cannot change the major or minor/);
+
+const versionFixture = fs.mkdtempSync(path.join(os.tmpdir(), 'product-iteration-'));
+try {
+  // A standalone temporary product exercises the actual read/generate/write
+  // path, including native manifest/assembly mapping, not a mirrored counter.
+  const fixtureProduct = { ...product, version: '0.2.0' };
+  fs.writeFileSync(path.join(versionFixture, 'product.json'), JSON.stringify(fixtureProduct, null, 2) + '\n');
+  for (const directory of ['shared/editor-core', 'vendor', 'tools', 'uwp/MarkdownStudio.Uwp/Assets', 'uwp/MarkdownStudio.Uwp/Properties']) fs.mkdirSync(path.join(versionFixture, directory), {recursive:true});
+  fs.copyFileSync(path.join(root, 'tools/release-metadata.mjs'), path.join(versionFixture, 'tools/release-metadata.mjs'));
+  const nativeFiles = ['Package.appxmanifest', 'Properties/AssemblyInfo.cs', 'MainPage.xaml', 'MainPage.xaml.cs', 'App.xaml.cs', 'App.xaml', 'MarkdownStudio.Uwp.csproj', 'project.json', 'Properties/Default.rd.xml'];
+  for (const file of nativeFiles) fs.copyFileSync(path.join(root, 'uwp/MarkdownStudio.Uwp', file), path.join(versionFixture, 'uwp/MarkdownStudio.Uwp', file));
+  fs.writeFileSync(path.join(versionFixture, 'app.js'), 'var example = 1;\n');
+  fs.writeFileSync(path.join(versionFixture, 'styles.css'), 'body { color: black; }\n');
+  fs.writeFileSync(path.join(versionFixture, 'index.html'), '<script src="./app.js?v=initial"></script>\n');
+  const generate = (timestamp = builtAt) => writeReleaseMetadata(versionFixture, {source, builtAt: timestamp});
+  let generated = generate();
+  assert.equal(generated.version, '0.2.0');
+  assert.equal(generated.packageVersion, '0.2.0.0');
+  const baseline = generated;
+  assert.equal(generate('2026-11-18T00:00:00.000Z').version, '0.2.0', 'A later build time is not another iteration');
+  fs.writeFileSync(path.join(versionFixture, 'index.html'), '<script src="./app.js?v=only-cache-token-changed"></script>\n');
+  assert.equal(generate().version, '0.2.0', 'Generated asset tokens do not bump');
+  fs.writeFileSync(path.join(versionFixture, 'README.md'), 'Unshipped documentation\n');
+  fs.writeFileSync(path.join(versionFixture, 'WALKTHROUGH.md'), 'Unshipped work log\n');
+  assert.equal(generate().version, '0.2.0', 'Unshipped docs and work logs do not bump');
+  fs.writeFileSync(path.join(versionFixture, 'app.js'), 'var example = 2;\n');
+  generated = generate();
+  assert.equal(generated.version, '0.2.1', 'One changed product payload advances exactly one patch');
+  assert.equal(generated.packageVersion, '0.2.1.0');
+  assert.equal(readProduct(versionFixture).version, '0.2.1');
+  assert.match(fs.readFileSync(path.join(versionFixture, 'uwp/MarkdownStudio.Uwp/Package.appxmanifest'), 'utf8'), /Version="0\.2\.1\.0"/);
+  assert.match(fs.readFileSync(path.join(versionFixture, 'uwp/MarkdownStudio.Uwp/Properties/AssemblyInfo.cs'), 'utf8'), /AssemblyVersion\("0\.2\.1\.0"\)/);
+  assert.equal(generate().version, '0.2.1', 'Repeated generation after bump is idempotent');
+  fs.appendFileSync(path.join(versionFixture, 'styles.css'), '\nbody { background: white; }\n');
+  assert.equal(generate().version, '0.2.2', 'The next distinct payload is the next patch');
+  fs.writeFileSync(path.join(versionFixture, 'uwp/MarkdownStudio.Uwp/Assets/probe.png'), Buffer.from([0, 1, 2, 3]));
+  assert.equal(generate().version, '0.2.3', 'Binary asset changes are iterations');
+  fs.appendFileSync(path.join(versionFixture, 'uwp/MarkdownStudio.Uwp/App.xaml'), '\n');
+  assert.equal(generate().version, '0.2.4', 'Native build inputs are part of the version fingerprint');
+  fs.appendFileSync(path.join(versionFixture, 'tools/release-metadata.mjs'), '\n// Changed release behavior\n');
+  assert.equal(generate().version, '0.2.5', 'Release generation inputs also define a product iteration');
+  fs.writeFileSync(path.join(versionFixture, 'product.json'), JSON.stringify({...fixtureProduct, version:'0.2.10'}, null, 2) + '\n');
+  assert.equal(generate().version, '0.2.10', 'An explicit version advance is not bumped twice');
+  fs.appendFileSync(path.join(versionFixture, 'app.js'), 'var nextExample = true;\n');
+  assert.equal(generate().version, '0.2.11');
+  assert.equal(generate().version, '0.2.11');
+  assert.equal(selectIterationVersion(fixtureProduct, {...baseline, version:'0.2.0.0'}, {'app.js':'changed'}), '0.2.0', 'Legacy four-part naming converts to the requested baseline');
+  assert.throws(() => selectIterationVersion({...fixtureProduct, version:'0.2.0'}, generated, resources), /backwards/);
+  const previousPath = path.join(versionFixture, 'release-metadata.json');
+  const saved = fs.readFileSync(previousPath, 'utf8');
+  const trackedPaths = ['product.json', 'uwp/MarkdownStudio.Uwp/Package.appxmanifest', 'uwp/MarkdownStudio.Uwp/Properties/AssemblyInfo.cs'];
+  const snapshot = () => trackedPaths.map(file => fs.readFileSync(path.join(versionFixture, file), 'utf8'));
+  const beforeMalformed = snapshot();
+  for (const malformed of ['{broken', 'null', '{}']) {
+    fs.writeFileSync(previousPath, malformed);
+    assert.throws(() => generate(), /Previous release metadata/);
+    assert.deepEqual(snapshot(), beforeMalformed, 'Malformed metadata never partially advances product/native versions');
+  }
+  fs.writeFileSync(previousPath, saved);
+  fs.writeFileSync(path.join(versionFixture, 'product.json'), JSON.stringify({...fixtureProduct,version:'0.2.65535'}, null, 2) + '\n');
+  assert.equal(generate().version, '0.2.65535');
+  const beforeOverflow = snapshot();
+  const metadataBeforeOverflow = fs.readFileSync(previousPath, 'utf8');
+  fs.appendFileSync(path.join(versionFixture, 'app.js'), 'var exhausted = true;\n');
+  assert.throws(() => generate(), /cannot change the major or minor/);
+  assert.deepEqual(snapshot(), beforeOverflow);
+  assert.equal(fs.readFileSync(previousPath, 'utf8'), metadataBeforeOverflow);
+} finally {
+  assert.equal(path.dirname(path.resolve(versionFixture)), path.resolve(os.tmpdir()));
+  assert.ok(path.basename(versionFixture).startsWith('product-iteration-'));
+  fs.rmSync(versionFixture, {recursive:true, force:true});
+}
+
 for (const name of ['highlight', 'katex', 'mermaid']) {
   const vendorRoot = path.join(root, 'vendor', name);
   const manifest = JSON.parse(fs.readFileSync(path.join(vendorRoot, 'manifest.json'), 'utf8'));
@@ -80,4 +160,4 @@ if (fs.existsSync(path.join(root, 'release-metadata.js'))) {
   vm.runInNewContext(fs.readFileSync(path.join(root, 'release-metadata.js'), 'utf8'), context);
   assert.deepEqual(JSON.parse(JSON.stringify(context.window.ZenMDRelease)), JSON.parse(fs.readFileSync(path.join(root, 'release-metadata.json'), 'utf8')));
 }
-console.log('PASS release identity: deterministic metadata, stale-resource rejection, product configuration, browser metadata, and dependency provenance.');
+console.log('PASS release identity: automatic patch-only iteration, three-part display/four-part package mapping, idempotent generation, migration/overflow/failure guards, deterministic metadata and dependency provenance.');

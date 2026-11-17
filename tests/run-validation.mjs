@@ -5,12 +5,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { assertBuildAvailability, discoverMsbuildCandidates, getBuildRequest, isRequestedPackageArtifact, requireSigningConfiguration, resolveBuildPlan } from "../tools/uwp-build-plan.mjs";
+import { toPackageVersion } from "../tools/release-metadata.mjs";
 
 const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const uwpProjectRoot = path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp");
 const arm64PreflightScript = path.join(workspaceRoot, "tools", "check-uwp-arm64-toolchain.ps1");
 const product = JSON.parse(fs.readFileSync(path.join(workspaceRoot, "product.json"), "utf8"));
 const productVersion = product.version;
+const packageVersion = toPackageVersion(productVersion);
 const releaseMetadataPath = path.join(workspaceRoot, "release-metadata.json");
 const releaseMetadata = () => JSON.parse(fs.readFileSync(releaseMetadataPath, "utf8"));
 const validationRunId = new Date().toISOString().replace(/[:.]/g, "-") + "-" + process.pid;
@@ -36,10 +38,17 @@ function runStep(label, command, args, environment = {}) {
   });
 }
 
+export function getPackageFolder(configuration, releaseProduct = product) {
+  const nativeVersion = toPackageVersion(releaseProduct.version);
+  return `${releaseProduct.packageIdentity}_${nativeVersion}${configuration === "Debug" ? "_Debug" : ""}_Test`;
+}
+
+export function getDistributionZipName(configuration, releaseProduct = product) {
+  return `${releaseProduct.distributionName}-${releaseProduct.version}-${releaseProduct.channel}-uwp-${configuration.toLowerCase()}`;
+}
+
 function archiveUwpPackage(configuration, platform, buildOutputRoot) {
-  const packageFolder = configuration === "Debug"
-    ? `${product.packageIdentity}_${productVersion}_Debug_Test`
-    : `${product.packageIdentity}_${productVersion}_Test`;
+  const packageFolder = getPackageFolder(configuration);
   const packageRoot = path.join(buildOutputRoot, packageFolder);
   const artifactRoot = path.join(workspaceRoot, "artifacts", `uwp-${configuration.toLowerCase()}`);
   fs.mkdirSync(artifactRoot, { recursive: true });
@@ -227,6 +236,7 @@ function writeArtifactMetadata(configuration, platforms) {
     release: releaseMetadata(),
     packageIdentity: product.packageIdentity,
     version: productVersion,
+    packageVersion,
     configuration,
     generatedAt: new Date().toISOString(),
     files: manifestEntries,
@@ -367,7 +377,7 @@ function renderVerificationGuide(configuration, platforms) {
   ].join("\n");
 }
 
-function renderReleaseNotes(configuration, packageEntries, platforms) {
+export function renderReleaseNotes(configuration, packageEntries, platforms) {
   const bundleEntries = packageEntries
     .filter((entry) => /\.appxbundle$/i.test(entry.path) && !/Dependencies\//i.test(entry.path))
     .sort((left, right) => comparePlatforms(
@@ -381,6 +391,7 @@ function renderReleaseNotes(configuration, packageEntries, platforms) {
     `# ${product.name} ${configuration} Build`,
     "",
     `Version: ${productVersion}`,
+    `UWP package version: ${packageVersion}`,
     `Channel: ${product.channel}`,
     `Source commit: ${releaseMetadata().sourceRevision}${releaseMetadata().sourceDirty ? " + working changes" : ""}`,
     `Build time (UTC): ${releaseMetadata().builtAt}`,
@@ -442,7 +453,7 @@ function renderReleaseNotes(configuration, packageEntries, platforms) {
   return lines.join("\n");
 }
 
-function renderInstallScript(configuration, platforms) {
+export function renderInstallScript(configuration, platforms) {
   const availablePlatforms = (platforms && platforms.length ? platforms : ["x86", "x64", "ARM"])
     .map((platform) => `'${platform}'`)
     .join(", ");
@@ -461,6 +472,8 @@ function renderInstallScript(configuration, platforms) {
     "Set-StrictMode -Version Latest",
     "$ErrorActionPreference = 'Stop'",
     "$scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path",
+    `$productVersion = '${productVersion}'`,
+    `$packageVersion = '${packageVersion}'`,
     `$availablePlatforms = @(${availablePlatforms})`,
     "",
     "function Test-IsAdministrator {",
@@ -494,7 +507,7 @@ function renderInstallScript(configuration, platforms) {
     "    [string]$Extension,",
     "    [string]$ResolvedPlatform",
     "  )",
-    "  $pattern = '_' + [regex]::Escape($ResolvedPlatform) + '(_Debug)?\\.' + [regex]::Escape($Extension) + '$'",
+    "  $pattern = '_' + [regex]::Escape($packageVersion) + '_' + [regex]::Escape($ResolvedPlatform) + '(_Debug)?\\.' + [regex]::Escape($Extension) + '$'",
     "  $matches = @(Get-ChildItem -LiteralPath $scriptRoot -File | Where-Object { $_.Name -match $pattern } | Sort-Object Name)",
     "  if ($matches.Count -eq 0) { throw \"Missing $Kind for platform $ResolvedPlatform in $scriptRoot.\" }",
     "  if ($matches.Count -gt 1) { throw \"Found multiple $Kind files for platform $ResolvedPlatform in $scriptRoot.\" }",
@@ -532,10 +545,11 @@ function renderInstallScript(configuration, platforms) {
     "",
     "function Test-ManifestHashes {",
     "  param([string[]]$FilePaths)",
-    "  if ($SkipHashCheck) { return }",
     "  $manifestPath = Join-Path $scriptRoot 'manifest.json'",
     "  if (-not (Test-Path -LiteralPath $manifestPath)) { throw 'Missing manifest.json; cannot verify package hashes before install.' }",
     "  $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json",
+    "  if ([string]$manifest.version -ne $productVersion -or [string]$manifest.packageVersion -ne $packageVersion) { throw 'Distribution manifest product/package version mismatch.' }",
+    "  if ($SkipHashCheck) { return }",
     "  foreach ($filePath in $FilePaths) {",
     "    $relativePath = Convert-ToManifestPath -FilePath $filePath",
     "    $entry = @($manifest.files | Where-Object { $_.path -eq $relativePath })",
@@ -574,7 +588,7 @@ function renderInstallScript(configuration, platforms) {
     "Test-ManifestHashes -FilePaths $filesToVerify",
     "",
     "if ($VerifyOnly) {",
-    "  Write-Host \"Verified ZenMD UWP $resolvedPlatform package without installing: $($bundle.Name)\"",
+    "  Write-Host \"Verified ZenMD UWP $productVersion ($resolvedPlatform, UWP package $packageVersion) without installing: $($bundle.Name)\"",
     "  Write-Host \"Verified certificate file: $($certificate.Name)\"",
     "  Write-Host \"Verified dependency packages: $($dependencies.Count)\"",
     "  return",
@@ -603,7 +617,7 @@ function renderInstallScript(configuration, platforms) {
     "if ($dependencies.Count -gt 0) { $addAppxParams.DependencyPath = $dependencies }",
     "if ($Force) { $addAppxParams.ForceApplicationShutdown = $true }",
     "Add-AppxPackage @addAppxParams",
-    "Write-Host \"Installed ZenMD UWP $resolvedPlatform package: $($bundle.Name)\"",
+    "Write-Host \"Installed ZenMD UWP $productVersion ($resolvedPlatform, UWP package $packageVersion): $($bundle.Name)\"",
     "",
   ].join("\n");
 }
@@ -833,7 +847,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   const manifest = appx.readEntryText("AppxManifest.xml");
   const architecture = { x86: "x86", x64: "x64", ARM: "arm", ARM64: "arm64" }[platform] || platform.toLowerCase();
   assertText(manifest, /Name="MarkdownStudio\.Uwp"/i, `${configuration}|${platform} package identity`);
-  assertText(manifest, new RegExp(`Version="${productVersion.replace(/\./g, "\\.")}"`, "i"), `${configuration}|${platform} package version`);
+  assertText(manifest, new RegExp(`Version="${escapeRegExp(packageVersion)}"`, "i"), `${configuration}|${platform} package version`);
   assertText(manifest, new RegExp(`ProcessorArchitecture="${architecture}"`, "i"), `${configuration}|${platform} package architecture`);
   assertText(manifest, new RegExp(`DisplayName="${escapeRegExp(product.name)}"`, "i"), `${configuration}|${platform} display name`);
   assertText(manifest, new RegExp(`Description="${escapeRegExp(product.description)}"`, "i"), `${configuration}|${platform} product description`);
@@ -916,7 +930,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /buildMenuBar/i, `${configuration}|${platform} packaged menu bar builder`);
   assertText(indexHtml, /id="visualCalloutFold"/i, `${configuration}|${platform} packaged visual callout fold control`);
   assertText(appJs, /window\.MarkdownStudioUwp/i, `${configuration}|${platform} packaged UWP bridge`);
-  assertText(appJs, /PRODUCT_VERSION = "0\.1\.0\.0"/i, `${configuration}|${platform} packaged version`);
+  const packagedRelease = JSON.parse(appx.readEntryText("www/release-metadata.json"));
+  if (packagedRelease.version !== productVersion || packagedRelease.packageVersion !== packageVersion) throw new Error(`${configuration}|${platform} packaged product/package version mismatch`);
+  assertText(appJs, /PRODUCT_VERSION = releaseInfo\.version/i, `${configuration}|${platform} packaged version from release metadata`);
   assertText(appJs, /DEFAULT_TITLE = "Welcome"/i, `${configuration}|${platform} packaged default title constant`);
   assertText(appJs, /Welcome to ZenMD UWP/i, `${configuration}|${platform} packaged welcome sample`);
   assertText(appJs, /countDocumentStats/i, `${configuration}|${platform} packaged CJK-aware document statistics`);
@@ -1185,6 +1201,7 @@ function verifyArtifactMetadata(configuration, expectedPlatforms) {
   if (!fs.existsSync(uninstallScriptPath)) throw new Error(`Missing ${configuration} Uninstall.ps1`);
 
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  if (manifest.version !== productVersion || manifest.packageVersion !== packageVersion) throw new Error(`${configuration} distribution product/package version mismatch`);
   const entries = Array.isArray(manifest.files) ? manifest.files : [];
   const paths = new Set(entries.map((entry) => entry.path));
 
@@ -1223,6 +1240,7 @@ function verifyArtifactMetadata(configuration, expectedPlatforms) {
   if (!releaseNotes.includes(`Version: ${productVersion}`)) {
     throw new Error(`${configuration} RELEASE.md does not identify the product version`);
   }
+  if (!releaseNotes.includes(`UWP package version: ${packageVersion}`)) throw new Error(`${configuration} RELEASE.md does not identify the UWP package version`);
   if (!/\.\\Install\.ps1 -VerifyOnly/i.test(releaseNotes)) {
     throw new Error(`${configuration} RELEASE.md does not include the no-install verification command`);
   }
@@ -1300,7 +1318,7 @@ function writeArtifactZip(configuration) {
   const artifactRoot = path.join(workspaceRoot, "artifacts", `uwp-${configuration.toLowerCase()}`);
   if (!fs.existsSync(artifactRoot)) return "";
 
-  const zipRootName = `${product.distributionName}-${productVersion}-${product.channel}-uwp-${configuration.toLowerCase()}`;
+  const zipRootName = getDistributionZipName(configuration);
   const zipPath = path.join(workspaceRoot, "artifacts", `${zipRootName}.zip`);
   const manifest = JSON.parse(fs.readFileSync(path.join(artifactRoot, "manifest.json"), "utf8"));
   const artifactFiles = manifest.files.map((entry) => path.join(artifactRoot, entry.path))
@@ -1383,6 +1401,7 @@ function writeDistributionManifest(zipPaths) {
     release: releaseMetadata(),
     packageIdentity: product.packageIdentity,
     version: productVersion,
+    packageVersion,
     generatedAt: new Date().toISOString(),
     files: entries,
   }, null, 2) + "\n", "utf8");
@@ -1419,6 +1438,7 @@ async function main() {
   if (request.preflightOnly) return;
   await runStep("Verify release metadata", process.execPath, [path.join(workspaceRoot, "tools", "release-metadata.mjs"), ...(request.release ? ["--release"] : [])]);
   await runStep("Verify release identity regressions", process.execPath, [path.join(workspaceRoot, "tests", "run-release-metadata.mjs")]);
+  await runStep("Verify public and UWP distribution versions", process.execPath, [path.join(workspaceRoot, "tests", "run-distribution-version.mjs")]);
   await runStep("Verify UWP build target policy", process.execPath, [path.join(workspaceRoot, "tests", "run-uwp-build-plan.mjs")]);
   await runStep("Verify acceptance harness failure detection", process.execPath, [path.join(workspaceRoot, "tests", "run-harness-regression.mjs")]);
   await runStep("Verify file lifecycle transactions", process.execPath, [path.join(workspaceRoot, "tests", "run-file-lifecycle.mjs")]);
@@ -1572,7 +1592,7 @@ function verifyUwpSourceFeatures() {
   assertText(app, /data:/i, "UWP share target image data URI Markdown");
 }
 
-main().catch((error) => {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((error) => {
   console.error(error && error.stack ? error.stack : error);
   process.exitCode = 1;
 });

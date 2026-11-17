@@ -2,7 +2,7 @@
 
 This Windows 10 UWP host packages the editor under `www/` and opens `ms-appx-web:///www/index.html` in the EdgeHTML WebView. It supplies native file pickers, transactional document saves, recent-file binding, attachment access, clipboard, sharing, external links, and printing.
 
-Build configuration and explicit signing setup are documented in [UWP build environment](../docs/uwp-build-environment.md). Product identity and versions come from `product.json`; generate `release-metadata.js`/JSON and editor asset tokens before compiling. The MSBuild project verifies these inputs before it builds.
+Build configuration and explicit signing setup are documented in [UWP build environment](../docs/uwp-build-environment.md). Product identity and the public three-component version come from `product.json`; physical package/assembly versions append `.0` (`0.2.11` → `0.2.11.0`). Automatic iteration increments only the final public component. Generate metadata before the completed-source commit to include any automatic version advance; generate `release-metadata.js`/JSON and editor asset tokens before compiling. The MSBuild project verifies these inputs before it builds.
 
 The public name is ZenMD UWP. `MarkdownStudio.Uwp` remains the native namespace, executable, and package identity to preserve update compatibility. Keep the existing publisher and use the matching signing identity. Changing the app family, publisher, or signing trust creates a migration problem and is not part of a display-name change.
 
