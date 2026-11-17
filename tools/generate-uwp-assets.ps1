@@ -4,6 +4,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+$product = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\product.json') -Raw | ConvertFrom-Json
 
 if (-not $AssetsRoot) {
   $projectRoot = Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")
@@ -90,7 +91,7 @@ function Draw-Mark {
     $fontSize = [Math]::Max(10, $Rect.Height * 0.46)
     $font = New-Font -Size $fontSize -Style ([System.Drawing.FontStyle]::Bold)
     try {
-      Draw-CenteredText -Graphics $Graphics -Text "M" -Font $font -Brush $textBrush -Rect $Rect
+      Draw-CenteredText -Graphics $Graphics -Text "Z" -Font $font -Brush $textBrush -Rect $Rect
     } finally {
       $font.Dispose()
     }
@@ -152,8 +153,8 @@ function Paint-Wide {
     $title = New-Font -Size 19 -Style ([System.Drawing.FontStyle]::Bold)
     $subtitle = New-Font -Size 12 -Style ([System.Drawing.FontStyle]::Regular)
     try {
-      $Graphics.DrawString("Typora", $title, $ink, 132, 42)
-      $Graphics.DrawString("Markdown Studio", $title, $ink, 132, 66)
+      $Graphics.DrawString($product.name, $title, $ink, 132, 42)
+      $Graphics.DrawString("Markdown writing", $title, $ink, 132, 66)
       $Graphics.DrawString("Local UWP editor", $subtitle, $muted, 134, 106)
       $Graphics.FillRectangle($accent, 134, 124, 86, 4)
     } finally {
@@ -183,7 +184,7 @@ function Paint-Splash {
     $subtitle = New-Font -Size 16 -Style ([System.Drawing.FontStyle]::Regular)
     $mono = New-Font -Size 13 -Style ([System.Drawing.FontStyle]::Regular) -Family "Consolas"
     try {
-      $Graphics.DrawString("Typora Markdown Studio", $title, $ink, 232, 96)
+      $Graphics.DrawString($product.name, $title, $ink, 232, 96)
       $Graphics.DrawString("A focused UWP Markdown editor", $subtitle, $muted, 236, 140)
       $Graphics.FillRectangle($accent, 238, 170, 132, 5)
       $Graphics.DrawLine($line, 238, 202, 520, 202)

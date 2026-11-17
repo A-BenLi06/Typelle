@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Typora Markdown Studio - styles
+   ZenMD UWP - styles
    Design paradigm follows the published Typora github.css reference:
    white page, #333 text, Open Sans, 1.6 line height, centered 860px column,
    #4183c4 links, #eee H1/H2 underlines, #dfe2e5 quote/table rules,
@@ -2565,6 +2565,34 @@ code.inline-math.inline-math-rendered .katex {
 input[type="range"] {
   accent-color: var(--accent);
 }
+
+#userGuideModal,
+#aboutModal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.user-guide-panel,
+.about-panel {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.user-guide-panel {
+  width: 720px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.user-guide-panel h2 { margin: 0; font-size: 20px; }
+.user-guide-content { line-height: 1.65; }
+.user-guide-content h3 { margin: 22px 0 8px; font-size: 17px; }
+.user-guide-content p { margin: 8px 0; }
+#aboutDiagnostics { margin-top: 16px; }
+#aboutDiagnostics dd { overflow-wrap: break-word; word-wrap: break-word; }
 
 .about-panel {
   display: grid;

@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Typora Markdown Studio</title>
+    <title>ZenMD UWP</title>
     <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
-    <link rel="stylesheet" href="./styles.css?v=6045cf86191da696da6b5927" />
+    <link rel="stylesheet" href="./styles.css?v=6ec9a990c7914b4c36ce8ff8" />
   </head>
   <body>
     <div class="app-shell" data-theme="light" data-mode="write" data-focus="off" data-ui="typora">
@@ -335,7 +335,7 @@
         <span id="charCount">0 chars</span>
         <span id="readTime">0 min</span>
         <span id="cursorState">Ln 1, Col 1</span>
-        <span id="saveState">Saved</span>
+        <span id="saveState" role="status" aria-live="polite">Ready</span>
       </footer>
     </div>
 
@@ -421,11 +421,11 @@
             <label class="settings-row">
               <span>当拖入文件夹时</span>
               <select id="settingsDropFolder" aria-label="拖入文件夹时" disabled>
-                <option>单文档模式（UWP 沙盒）</option>
+                <option>Single-document editing</option>
               </select>
               <output></output>
             </label>
-            <div class="settings-hint">文件树 / 文件库：本应用为单窗口单文档，无多文件侧栏（差异记录见 docs/typora-parity.md）。</div>
+            <div class="settings-hint">Open one document at a time. Use Recent documents to return to another file; save your changes before switching.</div>
           </div>
 
           <div class="prefs-page hidden" data-prefs-page="editor">
@@ -488,7 +488,7 @@
             <label class="settings-row">
               <span>拼写检查语言</span>
               <select id="settingsSpellLang" aria-label="拼写检查语言">
-                <option value="auto">自动检测语言</option>
+                <option value="auto">System language</option>
                 <option value="en">英语 (en)</option>
               </select>
               <output></output>
@@ -512,11 +512,11 @@
             <div class="settings-hint">插入图片时…</div>
             <label class="settings-check">
               <input id="settingsImgLocal" type="checkbox" checked />
-              <span>对本地位置的图片应用上述规则</span>
+              <span>Apply URL formatting to local images</span>
             </label>
             <label class="settings-check">
               <input id="settingsImgNetwork" type="checkbox" checked />
-              <span>对网络位置的图片应用上述规则</span>
+              <span>Apply URL formatting to web images</span>
             </label>
             <div class="settings-hint">图片语法偏好</div>
             <label class="settings-check">
@@ -524,14 +524,14 @@
               <span>优先使用相对路径</span>
             </label>
             <label class="settings-check">
-              <input id="settingsImgDotSlash" type="checkbox" disabled />
+              <input id="settingsImgDotSlash" type="checkbox" />
               <span>为相对路径添加 ./</span>
             </label>
             <label class="settings-check">
               <input id="settingsImgEscape" type="checkbox" checked />
               <span>插入时自动转义图片 URL</span>
             </label>
-            <div class="settings-hint">上传服务：UWP 沙盒内无外部上传服务（差异记录见 docs/typora-parity.md）。</div>
+            <div class="settings-hint">Saved documents can copy images to a sibling .assets folder. Windows may ask you to select the document folder. Unsaved documents and browser use embed images. Keep the .assets folder beside the Markdown file when moving it.</div>
           </div>
 
           <div class="prefs-page" data-prefs-page="markdown">
@@ -568,7 +568,7 @@
             <div class="settings-hint">Markdown 扩展语法</div>
             <label class="settings-check">
               <input id="settingsAutolink" type="checkbox" checked />
-              <span>自动识别链接 （例: https://typora.io）</span>
+              <span>自动识别链接 （例: https://example.com）</span>
             </label>
             <label class="settings-check">
               <input id="settingsInlineMath" type="checkbox" checked />
@@ -721,14 +721,14 @@
               <div class="export-format-item">PDF（打印 / 导出 PDF，Ctrl+P）</div>
               <div class="export-format-item">HTML（含样式）</div>
               <div class="export-format-item">HTML (without Styles)</div>
-              <div class="export-format-item">Word (.docx)</div>
+              <div class="export-format-item">Word-compatible HTML (.doc)</div>
             </div>
-            <div class="settings-hint">默认的导出文件夹</div>
+            <div class="settings-hint">Export location</div>
             <label class="settings-row">
-              <span>默认的导出文件夹</span>
+              <span>Starting folder</span>
               <select id="settingsExportDirMode" aria-label="默认的导出文件夹">
-                <option value="auto">自动（与文档同目录）</option>
-                <option value="docs">文档库</option>
+                <option value="auto">Choose in the save dialog</option>
+                <option value="docs">Start in Documents</option>
               </select>
               <output></output>
             </label>
@@ -737,7 +737,7 @@
               <input id="settingsExportReveal" type="checkbox" />
               <span>打开导出文件所在目录</span>
             </label>
-            <div class="settings-hint">Pandoc：本应用直接生成 HTML/Word，不经 Pandoc（差异记录见 docs/typora-parity.md）。</div>
+            <div class="settings-hint">For sharing, export HTML or print to PDF. Word-compatible export contains HTML in a .doc file; it is not a native .docx document. Check layout and equations in the receiving app.</div>
           </div>
 
           <div class="prefs-page hidden" data-prefs-page="appearance">
@@ -827,7 +827,7 @@
               </select>
               <output></output>
             </label>
-            <div class="settings-hint">窗口样式 / 主题文件夹：UWP 单一窗口样式（差异记录见 docs/typora-parity.md）。</div>
+            <div class="settings-hint">Choose a built-in theme above. Your document content remains the same across themes.</div>
             <label class="settings-check">
               <input id="settingsShowPanels" type="checkbox" />
               <span>默认显示侧边栏（大纲）</span>
@@ -849,7 +849,7 @@
               <input id="settingsDebug" type="checkbox" />
               <span>开启调试模式（Ctrl+Alt+Shift+T 运行文件自检）</span>
             </label>
-            <div class="settings-hint">更新 / 许可证 / 匿名数据 / 对话框重置：本应用为本地 UWP 应用，无更新与遥测服务，页面内对话框不记忆"不再提示"状态（差异记录见 docs/typora-parity.md）。</div>
+            <div class="settings-hint">ZenMD works offline and does not send telemetry. Install updates from your original distribution source. Save your document and export a document backup before updating or resetting application data. Open Help for recovery and support.</div>
           </div>
         </div>
       </div>
@@ -872,10 +872,11 @@
           <button id="aboutCloseBtn" type="button" title="Close about">Close</button>
         </div>
         <div class="about-hero">
-          <div class="brand-mark about-mark" aria-hidden="true">M</div>
+          <div class="brand-mark about-mark" aria-hidden="true">Z</div>
           <div>
-            <h2>Typora Markdown Studio</h2>
-            <p>UWP Markdown editor</p>
+            <h2>ZenMD UWP</h2>
+            <p>Independent offline Markdown writing for Windows.</p>
+            <p>Not affiliated with Typora or Obsidian.</p>
           </div>
         </div>
         <dl class="about-grid">
@@ -883,10 +884,22 @@
             <dt>Version</dt>
             <dd id="aboutVersion"></dd>
           </div>
+          <div><dt>Channel</dt><dd id="aboutChannel"></dd></div>
+        </dl>
+        <div class="settings-actions">
+          <button id="aboutGuideBtn" type="button">User guide</button>
+          <button id="aboutSupportBtn" type="button">Save support report…</button>
+          <button id="aboutContactBtn" class="hidden" type="button">Contact support</button>
+          <button id="aboutDiagnosticsBtn" type="button" aria-expanded="false" aria-controls="aboutDiagnostics">Diagnostics</button>
+        </div>
+        <div id="aboutDiagnostics" class="hidden">
+        <dl class="about-grid">
           <div>
             <dt>Build</dt>
             <dd id="aboutBuild"></dd>
           </div>
+          <div><dt>Source revision</dt><dd id="aboutRevision"></dd></div>
+          <div><dt>Resources</dt><dd id="aboutResources"></dd></div>
           <div>
             <dt>Runtime</dt>
             <dd id="aboutRuntime"></dd>
@@ -912,6 +925,35 @@
             <dd id="aboutBridge"></dd>
           </div>
         </dl>
+        </div>
+      </div>
+    </div>
+
+    <div id="userGuideModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="userGuideTitle">
+      <div class="modal-panel user-guide-panel">
+        <div class="settings-header">
+          <h2 id="userGuideTitle">Using ZenMD UWP</h2>
+          <button id="userGuideCloseBtn" type="button">Close</button>
+        </div>
+        <div class="user-guide-content">
+          <h3>Write and save</h3>
+          <p>Open a Markdown file or start a new document. Use Ctrl+S to save, or Ctrl+Shift+S to save a copy elsewhere. ZenMD edits one document at a time. A change marker in the title means the file still has unsaved changes.</p>
+          <p>Local draft recovery protects your latest editing session on this device. It is separate from saving the Markdown file. In a browser, saving starts a download; confirm the download finished before closing the page.</p>
+          <h3>Keep images with your document</h3>
+          <p>Pasted and dropped images are embedded by default, so their bytes travel with the Markdown file. With relative paths enabled, saved Windows documents can copy images into a sibling .assets folder. Move that folder together with your .md file.</p>
+          <p>For an existing document with local image links, choose Help → Allow document image folder and select its folder. Save As embeds available local images in the new Markdown copy. Missing or inaccessible images must be resolved before a portable export can complete. Web image links need network access.</p>
+          <p>When Save As converts local image links to embedded bytes, undo history starts in the portable copy after the save succeeds. The original file stays in its previous location. Canceled or failed saves keep your current editing history.</p>
+          <h3>Share a finished document</h3>
+          <p>Export HTML for a styled document, or use Print / PDF and select a Windows PDF printer. Local images are included in portable exports. Linked web images still depend on their original server. Word-compatible HTML (.doc) is a compatibility option; verify its layout and equations in the receiving Word application.</p>
+          <h3>Recover your work</h3>
+          <p>Use File → Export document backup to save the current document and settings to a JSON file outside the app. Restore it with Import document backup, then save the restored document as Markdown. A document backup is not a backup of other files or folders.</p>
+          <p>Keep separate copies of important Markdown files and their asset folders. Application reset or uninstall can remove local drafts and recent-file permissions. If saving fails, keep the document open, retry Save As to a writable location, and export a document backup.</p>
+          <h3>Update and get support</h3>
+          <p>Get updates from the source that supplied your installation. Save your files and a document backup before an update. Updating an installation with the same package identity preserves local app data; uninstalling or resetting the app does not.</p>
+          <p>Choose Help → Save support report, then contact your distribution source with that report, the steps to reproduce, and any error message. The report includes build and runtime details; document text, names, paths, and recent-file tokens are excluded. Share a separate sample document only when you choose to.</p>
+          <h3>Supported scope</h3>
+          <p>ZenMD is an independent single-document Markdown editor for Windows 10. It does not manage a knowledge vault. Interface labels currently include Chinese and English; spellcheck uses your chosen document language and the dictionaries available on Windows. Preview releases have the channel shown in About.</p>
+        </div>
       </div>
     </div>
 
@@ -930,6 +972,7 @@
     <script src="./vendor/katex/katex.min.js"></script>
     <script src="./shared/editor-core/code-language-catalog.js?v=ea8f236786f01c7355549cac"></script>
     <script src="./shared/editor-core/editor-core.js?v=6145925d9f41ce7b3909729b"></script>
-    <script src="./app.js?v=c9071e1b88024c3ef6dd2b59"></script>
+    <script src="./release-metadata.js?v=5dc8e6149b45d53b92ba9402"></script>
+    <script src="./app.js?v=b689561dca988e1d3aff94e8"></script>
   </body>
 </html>

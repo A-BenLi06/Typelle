@@ -4,10 +4,12 @@
   installWebViewCompatibility();
 
   var STORAGE_KEY = "typora-markdown-studio:v1";
-  var PRODUCT_NAME = "Typora Markdown Studio";
-  var PRODUCT_VERSION = "0.1.0.0";
-  var PRODUCT_BUILD_DATE = "2026-07-01";
+  var releaseInfo = window.ZenMDRelease || {};
+  var PRODUCT_NAME = releaseInfo.productName || "ZenMD UWP";
+  var PRODUCT_VERSION = releaseInfo.version || "Development";
+  var PRODUCT_BUILD_DATE = releaseInfo.builtAt || "Unstamped development build";
   var PRODUCT_PACKAGE_TARGET = "Windows.Universal 10.0.10240+";
+  var modalFrames = [];
   var AUTO_SAVE_DELAY = 450;
   var SOURCE_REFRESH_DELAY = 100;
   var SOURCE_REFRESH_MAX_DELAY = 400;
@@ -16,6 +18,8 @@
   var visualInputPending = false;
   var visualCompositionHtml = null;
   var visualSourceProjection = null;
+  var documentImageResources = Object.create(null);
+  var documentImageRequests = Object.create(null);
   var diagramRenderVersions = new WeakMap();
   var sourceEditorCore = null;
   var sourceRefreshTimer = null;
@@ -38,13 +42,13 @@
   var DEFAULT_MARKDOWN = [
     "---",
     "title: Welcome",
-    "author: Markdown Studio",
+    "author: ZenMD UWP",
     "tags: welcome, markdown, local",
     "---",
     "",
-    "# Welcome to Typora Markdown Studio",
+    "# Welcome to ZenMD UWP",
     "",
-    "Write Markdown on the left and shape the finished document in the live preview. Everything here is a local sample you can replace.",
+    "An independent, offline Markdown writing app for Windows. Replace this sample with your own document. Open Help > User guide for saving, images, export, and recovery.",
     "",
     "> [!NOTE] Local-first editing",
     "> Write Markdown and watch it render as you type. Right-click any block for tables, code, and layout tools, or press Ctrl+K for every command.",
@@ -304,6 +308,7 @@
     documentEpoch: 0,
     saveQueue: Promise.resolve(),
     lastPersistedSignature: "",
+    requiresFileSave: false,
     lastBrowserWindowTitle: "",
     lastNativeWindowTitle: "",
     lastNativeTitleBarTheme: "",
@@ -350,14 +355,14 @@
     { id: "copyCurrentFilePath", group: "文件", label: "复制文件路径", shortcut: "", run: copyCurrentFilePath },
     { id: "exportHtml", group: "文件", label: "导出 HTML", shortcut: "", run: exportHtml },
     { id: "exportHtmlBare", group: "文件", label: "导出 HTML（无样式）", shortcut: "", run: exportHtmlBare },
-    { id: "exportWord", group: "文件", label: "导出 Word (.doc)", shortcut: "", run: exportWord },
+    { id: "exportWord", group: "文件", label: "Word-compatible HTML (.doc)", shortcut: "", run: exportWord },
     { id: "exportPlainText", group: "文件", label: "导出纯文本", shortcut: "", run: exportPlainText },
     { id: "copyMarkdown", group: "文件", label: "复制为 Markdown", shortcut: "", run: copyMarkdown },
     { id: "copyHtml", group: "文件", label: "复制为 HTML 代码", shortcut: "", run: copyHtml },
     { id: "copyPlainText", group: "文件", label: "复制为纯文本", shortcut: "", run: copyPlainText },
     { id: "shareDocument", group: "文件", label: "共享文档", shortcut: "", run: shareDocument },
-    { id: "exportWorkspaceBackup", group: "文件", label: "导出工作区备份", shortcut: "", run: exportWorkspaceBackup },
-    { id: "importWorkspaceBackup", group: "文件", label: "导入工作区备份", shortcut: "", run: importWorkspaceBackup },
+    { id: "exportWorkspaceBackup", group: "文件", label: "Export document backup…", shortcut: "", run: exportWorkspaceBackup },
+    { id: "importWorkspaceBackup", group: "文件", label: "Import document backup…", shortcut: "", run: importWorkspaceBackup },
     { id: "printDocument", group: "文件", label: "打印", shortcut: "Ctrl+P", run: printDocument },
     { id: "clearRecentFiles", group: "文件", label: "清除最近文件", shortcut: "", run: clearRecentDocuments },
     { id: "resetWorkspace", group: "文件", label: "重置本地工作区", shortcut: "", run: resetWorkspace },
@@ -423,6 +428,9 @@
     { id: "shortcuts", group: "帮助", label: "键盘快捷键", shortcut: "Ctrl+/", run: openShortcuts },
     { id: "focus", group: "视图", label: "专注模式", shortcut: "Ctrl+Shift+F", run: toggleFocus },
     { id: "settings", group: "文件", label: "偏好设置", shortcut: "Ctrl+,", run: openSettings },
+    { id: "userGuide", group: "帮助", label: "User guide", shortcut: "F1", run: openUserGuide },
+    { id: "authorizeDocumentImages", group: "帮助", label: "Allow document image folder…", shortcut: "", run: authorizeDocumentImages },
+    { id: "supportReport", group: "帮助", label: "Save support report…", shortcut: "", run: exportSupportReport },
     { id: "about", group: "帮助", label: "关于", shortcut: "", run: openAbout },
   ];
 
@@ -468,6 +476,10 @@
     focusSearch: focusSearch,
     promptGoToLine: promptGoToLine,
     buildHtmlExport: buildStandaloneHtmlExport,
+    preparePortableHtmlExport: preparePortableHtmlExport,
+    preparePortableMarkdown: preparePortableMarkdown,
+    insertImageFile: insertImageFile,
+    authorizeDocumentImages: authorizeDocumentImages,
     buildPlainTextExport: buildPlainTextExport,
     exportPlainText: exportPlainText,
     copyMarkdown: copyMarkdown,
@@ -505,6 +517,7 @@
     formatMarkdownImage: createMarkdownImage,
     pasteClipboard: applyClipboardPaste,
     debugRunFileSelfTest: debugRunFileSelfTest,
+    debugRunImageSelfTest: function () { return callNativeBridge("debugRunImageSelfTest", {}); },
     saveForSuspension: saveForSuspension,
   };
 
@@ -538,6 +551,7 @@
     { name: "themes", label: "主题", entries: [
       { theme: "github", label: "GitHub（日间）" }, { theme: "night", label: "Night（夜间）" }, { theme: "newsprint", label: "Newsprint（报纸）" }, { theme: "pixyll", label: "Pixyll（杂志）" }, null, { command: "toggleTheme" } ] },
     { name: "help", label: "帮助", entries: [
+      { command: "userGuide" }, { command: "authorizeDocumentImages" }, { command: "supportReport" },
       { command: "shortcuts" }, { command: "about", domId: "aboutBtn" } ] },
   ];
   var openMenuName = null;
@@ -806,29 +820,42 @@
   }
 
   function exportHtmlBare() {
-    saveExportText(docTitle.value || "document", buildStandaloneHtmlExport(true), ".html", "HTML without styles");
+    return preparePortableHtmlExport(true).then(function (html) {
+      return saveExportText(docTitle.value || "document", html, ".html", "HTML without styles");
+    }).catch(function (error) { saveState.textContent = error.message || "Export failed"; });
   }
 
   function exportWord() {
-    var html = buildStandaloneHtmlExport(false);
-    html = html.replace("<html lang=\"en\">", "<html xmlns:w=\"urn:schemas-microsoft-com:office:word\" lang=\"en\">");
-    saveExportText(docTitle.value || "document", html, ".doc", "Word document");
+    return confirmDialog("This export contains HTML in a .doc file, not a native Word document. Layout and equations can change in Word. Check the exported file in the receiving app before sharing.", "Export compatible HTML").then(function (accepted) {
+      if (!accepted) return;
+      return preparePortableHtmlExport(false).then(function (html) {
+        html = html.replace("<html ", "<html xmlns:w=\"urn:schemas-microsoft-com:office:word\" ");
+        return saveExportText(docTitle.value || "document", html, ".doc", "Word-compatible HTML");
+      });
+    }).catch(function (error) { saveState.textContent = error.message || "Export failed"; });
   }
 
   function saveExportText(title, text, ext, label) {
     if (hasNativeBridge()) {
-      callNativeBridge("saveExport", { title: title, text: text, ext: ext, label: label, inDocs: state.settings && state.settings.exportDirMode === "docs" }).then(function (result) {
-        if (!result || result.canceled) return;
+      return callNativeBridge("saveExport", { title: title, text: text, ext: ext, label: label, inDocs: state.settings && state.settings.exportDirMode === "docs" }).then(function (result) {
+        if (!result || result.canceled) return false;
+        if (result.complete !== true) {
+          saveState.textContent = "Export incomplete";
+          return false;
+        }
         saveState.textContent = "Exported";
         if (state.settings && state.settings.exportReveal) {
           callNativeBridge("revealLastExport").catch(function () { /* host may refuse */ });
         }
+        return true;
       }).catch(function (error) {
         saveState.textContent = error.message || "Export failed";
+        return false;
       });
-      return;
     }
     download(title, ext.replace(".", ""), text, ext === ".doc" ? "application/msword" : "text/html");
+    saveState.textContent = "Download started";
+    return Promise.resolve(false);
   }
 
   function applyLaunchOption() {
@@ -866,6 +893,10 @@
       state.storageDiagnostic = storageDiagnostic("migrated", "Migrated legacy welcome autosave");
     }
     input.value = hasStoredMarkdown ? storedMarkdown : DEFAULT_MARKDOWN;
+    Object.keys(stored.imageResources || {}).forEach(function (source) {
+      var data = stored.imageResources[source];
+      if (typeof data === "string" && /^data:image\//i.test(data)) documentImageResources[source] = data;
+    });
     docTitle.value = hasStoredTitle ? storedTitle : DEFAULT_TITLE;
     state.theme = normalizeStoredTheme(stored.theme);
     state.uiStyle = stored.uiStyle === "obsidian" ? "obsidian" : "typora";
@@ -883,6 +914,7 @@
     state.currentFileName = stored.fileName || "";
     state.nativeFileBound = false;
     state.lastPersistedSignature = migratedLegacyDefault ? documentSignature() : (stored.lastPersistedSignature || documentSignature());
+    state.requiresFileSave = Boolean(stored.requiresFileSave);
     state.recentDocuments = normalizeRecentDocuments(stored.recentDocuments);
     applyShellState();
     buildMenuBar();
@@ -1452,6 +1484,18 @@
       if (event.target === settingsModal) closeSettings();
     });
     document.getElementById("aboutCloseBtn").addEventListener("click", closeAbout);
+    document.getElementById("userGuideCloseBtn").addEventListener("click", closeUserGuide);
+    document.getElementById("aboutGuideBtn").addEventListener("click", openUserGuide);
+    document.getElementById("aboutSupportBtn").addEventListener("click", exportSupportReport);
+    document.getElementById("aboutContactBtn").addEventListener("click", function () { if (releaseInfo.supportUrl) openExternalLink(releaseInfo.supportUrl); });
+    document.getElementById("aboutDiagnosticsBtn").addEventListener("click", function () {
+      var expanded = this.getAttribute("aria-expanded") === "true";
+      this.setAttribute("aria-expanded", expanded ? "false" : "true");
+      document.getElementById("aboutDiagnostics").classList.toggle("hidden", expanded);
+    });
+    document.getElementById("userGuideModal").addEventListener("click", function (event) {
+      if (event.target === this) closeUserGuide();
+    });
     aboutModal.addEventListener("click", function (event) {
       if (event.target === aboutModal) closeAbout();
     });
@@ -1475,6 +1519,8 @@
       if (event.target === commandPalette) closeCommandPalette();
     });
     document.addEventListener("keydown", handleGlobalKeydown);
+    document.addEventListener("keydown", handleModalKeydown, true);
+    document.addEventListener("focusin", constrainModalFocus);
     window.addEventListener("beforeunload", handleBeforeUnload);
   }
 
@@ -1483,12 +1529,13 @@
       if (event.key === "Escape") {
         event.preventDefault();
         finishDialog(dialogCancelValue);
-      } else if (event.key === "Enter" && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+      } else if (event.key === "Enter" && event.target.tagName !== "BUTTON" && !event.ctrlKey && !event.altKey && !event.shiftKey) {
         event.preventDefault();
         finishDialog(dialogPrimaryValue);
       }
       return;
     }
+    if (modalFrames.length) return;
     if (!event.defaultPrevented && openMenuName && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
       var menu = menubarRoot && menubarRoot.querySelector('[data-menu="' + openMenuName + '"]');
@@ -1716,6 +1763,11 @@
     if (shortcutCaptureId !== null) return false;
     var mod = event.ctrlKey || event.metaKey;
     var key = String(event.key || "").toLowerCase();
+    if (!mod && !event.altKey && key === "f1") {
+      event.preventDefault();
+      openUserGuide();
+      return true;
+    }
     if (key === "f11") {
       event.preventDefault();
       toggleFullScreen();
@@ -2009,7 +2061,9 @@
       applyInlineContentMetrics();
       input.spellcheck = Boolean(state.settings.spellcheck);
       preview.setAttribute("spellcheck", state.settings.spellcheck ? "true" : "false");
-      input.setAttribute("lang", state.settings.spellLang === "en" ? "en" : "zh-CN");
+      var documentLanguage = getDocumentLanguage();
+      input.setAttribute("lang", documentLanguage);
+      preview.setAttribute("lang", documentLanguage);
       var zoom = clampNumber(state.settings.zoom, 50, 300, 100);
       document.body.style.zoom = String(zoom / 100);
       preview.classList.toggle("preserve-spaces", state.settings.spaces !== "collapse");
@@ -2025,6 +2079,13 @@
     });
     syncPreviewEditable();
     updateLineGutter();
+  }
+
+  function getDocumentLanguage() {
+    var selected = state.settings && state.settings.spellLang;
+    if (selected && selected !== "auto") return selected;
+    var languages = window.navigator.languages;
+    return (languages && languages[0]) || window.navigator.language || document.documentElement.lang || "und";
   }
 
   // EdgeHTML resolves var()-based font sizes and max-widths to invalid values
@@ -2118,6 +2179,7 @@
     if (state.sourceInlineCooldown && !preview.contains(state.sourceInlineCooldown.el)) {
       state.sourceInlineCooldown = null;
     }
+    hydrateDocumentImages().catch(function (error) { saveState.textContent = error.message || "Local images unavailable"; });
   }
 
   // KaTeX's stylesheet is cached at startup so self-contained HTML exports can
@@ -2619,7 +2681,7 @@
       emoji: settings.emoji !== false,
       copyMarkdown: settings.copyMarkdown === true,
       copyLine: settings.copyLine === true,
-      spellLang: ["auto", "en"].indexOf(settings.spellLang) !== -1 ? settings.spellLang : "auto",
+      spellLang: /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(settings.spellLang || "") ? settings.spellLang : "auto",
       launch: ["new", "reopen"].indexOf(settings.launch) !== -1 ? settings.launch : "new",
       outlineCollapse: settings.outlineCollapse !== false,
       defaultExt: [".md", ".markdown", ".txt"].indexOf(settings.defaultExt) !== -1 ? settings.defaultExt : ".md",
@@ -2710,6 +2772,12 @@
     settingsEmoji.checked = Boolean(state.settings.emoji);
     settingsCopyMarkdown.checked = Boolean(state.settings.copyMarkdown);
     settingsCopyLine.checked = Boolean(state.settings.copyLine);
+    if (state.settings.spellLang !== "auto" && !Array.prototype.some.call(settingsSpellLang.options, function (option) { return option.value === state.settings.spellLang; })) {
+      var languageOption = document.createElement("option");
+      languageOption.value = state.settings.spellLang;
+      languageOption.textContent = state.settings.spellLang;
+      settingsSpellLang.appendChild(languageOption);
+    }
     settingsSpellLang.value = state.settings.spellLang;
     settingsLaunch.value = state.settings.launch;
     settingsOutlineCollapse.checked = Boolean(state.settings.outlineCollapse);
@@ -2801,7 +2869,7 @@
 
   function openSettings() {
     updateSettingsControls();
-    settingsModal.classList.remove("hidden");
+    showManagedModal(settingsModal, prefsSearch);
     if (prefsSearch) {
       prefsSearch.value = "";
       applyPrefsSearch();
@@ -2810,7 +2878,7 @@
   }
 
   function closeSettings() {
-    settingsModal.classList.add("hidden");
+    hideManagedModal(settingsModal);
   }
 
   function getAboutInfo() {
@@ -2818,6 +2886,9 @@
     return {
       version: PRODUCT_VERSION,
       build: PRODUCT_BUILD_DATE,
+      channel: releaseInfo.channel || "development",
+      revision: releaseInfo.sourceRevision || "unavailable",
+      resources: releaseInfo.resourceDigest || "unavailable",
       runtime: getRuntimeLabel(),
       packageTarget: PRODUCT_PACKAGE_TARGET,
       currentFile: state.currentFileName || "Untitled document",
@@ -2830,7 +2901,11 @@
   function updateAboutDetails() {
     var info = getAboutInfo();
     aboutVersion.textContent = info.version;
+    document.getElementById("aboutContactBtn").classList.toggle("hidden", !releaseInfo.supportUrl);
     aboutBuild.textContent = info.build;
+    document.getElementById("aboutChannel").textContent = info.channel;
+    document.getElementById("aboutRevision").textContent = info.revision + (releaseInfo.sourceDirty ? " (modified source)" : "");
+    document.getElementById("aboutResources").textContent = info.resources;
     aboutRuntime.textContent = info.runtime;
     aboutPackage.textContent = info.packageTarget;
     aboutFile.textContent = info.currentFile;
@@ -2849,22 +2924,123 @@
 
   function openAbout() {
     updateAboutDetails();
-    aboutModal.classList.remove("hidden");
-    document.getElementById("aboutCloseBtn").focus();
+    showManagedModal(aboutModal, document.getElementById("aboutCloseBtn"));
   }
 
   function closeAbout() {
-    aboutModal.classList.add("hidden");
+    hideManagedModal(aboutModal);
   }
 
   function openShortcuts() {
     renderShortcutsList();
-    shortcutsModal.classList.remove("hidden");
-    document.getElementById("shortcutsCloseBtn").focus();
+    showManagedModal(shortcutsModal, document.getElementById("shortcutsCloseBtn"));
   }
 
   function closeShortcuts() {
-    shortcutsModal.classList.add("hidden");
+    shortcutCaptureId = null;
+    hideManagedModal(shortcutsModal);
+  }
+
+  function openUserGuide() {
+    showManagedModal(document.getElementById("userGuideModal"), document.getElementById("userGuideCloseBtn"));
+  }
+
+  function closeUserGuide() {
+    hideManagedModal(document.getElementById("userGuideModal"));
+  }
+
+  function exportSupportReport() {
+    var report = JSON.stringify({ product: PRODUCT_NAME, release: releaseInfo, runtime: getRuntimeLabel(),
+      packageTarget: PRODUCT_PACKAGE_TARGET, nativeBridge: hasNativeBridge(),
+      recovery: formatStorageDiagnostic(state.storageDiagnostic), documentLanguage: getDocumentLanguage(),
+      generatedAt: new Date().toISOString() }, null, 2);
+    // Deliberately omit document text, title, paths and recent-file access tokens.
+    if (hasNativeBridge()) {
+      callNativeBridge("saveExport", { title: "ZenMD-support-report", text: report, ext: ".json", label: "Support report" }).then(function (result) {
+        if (result && !result.canceled) saveState.textContent = result.complete === true ? "Support report saved" : "Report incomplete";
+      }).catch(function (error) { saveState.textContent = error.message || "Report export failed"; });
+    } else download("ZenMD-support-report", "json", report, "application/json");
+  }
+
+  function modalFocusables(modal) {
+    return Array.prototype.filter.call(modal.querySelectorAll("button, input, select, textarea, a[href], [tabindex], [contenteditable=true]"), function (element) {
+      return !element.disabled && element.tabIndex >= 0 && element.getClientRects().length && !element.closest(".hidden");
+    });
+  }
+
+  function updateModalAccessibility() {
+    var top = modalFrames.length ? modalFrames[modalFrames.length - 1].modal : null;
+    if (top) app.setAttribute("aria-hidden", "true");
+    else app.removeAttribute("aria-hidden");
+    modalFrames.forEach(function (frame, index) {
+      frame.modal.setAttribute("aria-hidden", frame.modal === top ? "false" : "true");
+      frame.modal.style.zIndex = String(1000 + index);
+    });
+  }
+
+  function showManagedModal(modal, initial) {
+    if (!modalFrames.some(function (frame) { return frame.modal === modal; })) {
+      var selection = window.getSelection();
+      var active = document.activeElement;
+      modalFrames.push({ modal: modal, active: active,
+        sourceSelection: active === input ? [input.selectionStart, input.selectionEnd, input.selectionDirection] : null,
+        range: active && preview.contains(active) && selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null });
+    }
+    modal.classList.remove("hidden");
+    modal.setAttribute("tabindex", "-1");
+    updateModalAccessibility();
+    (initial || modalFocusables(modal)[0] || modal).focus();
+  }
+
+  function hideManagedModal(modal) {
+    var index = -1;
+    modalFrames.forEach(function (frame, i) { if (frame.modal === modal) index = i; });
+    if (index < 0) return;
+    var wasTop = index === modalFrames.length - 1;
+    var frame = modalFrames.splice(index, 1)[0];
+    modal.classList.add("hidden");
+    modal.removeAttribute("aria-hidden");
+    modal.style.zIndex = "";
+    updateModalAccessibility();
+    if (!wasTop) return;
+    var top = modalFrames.length ? modalFrames[modalFrames.length - 1].modal : null;
+    var target = frame.active;
+    if (!target || !document.documentElement.contains(target) || target.closest(".hidden") || (top && !top.contains(target))) {
+      target = top ? (modalFocusables(top)[0] || top) : (state.mode === "write" ? preview : input);
+    }
+    target.focus();
+    if (frame.sourceSelection && target === input) input.setSelectionRange(frame.sourceSelection[0], frame.sourceSelection[1], frame.sourceSelection[2]);
+    if (frame.range && target === frame.active && document.documentElement.contains(frame.range.startContainer) && document.documentElement.contains(frame.range.endContainer)) {
+      var selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(frame.range);
+    }
+  }
+
+  function handleModalKeydown(event) {
+    if (!modalFrames.length || event.defaultPrevented) return;
+    var modal = modalFrames[modalFrames.length - 1].modal;
+    if (event.key === "Escape") {
+      if (shortcutCaptureId !== null) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (modal === dialogModal) finishDialog(dialogCancelValue);
+      else if (modal === shortcutsModal) closeShortcuts();
+      else hideManagedModal(modal);
+    } else if (event.key === "Tab") {
+      var controls = modalFocusables(modal);
+      var index = controls.indexOf(document.activeElement);
+      event.preventDefault();
+      event.stopPropagation();
+      if (!controls.length) modal.focus();
+      else controls[index < 0 ? (event.shiftKey ? controls.length - 1 : 0) : (index + (event.shiftKey ? -1 : 1) + controls.length) % controls.length].focus();
+    }
+  }
+
+  function constrainModalFocus(event) {
+    if (!modalFrames.length) return;
+    var modal = modalFrames[modalFrames.length - 1].modal;
+    if (!modal.contains(event.target)) (modalFocusables(modal)[0] || modal).focus();
   }
 
   function renderShortcutsList() {
@@ -2926,7 +3102,7 @@
   }
 
   function updateDirtyState() {
-    state.dirty = Boolean(state.lastPersistedSignature && documentSignature() !== state.lastPersistedSignature);
+    state.dirty = state.requiresFileSave || Boolean(state.lastPersistedSignature && documentSignature() !== state.lastPersistedSignature);
     app.setAttribute("data-dirty", state.dirty ? "true" : "false");
     docTitle.classList.toggle("is-dirty", state.dirty);
     saveState.classList.toggle("is-dirty", state.dirty);
@@ -2981,6 +3157,7 @@
   }
 
   function markDocumentPersisted(fileName, token, snapshot) {
+    state.requiresFileSave = false;
     if (fileName) {
       state.currentFileName = fileName;
       if (!snapshot || docTitle.value === snapshot.title) docTitle.value = fileName.replace(/\.(md|markdown|txt)$/i, "");
@@ -3028,18 +3205,19 @@
       if (options.input) {
         dialogInputWrap.classList.remove("hidden");
         dialogInput.value = options.inputValue || "";
-        window.setTimeout(function () { dialogInput.focus(); }, 30);
+        window.setTimeout(function () { if (dialogResolve && modalFrames.length && modalFrames[modalFrames.length - 1].modal === dialogModal) dialogInput.focus(); }, 30);
       } else {
         dialogInputWrap.classList.add("hidden");
       }
-      dialogModal.classList.remove("hidden");
+      dialogModal.setAttribute("aria-describedby", "dialogMessage");
+      showManagedModal(dialogModal, options.input ? dialogInput : dialogActions.querySelector("button"));
     });
   }
 
   function finishDialog(value) {
     var resolve = dialogResolve;
     dialogResolve = null;
-    dialogModal.classList.add("hidden");
+    hideManagedModal(dialogModal);
     if (resolve) resolve(value);
   }
 
@@ -3181,6 +3359,9 @@
     state.historyPending = false;
     state.referenceEdits = {};
     state.visualSelectionRange = null;
+    state.requiresFileSave = false;
+    documentImageResources = Object.create(null);
+    documentImageRequests = Object.create(null);
   }
 
   function adoptCurrentDocument() {
@@ -3277,6 +3458,7 @@
       if (name) docTitle.value = name.replace(/\.(md|markdown|txt)$/i, "");
       updateAll();
       markDocumentPersisted(name || "", options.token || "");
+      hydrateDocumentImages().catch(function (error) { saveState.textContent = error.message || "Local images unavailable"; });
       adoptCurrentDocument();
       flushHistory("import");
       return true;
@@ -3333,17 +3515,26 @@
   function persistDocument(saveAs) {
     saveNow();
     var snapshot = { epoch: state.documentEpoch, title: docTitle.value, markdown: markdownForSave(), token: state.nativeFileToken };
+    snapshot.originalMarkdown = snapshot.markdown;
+    snapshot.imageResources = documentImageResources;
     if (!hasNativeBridge()) {
-      download(snapshot.title || "document", "md", snapshot.markdown, "text/markdown");
-      saveState.textContent = "Download started";
-      return Promise.resolve(false);
+      return preparePortableMarkdown(snapshot.markdown).then(function (portable) {
+        if (snapshot.epoch !== state.documentEpoch) return false;
+        download(snapshot.title || "document", "md", portable, "text/markdown");
+        saveState.textContent = "Download started";
+        return false;
+      }).catch(function (error) { saveState.textContent = error.message || "Download failed"; return false; });
     }
     var operation = state.saveQueue.then(function () {
       if (snapshot.epoch !== state.documentEpoch) return false;
       var targetToken = state.nativeFileToken || snapshot.token;
-      return callNativeBridge(saveAs || !targetToken ? "saveMarkdownAs" : "saveMarkdown", {
+      return (saveAs || !targetToken || targetToken !== snapshot.token ? preparePortableMarkdown(snapshot.markdown, snapshot.token, snapshot.imageResources) : Promise.resolve(snapshot.markdown)).then(function (portable) {
+        if (snapshot.epoch !== state.documentEpoch) return null;
+        snapshot.markdown = portable;
+        return callNativeBridge(saveAs || !targetToken ? "saveMarkdownAs" : "saveMarkdown", {
         title: snapshot.title || "document", markdown: snapshot.markdown, token: targetToken,
         ext: (state.settings && state.settings.defaultExt) || ".md",
+        });
       }).then(function (result) {
         if (snapshot.epoch !== state.documentEpoch) return false;
         if (!result || result.canceled) return false;
@@ -3351,9 +3542,28 @@
           saveState.textContent = "Save incomplete";
           return false;
         }
+        if (snapshot.markdown !== snapshot.originalMarkdown) {
+          if (markdownForSave() !== snapshot.originalMarkdown && markdownForSave() !== snapshot.markdown) {
+            addRecentDocument(result.fileName || "document", result.token || "");
+            saveState.textContent = "Portable copy saved; newer edits remain in the original document";
+            return false;
+          }
+          input.value = snapshot.markdown.replace(/\r\n?/g, "\n");
+          documentImageResources = Object.create(null);
+          documentImageRequests = Object.create(null);
+          // The portable document has a new resource base. Undo records from
+          // its old folder cannot be replayed against the newly bound file.
+          window.clearTimeout(state.historyTimer);
+          state.history = [];
+          state.historyIndex = -1;
+          state.historyPending = false;
+          state.visualSelectionRange = null;
+          updateAll();
+          flushHistory("portable-save-as");
+        }
         markDocumentPersisted(result.fileName || state.currentFileName, result.token || targetToken, snapshot);
         return callNativeBridge("bindMarkdownFile", { accepted: true, token: state.nativeFileToken }).then(function () {
-          if (snapshot.epoch === state.documentEpoch) saveState.textContent = state.dirty ? "Saved snapshot; newer changes remain" : "Saved to file";
+          if (snapshot.epoch === state.documentEpoch) saveState.textContent = state.dirty ? "Saved snapshot; newer changes remain" : snapshot.markdown !== snapshot.originalMarkdown ? "Portable copy saved; undo history starts in this copy" : "Saved to file";
           return snapshot.epoch === state.documentEpoch;
         });
       });
@@ -3424,13 +3634,15 @@
         settingsVersion: 2,
         fileName: state.currentFileName,
         lastPersistedSignature: state.lastPersistedSignature,
+        requiresFileSave: state.requiresFileSave,
         recentDocuments: state.recentDocuments,
+        imageResources: documentImageResources,
       }));
       if (!state.storageDiagnostic || /^(empty|loaded|ready|unavailable|save-error)$/.test(state.storageDiagnostic.status)) {
         state.storageDiagnostic = storageDiagnostic("ready", "Autosave ready");
       }
       updateDirtyState();
-      saveState.textContent = state.dirty ? "Saved locally" : "Saved";
+      saveState.textContent = state.dirty ? "Draft stored locally; file not saved" : "Local draft up to date";
       return true;
     } catch (error) {
       state.storageDiagnostic = storageDiagnostic("save-error", "Autosave write failed");
@@ -5838,6 +6050,7 @@
     var command = commands.find(function (item) { return item.id === id; });
     if (command) {
       command.run();
+      if (modalFrames.length) return;
       if (state.mode === "write") {
         preview.focus();
       } else {
@@ -6533,15 +6746,15 @@
   }
 
   function openCommandPalette() {
-    commandPalette.classList.remove("hidden");
     commandSearch.value = "";
     state.commandIndex = 0;
     renderCommandList();
-    window.setTimeout(function () { commandSearch.focus(); }, 0);
+    showManagedModal(commandPalette, commandSearch);
+    window.setTimeout(function () { if (modalFrames.length && modalFrames[modalFrames.length - 1].modal === commandPalette) commandSearch.focus(); }, 0);
   }
 
   function closeCommandPalette() {
-    commandPalette.classList.add("hidden");
+    hideManagedModal(commandPalette);
   }
 
   function renderCommandList() {
@@ -6945,7 +7158,7 @@
       return { source: "$" + mathBody + "$", prefix: 1, suffix: 1 };
     }
     if (tag === "img") {
-      var src = el.getAttribute("src") || "";
+      var src = documentImageSource(el);
       var alt = el.getAttribute("alt") || "";
       var title = el.getAttribute("title") || "";
       return { source: "![" + alt + "](" + src + (title ? " \"" + title + "\"" : "") + ")", prefix: 2, suffix: 1 };
@@ -8484,7 +8697,7 @@
   function showVisualImagePopover(image) {
     state.visualImage = image;
     visualImageAlt.value = image.getAttribute("alt") || "";
-    visualImageSrc.value = image.getAttribute("src") || "";
+    visualImageSrc.value = documentImageSource(image);
     visualImageTitle.value = image.getAttribute("title") || "";
     positionVisualImagePopover(image);
     visualImagePopover.classList.remove("hidden");
@@ -8535,6 +8748,7 @@
     var src = visualImageSrc.value.trim();
     if (!src) return;
     image.setAttribute("src", src);
+    image.removeAttribute("data-md-image-source");
     image.setAttribute("alt", visualImageAlt.value.trim() || "image");
     var title = visualImageTitle.value.trim();
     if (title) {
@@ -10302,14 +10516,31 @@
   }
 
   function insertImageFile(file) {
-    // 图片插入偏好：开启时保留文件名引用（不内嵌 base64），
-    // 与 Typora 的"复制图片到文件夹→相对引用"行为对齐。
-    if (state.settings && state.settings.imageRefs) {
-      insertBlock(createMarkdownImage(file.name || "image", file.name || "image.png"));
-      return;
-    }
+    var epoch = state.documentEpoch;
+    var token = state.nativeFileToken;
     readImageFileDataUrl(file, function (url) {
-      insertBlock(createMarkdownImage(file.name || "image", url));
+      if (epoch !== state.documentEpoch || !url) return;
+      function insert(source) {
+        if (epoch !== state.documentEpoch) return;
+        // A Save As can finish while FileReader or the native image write is
+        // pending. The document is still ours, but the old relative path is
+        // no longer its asset base; preserve the image as embedded bytes.
+        if (token !== state.nativeFileToken) source = url;
+        if (isLocalDocumentImage(source)) documentImageResources[source] = url;
+        insertBlock(createMarkdownImage(file.name || "image", applyImageSrcRules(source)));
+      }
+      if (!(state.settings && state.settings.imageRefs) || !token || !hasNativeBridge()) { insert(url); return; }
+      function store() { return callNativeBridge("storeDocumentImage", { token: token, fileName: file.name || "image.png", dataUrl: url }); }
+      store().then(function (result) {
+        if (!result || !result.needsFolderAccess) return result;
+        return authorizeDocumentImages().then(function (authorized) { return authorized ? store() : null; });
+      }).then(function (result) {
+        if (result && result.complete === true && result.source) insert(result.source);
+        else if (!result || result.canceled || result.needsFolderAccess) {
+          insert(url);
+          saveState.textContent = "Image embedded; document folder access was not granted";
+        } else throw new Error("The image was not saved. Try embedding it instead.");
+      }).catch(function (error) { saveState.textContent = error.message || "Image insertion failed"; });
     });
   }
 
@@ -10318,7 +10549,157 @@
     reader.onload = function () {
       done(typeof reader.result === "string" ? reader.result : "");
     };
+    reader.onerror = function () { saveState.textContent = "The image could not be read. No image was inserted."; };
     reader.readAsDataURL(file);
+  }
+
+  function isLocalDocumentImage(source) {
+    return !!source && !/^(?:data:|https?:|blob:|#)/i.test(source);
+  }
+
+  function documentImageSource(image) {
+    return image.getAttribute("data-md-image-source") || image.getAttribute("src") || "";
+  }
+
+  function resolveDocumentImageResources(sources) {
+    var token = state.nativeFileToken, epoch = state.documentEpoch;
+    var missing = sources.filter(function (source) { return isLocalDocumentImage(source) && !documentImageResources[source]; });
+    if (!missing.length) return Promise.resolve(documentImageResources);
+    if (!token || !hasNativeBridge()) return Promise.resolve(documentImageResources);
+    var key = token + "\u0000" + missing.slice().sort().join("\u0000");
+    if (documentImageRequests[key]) return documentImageRequests[key];
+    var requests = documentImageRequests;
+    var request = callNativeBridge("resolveDocumentImages", { token: token, sources: missing }).then(function (result) {
+      if (epoch !== state.documentEpoch || token !== state.nativeFileToken) return Object.create(null);
+      Object.keys(result && result.resources || {}).forEach(function (source) {
+        var data = result.resources[source];
+        if (/^data:image\//i.test(data)) documentImageResources[source] = data;
+      });
+      if (result && Object.keys(result.resources || {}).length) saveNow();
+      if (result && result.needsFolderAccess) saveState.textContent = "Allow document image folder access to load local images";
+      else if (result && Object.keys(result.errors || {}).length) saveState.textContent = "Some local images are unavailable. Check their paths and document folder access.";
+      return documentImageResources;
+    });
+    requests[key] = request.then(function (resources) {
+      delete requests[key];
+      return resources;
+    }, function (error) {
+      delete requests[key];
+      throw error;
+    });
+    return requests[key];
+  }
+
+  function hydrateDocumentImages() {
+    var epoch = state.documentEpoch, token = state.nativeFileToken;
+    var images = Array.prototype.slice.call(preview.querySelectorAll("img"));
+    var sources = images.map(documentImageSource).filter(isLocalDocumentImage);
+    return resolveDocumentImageResources(sources).then(function (resources) {
+      if (epoch !== state.documentEpoch || token !== state.nativeFileToken) return resources;
+      images.forEach(function (image) {
+        var source = documentImageSource(image);
+        if (preview.contains(image) && resources[source]) {
+          image.setAttribute("data-md-image-source", source);
+          image.setAttribute("src", resources[source]);
+        }
+      });
+      return resources;
+    });
+  }
+
+  function authorizeDocumentImages() {
+    if (!hasNativeBridge() || !state.nativeFileToken) {
+      saveState.textContent = "Save the document in the Windows app before allowing its image folder";
+      return Promise.resolve(false);
+    }
+    var epoch = state.documentEpoch, token = state.nativeFileToken;
+    return callNativeBridge("authorizeDocumentImages", { token: token }).then(function (result) {
+      if (!result || result.canceled || !result.authorized || epoch !== state.documentEpoch || token !== state.nativeFileToken) return false;
+      documentImageRequests = Object.create(null);
+      documentImageResources = Object.create(null);
+      return hydrateDocumentImages().then(function () { return true; });
+    }).catch(function (error) { saveState.textContent = error.message || "Image folder access failed"; return false; });
+  }
+
+  function preparePortableHtmlExport(bare) {
+    flushEditorInput();
+    var epoch = state.documentEpoch, signature = documentSignature();
+    return hydrateDocumentImages().then(function () {
+      if (epoch !== state.documentEpoch || signature !== documentSignature()) throw new Error("The document changed while preparing export. Export again to include those changes.");
+      return buildStandaloneHtmlExport(bare);
+    });
+  }
+
+  function preparePortableMarkdown(markdown, token, knownResources) {
+    var parsed = parseMarkdown(markdown), container = document.createElement("div");
+    container.innerHTML = parsed.html;
+    var sources = Array.prototype.map.call(container.querySelectorAll("img"), documentImageSource).filter(isLocalDocumentImage);
+    var resourcePromise = token && token !== state.nativeFileToken && hasNativeBridge()
+      ? callNativeBridge("resolveDocumentImages", { token: token, sources: sources.filter(function (source) { return !(knownResources && knownResources[source]); }) }).then(function (result) {
+        var resources = Object.create(null);
+        Object.keys(knownResources || {}).forEach(function (source) { resources[source] = knownResources[source]; });
+        Object.keys(result && result.resources || {}).forEach(function (source) { resources[source] = result.resources[source]; });
+        return resources;
+      }) : resolveDocumentImageResources(sources);
+    return resourcePromise.then(function (resources) {
+      sources.forEach(function (source) {
+        if (!resources[source]) throw new Error("Cannot create a portable copy: local image " + source + " is unavailable. Allow its document folder or embed it first.");
+      });
+      if (!sources.length) return markdown;
+      // Only resource destinations change. Keep source spelling, fenced code,
+      // inline code, reference labels, and unrelated whitespace intact.
+      var newline = /\r\n/.test(markdown) ? "\r\n" : "\n";
+      var fence = null;
+      var output = markdown.replace(/\r\n?/g, "\n").split("\n").map(function (line) {
+        var content = line.replace(/^(?: {0,3}>[ \t]?)+/, "").replace(/^\s*(?:[-+*]|\d+[.)])\s+/, "");
+        if (fence) { if (isMarkdownFenceClose(content, fence)) fence = null; return line; }
+        var opening = parseMarkdownFenceStart(content);
+        if (opening) { fence = opening.marker; return line; }
+        var definition = parseMarkdownReferenceDefinition(line);
+        if (definition && resources[definition.href]) {
+          var offset = line.indexOf(":") + 1;
+          var payload = line.slice(offset);
+          var destination = /^\s*(<[^>]*>|\S+)/.exec(payload);
+          return destination ? line.slice(0, offset) + payload.slice(0, destination.index) + payload.slice(0, destination[0].length).replace(/\S[\s\S]*$/, resources[definition.href]) + payload.slice(destination[0].length) : line;
+        }
+        var result = "", cursor = 0;
+        while (cursor < line.length) {
+          if (line.charAt(cursor) === "`" && !isEscapedMarkdownPosition(line, cursor)) {
+            var length = countMarkdownBacktickRun(line, cursor), end = findMarkdownCodeSpanEnd(line, cursor + length, length);
+            if (end !== -1) { result += line.slice(cursor, end + length); cursor = end + length; continue; }
+          }
+          if (line.slice(cursor, cursor + 2) === "![" && !isEscapedMarkdownPosition(line, cursor)) {
+            var labelEnd = findMarkdownLinkLabelEnd(line, cursor + 2);
+            if (labelEnd !== -1 && line.charAt(labelEnd + 1) === "(") {
+              var payloadEnd = findMarkdownLinkPayloadEnd(line, labelEnd + 2);
+              if (payloadEnd !== -1) {
+                var payloadText = line.slice(labelEnd + 2, payloadEnd);
+                var image = parseMarkdownLinkPayload(escapeHtml(payloadText));
+                if (resources[image.destination]) {
+                  result += createMarkdownImage(unescapeMarkdownPunctuation(line.slice(cursor + 2, labelEnd)), resources[image.destination], image.title);
+                  cursor = payloadEnd + 1; continue;
+                }
+              }
+            }
+          }
+          if (line.slice(cursor, cursor + 3) === "![[" && !isEscapedMarkdownPosition(line, cursor)) {
+            var wikiEnd = line.indexOf("]]", cursor + 3);
+            var wiki = wikiEnd === -1 ? [] : line.slice(cursor + 3, wikiEnd).split("|");
+            if (resources[wiki[0]]) { result += createMarkdownImage(wiki[1] || wiki[0], resources[wiki[0]]); cursor = wikiEnd + 2; continue; }
+          }
+          result += line.charAt(cursor++);
+        }
+        return result;
+      }).join(newline);
+      var verified = document.createElement("div");
+      verified.innerHTML = parseMarkdown(output).html;
+      var unresolved = Array.prototype.some.call(verified.querySelectorAll("img"), function (image) { return isLocalDocumentImage(documentImageSource(image)); });
+      var originalCode = Array.prototype.map.call(container.querySelectorAll("pre,code"), function (node) { return node.textContent; });
+      var exportedCode = Array.prototype.map.call(verified.querySelectorAll("pre,code"), function (node) { return node.textContent; });
+      if (unresolved || JSON.stringify(originalCode) !== JSON.stringify(exportedCode))
+        throw new Error("This local image syntax cannot be copied safely. Replace it with a Markdown image or embed it before Save As.");
+      return output;
+    });
   }
 
   function applyImageSrcRules(src) {
@@ -10660,7 +11041,7 @@
       }
       if (tag === "img") {
         var imageAlt = node.getAttribute("alt") || "image";
-        var imageSrc = node.getAttribute("src") || "";
+        var imageSrc = documentImageSource(node);
         var imageTitle = node.getAttribute("title") || "";
         var imageRefId = node.getAttribute("data-md-reference-id") || "";
         var imageRefHref = node.getAttribute("data-md-reference-href") || "";
@@ -11102,9 +11483,9 @@
   }
 
   function exportHtml() {
-    var html = buildStandaloneHtmlExport();
+    return preparePortableHtmlExport().then(function (html) {
     if (hasNativeBridge()) {
-      callNativeBridge("saveHtml", {
+      return callNativeBridge("saveHtml", {
         title: docTitle.value || "document",
         html: html,
       }).then(function (result) {
@@ -11113,9 +11494,9 @@
       }).catch(function (error) {
         saveState.textContent = error.message || "Export failed";
       });
-      return;
     }
     download(docTitle.value || "document", "html", html, "text/html");
+    }).catch(function (error) { saveState.textContent = error.message || "HTML export failed"; return false; });
   }
 
   function exportPlainText() {
@@ -11141,7 +11522,11 @@
   }
 
   function copyHtml(options) {
-    var html = buildStandaloneHtmlExport();
+    return preparePortableHtmlExport().then(function (html) { return copyPreparedHtml(html, options); })
+      .catch(function (error) { saveState.textContent = error.message || "HTML copy failed"; return false; });
+  }
+
+  function copyPreparedHtml(html, options) {
     if (options && options.writeText) {
       return copyTextToClipboard(html, "Copied HTML", options.writeText);
     }
@@ -11169,7 +11554,9 @@
     var title = docTitle.value || "document";
     var markdown = input.value;
     var plainText = buildPlainTextExport();
-    var html = buildStandaloneHtmlExport();
+    return Promise.all([preparePortableMarkdown(markdown), preparePortableHtmlExport()]).then(function (prepared) {
+    markdown = prepared[0];
+    var html = prepared[1];
     if (hasNativeBridge()) {
       return callNativeBridge("shareDocument", {
         title: title,
@@ -11202,6 +11589,7 @@
       });
     }
     return copyTextToClipboard(markdown, "Share unavailable; copied Markdown");
+    }).catch(function (error) { saveState.textContent = error.message || "Share failed"; return false; });
   }
 
   function buildMarkdownToc() {
@@ -11384,8 +11772,12 @@
   }
 
   function exportWorkspaceBackup() {
-    var backup = buildWorkspaceBackup();
-    var name = (docTitle.value || "document") + "-workspace-backup";
+    flushEditorInput();
+    var snapshot = JSON.parse(buildWorkspaceBackup());
+    var name = (docTitle.value || "document") + "-document-backup";
+    return preparePortableMarkdown(snapshot.document.markdown).then(function (portable) {
+    snapshot.document.markdown = portable;
+    var backup = JSON.stringify(snapshot, null, 2);
     if (hasNativeBridge()) {
       return callNativeBridge("saveBackup", {
         title: name,
@@ -11402,6 +11794,7 @@
     download(name, "json", backup, "application/json");
     saveState.textContent = "Exported backup";
     return Promise.resolve(true);
+    }).catch(function (error) { saveState.textContent = error.message || "Backup export failed"; return false; });
   }
 
   function importWorkspaceBackup(options) {
@@ -11423,16 +11816,16 @@
     return perform();
   }
 
-  function buildWorkspaceBackup() {
+  function buildWorkspaceBackup(markdown) {
     return JSON.stringify({
       type: "typora-markdown-studio-backup",
       version: 1,
-      product: "Typora Markdown Studio",
+      product: PRODUCT_NAME,
       appVersion: PRODUCT_VERSION,
       exportedAt: new Date().toISOString(),
       document: {
         title: docTitle.value || DEFAULT_TITLE,
-        markdown: input.value,
+        markdown: typeof markdown === "string" ? markdown : input.value,
         fileName: state.currentFileName || "",
       },
       workspace: {
@@ -11470,6 +11863,7 @@
     state.settings = backup.settings;
     state.currentFileName = "";
     state.recentDocuments = backup.recentDocuments;
+    state.requiresFileSave = true;
     clearNativeCurrentFile();
     applyShellState();
     updateSettingsControls();
@@ -11513,7 +11907,7 @@
     if (bare) {
       return [
         "<!doctype html>",
-        "<html lang=\"en\">",
+        "<html lang=\"" + escapeAttr(getDocumentLanguage()) + "\">",
         "<head>",
         "<meta charset=\"utf-8\" />",
         "<title>" + escapeHtml(title) + "</title>",
@@ -11533,11 +11927,11 @@
     }
     return [
       "<!doctype html>",
-      "<html lang=\"en\">",
+      "<html lang=\"" + escapeAttr(getDocumentLanguage()) + "\">",
       "<head>",
       "<meta charset=\"utf-8\" />",
       "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />",
-      "<meta name=\"generator\" content=\"Typora Markdown Studio " + escapeAttr(PRODUCT_VERSION) + "\" />",
+      "<meta name=\"generator\" content=\"" + escapeAttr(PRODUCT_NAME + " " + PRODUCT_VERSION) + "\" />",
       "<title>" + escapeHtml(title) + "</title>",
       "<style>",
       styles.join("\n"),
@@ -11556,6 +11950,12 @@
   }
 
   function getExportBodyHtml() {
+    Array.prototype.forEach.call(preview.querySelectorAll("img"), function (image) {
+      var source = documentImageSource(image);
+      if (isLocalDocumentImage(source) && !documentImageResources[source]) {
+        throw new Error("Cannot export an unavailable local image: " + source + ". Allow the document image folder or embed the image first.");
+      }
+    });
     var bodyNode = createExportPreviewClone({ disableChecks: true });
     if (state.settings && state.settings.breakExport === "collapse") {
       bodyNode.querySelectorAll("br[data-md-soft-break]").forEach(function (br) {
@@ -11602,6 +12002,10 @@
     options = options || {};
     var renderedMath = Boolean(exportKatexCssText);
     var clone = preview.cloneNode(true);
+    Array.prototype.forEach.call(clone.querySelectorAll("img"), function (image) {
+      var source = documentImageSource(image);
+      if (documentImageResources[source]) image.setAttribute("src", documentImageResources[source]);
+    });
     if (renderedMath) {
       clone.querySelectorAll(".md-math.math-rendered > pre, .md-diagram.diagram-rendered > pre").forEach(function (node) {
         node.remove();

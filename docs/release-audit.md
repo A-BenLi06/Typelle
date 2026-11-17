@@ -1,3 +1,5 @@
+> Historical audit record. Current ZenMD UWP identity, release gates, upgrade/recovery process, and known delivery limits are maintained in [Release and support](release-and-support.md). This file does not certify current source or packages.
+
 # Release Audit
 
 Current build setup and release gates are defined in [UWP build environment](uwp-build-environment.md) and [editor acceptance workflow](editor-acceptance-workflow.md). Every requested package target must now build; only explicitly partial development diagnostics may skip unavailable tools. Machine-specific results below retain their original evidence scope.

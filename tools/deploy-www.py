@@ -16,16 +16,25 @@ import subprocess
 import shutil
 import time
 import argparse
+import json
 from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--no-relaunch", action="store_true", help="Update loose assets without desktop automation")
 options = parser.parse_args()
 root = str(Path(__file__).resolve().parent.parent)
+product = json.loads(Path(root, "product.json").read_text(encoding="utf-8"))
+for validator in ("release-metadata.mjs", "update-editor-version.mjs"):
+    subprocess.run(["node", str(Path(root, "tools", validator))], cwd=root, check=True)
 appx = os.path.join(root, "uwp", "MarkdownStudio.Uwp", "bin", "x64", "Debug", "AppX", "www")
 katex_vendor = os.path.join(root, "vendor", "katex")
 
 stamp = str(int(time.time()))
+Path(appx).mkdir(parents=True, exist_ok=True)
+shutil.copytree(Path(root, "vendor"), Path(appx, "vendor"), dirs_exist_ok=True)
+for name in ("release-metadata.js", "release-metadata.json", "THIRD_PARTY_NOTICES.md"):
+    shutil.copy(Path(root, name), Path(appx, name))
+shutil.copy(Path(root, "release-metadata.js"), Path(appx, "release-metadata." + stamp + ".js"))
 
 with open(os.path.join(root, "index.html"), encoding="utf-8") as f:
     main_html = f.read()
@@ -42,6 +51,7 @@ shutil.copy(os.path.join(katex_vendor, "katex.min.css"), os.path.join(appx, "ven
 shutil.copy(os.path.join(katex_vendor, "katex.min.js"), os.path.join(appx, "vendor", "katex", "katex." + stamp + ".min.js"))
 
 main_html = main_html.replace("./app.js?v=", "./app." + stamp + ".js?")
+main_html = main_html.replace("./release-metadata.js?v=", "./release-metadata." + stamp + ".js?")
 main_html = main_html.replace("./shared/editor-core/editor-core.js?v=", "./shared/editor-core/" + core_stamped_name + "?")
 main_html = main_html.replace("./styles.css?v=", "./styles." + stamp + ".css?")
 main_html = main_html.replace("./vendor/katex/katex.min.js", "./vendor/katex/katex." + stamp + ".min.js")
@@ -83,7 +93,7 @@ with open(os.path.join(appx, "version.txt"), "w", encoding="ascii", newline="\n"
     f.write(stamp + "\n")
 
 # remove previous stamped copies (keep base names for tooling/packaging checks)
-for pattern in ("app.*.js", "styles.*.css"):
+for pattern in ("app.*.js", "styles.*.css", "release-metadata.*.js"):
     for old in glob.glob(os.path.join(appx, pattern)):
         if stamp not in os.path.basename(old):
             os.remove(old)
@@ -104,9 +114,14 @@ shutil.copy(
     os.path.join(vendor_hl_dir, "highlight.min.js"))
 
 if not options.no_relaunch:
-    subprocess.run(["powershell", "-NoProfile", "-Command",
-    "Get-Process -Name MarkdownStudio.Uwp -ErrorAction SilentlyContinue | Stop-Process -Force; "
+    launch_environment = dict(os.environ, ZENMD_PACKAGE_IDENTITY=product["packageIdentity"])
+    subprocess.run(["pwsh", "-NoProfile", "-Command",
+    "Import-Module Appx -UseWindowsPowerShell -WarningAction SilentlyContinue; "
+    "$package = Get-AppxPackage -Name $env:ZENMD_PACKAGE_IDENTITY | Select-Object -First 1; "
+    "if (-not $package) { throw 'The configured UWP package is not installed.' }; "
+    "$targetExecutable = Join-Path $package.InstallLocation ($package.Name + '.exe'); "
+    "Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $targetExecutable } | Stop-Process -Force; "
     "Start-Sleep -Seconds 2; "
-    "explorer.exe 'shell:AppsFolder\\MarkdownStudio.Uwp_br028s3c2nkdt!App'; "
-    "Start-Sleep -Seconds 7"], check=False)
+    "explorer.exe ('shell:AppsFolder\\' + $package.PackageFamilyName + '!App'); "
+    "Start-Sleep -Seconds 7"], env=launch_environment, check=True)
     print("relaunched")

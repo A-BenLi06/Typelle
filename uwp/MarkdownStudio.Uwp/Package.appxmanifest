@@ -7,13 +7,13 @@
   <Identity
     Name="MarkdownStudio.Uwp"
     Publisher="CN=MarkdownStudio"
-    Version="0.1.0.0" />
+    Version="0.2.0.0" />
   <phone:PhoneIdentity
     PhoneProductId="eecb003d-59ee-48d8-a434-88f2290f3fb1"
     PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties>
-    <DisplayName>Typora Markdown Studio</DisplayName>
-    <PublisherDisplayName>Markdown Studio</PublisherDisplayName>
+    <DisplayName>ZenMD UWP</DisplayName>
+    <PublisherDisplayName>A-BenLi06</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
@@ -25,8 +25,8 @@
   <Applications>
     <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="MarkdownStudio.Uwp.App">
       <uap:VisualElements
-        DisplayName="Typora Markdown Studio"
-        Description="Local UWP Markdown editor with live preview and native file workflows"
+        DisplayName="ZenMD UWP"
+        Description="Offline Markdown writing with native Windows file workflows"
         BackgroundColor="#f6f7f3"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">
@@ -41,7 +41,7 @@
           <uap:FileTypeAssociation Name="markdown">
             <uap:DisplayName>Markdown document</uap:DisplayName>
             <uap:Logo>Assets\Square44x44Logo.png</uap:Logo>
-            <uap:InfoTip>Open with Typora Markdown Studio</uap:InfoTip>
+            <uap:InfoTip>Open with ZenMD UWP</uap:InfoTip>
             <uap:SupportedFileTypes>
               <uap:FileType ContentType="text/markdown">.md</uap:FileType>
               <uap:FileType ContentType="text/markdown">.markdown</uap:FileType>
@@ -50,7 +50,7 @@
           </uap:FileTypeAssociation>
         </uap:Extension>
         <uap:Extension Category="windows.shareTarget">
-          <uap:ShareTarget Description="Open shared Markdown, text, or images in Typora Markdown Studio">
+          <uap:ShareTarget Description="Open shared Markdown, text, or images in ZenMD UWP">
             <uap:SupportedFileTypes>
               <uap:FileType>.md</uap:FileType>
               <uap:FileType>.markdown</uap:FileType>

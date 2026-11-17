@@ -676,7 +676,7 @@ namespace MarkdownStudio.Uwp
             return new PendingSharedDocument
             {
                 FileName = "Shared document.md",
-                Markdown = "_Typora Markdown Studio could not read the shared content._\n\n" + ex.Message
+                Markdown = "_ZenMD UWP could not read the shared content._\n\n" + ex.Message
             };
         }
 

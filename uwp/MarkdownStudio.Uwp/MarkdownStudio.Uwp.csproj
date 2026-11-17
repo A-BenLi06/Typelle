@@ -132,6 +132,18 @@
       <Link>www\app.js</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\..\release-metadata.js">
+      <Link>www\release-metadata.js</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\release-metadata.json">
+      <Link>www\release-metadata.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\THIRD_PARTY_NOTICES.md">
+      <Link>www\THIRD_PARTY_NOTICES.md</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\styles.css">
       <Link>www\styles.css</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -158,6 +170,10 @@
   <Target Name="ValidatePackageSigningConfiguration" BeforeTargets="PrepareForBuild" Condition="'$(AppxPackageSigningEnabled)' == 'true'">
     <Error Condition="'$(PackageCertificateThumbprint)' == '' and '$(PackageCertificateKeyFile)' == ''" Text="Configure PackageCertificateThumbprint or PackageCertificateKeyFile (or the corresponding UWP_SIGNING_CERTIFICATE_* environment variable). See docs/uwp-build-environment.md." />
     <Error Condition="'$(PackageCertificateKeyFile)' != '' and !Exists('$(PackageCertificateKeyFile)')" Text="The configured package-signing certificate file does not exist." />
+  </Target>
+  <Target Name="ValidateReleaseIdentity" BeforeTargets="PrepareForBuild">
+    <Exec Command="node &quot;$(MSBuildProjectDirectory)\..\..\tools\release-metadata.mjs&quot;" />
+    <Exec Command="node &quot;$(MSBuildProjectDirectory)\..\..\tools\update-editor-version.mjs&quot;" />
   </Target>
   <Target Name="SyncDebugLooseAppxWebAssets" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug' and Exists('$(OutDir)AppX')">
     <ItemGroup>

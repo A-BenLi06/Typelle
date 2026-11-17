@@ -9,7 +9,12 @@ import { assertBuildAvailability, discoverMsbuildCandidates, getBuildRequest, is
 const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const uwpProjectRoot = path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp");
 const arm64PreflightScript = path.join(workspaceRoot, "tools", "check-uwp-arm64-toolchain.ps1");
-const productVersion = "0.1.0.0";
+const product = JSON.parse(fs.readFileSync(path.join(workspaceRoot, "product.json"), "utf8"));
+const productVersion = product.version;
+const releaseMetadataPath = path.join(workspaceRoot, "release-metadata.json");
+const releaseMetadata = () => JSON.parse(fs.readFileSync(releaseMetadataPath, "utf8"));
+const validationRunId = new Date().toISOString().replace(/[:.]/g, "-") + "-" + process.pid;
+const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function runStep(label, command, args, environment = {}) {
   return new Promise((resolve, reject) => {
@@ -31,17 +36,17 @@ function runStep(label, command, args, environment = {}) {
   });
 }
 
-function archiveUwpPackage(configuration, platform) {
+function archiveUwpPackage(configuration, platform, buildOutputRoot) {
   const packageFolder = configuration === "Debug"
-    ? `MarkdownStudio.Uwp_${productVersion}_Debug_Test`
-    : `MarkdownStudio.Uwp_${productVersion}_Test`;
-  const packageRoot = path.join(uwpProjectRoot, "AppPackages", packageFolder);
+    ? `${product.packageIdentity}_${productVersion}_Debug_Test`
+    : `${product.packageIdentity}_${productVersion}_Test`;
+  const packageRoot = path.join(buildOutputRoot, packageFolder);
   const artifactRoot = path.join(workspaceRoot, "artifacts", `uwp-${configuration.toLowerCase()}`);
   fs.mkdirSync(artifactRoot, { recursive: true });
   const normalized = platform.toLowerCase();
   const suffix = configuration === "Debug" ? `_${platform}_Debug` : `_${platform}`;
   const files = fs.existsSync(packageRoot) ? fs.readdirSync(packageRoot) : [];
-  const packageFiles = files.filter((name) => name.includes(suffix) && /\.(appxbundle|appxsym|cer)$/i.test(name));
+  const packageFiles = files.filter((name) => isRequestedPackageArtifact(name, configuration, [platform]));
 
   if (!packageFiles.length) {
     throw new Error(`No UWP ${configuration} package artifacts found for ${platform}`);
@@ -218,8 +223,9 @@ function writeArtifactMetadata(configuration, platforms) {
   });
 
   fs.writeFileSync(path.join(artifactRoot, "manifest.json"), JSON.stringify({
-    product: "Typora Markdown Studio",
-    packageIdentity: "MarkdownStudio.Uwp",
+    product: product.name,
+    release: releaseMetadata(),
+    packageIdentity: product.packageIdentity,
     version: productVersion,
     configuration,
     generatedAt: new Date().toISOString(),
@@ -247,9 +253,9 @@ function renderInstallGuide(configuration, artifactRoot, entries) {
     .filter(Boolean);
   const recommendedPlatform = platforms.includes("x64") ? "x64" : platforms[0] || "x64";
   const lines = [
-    `# Typora Markdown Studio ${configuration} Packages`,
+    `# ${product.name} ${configuration} Packages`,
     "",
-    "These packages are signed with a local test certificate. Use the installer script from an elevated PowerShell prompt, or run the manual commands for your platform below.",
+    "These packages are signed with the explicitly configured publisher certificate. Verify its identity before trusting it. Use the installer script from an elevated PowerShell prompt, or the manual commands below.",
     "",
     "## Safe verification",
     "",
@@ -321,7 +327,7 @@ function renderInstallGuide(configuration, artifactRoot, entries) {
 function renderVerificationGuide(configuration, platforms) {
   const recommendedPlatform = platforms.includes("x64") ? "x64" : platforms[0] || "x64";
   return [
-    `# Typora Markdown Studio ${configuration} Verification`,
+    `# ${product.name} ${configuration} Verification`,
     "",
     "Use this checklist after extracting the distribution ZIP. The verification command below only reads files and checks hashes; it does not install the app or trust a certificate.",
     "",
@@ -372,10 +378,14 @@ function renderReleaseNotes(configuration, packageEntries, platforms) {
     ? "- ARM64 package is present in this artifact folder."
     : "- ARM64 is audited by validation but is not present in this artifact folder unless a newer UWP toolchain with WindowsXaml targets was available.";
   const lines = [
-    `# Typora Markdown Studio ${configuration} Build`,
+    `# ${product.name} ${configuration} Build`,
     "",
     `Version: ${productVersion}`,
-    "Package identity: `MarkdownStudio.Uwp`",
+    `Channel: ${product.channel}`,
+    `Source commit: ${releaseMetadata().sourceRevision}${releaseMetadata().sourceDirty ? " + working changes" : ""}`,
+    `Build time (UTC): ${releaseMetadata().builtAt}`,
+    `Resource identity: ${releaseMetadata().resourceDigest}`,
+    `Package identity: ${product.packageIdentity}`,
     `Configuration: ${configuration}`,
     `Built package platforms: ${builtPlatforms}`,
     "",
@@ -437,7 +447,7 @@ function renderInstallScript(configuration, platforms) {
     .map((platform) => `'${platform}'`)
     .join(", ");
   return [
-    `# Typora Markdown Studio ${configuration} sideload installer`,
+    `# ${product.name} ${configuration} sideload installer`,
     "[CmdletBinding()]",
     "param(",
     "  [ValidateSet('Auto', 'x86', 'x64', 'ARM', 'ARM64')]",
@@ -564,7 +574,7 @@ function renderInstallScript(configuration, platforms) {
     "Test-ManifestHashes -FilePaths $filesToVerify",
     "",
     "if ($VerifyOnly) {",
-    "  Write-Host \"Verified Typora Markdown Studio $resolvedPlatform package without installing: $($bundle.Name)\"",
+    "  Write-Host \"Verified ZenMD UWP $resolvedPlatform package without installing: $($bundle.Name)\"",
     "  Write-Host \"Verified certificate file: $($certificate.Name)\"",
     "  Write-Host \"Verified dependency packages: $($dependencies.Count)\"",
     "  return",
@@ -593,14 +603,14 @@ function renderInstallScript(configuration, platforms) {
     "if ($dependencies.Count -gt 0) { $addAppxParams.DependencyPath = $dependencies }",
     "if ($Force) { $addAppxParams.ForceApplicationShutdown = $true }",
     "Add-AppxPackage @addAppxParams",
-    "Write-Host \"Installed Typora Markdown Studio $resolvedPlatform package: $($bundle.Name)\"",
+    "Write-Host \"Installed ZenMD UWP $resolvedPlatform package: $($bundle.Name)\"",
     "",
   ].join("\n");
 }
 
 function renderUninstallScript(configuration) {
   return [
-    `# Typora Markdown Studio ${configuration} sideload uninstaller`,
+    `# ${product.name} ${configuration} sideload uninstaller`,
     "[CmdletBinding(SupportsShouldProcess=$true)]",
     "param(",
     "  [string]$PackageName = 'MarkdownStudio.Uwp',",
@@ -633,12 +643,12 @@ function renderUninstallScript(configuration) {
     "}",
     "",
     "if ($packages.Count -eq 0) {",
-    "  Write-Host \"Typora Markdown Studio is not installed for the selected scope.\"",
+    "  Write-Host \"ZenMD UWP is not installed for the selected scope.\"",
     "  return",
     "}",
     "",
     "foreach ($package in $packages) {",
-    "  if ($PSCmdlet.ShouldProcess($package.PackageFullName, 'Remove Typora Markdown Studio package')) {",
+    "  if ($PSCmdlet.ShouldProcess($package.PackageFullName, 'Remove ZenMD UWP package')) {",
     "    if ($AllUsers) {",
     "      Remove-AppxPackage -Package $package.PackageFullName -AllUsers",
     "    } else {",
@@ -801,6 +811,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(bundleManifest, new RegExp(platform, "i"), `${configuration}|${platform} bundle manifest platform`);
 
   const appxEntries = bundle.names.filter((name) => /\.appx$/i.test(name));
+  const applicationEntries = bundleManifest.match(/<Package\b[^>]*\bType="application"[^>]*>/gi) || [];
+  if (applicationEntries.length !== 1) throw new Error(`${configuration}|${platform} single-platform bundle contains ${applicationEntries.length} application architectures`);
   const appxName = appxEntries.find((name) => name.toLowerCase().includes(`_${platform.toLowerCase()}.`))
     || appxEntries.find((name) => name.toLowerCase().includes(`_${platform.toLowerCase()}_debug.`));
   if (!appxName) throw new Error(`Missing inner ${configuration}|${platform} appx package in ${path.basename(bundlePath)}`);
@@ -821,18 +833,18 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   const manifest = appx.readEntryText("AppxManifest.xml");
   const architecture = { x86: "x86", x64: "x64", ARM: "arm", ARM64: "arm64" }[platform] || platform.toLowerCase();
   assertText(manifest, /Name="MarkdownStudio\.Uwp"/i, `${configuration}|${platform} package identity`);
-  assertText(manifest, /Version="0\.1\.0\.0"/i, `${configuration}|${platform} package version`);
+  assertText(manifest, new RegExp(`Version="${productVersion.replace(/\./g, "\\.")}"`, "i"), `${configuration}|${platform} package version`);
   assertText(manifest, new RegExp(`ProcessorArchitecture="${architecture}"`, "i"), `${configuration}|${platform} package architecture`);
-  assertText(manifest, /DisplayName="Typora Markdown Studio"/i, `${configuration}|${platform} display name`);
-  assertText(manifest, /Description="Local UWP Markdown editor with live preview and native file workflows"/i, `${configuration}|${platform} product description`);
+  assertText(manifest, new RegExp(`DisplayName="${escapeRegExp(product.name)}"`, "i"), `${configuration}|${platform} display name`);
+  assertText(manifest, new RegExp(`Description="${escapeRegExp(product.description)}"`, "i"), `${configuration}|${platform} product description`);
   assertText(manifest, /BackgroundColor="#f6f7f3"/i, `${configuration}|${platform} visual background`);
   assertText(manifest, /TargetDeviceFamily Name="Windows\.Universal"/i, `${configuration}|${platform} target family`);
   assertText(manifest, /ms-appx-web:\/\/\/www\/index\.html/i, `${configuration}|${platform} appx-web rule`);
   assertText(manifest, /<uap:DisplayName>Markdown document<\/uap:DisplayName>/i, `${configuration}|${platform} file association display name`);
   assertText(manifest, /<uap:Logo>Assets\\Square44x44Logo\.png<\/uap:Logo>/i, `${configuration}|${platform} file association logo`);
-  assertText(manifest, /<uap:InfoTip>Open with Typora Markdown Studio<\/uap:InfoTip>/i, `${configuration}|${platform} file association infotip`);
+  assertText(manifest, new RegExp(`<uap:InfoTip>Open with ${escapeRegExp(product.name)}</uap:InfoTip>`, "i"), `${configuration}|${platform} file association infotip`);
   assertText(manifest, /Category="windows\.shareTarget"/i, `${configuration}|${platform} share target extension`);
-  assertText(manifest, /<uap:ShareTarget Description="Open shared Markdown, text, or images in Typora Markdown Studio">/i, `${configuration}|${platform} share target description`);
+  assertText(manifest, new RegExp(`<uap:ShareTarget Description="Open shared Markdown, text, or images in ${escapeRegExp(product.name)}">`, "i"), `${configuration}|${platform} share target description`);
   [".md", ".markdown", ".txt", ".png", ".jpg", ".jpeg", ".gif", ".bmp"].forEach((extension) => {
     assertText(manifest, new RegExp(`<uap:FileType>${extension.replace(".", "\\.")}</uap:FileType>`, "i"), `${configuration}|${platform} share target ${extension} file type`);
   });
@@ -869,6 +881,10 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
     }
   });
 
+  // Verify every packaged editor resource, rather than trusting a version label alone.
+  for (const relative of ["index.html", "app.js", "styles.css", "release-metadata.js", "release-metadata.json", "THIRD_PARTY_NOTICES.md", ...listFilesRecursive(path.join(workspaceRoot, "shared", "editor-core")).map((file) => path.relative(workspaceRoot, file).replace(/\\/g, "/")), ...listFilesRecursive(path.join(workspaceRoot, "vendor")).map((file) => path.relative(workspaceRoot, file).replace(/\\/g, "/"))]) {
+    if (!appx.hasEntry("www/" + relative) || sha256Buffer(appx.readEntryBuffer("www/" + relative)) !== sha256(path.join(workspaceRoot, relative))) throw new Error(`${configuration}|${platform} stale or missing packaged resource: ${relative}`);
+  }
   const indexHtml = appx.readEntryText("www/index.html");
   if (appx.readEntryText("www/version.txt").trim() !== fs.readFileSync(path.join(workspaceRoot, "version.txt"), "utf8").trim()) throw new Error(`${configuration}|${platform} packaged editor version is stale`);
   const coreBytes = appx.readEntryBuffer("www/shared/editor-core/editor-core.js");
@@ -876,7 +892,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(indexHtml, /shared\/editor-core\/editor-core\.js\?v=/, `${configuration}|${platform} packaged shared editor entry`);
   const appJs = appx.readEntryText("www/app.js");
   const styles = appx.readEntryText("www/styles.css");
-  assertText(indexHtml, /<title>Typora Markdown Studio<\/title>/i, `${configuration}|${platform} packaged index title`);
+  assertText(indexHtml, new RegExp(`<title>${escapeRegExp(product.name)}</title>`, "i"), `${configuration}|${platform} packaged index title`);
   assertText(indexHtml, /value="Welcome"/i, `${configuration}|${platform} packaged default document title`);
   assertText(indexHtml, /id="markdownInput"/i, `${configuration}|${platform} packaged editor surface`);
   assertText(indexHtml, /id="searchCaseToggle"/i, `${configuration}|${platform} packaged search case option`);
@@ -902,7 +918,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /window\.MarkdownStudioUwp/i, `${configuration}|${platform} packaged UWP bridge`);
   assertText(appJs, /PRODUCT_VERSION = "0\.1\.0\.0"/i, `${configuration}|${platform} packaged version`);
   assertText(appJs, /DEFAULT_TITLE = "Welcome"/i, `${configuration}|${platform} packaged default title constant`);
-  assertText(appJs, /Welcome to Typora Markdown Studio/i, `${configuration}|${platform} packaged welcome sample`);
+  assertText(appJs, /Welcome to ZenMD UWP/i, `${configuration}|${platform} packaged welcome sample`);
   assertText(appJs, /countDocumentStats/i, `${configuration}|${platform} packaged CJK-aware document statistics`);
   assertText(appJs, /selectedStats/i, `${configuration}|${platform} packaged selection status statistics`);
   assertText(appJs, /Sel /i, `${configuration}|${platform} packaged selection status label`);
@@ -1201,7 +1217,7 @@ function verifyArtifactMetadata(configuration, expectedPlatforms) {
   if (!/\.\\Install\.ps1 -VerifyOnly/i.test(verifyGuide)) {
     throw new Error(`${configuration} VERIFY.md does not include the no-install verification command`);
   }
-  if (!new RegExp(`Typora Markdown Studio ${configuration} Build`, "i").test(releaseNotes)) {
+  if (!new RegExp(`${escapeRegExp(product.name)} ${configuration} Build`, "i").test(releaseNotes)) {
     throw new Error(`${configuration} RELEASE.md does not identify the release configuration`);
   }
   if (!releaseNotes.includes(`Version: ${productVersion}`)) {
@@ -1284,7 +1300,7 @@ function writeArtifactZip(configuration) {
   const artifactRoot = path.join(workspaceRoot, "artifacts", `uwp-${configuration.toLowerCase()}`);
   if (!fs.existsSync(artifactRoot)) return "";
 
-  const zipRootName = `TyporaMarkdownStudio-${productVersion}-uwp-${configuration.toLowerCase()}`;
+  const zipRootName = `${product.distributionName}-${productVersion}-${product.channel}-uwp-${configuration.toLowerCase()}`;
   const zipPath = path.join(workspaceRoot, "artifacts", `${zipRootName}.zip`);
   const manifest = JSON.parse(fs.readFileSync(path.join(artifactRoot, "manifest.json"), "utf8"));
   const artifactFiles = manifest.files.map((entry) => path.join(artifactRoot, entry.path))
@@ -1363,8 +1379,9 @@ function writeDistributionManifest(zipPaths) {
 
   const manifestPath = path.join(artifactRoot, "distribution-manifest.json");
   fs.writeFileSync(manifestPath, JSON.stringify({
-    product: "Typora Markdown Studio",
-    packageIdentity: "MarkdownStudio.Uwp",
+    product: product.name,
+    release: releaseMetadata(),
+    packageIdentity: product.packageIdentity,
     version: productVersion,
     generatedAt: new Date().toISOString(),
     files: entries,
@@ -1376,7 +1393,8 @@ function writeToolchainReport(results, request, plans) {
   const artifactRoot = path.join(workspaceRoot, "artifacts");
   fs.mkdirSync(artifactRoot, { recursive: true });
   fs.writeFileSync(path.join(artifactRoot, "toolchain-report.json"), JSON.stringify({
-    product: "Typora Markdown Studio",
+    product: product.name,
+    release: releaseMetadata(),
     generatedAt: new Date().toISOString(),
     validation: request.release ? "release" : "development",
     requestedConfigurations: request.configurations,
@@ -1399,9 +1417,14 @@ async function main() {
     requireSigningConfiguration(process.env, request.release);
   }
   if (request.preflightOnly) return;
+  await runStep("Verify release metadata", process.execPath, [path.join(workspaceRoot, "tools", "release-metadata.mjs"), ...(request.release ? ["--release"] : [])]);
+  await runStep("Verify release identity regressions", process.execPath, [path.join(workspaceRoot, "tests", "run-release-metadata.mjs")]);
   await runStep("Verify UWP build target policy", process.execPath, [path.join(workspaceRoot, "tests", "run-uwp-build-plan.mjs")]);
   await runStep("Verify acceptance harness failure detection", process.execPath, [path.join(workspaceRoot, "tests", "run-harness-regression.mjs")]);
   await runStep("Verify file lifecycle transactions", process.execPath, [path.join(workspaceRoot, "tests", "run-file-lifecycle.mjs")]);
+  await runStep("Verify document image portability", process.execPath, [path.join(workspaceRoot, "tests", "run-document-images.mjs")]);
+  await runStep("Verify product help, accessibility and recovery", process.execPath, [path.join(workspaceRoot, "tests", "run-productization.mjs")]);
+  await runStep("Verify standalone core isolation", process.execPath, [path.join(workspaceRoot, "tests", "run-core-independence.mjs")]);
   await runStep("Verify shared editor hashes", process.execPath, [path.join(workspaceRoot, "tools", "sync-editor-core.mjs")]);
   await runStep("Verify editor asset version", process.execPath, [path.join(workspaceRoot, "tools", "update-editor-version.mjs")]);
   await runStep("Verify command registration and execution", process.execPath, [path.join(workspaceRoot, "tools", "command-sweep.mjs")]);
@@ -1455,6 +1478,8 @@ async function main() {
         continue;
       }
 
+      const buildOutputRoot = path.join(workspaceRoot, "artifacts", "build-inputs", validationRunId, configuration, platform);
+      fs.mkdirSync(buildOutputRoot, { recursive: true });
       await runStep(`Rebuild UWP ${configuration}|${platform}`, buildPlan.msbuild, [
         path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp.sln"),
         "/t:Rebuild",
@@ -1463,10 +1488,11 @@ async function main() {
       ].concat(buildPlan.args || [], [
         `/p:Configuration=${configuration}`,
         `/p:Platform=${platform}`,
+        `/p:AppxPackageDir=${buildOutputRoot}${path.sep}`,
         // Keep this build finite; retained MSBuild worker nodes can hold inherited output handles.
         "/nr:false",
       ], request.release ? ["/p:AppxPackageSigningEnabled=true"] : []), { MSBUILDDISABLENODEREUSE: "1" });
-      archiveUwpPackage(configuration, platform);
+      archiveUwpPackage(configuration, platform, buildOutputRoot);
       builtPlatforms.push(platform);
       buildResults.push({
         configuration,

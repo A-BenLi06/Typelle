@@ -1,0 +1,12 @@
+{
+  "name": "ZenMD UWP",
+  "version": "0.2.0.0",
+  "channel": "preview",
+  "packageIdentity": "MarkdownStudio.Uwp",
+  "packagePublisher": "CN=MarkdownStudio",
+  "publisherDisplayName": "A-BenLi06",
+  "description": "Offline Markdown writing with native Windows file workflows",
+  "distributionName": "ZenMD-UWP",
+  "supportedWindows": "Windows 10 22H2",
+  "supportUrl": ""
+}

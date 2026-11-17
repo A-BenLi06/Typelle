@@ -1,0 +1,12 @@
+{
+  "name": "@zenmd/editor-core",
+  "version": "1.8.0",
+  "private": true,
+  "description": "Standalone editor transactions, selection, source projection and editing operations used by ZenMD UWP and Obsidian UWP.",
+  "main": "editor-core.js",
+  "exports": {
+    ".": "./editor-core.js",
+    "./languages": "./code-language-catalog.js"
+  },
+  "files": ["editor-core.js", "code-language-catalog.js", "manifest.json", "README.md", "example.cjs"]
+}

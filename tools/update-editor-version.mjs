@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const linkedFiles = ['app.js', 'styles.css', ...fs.readdirSync(path.join(root, 'shared/editor-core')).filter(name => name.endsWith('.js')).sort().map(name => 'shared/editor-core/' + name)];
+const linkedFiles = ['release-metadata.js', 'app.js', 'styles.css', ...fs.readdirSync(path.join(root, 'shared/editor-core')).filter(name => name.endsWith('.js')).sort().map(name => 'shared/editor-core/' + name)];
 const files = ['index.html', ...linkedFiles, 'vendor/highlight/highlight.min.js'];
 const digest = file => crypto.createHash('sha256').update(fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 const catalog = createRequire(import.meta.url)('../shared/editor-core/code-language-catalog.js');
