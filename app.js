@@ -245,11 +245,18 @@
   var settingsThemeDark = document.getElementById("settingsThemeDark");
   var settingsThemeNewsprint = document.getElementById("settingsThemeNewsprint");
   var settingsThemePixyll = document.getElementById("settingsThemePixyll");
+  var settingsUiTypora = document.getElementById("settingsUiTypora");
+  var settingsUiObsidian = document.getElementById("settingsUiObsidian");
+  var settingsUiLang = document.getElementById("settingsUiLang");
+  var prefsSearchEmpty = document.getElementById("prefsSearchEmpty");
   var settingsAutosave = document.getElementById("settingsAutosave");
   var lineGutter = document.getElementById("lineGutter");
   var aboutModal = document.getElementById("aboutModal");
   var shortcutsModal = document.getElementById("shortcutsModal");
   var shortcutsList = document.getElementById("shortcutsList");
+  var shortcutsResetBtn = document.getElementById("shortcutsResetBtn");
+  var focusBtn = document.getElementById("focusBtn");
+  var themeBtn = document.getElementById("themeBtn");
   var aboutVersion = document.getElementById("aboutVersion");
   var aboutBuild = document.getElementById("aboutBuild");
   var aboutRuntime = document.getElementById("aboutRuntime");
@@ -262,7 +269,7 @@
   var backupInput = document.getElementById("backupInput");
 
   var state = {
-    theme: "light",
+    theme: "github",
     osDark: false,
     uiStyle: "typora",
     mode: "split",
@@ -346,92 +353,93 @@
   ];
 
   var commands = [
-    { id: "newDocument", group: "文件", label: "新建", shortcut: "Ctrl+N", run: createNewDocument },
-    { id: "openDocument", group: "文件", label: "打开", shortcut: "Ctrl+O", run: handleImportClick },
-    { id: "reloadFromDisk", group: "文件", label: "从磁盘重新加载", shortcut: "", run: reloadFromDisk },
-    { id: "saveDocument", group: "文件", label: "保存", shortcut: "Ctrl+S", run: handleSaveClick },
-    { id: "saveDocumentAs", group: "文件", label: "另存为", shortcut: "Ctrl+Shift+S", run: exportMarkdown },
-    { id: "revealCurrentFile", group: "文件", label: "打开文件位置", shortcut: "", run: revealCurrentFileLocation },
-    { id: "copyCurrentFilePath", group: "文件", label: "复制文件路径", shortcut: "", run: copyCurrentFilePath },
-    { id: "exportHtml", group: "文件", label: "导出 HTML", shortcut: "", run: exportHtml },
-    { id: "exportHtmlBare", group: "文件", label: "导出 HTML（无样式）", shortcut: "", run: exportHtmlBare },
-    { id: "exportWord", group: "文件", label: "Word-compatible HTML (.doc)", shortcut: "", run: exportWord },
-    { id: "exportPlainText", group: "文件", label: "导出纯文本", shortcut: "", run: exportPlainText },
-    { id: "copyMarkdown", group: "文件", label: "复制为 Markdown", shortcut: "", run: copyMarkdown },
-    { id: "copyHtml", group: "文件", label: "复制为 HTML 代码", shortcut: "", run: copyHtml },
-    { id: "copyPlainText", group: "文件", label: "复制为纯文本", shortcut: "", run: copyPlainText },
-    { id: "shareDocument", group: "文件", label: "共享文档", shortcut: "", run: shareDocument },
-    { id: "exportWorkspaceBackup", group: "文件", label: "Export document backup…", shortcut: "", run: exportWorkspaceBackup },
-    { id: "importWorkspaceBackup", group: "文件", label: "Import document backup…", shortcut: "", run: importWorkspaceBackup },
-    { id: "printDocument", group: "文件", label: "打印", shortcut: "Ctrl+P", run: printDocument },
-    { id: "clearRecentFiles", group: "文件", label: "清除最近文件", shortcut: "", run: clearRecentDocuments },
-    { id: "resetWorkspace", group: "文件", label: "重置本地工作区", shortcut: "", run: resetWorkspace },
-    { id: "insertToc", group: "段落", label: "内容目录", shortcut: "", run: insertMarkdownToc },
-    { id: "copyToc", group: "段落", label: "复制内容目录", shortcut: "", run: copyMarkdownToc },
-    { id: "refreshMath", group: "段落", label: "刷新所有数学公式", shortcut: "", run: refreshAllMath },
-    { id: "mathblock", group: "段落", label: "公式块", shortcut: "", run: function () { insertBlock("\n$$\n\\Lambda\n$$\n"); } },
-    { id: "recentFiles", group: "文件", label: "最近文件", shortcut: "", run: openRecentPanel },
-    { id: "inlineMath", group: "格式", label: "内联公式", shortcut: "", run: function () { wrapSelection("$", "$", "LaTeX"); } },
-    { id: "undo", group: "编辑", label: "撤消", shortcut: "Ctrl+Z", run: undoHistory },
-    { id: "redo", group: "编辑", label: "重做", shortcut: "Ctrl+Y", run: redoHistory },
-    { id: "bold", group: "格式", label: "加粗", shortcut: "Ctrl+B", run: function () { wrapSelection("**", "**", "text"); } },
-    { id: "italic", group: "格式", label: "斜体", shortcut: "Ctrl+I", run: function () { wrapSelection("_", "_", "text"); } },
-    { id: "strike", group: "格式", label: "删除线", shortcut: "Ctrl+Shift+X", run: function () { wrapSelection("~~", "~~", "text"); } },
-    { id: "code", group: "格式", label: "代码", shortcut: "Ctrl+E", run: function () { wrapSelection("`", "`", "code"); } },
-    { id: "mark", group: "格式", label: "高亮", shortcut: "Ctrl+Shift+H", run: function () { wrapSelection("==", "==", "text"); } },
-    { id: "underline", group: "格式", label: "下划线", shortcut: "Ctrl+U", run: function () { wrapSelection("<u>", "</u>", "text"); } },
-    { id: "superscript", group: "格式", label: "上标", shortcut: "", run: function () { wrapSelection("^", "^", "2"); } },
-    { id: "subscript", group: "格式", label: "下标", shortcut: "", run: function () { wrapSelection("~", "~", "2"); } },
-    { id: "clearFormat", group: "格式", label: "清除样式", shortcut: "", run: stripInlineMarkdownFromSelection },
-    { id: "pastePlainText", group: "编辑", label: "粘贴为纯文本", shortcut: "Ctrl+Shift+V", run: pasteAsPlainText },
-    { id: "comment", group: "格式", label: "注释", shortcut: "Ctrl+/", run: toggleComment },
-    { id: "link", group: "段落", label: "超链接", shortcut: "Ctrl+L", run: insertLink },
-    { id: "image", group: "段落", label: "图像", shortcut: "", run: insertImage },
-    { id: "paragraph", group: "段落", label: "段落", shortcut: "Ctrl+0", run: applyParagraph },
-    { id: "h1", group: "段落", label: "一级标题", shortcut: "Ctrl+1", run: function () { applyHeading(1); } },
-    { id: "h2", group: "段落", label: "二级标题", shortcut: "Ctrl+2", run: function () { applyHeading(2); } },
-    { id: "h3", group: "段落", label: "三级标题", shortcut: "Ctrl+3", run: function () { applyHeading(3); } },
-    { id: "h4", group: "段落", label: "四级标题", shortcut: "Ctrl+4", run: function () { applyHeading(4); } },
-    { id: "h5", group: "段落", label: "五级标题", shortcut: "Ctrl+5", run: function () { applyHeading(5); } },
-    { id: "h6", group: "段落", label: "六级标题", shortcut: "Ctrl+6", run: function () { applyHeading(6); } },
-    { id: "headingLevelUp", group: "段落", label: "提升标题级别", shortcut: "", run: function () { changeHeadingLevel(-1); } },
-    { id: "headingLevelDown", group: "段落", label: "降低标题级别", shortcut: "", run: function () { changeHeadingLevel(1); } },
-    { id: "quote", group: "段落", label: "引用", shortcut: "Ctrl+Shift+Q", run: toggleQuote },
-    { id: "bullet", group: "段落", label: "无序列表", shortcut: "Ctrl+Shift+8", run: function () { toggleLinePrefix(((state.settings && state.settings.unorderedMarker) || "-") + " "); } },
-    { id: "ordered", group: "段落", label: "有序列表", shortcut: "Ctrl+Shift+7", run: function () { toggleLinePrefix("1" + ((state.settings && state.settings.orderedMarker) || ".") + " "); } },
-    { id: "task", group: "段落", label: "任务列表", shortcut: "Ctrl+Shift+9", run: function () { toggleLinePrefix("- [ ] "); } },
-    { id: "toggleTaskStatus", group: "段落", label: "切换任务状态", shortcut: "", run: toggleTaskStatusInSelection },
-    { id: "indentLines", group: "段落", label: "增加缩进", shortcut: "", run: function () { indentSourceLines(false); } },
-    { id: "outdentLines", group: "段落", label: "减少缩进", shortcut: "", run: function () { indentSourceLines(true); } },
-    { id: "table", group: "段落", label: "表格", shortcut: "", run: function () { openTablePicker(); } },
-    { id: "codeblock", group: "段落", label: "代码块", shortcut: "", run: insertCodeBlock },
-    { id: "callout", group: "段落", label: "提醒内容", shortcut: "", run: function () { insertCallout("NOTE"); } },
-    { id: "footnote", group: "段落", label: "脚注", shortcut: "", run: insertFootnote },
-    { id: "frontmatter", group: "段落", label: "YAML Front Matter", shortcut: "", run: insertFrontmatter },
-    { id: "hr", group: "段落", label: "水平分割线", shortcut: "", run: function () { insertBlock("\n---\n"); } },
-    { id: "moveUp", group: "段落", label: "上移该块", shortcut: "Alt+Up", run: function () { moveBlock(-1); } },
-    { id: "moveDown", group: "段落", label: "下移该块", shortcut: "Alt+Down", run: function () { moveBlock(1); } },
-    { id: "duplicate", group: "段落", label: "创建副本", shortcut: "Ctrl+Shift+D", run: duplicateBlock },
-    { id: "deleteBlock", group: "段落", label: "删除块", shortcut: "Ctrl+Shift+Backspace", run: deleteBlock },
-    { id: "find", group: "编辑", label: "查找", shortcut: "Ctrl+F", run: focusSearch },
-    { id: "replace", group: "编辑", label: "替换", shortcut: "Ctrl+H", run: focusReplace },
-    { id: "findNext", group: "编辑", label: "查找下一个", shortcut: "F3", run: function () { jumpMatch(1); } },
-    { id: "findPrevious", group: "编辑", label: "查找上一个", shortcut: "Shift+F3", run: function () { jumpMatch(-1); } },
-    { id: "goToLine", group: "编辑", label: "跳转到行", shortcut: "Ctrl+G", run: promptGoToLine },
-    { id: "palette", group: "视图", label: "命令面板", shortcut: "Ctrl+K", run: openCommandPalette },
-    { id: "toggleTheme", group: "主题", label: "切换深浅主题", shortcut: "Ctrl+Shift+T", run: toggleTheme },
-    { id: "typewriter", group: "视图", label: "打字机模式", shortcut: "Ctrl+Alt+T", run: toggleTypewriter },
-    { id: "fontLarger", group: "视图", label: "放大", shortcut: "Ctrl+=", run: function () { changeFontSize(1); } },
-    { id: "fontSmaller", group: "视图", label: "缩小", shortcut: "Ctrl+-", run: function () { changeFontSize(-1); } },
-    { id: "fontReset", group: "视图", label: "实际大小", shortcut: "", run: resetFontSize },
-    { id: "fullScreen", group: "视图", label: "全屏", shortcut: "F11", run: toggleFullScreen },
-    { id: "shortcuts", group: "帮助", label: "键盘快捷键", shortcut: "Ctrl+/", run: openShortcuts },
-    { id: "focus", group: "视图", label: "专注模式", shortcut: "Ctrl+Shift+F", run: toggleFocus },
-    { id: "settings", group: "文件", label: "偏好设置", shortcut: "Ctrl+,", run: openSettings },
-    { id: "userGuide", group: "帮助", label: "User guide", shortcut: "F1", run: openUserGuide },
-    { id: "authorizeDocumentImages", group: "帮助", label: "Allow document image folder…", shortcut: "", run: authorizeDocumentImages },
-    { id: "supportReport", group: "帮助", label: "Save support report…", shortcut: "", run: exportSupportReport },
-    { id: "about", group: "帮助", label: "关于", shortcut: "", run: openAbout },
+    { id: "newDocument", group: "File", label: "New", shortcut: "Ctrl+N", run: createNewDocument },
+    { id: "openDocument", group: "File", label: "Open…", shortcut: "Ctrl+O", run: handleImportClick },
+    { id: "reloadFromDisk", group: "File", label: "Reload from disk", shortcut: "", run: reloadFromDisk },
+    { id: "saveDocument", group: "File", label: "Save", shortcut: "Ctrl+S", run: handleSaveClick },
+    { id: "saveDocumentAs", group: "File", label: "Save As…", shortcut: "Ctrl+Shift+S", run: exportMarkdown },
+    { id: "revealCurrentFile", group: "File", label: "Open file location", shortcut: "", run: revealCurrentFileLocation },
+    { id: "copyCurrentFilePath", group: "File", label: "Copy file path", shortcut: "", run: copyCurrentFilePath },
+    { id: "exportHtml", group: "File", label: "Export HTML", shortcut: "", run: exportHtml },
+    { id: "exportHtmlBare", group: "File", label: "Export HTML (without styles)", shortcut: "", run: exportHtmlBare },
+    { id: "exportWord", group: "File", label: "Word-compatible HTML (.doc)", shortcut: "", run: exportWord },
+    { id: "exportPlainText", group: "File", label: "Export plain text", shortcut: "", run: exportPlainText },
+    { id: "copyMarkdown", group: "File", label: "Copy as Markdown", shortcut: "", run: copyMarkdown },
+    { id: "copyHtml", group: "File", label: "Copy as HTML", shortcut: "", run: copyHtml },
+    { id: "copyPlainText", group: "File", label: "Copy as plain text", shortcut: "", run: copyPlainText },
+    { id: "shareDocument", group: "File", label: "Share document", shortcut: "", run: shareDocument },
+    { id: "exportWorkspaceBackup", group: "File", label: "Export document backup…", shortcut: "", run: exportWorkspaceBackup },
+    { id: "importWorkspaceBackup", group: "File", label: "Import document backup…", shortcut: "", run: importWorkspaceBackup },
+    { id: "printDocument", group: "File", label: "Print", shortcut: "Ctrl+P", run: printDocument },
+    { id: "clearRecentFiles", group: "File", label: "Clear recent files", shortcut: "", run: clearRecentDocuments },
+    { id: "resetWorkspace", group: "File", label: "Reset local workspace", shortcut: "", run: resetWorkspace },
+    { id: "insertToc", group: "Paragraph", label: "Insert table of contents", shortcut: "", run: insertMarkdownToc },
+    { id: "copyToc", group: "Paragraph", label: "Copy table of contents", shortcut: "", run: copyMarkdownToc },
+    { id: "refreshMath", group: "Paragraph", label: "Refresh all math", shortcut: "", run: refreshAllMath },
+    { id: "mathblock", group: "Paragraph", label: "Math block", shortcut: "", run: function () { insertBlock("\n$$\n\\Lambda\n$$\n"); } },
+    { id: "recentFiles", group: "File", label: "Recent files", shortcut: "", run: openRecentPanel },
+    { id: "inlineMath", group: "Format", label: "Inline math", shortcut: "", run: function () { wrapSelection("$", "$", "LaTeX"); } },
+    { id: "undo", group: "Edit", label: "Undo", shortcut: "Ctrl+Z", run: undoHistory },
+    { id: "redo", group: "Edit", label: "Redo", shortcut: "Ctrl+Y", run: redoHistory },
+    { id: "bold", group: "Format", label: "Bold", shortcut: "Ctrl+B", run: function () { wrapSelection("**", "**", "text"); } },
+    { id: "italic", group: "Format", label: "Italic", shortcut: "Ctrl+I", run: function () { wrapSelection("_", "_", "text"); } },
+    { id: "strike", group: "Format", label: "Strikethrough", shortcut: "Ctrl+Shift+X", run: function () { wrapSelection("~~", "~~", "text"); } },
+    { id: "code", group: "Format", label: "Inline code", shortcut: "Ctrl+E", run: function () { wrapSelection("`", "`", "code"); } },
+    { id: "mark", group: "Format", label: "Highlight", shortcut: "Ctrl+Shift+H", run: function () { wrapSelection("==", "==", "text"); } },
+    { id: "underline", group: "Format", label: "Underline", shortcut: "Ctrl+U", run: function () { wrapSelection("<u>", "</u>", "text"); } },
+    { id: "superscript", group: "Format", label: "Superscript", shortcut: "", run: function () { wrapSelection("^", "^", "2"); } },
+    { id: "subscript", group: "Format", label: "Subscript", shortcut: "", run: function () { wrapSelection("~", "~", "2"); } },
+    { id: "clearFormat", group: "Format", label: "Clear formatting", shortcut: "", run: stripInlineMarkdownFromSelection },
+    { id: "pastePlainText", group: "Edit", label: "Paste as plain text", shortcut: "Ctrl+Shift+V", run: pasteAsPlainText },
+    { id: "comment", group: "Format", label: "Comment", shortcut: "Ctrl+/", run: toggleComment },
+    { id: "link", group: "Paragraph", label: "Link", shortcut: "Ctrl+L", run: insertLink },
+    { id: "image", group: "Paragraph", label: "Image", shortcut: "", run: insertImage },
+    { id: "paragraph", group: "Paragraph", label: "Paragraph", shortcut: "Ctrl+0", run: applyParagraph },
+    { id: "h1", group: "Paragraph", label: "Heading 1", shortcut: "Ctrl+1", run: function () { applyHeading(1); } },
+    { id: "h2", group: "Paragraph", label: "Heading 2", shortcut: "Ctrl+2", run: function () { applyHeading(2); } },
+    { id: "h3", group: "Paragraph", label: "Heading 3", shortcut: "Ctrl+3", run: function () { applyHeading(3); } },
+    { id: "h4", group: "Paragraph", label: "Heading 4", shortcut: "Ctrl+4", run: function () { applyHeading(4); } },
+    { id: "h5", group: "Paragraph", label: "Heading 5", shortcut: "Ctrl+5", run: function () { applyHeading(5); } },
+    { id: "h6", group: "Paragraph", label: "Heading 6", shortcut: "Ctrl+6", run: function () { applyHeading(6); } },
+    { id: "headingLevelUp", group: "Paragraph", label: "Increase heading level", shortcut: "", run: function () { changeHeadingLevel(-1); } },
+    { id: "headingLevelDown", group: "Paragraph", label: "Decrease heading level", shortcut: "", run: function () { changeHeadingLevel(1); } },
+    { id: "quote", group: "Paragraph", label: "Quote", shortcut: "Ctrl+Shift+Q", run: toggleQuote },
+    { id: "bullet", group: "Paragraph", label: "Bullet list", shortcut: "Ctrl+Shift+8", run: function () { toggleLinePrefix(((state.settings && state.settings.unorderedMarker) || "-") + " "); } },
+    { id: "ordered", group: "Paragraph", label: "Ordered list", shortcut: "Ctrl+Shift+7", run: function () { toggleLinePrefix("1" + ((state.settings && state.settings.orderedMarker) || ".") + " "); } },
+    { id: "task", group: "Paragraph", label: "Task list", shortcut: "Ctrl+Shift+9", run: function () { toggleLinePrefix("- [ ] "); } },
+    { id: "toggleTaskStatus", group: "Paragraph", label: "Toggle task status", shortcut: "", run: toggleTaskStatusInSelection },
+    { id: "indentLines", group: "Paragraph", label: "Increase indent", shortcut: "", run: function () { indentSourceLines(false); } },
+    { id: "outdentLines", group: "Paragraph", label: "Decrease indent", shortcut: "", run: function () { indentSourceLines(true); } },
+    { id: "table", group: "Paragraph", label: "Table", shortcut: "", run: function () { openTablePicker(); } },
+    { id: "codeblock", group: "Paragraph", label: "Code block", shortcut: "", run: insertCodeBlock },
+    { id: "callout", group: "Paragraph", label: "Callout", shortcut: "", run: function () { insertCallout("NOTE"); } },
+    { id: "footnote", group: "Paragraph", label: "Footnote", shortcut: "", run: insertFootnote },
+    { id: "frontmatter", group: "Paragraph", label: "YAML Front Matter", shortcut: "", run: insertFrontmatter },
+    { id: "hr", group: "Paragraph", label: "Horizontal rule", shortcut: "", run: function () { insertBlock("\n---\n"); } },
+    { id: "moveUp", group: "Paragraph", label: "Move block up", shortcut: "Alt+Up", run: function () { moveBlock(-1); } },
+    { id: "moveDown", group: "Paragraph", label: "Move block down", shortcut: "Alt+Down", run: function () { moveBlock(1); } },
+    { id: "duplicate", group: "Paragraph", label: "Duplicate block", shortcut: "Ctrl+Shift+D", run: duplicateBlock },
+    { id: "deleteBlock", group: "Paragraph", label: "Delete block", shortcut: "Ctrl+Shift+Backspace", run: deleteBlock },
+    { id: "find", group: "Edit", label: "Find", shortcut: "Ctrl+F", run: focusSearch },
+    { id: "replace", group: "Edit", label: "Replace", shortcut: "Ctrl+H", run: focusReplace },
+    { id: "findNext", group: "Edit", label: "Find next", shortcut: "F3", run: function () { jumpMatch(1); } },
+    { id: "findPrevious", group: "Edit", label: "Find previous", shortcut: "Shift+F3", run: function () { jumpMatch(-1); } },
+    { id: "goToLine", group: "Edit", label: "Go to line", shortcut: "Ctrl+G", run: promptGoToLine },
+    { id: "palette", group: "View", label: "Command palette", shortcut: "Ctrl+K", run: openCommandPalette },
+    { id: "toggleTheme", group: "Themes", label: "Toggle light/dark theme", shortcut: "Ctrl+Shift+T", run: toggleTheme },
+    { id: "toggleUiStyle", group: "View", label: "Switch UI style (Typora / Obsidian)", shortcut: "", run: toggleUiStyle },
+    { id: "typewriter", group: "View", label: "Typewriter mode", shortcut: "Ctrl+Alt+T", run: toggleTypewriter },
+    { id: "fontLarger", group: "View", label: "Zoom in text", shortcut: "Ctrl+=", run: function () { changeFontSize(1); } },
+    { id: "fontSmaller", group: "View", label: "Zoom out text", shortcut: "Ctrl+-", run: function () { changeFontSize(-1); } },
+    { id: "fontReset", group: "View", label: "Actual text size", shortcut: "", run: resetFontSize },
+    { id: "fullScreen", group: "View", label: "Full screen", shortcut: "F11", run: toggleFullScreen },
+    { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", shortcut: "Ctrl+Shift+/", run: openShortcuts },
+    { id: "focus", group: "View", label: "Focus mode", shortcut: "Ctrl+Shift+F", run: toggleFocus },
+    { id: "settings", group: "File", label: "Preferences", shortcut: "Ctrl+,", run: openSettings },
+    { id: "userGuide", group: "Help", label: "User guide", shortcut: "F1", run: openUserGuide },
+    { id: "authorizeDocumentImages", group: "Help", label: "Allow document image folder…", shortcut: "", run: authorizeDocumentImages },
+    { id: "supportReport", group: "Help", label: "Save support report…", shortcut: "", run: exportSupportReport },
+    { id: "about", group: "Help", label: "About", shortcut: "", run: openAbout },
   ];
 
   window.MarkdownStudioUwp = {
@@ -522,41 +530,539 @@
   };
 
   var MENUBAR_DEFINITIONS = [
-    { name: "file", label: "文件", entries: [
-      { command: "newDocument", domId: "newBtn" }, { command: "openDocument", domId: "importBtn" }, { command: "saveDocument", domId: "saveBtn" }, { command: "saveDocumentAs", domId: "exportMdBtn" }, null,
-      { command: "exportHtml", domId: "exportHtmlBtn" }, { command: "exportHtmlBare" }, { command: "exportWord" }, { command: "exportPlainText" }, { command: "printDocument", domId: "printBtn" }, null,
+    { name: "file", label: "File", entries: [
+      { command: "newDocument", domId: "newBtn" }, { command: "openDocument", domId: "importBtn" }, { command: "reloadFromDisk" }, { command: "saveDocument", domId: "saveBtn" }, { command: "saveDocumentAs", domId: "exportMdBtn" }, null,
+      { command: "exportHtml", domId: "exportHtmlBtn" }, { command: "exportHtmlBare" }, { command: "exportWord" }, { command: "exportPlainText" }, { command: "shareDocument" }, { command: "printDocument", domId: "printBtn" }, null,
       { command: "copyCurrentFilePath" }, { command: "revealCurrentFile" }, { command: "recentFiles" }, null,
       { command: "exportWorkspaceBackup" }, { command: "importWorkspaceBackup" }, null,
       { command: "settings", domId: "settingsBtn" }, null,
       { command: "resetWorkspace" } ] },
-    { name: "edit", label: "编辑", entries: [
+    { name: "edit", label: "Edit", entries: [
       { command: "undo", domId: "undoBtn" }, { command: "redo", domId: "redoBtn" }, null,
       { command: "find" }, { command: "replace" }, { command: "goToLine" }, null,
       { command: "copyMarkdown" }, { command: "copyHtml" }, { command: "copyPlainText" }, null,
       { command: "pastePlainText" } ] },
-    { name: "paragraph", label: "段落", entries: [
+    { name: "paragraph", label: "Paragraph", entries: [
       { command: "paragraph" }, { command: "h1" }, { command: "h2" }, { command: "h3" }, { command: "h4" }, { command: "h5" }, { command: "h6" }, null,
       { command: "headingLevelUp" }, { command: "headingLevelDown" }, null,
       { command: "task" }, { command: "toggleTaskStatus" }, { command: "indentLines" }, { command: "outdentLines" }, null,
       { command: "table" }, { command: "codeblock" }, { command: "callout" }, { command: "footnote" }, { command: "frontmatter" }, { command: "hr" } ] },
-    { name: "format", label: "格式", entries: [
+    { name: "format", label: "Format", entries: [
       { command: "bold" }, { command: "italic" }, { command: "strike" }, { command: "underline" }, { command: "mark" }, { command: "code" }, null,
       { command: "superscript" }, { command: "subscript" }, { command: "inlineMath" }, { command: "comment" }, { command: "clearFormat" }, null,
-      { command: "link" }, { command: "image" }, { command: "insertToc" }, { command: "refreshMath" } ] },
-    { name: "view", label: "视图", entries: [
+      { command: "link" }, { command: "image" }, { command: "insertToc" }, { command: "copyToc" }, { command: "refreshMath" } ] },
+    { name: "view", label: "View", entries: [
       { mode: "write" }, { mode: "source" }, { mode: "read" }, null,
       { command: "focus" }, { command: "typewriter" }, { command: "fullScreen" }, null,
       { command: "fontLarger" }, { command: "fontSmaller" }, { command: "fontReset" }, null,
-      { panels: true }, { command: "palette" } ] },
-    { name: "themes", label: "主题", entries: [
-      { theme: "github", label: "GitHub（日间）" }, { theme: "night", label: "Night（夜间）" }, { theme: "newsprint", label: "Newsprint（报纸）" }, { theme: "pixyll", label: "Pixyll（杂志）" }, null, { command: "toggleTheme" } ] },
-    { name: "help", label: "帮助", entries: [
+      { panels: true }, { command: "toggleUiStyle" }, { command: "palette" } ] },
+    { name: "themes", label: "Themes", entries: [
+      { theme: "github", label: "GitHub (Light)" }, { theme: "night", label: "Night (Dark)" }, { theme: "newsprint", label: "Newsprint (Paper)" }, { theme: "pixyll", label: "Pixyll (Editorial)" }, null,
+      { uiStyle: "typora", label: "Typora style" }, { uiStyle: "obsidian", label: "Obsidian style" }, null,
+      { command: "toggleTheme" } ] },
+    { name: "help", label: "Help", entries: [
       { command: "userGuide" }, { command: "authorizeDocumentImages" }, { command: "supportReport" },
       { command: "shortcuts" }, { command: "about", domId: "aboutBtn" } ] },
   ];
   var openMenuName = null;
   var menubarRoot = null;
   var contextMenuEl = null;
+
+  var UI_I18N_EN = {};
+  var UI_I18N_ZH = {
+    "title.aria": "文档标题",
+    "quick.palette": "命令面板",
+    "quick.paletteTitle": "命令面板 (Ctrl+K)",
+    "quick.focus": "专注模式",
+    "quick.focusTitle": "专注模式 (Ctrl+Shift+F)",
+    "quick.theme": "切换主题",
+    "quick.themeTitle": "切换深浅主题 (Ctrl+Shift+T)",
+    "quick.panels": "切换侧边栏",
+    "quick.search": "查找",
+    "quick.settings": "偏好设置",
+    "toolbar.aria": "编辑器工具栏",
+    "toolbar.h1": "一级标题 (Ctrl+1)",
+    "toolbar.h1Aria": "一级标题",
+    "toolbar.h2": "二级标题 (Ctrl+2)",
+    "toolbar.h2Aria": "二级标题",
+    "toolbar.h3": "三级标题 (Ctrl+3)",
+    "toolbar.h3Aria": "三级标题",
+    "toolbar.bold": "加粗 (Ctrl+B)",
+    "toolbar.boldAria": "加粗",
+    "toolbar.italic": "斜体 (Ctrl+I)",
+    "toolbar.italicAria": "斜体",
+    "toolbar.underline": "下划线 (Ctrl+U)",
+    "toolbar.underlineAria": "下划线",
+    "toolbar.strike": "删除线 (Ctrl+Shift+X)",
+    "toolbar.strikeAria": "删除线",
+    "toolbar.mark": "高亮 (Ctrl+Shift+H)",
+    "toolbar.markAria": "高亮",
+    "toolbar.superscript": "上标",
+    "toolbar.superscriptAria": "上标",
+    "toolbar.subscript": "下标",
+    "toolbar.subscriptAria": "下标",
+    "toolbar.code": "行内代码 (Ctrl+E)",
+    "toolbar.codeAria": "行内代码",
+    "toolbar.bullet": "无序列表 (Ctrl+Shift+8)",
+    "toolbar.bulletAria": "无序列表",
+    "toolbar.ordered": "有序列表 (Ctrl+Shift+7)",
+    "toolbar.orderedAria": "有序列表",
+    "toolbar.task": "任务列表 (Ctrl+Shift+9)",
+    "toolbar.taskAria": "任务列表",
+    "toolbar.quote": "引用 (Ctrl+Shift+Q)",
+    "toolbar.quoteAria": "引用",
+    "toolbar.link": "超链接 (Ctrl+L)",
+    "toolbar.linkAria": "超链接",
+    "toolbar.image": "图像",
+    "toolbar.imageAria": "图像",
+    "toolbar.table": "表格",
+    "toolbar.tableAria": "表格",
+    "toolbar.codeblock": "代码块",
+    "toolbar.codeblockAria": "代码块",
+    "toolbar.inlineMath": "内联公式",
+    "toolbar.inlineMathAria": "内联公式",
+    "toolbar.mathblock": "公式块",
+    "toolbar.mathblockAria": "公式块",
+    "toolbar.hr": "水平分割线",
+    "toolbar.hrAria": "水平分割线",
+    "toolbar.clearFormat": "清除样式",
+    "toolbar.clearFormatAria": "清除样式",
+    "panel.outline": "大纲",
+    "panel.blocks": "块结构",
+    "panel.search": "查找与替换",
+    "panel.recent": "最近文件",
+    "panel.clearRecent": "清除最近文件",
+    "panel.metadata": "元数据",
+    "panel.references": "引用与脚注",
+    "search.find": "查找",
+    "search.replace": "替换",
+    "search.caseTitle": "区分大小写",
+    "search.word": "全词",
+    "search.wordTitle": "全词匹配",
+    "search.regexTitle": "使用正则表达式",
+    "search.prev": "上一个",
+    "search.prevTitle": "上一个匹配",
+    "search.next": "下一个",
+    "search.nextTitle": "下一个匹配",
+    "search.replaceBtn": "替换",
+    "search.replaceBtnTitle": "替换当前匹配",
+    "search.all": "全部",
+    "search.allTitle": "替换全部匹配",
+    "mode.write": "编辑",
+    "mode.writeTitle": "编辑模式",
+    "mode.source": "源代码",
+    "mode.sourceTitle": "源代码模式",
+    "mode.read": "只读",
+    "mode.readTitle": "只读模式",
+    "palette.aria": "命令面板",
+    "palette.placeholder": "输入命令…",
+    "palette.searchAria": "搜索命令",
+    "common.close": "关闭",
+    "common.reset": "重置",
+    "prefs.title": "偏好设置",
+    "prefs.searchPlaceholder": "查找设置…",
+    "prefs.searchAria": "查找设置",
+    "prefs.closeTitle": "关闭偏好设置",
+    "prefs.searchEmpty": "没有匹配的设置项",
+    "prefs.nav.file": "文件",
+    "prefs.nav.editor": "编辑器",
+    "prefs.nav.images": "图像",
+    "prefs.nav.markdown": "Markdown",
+    "prefs.nav.export": "导出",
+    "prefs.nav.appearance": "外观",
+    "prefs.nav.general": "通用",
+    "prefs.common.spaces2": "2 空格",
+    "prefs.common.spaces4": "4 空格",
+    "prefs.common.spaces8": "8 空格",
+    "prefs.file.startupSection": "启动选项",
+    "prefs.file.startupOption": "启动时",
+    "prefs.file.launchNew": "打开新文档",
+    "prefs.file.launchReopen": "重新打开上次的文件",
+    "prefs.file.outlineCollapse": "允许折叠和展开侧边栏导航",
+    "prefs.file.defaultExt": "默认文件扩展名",
+    "prefs.file.extTxt": "纯文本 (.txt)",
+    "prefs.file.saveRecoverySection": "保存与恢复",
+    "prefs.file.autosave": "自动保存本地草稿",
+    "prefs.file.autosaveSwitch": "切换文件时刷新本地草稿",
+    "prefs.file.recordHistory": "记录最近打开的文件",
+    "prefs.file.resetDraft": "重置本地草稿",
+    "prefs.file.clearRecent": "清除最近文件记录",
+    "prefs.file.dropSection": "拖入文件到窗口时",
+    "prefs.file.dropMd": "当拖入 Markdown 文件时",
+    "prefs.file.dropOther": "当拖入纯文本文件时",
+    "prefs.file.dropOpen": "在编辑器中打开",
+    "prefs.file.dropImport": "导入为未绑定草稿",
+    "prefs.file.dropFolder": "当拖入文件夹时",
+    "prefs.file.singleDocMode": "单文档编辑模式",
+    "prefs.file.singleDocHint": "每次仅编辑一个文档。可通过“最近文件”返回其他文档；切换前请保存更改。",
+    "prefs.editor.indentSection": "默认缩进（用于源代码列表续行与 Tab 缩进）",
+    "prefs.editor.alignIndent": "按 Enter 自动续行列表和引用",
+    "prefs.editor.indentSize": "默认缩进宽度",
+    "prefs.editor.pairSection": "成对符号补全",
+    "prefs.editor.autoPairBrackets": "自动匹配括号和引号",
+    "prefs.editor.autoPairMarkdown": "自动匹配 Markdown 字符（$、*、_、~、`）",
+    "prefs.editor.autocompleteSection": "自动补全",
+    "prefs.editor.emoji": "开启 Emoji 自动补全（:smile: → 😄）",
+    "prefs.editor.liveRenderSection": "即时渲染",
+    "prefs.editor.showBlockSource": "显示当前行内语法或公式块的 Markdown 源码",
+    "prefs.editor.copySection": "默认复制行为 (Ctrl+C)",
+    "prefs.editor.copyMarkdown": "复制渲染文本时同时复制为 Markdown 源码",
+    "prefs.editor.copyLine": "源代码模式下未选中文本时复制或剪切整行",
+    "prefs.editor.lineEndSection": "默认换行符（用于保存的文件）",
+    "prefs.editor.lineEnding": "默认换行符",
+    "prefs.editor.spellSection": "拼写检查",
+    "prefs.editor.spellcheck": "启用拼写检查",
+    "prefs.editor.spellLang": "文档语言",
+    "prefs.editor.langAuto": "跟随系统语言",
+    "prefs.editor.langEn": "英语 (en)",
+    "prefs.editor.langZhCn": "简体中文 (zh-CN)",
+    "prefs.editor.langZhTw": "繁体中文 (zh-TW)",
+    "prefs.editor.langJa": "日语 (ja)",
+    "prefs.editor.langKo": "韩语 (ko)",
+    "prefs.editor.langFr": "法语 (fr)",
+    "prefs.editor.langDe": "德语 (de)",
+    "prefs.editor.langEs": "西班牙语 (es)",
+    "prefs.editor.typewriterSection": "打字机模式与行号",
+    "prefs.editor.typewriter": "打字机模式（编辑时尽量保持光标居中）",
+    "prefs.editor.sourceLineNumbers": "源代码模式显示行号",
+    "prefs.editor.codeLineNumbers": "代码块显示行号",
+    "prefs.images.insertSection": "插入图片时…",
+    "prefs.images.imgLocal": "对本地图片应用 URL 格式化",
+    "prefs.images.imgNetwork": "对网络图片应用 URL 格式化",
+    "prefs.images.syntaxSection": "图片路径偏好",
+    "prefs.images.imageRefs": "优先保存到同级 .assets 文件夹",
+    "prefs.images.imgDotSlash": "为相对路径添加 ./ 前缀",
+    "prefs.images.imgEscape": "自动转义图片 URL 中的空格和括号",
+    "prefs.images.hint": "已保存的文档可将图片复制到同级 .assets 文件夹（Windows 可能会请求选择文档所在文件夹）。未保存文档与浏览器模式会内嵌图片数据。移动 .md 文件时请一并保留 .assets 文件夹。",
+    "prefs.md.syntaxSection": "Markdown 语法偏好（用于菜单和快捷键命令）",
+    "prefs.md.strict": "严格模式（避免引用与列表直接互相嵌套）",
+    "prefs.md.headingStyle": "标题样式",
+    "prefs.md.unorderedList": "无序列表符号",
+    "prefs.md.orderedList": "有序列表符号",
+    "prefs.md.extSection": "Markdown 扩展语法",
+    "prefs.md.autolink": "自动识别链接（例：https://example.com）",
+    "prefs.md.inlineMath": "内联公式（例：$\\LaTeX$）",
+    "prefs.md.sub": "下标（例：H~2~O）",
+    "prefs.md.sup": "上标（例：X^2^）",
+    "prefs.md.highlight": "高亮（例：==key==）",
+    "prefs.md.diagrams": "图表（Mermaid、流程图、时序图）",
+    "prefs.md.gfmAlerts": "GitHub 风格提醒框（[!NOTE] 等）",
+    "prefs.md.smartySection": "智能标点",
+    "prefs.md.smartyMode": "转换时机",
+    "prefs.md.smartyInput": "输入时转换",
+    "prefs.md.smartyPaste": "输入与粘贴时转换",
+    "prefs.md.smartyOff": "不转换",
+    "prefs.md.smartQuotes": "智能引号",
+    "prefs.md.quoteStyle": "引号样式",
+    "prefs.md.singleQuoteAria": "单引号样式",
+    "prefs.md.doubleQuoteAria": "双引号样式",
+    "prefs.md.singleCurly": "'abc'（弯引号）",
+    "prefs.md.singleStraight": "'abc'（直引号）",
+    "prefs.md.doubleCurly": "\"abc\"（弯引号）",
+    "prefs.md.doubleStraight": "\"abc\"（直引号）",
+    "prefs.md.smartDashes": "智能破折号（-- → –，--- → —）",
+    "prefs.md.unicodePunct": "渲染段落时转换排版标点",
+    "prefs.md.codeSection": "代码块",
+    "prefs.md.codeWrap": "代码块长行自动换行",
+    "prefs.md.codeShiftIndent": "允许使用 Shift+Tab 减少代码行缩进",
+    "prefs.md.codeIndent": "代码缩进宽度",
+    "prefs.md.defaultCodeLang": "默认代码块语言",
+    "prefs.md.defaultCodeLangPlaceholder": "（空）",
+    "prefs.md.autoLangWhen": "自动填充默认语言",
+    "prefs.md.autoLangCmd": "通过菜单或命令插入代码块时",
+    "prefs.md.autoLangNever": "从不自动添加",
+    "prefs.md.mathSection": "数学公式",
+    "prefs.md.latexDelims": "支持 LaTeX 定界符 \\( \\) 与 \\[ \\]",
+    "prefs.md.codeBlockMath": "支持 ```math 公式块",
+    "prefs.md.physicsPkg": "启用 physics 常用物理宏（\\grad, \\div, \\curl, \\abs, \\norm, \\order）",
+    "prefs.md.mathNumbering": "公式自动编号",
+    "prefs.md.mathNumNone": "不启用自动编号",
+    "prefs.md.mathNumDoc": "按文档顺序编号",
+    "prefs.md.enableMathBtn": "一键启用内联公式和代码块公式",
+    "prefs.md.whitespaceSection": "空格与换行",
+    "prefs.md.spaces": "空格处理",
+    "prefs.md.spacesPreserve": "保留连续空格",
+    "prefs.md.spacesCollapse": "合并连续空格",
+    "prefs.md.showBr": "将单个换行渲染为 <br/>",
+    "prefs.md.firstLineIndent": "段落首行缩进 (2em)",
+    "prefs.md.exportBreaksSection": "导出换行处理",
+    "prefs.md.breakExport": "导出时的软换行",
+    "prefs.md.breakPreserve": "保留软换行",
+    "prefs.md.breakCollapse": "将软换行合并为空格",
+    "prefs.export.formatsSection": "支持的导出格式（文件菜单）",
+    "prefs.export.fmtPdf": "PDF（打印 / 另存为 PDF，Ctrl+P）",
+    "prefs.export.fmtHtml": "HTML（带样式的独立网页）",
+    "prefs.export.fmtHtmlBare": "HTML（无样式）",
+    "prefs.export.locationSection": "导出位置",
+    "prefs.export.startingFolder": "默认起始目录",
+    "prefs.export.dirAuto": "在保存对话框中选择",
+    "prefs.export.dirDocs": "从“文档”文件夹开始",
+    "prefs.export.afterSection": "导出完成后",
+    "prefs.export.reveal": "打开导出文件所在目录",
+    "prefs.export.wordNote": "如需分享，推荐导出 HTML 或打印为 PDF。Word 兼容导出生成的是内嵌 HTML 的 .doc 文件，并非原生 .docx；发送前请在接收端 Word 中检查排版和公式。",
+    "prefs.appearance.typographySection": "字体与排版",
+    "prefs.appearance.fontSizeMode": "字体大小",
+    "prefs.appearance.fontAuto": "自动（推荐）",
+    "prefs.appearance.fontCustom": "自定义",
+    "prefs.appearance.customFontSize": "自定义字号",
+    "prefs.appearance.lineWidth": "编辑区宽度",
+    "prefs.appearance.zoomSection": "缩放",
+    "prefs.appearance.zoom": "缩放比例",
+    "prefs.appearance.resetZoom": "重置缩放",
+    "prefs.appearance.ctrlWheelZoom": "按住 Ctrl 滚动鼠标滚轮缩放",
+    "prefs.appearance.statusSection": "状态栏",
+    "prefs.appearance.showStatus": "显示状态栏",
+    "prefs.appearance.showWordCount": "显示字符数与阅读时长",
+    "prefs.appearance.readingSpeed": "阅读速度",
+    "prefs.appearance.wpmUnit": "词/分钟",
+    "prefs.appearance.toolbarSection": "工具栏",
+    "prefs.appearance.showToolbar": "显示格式工具栏",
+    "prefs.appearance.themeSection": "主题与界面风格",
+    "prefs.appearance.theme": "主题",
+    "prefs.appearance.uiStyle": "界面风格",
+    "prefs.appearance.darkThemeToggle": "当 Windows 处于深色模式时自动切换主题",
+    "prefs.appearance.darkTheme": "深色主题",
+    "prefs.appearance.themeHint": "在上方选择内置主题，切换主题不会修改您的文档内容。",
+    "prefs.appearance.showPanels": "默认显示侧边栏",
+    "prefs.general.langSection": "语言",
+    "prefs.general.uiLang": "界面语言",
+    "prefs.general.shortcutsSection": "快捷键",
+    "prefs.general.customShortcuts": "自定义快捷键…",
+    "prefs.general.advancedSection": "高级设置",
+    "prefs.general.debug": "开启调试模式（Ctrl+Alt+Shift+T 运行文件自检）",
+    "prefs.general.offlineHint": "ZenMD 完全离线运行，不收集遥测数据。请从原发布来源获取更新；更新或重置应用数据前请保存文档并导出备份。恢复与支持说明见“帮助”。",
+    "shortcuts.title": "键盘快捷键",
+    "shortcuts.reset": "恢复默认",
+    "shortcuts.resetTitle": "将所有快捷键重置为默认",
+    "shortcuts.closeTitle": "关闭键盘快捷键",
+    "about.title": "关于",
+    "about.closeTitle": "关闭关于",
+    "about.subtitle": "面向 Windows 的独立离线 Markdown 写作应用。",
+    "about.affiliation": "与 Typora 或 Obsidian 无隶属关系。",
+    "about.version": "版本",
+    "about.channel": "渠道",
+    "about.userGuide": "使用指南",
+    "about.saveSupportReport": "保存支持报告…",
+    "about.contactSupport": "联系支持",
+    "about.diagnostics": "诊断信息",
+    "guide.title": "ZenMD UWP 使用指南"
+  };
+
+  var COMMAND_ZH = {
+    newDocument: { group: "文件", label: "新建" },
+    openDocument: { group: "文件", label: "打开…" },
+    reloadFromDisk: { group: "文件", label: "从磁盘重新加载" },
+    saveDocument: { group: "文件", label: "保存" },
+    saveDocumentAs: { group: "文件", label: "另存为…" },
+    revealCurrentFile: { group: "文件", label: "打开文件位置" },
+    copyCurrentFilePath: { group: "文件", label: "复制文件路径" },
+    exportHtml: { group: "文件", label: "导出 HTML" },
+    exportHtmlBare: { group: "文件", label: "导出 HTML（无样式）" },
+    exportWord: { group: "文件", label: "Word 兼容 HTML (.doc)" },
+    exportPlainText: { group: "文件", label: "导出纯文本" },
+    copyMarkdown: { group: "文件", label: "复制为 Markdown" },
+    copyHtml: { group: "文件", label: "复制为 HTML 代码" },
+    copyPlainText: { group: "文件", label: "复制为纯文本" },
+    shareDocument: { group: "文件", label: "共享文档" },
+    exportWorkspaceBackup: { group: "文件", label: "导出文档备份…" },
+    importWorkspaceBackup: { group: "文件", label: "导入文档备份…" },
+    printDocument: { group: "文件", label: "打印" },
+    clearRecentFiles: { group: "文件", label: "清除最近文件" },
+    resetWorkspace: { group: "文件", label: "重置本地工作区" },
+    insertToc: { group: "段落", label: "插入内容目录" },
+    copyToc: { group: "段落", label: "复制内容目录" },
+    refreshMath: { group: "段落", label: "刷新所有数学公式" },
+    mathblock: { group: "段落", label: "公式块" },
+    recentFiles: { group: "文件", label: "最近文件" },
+    inlineMath: { group: "格式", label: "内联公式" },
+    undo: { group: "编辑", label: "撤销" },
+    redo: { group: "编辑", label: "重做" },
+    bold: { group: "格式", label: "加粗" },
+    italic: { group: "格式", label: "斜体" },
+    strike: { group: "格式", label: "删除线" },
+    code: { group: "格式", label: "行内代码" },
+    mark: { group: "格式", label: "高亮" },
+    underline: { group: "格式", label: "下划线" },
+    superscript: { group: "格式", label: "上标" },
+    subscript: { group: "格式", label: "下标" },
+    clearFormat: { group: "格式", label: "清除样式" },
+    pastePlainText: { group: "编辑", label: "粘贴为纯文本" },
+    comment: { group: "格式", label: "注释" },
+    link: { group: "段落", label: "超链接" },
+    image: { group: "段落", label: "图像" },
+    paragraph: { group: "段落", label: "段落" },
+    h1: { group: "段落", label: "一级标题" },
+    h2: { group: "段落", label: "二级标题" },
+    h3: { group: "段落", label: "三级标题" },
+    h4: { group: "段落", label: "四级标题" },
+    h5: { group: "段落", label: "五级标题" },
+    h6: { group: "段落", label: "六级标题" },
+    headingLevelUp: { group: "段落", label: "提升标题级别" },
+    headingLevelDown: { group: "段落", label: "降低标题级别" },
+    quote: { group: "段落", label: "引用" },
+    bullet: { group: "段落", label: "无序列表" },
+    ordered: { group: "段落", label: "有序列表" },
+    task: { group: "段落", label: "任务列表" },
+    toggleTaskStatus: { group: "段落", label: "切换任务状态" },
+    indentLines: { group: "段落", label: "增加缩进" },
+    outdentLines: { group: "段落", label: "减少缩进" },
+    table: { group: "段落", label: "表格" },
+    codeblock: { group: "段落", label: "代码块" },
+    callout: { group: "段落", label: "提示框" },
+    footnote: { group: "段落", label: "脚注" },
+    frontmatter: { group: "段落", label: "YAML Front Matter" },
+    hr: { group: "段落", label: "水平分割线" },
+    moveUp: { group: "段落", label: "上移该块" },
+    moveDown: { group: "段落", label: "下移该块" },
+    duplicate: { group: "段落", label: "创建副本" },
+    deleteBlock: { group: "段落", label: "删除块" },
+    find: { group: "编辑", label: "查找" },
+    replace: { group: "编辑", label: "替换" },
+    findNext: { group: "编辑", label: "查找下一个" },
+    findPrevious: { group: "编辑", label: "查找上一个" },
+    goToLine: { group: "编辑", label: "跳转到行" },
+    palette: { group: "视图", label: "命令面板" },
+    toggleTheme: { group: "主题", label: "切换深浅主题" },
+    toggleUiStyle: { group: "视图", label: "切换界面风格 (Typora / Obsidian)" },
+    typewriter: { group: "视图", label: "打字机模式" },
+    fontLarger: { group: "视图", label: "放大文字" },
+    fontSmaller: { group: "视图", label: "缩小文字" },
+    fontReset: { group: "视图", label: "实际文字大小" },
+    fullScreen: { group: "视图", label: "全屏" },
+    shortcuts: { group: "帮助", label: "键盘快捷键" },
+    focus: { group: "视图", label: "专注模式" },
+    settings: { group: "文件", label: "偏好设置" },
+    userGuide: { group: "帮助", label: "使用指南" },
+    authorizeDocumentImages: { group: "帮助", label: "授权文档图片目录…" },
+    supportReport: { group: "帮助", label: "保存支持报告…" },
+    about: { group: "帮助", label: "关于" }
+  };
+
+  var MENU_ZH = {
+    file: "文件", edit: "编辑", paragraph: "段落", format: "格式", view: "视图", themes: "主题", help: "帮助",
+    "mode.write": "编辑模式", "mode.source": "源代码模式", "mode.read": "只读模式",
+    "panels.show": "显示侧边栏", "panels.hide": "隐藏侧边栏",
+    "theme.github": "GitHub（日间）", "theme.night": "Night（夜间）", "theme.newsprint": "Newsprint（报纸）", "theme.pixyll": "Pixyll（杂志）",
+    "ui.typora": "Typora 风格", "ui.obsidian": "Obsidian 风格"
+  };
+
+  var DIALOG_I18N = {
+    en: {
+      ok: "OK",
+      cancel: "Cancel",
+      save: "Save",
+      discard: "Don't save",
+      reset: "Reset",
+      discardPrompt: "Do you want to save changes to this document? Unsaved changes will be lost if you don't save.",
+      resetWorkspacePrompt: "Reset local workspace and discard the current document, settings, and recent files?",
+      resetDraftPrompt: "Reset local draft? The welcome document will load on next launch.",
+      wordExportPrompt: "This export contains HTML in a .doc file, not a native Word document. Layout and equations can change in Word. Check the exported file in the receiving app before sharing.",
+      exportCompatHtml: "Export compatible HTML",
+      linkPrompt: "Link URL",
+      imageAltPrompt: "Image alt text",
+      imageUrlPrompt: "Image URL",
+      goToLinePrompt: "Go to line (1-",
+      shortcutRebindTitle: "Click to change shortcut",
+      shortcutCapturing: "Press new shortcut… (Esc to cancel)",
+      strictQuoteHint: "Strict mode: remove existing list marker first",
+      strictListHint: "Strict mode: remove existing quote marker first",
+      debugDisabledHint: "Debug mode is disabled (enable it in Preferences > General)",
+      mathEnabledStatus: "Math enabled",
+      draftResetStatus: "Local draft reset",
+      draftResetFailedStatus: "Reset failed: storage unavailable"
+    },
+    "zh-CN": {
+      ok: "确定",
+      cancel: "取消",
+      save: "保存",
+      discard: "不保存",
+      reset: "重置",
+      discardPrompt: "是否保存对当前文档的更改？如果不保存，您的更改将会丢失。",
+      resetWorkspacePrompt: "重置本地工作区并丢弃当前文档、设置和最近文件？",
+      resetDraftPrompt: "重置本地草稿？下次启动将加载欢迎文档。",
+      wordExportPrompt: "该导出生成的是包含 HTML 的 .doc 文件，并非原生 Word 文档。在 Word 中打开时排版和公式可能发生变化，分享前请先在目标应用中检查。",
+      exportCompatHtml: "导出兼容 HTML",
+      linkPrompt: "链接地址",
+      imageAltPrompt: "图片替代文字",
+      imageUrlPrompt: "图片地址",
+      goToLinePrompt: "跳转到行（1-",
+      shortcutRebindTitle: "点击修改快捷键",
+      shortcutCapturing: "按下新的快捷键… (Esc 取消)",
+      strictQuoteHint: "严格模式：请先移除现有列表标记",
+      strictListHint: "严格模式：请先移除现有引用标记",
+      debugDisabledHint: "调试模式未开启（可在偏好设置 → 通用中开启）",
+      mathEnabledStatus: "公式已开启",
+      draftResetStatus: "本地草稿已重置",
+      draftResetFailedStatus: "重置失败：存储不可用"
+    }
+  };
+
+  function getUiLanguage() {
+    var setting = state.settings && state.settings.uiLang;
+    if (setting === "zh-CN") return "zh-CN";
+    if (setting === "auto") {
+      var languages = window.navigator.languages;
+      var sys = (languages && languages[0]) || window.navigator.language || "";
+      return /^zh\b/i.test(sys) ? "zh-CN" : "en";
+    }
+    return "en";
+  }
+
+  function uiDialogText(key) {
+    var lang = getUiLanguage();
+    return (DIALOG_I18N[lang] && DIALOG_I18N[lang][key]) || DIALOG_I18N.en[key] || key;
+  }
+
+  function commandLabel(command) {
+    if (!command) return "";
+    if (getUiLanguage() === "zh-CN" && COMMAND_ZH[command.id]) return COMMAND_ZH[command.id].label;
+    return command.label;
+  }
+
+  function commandGroup(command) {
+    if (!command) return "";
+    if (getUiLanguage() === "zh-CN" && COMMAND_ZH[command.id]) return COMMAND_ZH[command.id].group;
+    return command.group;
+  }
+
+  function commandShortcutText(command) {
+    if (!command) return "";
+    var customMap = state.settings && state.settings.shortcuts;
+    if (customMap && Object.prototype.hasOwnProperty.call(customMap, command.id)) return customMap[command.id];
+    return command.shortcut || "";
+  }
+
+  function applyUiLanguage() {
+    var lang = getUiLanguage();
+    var isZh = lang === "zh-CN";
+    document.documentElement.lang = isZh ? "zh-CN" : "en";
+    var nodes = document.querySelectorAll("[data-i18n], [data-i18n-title], [data-i18n-placeholder], [data-i18n-aria]");
+    Array.prototype.forEach.call(nodes, function (node) {
+      var textKey = node.getAttribute("data-i18n");
+      if (textKey) {
+        if (!Object.prototype.hasOwnProperty.call(UI_I18N_EN, textKey)) UI_I18N_EN[textKey] = node.textContent;
+        node.textContent = isZh && UI_I18N_ZH[textKey] ? UI_I18N_ZH[textKey] : UI_I18N_EN[textKey];
+      }
+      var titleKey = node.getAttribute("data-i18n-title");
+      if (titleKey) {
+        if (!Object.prototype.hasOwnProperty.call(UI_I18N_EN, titleKey)) UI_I18N_EN[titleKey] = node.getAttribute("title") || "";
+        node.setAttribute("title", isZh && UI_I18N_ZH[titleKey] ? UI_I18N_ZH[titleKey] : UI_I18N_EN[titleKey]);
+      }
+      var phKey = node.getAttribute("data-i18n-placeholder");
+      if (phKey) {
+        if (!Object.prototype.hasOwnProperty.call(UI_I18N_EN, phKey)) UI_I18N_EN[phKey] = node.getAttribute("placeholder") || "";
+        node.setAttribute("placeholder", isZh && UI_I18N_ZH[phKey] ? UI_I18N_ZH[phKey] : UI_I18N_EN[phKey]);
+      }
+      var ariaKey = node.getAttribute("data-i18n-aria");
+      if (ariaKey) {
+        if (!Object.prototype.hasOwnProperty.call(UI_I18N_EN, ariaKey)) UI_I18N_EN[ariaKey] = node.getAttribute("aria-label") || "";
+        node.setAttribute("aria-label", isZh && UI_I18N_ZH[ariaKey] ? UI_I18N_ZH[ariaKey] : UI_I18N_EN[ariaKey]);
+      }
+    });
+    buildMenuBar();
+    if (shortcutsModal && !shortcutsModal.classList.contains("hidden")) renderShortcutsList();
+    if (commandPalette && !commandPalette.classList.contains("hidden")) renderCommandList();
+  }
 
   function installWebViewCompatibility() {
     var elementProto = window.Element && window.Element.prototype;
@@ -808,12 +1314,16 @@
     if (detected !== null) {
       state.osDark = detected === "dark";
       applyShellState();
+      invalidateDiagramRenders();
+      renderDiagramsInPreview();
     }
     if (hasNativeBridge()) {
       callNativeBridge("getOsTheme").then(function (result) {
         if (result && result.theme) {
           state.osDark = result.theme === "dark";
           applyShellState();
+          invalidateDiagramRenders();
+          renderDiagramsInPreview();
         }
       }).catch(function () { /* host may refuse */ });
     }
@@ -826,7 +1336,7 @@
   }
 
   function exportWord() {
-    return confirmDialog("This export contains HTML in a .doc file, not a native Word document. Layout and equations can change in Word. Check the exported file in the receiving app before sharing.", "Export compatible HTML").then(function (accepted) {
+    return confirmDialog(uiDialogText("wordExportPrompt"), uiDialogText("exportCompatHtml")).then(function (accepted) {
       if (!accepted) return;
       return preparePortableHtmlExport(false).then(function (html) {
         html = html.replace("<html ", "<html xmlns:w=\"urn:schemas-microsoft-com:office:word\" ");
@@ -917,7 +1427,7 @@
     state.requiresFileSave = Boolean(stored.requiresFileSave);
     state.recentDocuments = normalizeRecentDocuments(stored.recentDocuments);
     applyShellState();
-    buildMenuBar();
+    applyUiLanguage();
     bindEvents();
     handleHostResize();
     cacheExportKatexCss();
@@ -948,16 +1458,16 @@
     });
     input.addEventListener("scroll", syncPreviewScroll);
     input.addEventListener("select", function () {
-      updateCursor();
+      updateCursor(true);
       updateSelectionTools();
     });
     input.addEventListener("keyup", function () {
-      updateCursor();
+      updateCursor(true);
       updateSelectionTools();
       updateSlash();
     });
     input.addEventListener("click", function () {
-      updateCursor();
+      updateCursor(true);
       updateSelectionTools();
       closeMenusExcept();
     });
@@ -1126,11 +1636,13 @@
     });
     docTitle.addEventListener("keydown", handleAppShortcut);
     document.querySelectorAll("[data-command]").forEach(function (button) {
+      if (menubarRoot && menubarRoot.contains(button)) return;
       button.addEventListener("click", function () {
         dispatchCommand(button.getAttribute("data-command"));
       });
     });
     document.querySelectorAll("button[data-mode]").forEach(function (button) {
+      if (menubarRoot && menubarRoot.contains(button)) return;
       button.addEventListener("click", function () {
         setMode(button.getAttribute("data-mode"));
       });
@@ -1164,6 +1676,7 @@
     document.addEventListener("keydown", handleDebugShortcut);
 
     settingsFontSize.addEventListener("input", function () {
+      if (state.settings) state.settings.fontAuto = false;
       updateSetting("fontSize", Number(settingsFontSize.value));
     });
     settingsLineWidth.addEventListener("input", function () {
@@ -1328,7 +1841,7 @@
       updateSetting("codeBlockMath", true);
       updateSettingsControls();
       updateAll();
-      saveState.textContent = "公式已开启";
+      saveState.textContent = uiDialogText("mathEnabledStatus");
     });
     settingsSpaces.addEventListener("change", function () {
       updateSetting("spaces", settingsSpaces.value);
@@ -1348,7 +1861,8 @@
       updateSetting("exportReveal", settingsExportReveal.checked);
     });
     settingsFontAuto.addEventListener("click", function () {
-      updateSetting("fontAuto", true);
+      if (state.settings) state.settings.fontAuto = true;
+      updateSetting("fontSize", 17);
     });
     settingsFontCustom.addEventListener("click", function () {
       updateSetting("fontAuto", false);
@@ -1377,10 +1891,14 @@
       updateSetting("darkThemeToggle", settingsDarkThemeToggle.checked);
       updateSettingsControls();
       applyShellState();
+      invalidateDiagramRenders();
+      renderDiagramsInPreview();
     });
     settingsDarkTheme.addEventListener("change", function () {
       updateSetting("darkTheme", settingsDarkTheme.value);
       applyShellState();
+      invalidateDiagramRenders();
+      renderDiagramsInPreview();
     });
     settingsDebug.addEventListener("change", function () {
       updateSetting("debugMode", settingsDebug.checked);
@@ -1396,19 +1914,29 @@
       prefsSearch.addEventListener("input", applyPrefsSearch);
     }
     customShortcutsBtn.addEventListener("click", openShortcuts);
+    if (shortcutsResetBtn) {
+      shortcutsResetBtn.addEventListener("click", function () {
+        shortcutCaptureId = null;
+        updateSetting("shortcuts", {});
+        renderShortcutsList();
+      });
+    }
     draftResetBtn.addEventListener("click", function () {
-      confirmDialog("重置本地草稿？下次启动将加载欢迎文档。", "重置").then(function (ok) {
+      confirmDialog(uiDialogText("resetDraftPrompt"), uiDialogText("reset")).then(function (ok) {
         if (!ok) return;
         try {
           localStorage.removeItem(STORAGE_KEY);
-          saveState.textContent = "本地草稿已重置";
+          saveState.textContent = uiDialogText("draftResetStatus");
         } catch (error) {
-          saveState.textContent = "重置失败：存储不可用";
+          saveState.textContent = uiDialogText("draftResetFailedStatus");
         }
       });
     });
     recentClearPrefsBtn.addEventListener("click", clearRecentDocuments);
     if (editorToolbar) {
+      editorToolbar.addEventListener("mousedown", function (event) {
+        event.preventDefault();
+      });
       editorToolbar.addEventListener("click", function (event) {
         var button = event.target && event.target.closest ? event.target.closest("button[data-cmd]") : null;
         if (!button) return;
@@ -1453,6 +1981,9 @@
     settingsThemeDark.addEventListener("click", function () { setTheme("night"); });
     settingsThemeNewsprint.addEventListener("click", function () { setTheme("newsprint"); });
     settingsThemePixyll.addEventListener("click", function () { setTheme("pixyll"); });
+    if (settingsUiTypora) settingsUiTypora.addEventListener("click", function () { setUiStyle("typora"); });
+    if (settingsUiObsidian) settingsUiObsidian.addEventListener("click", function () { setUiStyle("obsidian"); });
+    if (settingsUiLang) settingsUiLang.addEventListener("change", function () { updateSetting("uiLang", settingsUiLang.value); });
     settingsAutosave.addEventListener("change", function () {
       updateSetting("autosave", settingsAutosave.checked);
     });
@@ -1536,14 +2067,26 @@
       return;
     }
     if (modalFrames.length) return;
-    if (!event.defaultPrevented && openMenuName && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+    if (!event.defaultPrevented && openMenuName && /^(ArrowDown|ArrowUp|ArrowLeft|ArrowRight|Home|End)$/.test(event.key)) {
       event.preventDefault();
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        var menuNames = MENUBAR_DEFINITIONS.map(function (def) { return def.name; });
+        var currentMenuIndex = menuNames.indexOf(openMenuName);
+        if (currentMenuIndex !== -1) {
+          var nextMenuIndex = (currentMenuIndex + (event.key === "ArrowRight" ? 1 : -1) + menuNames.length) % menuNames.length;
+          openMenuBarMenu(menuNames[nextMenuIndex]);
+          focusMenuBarItem(menuNames[nextMenuIndex], 0);
+        }
+        return;
+      }
+      var targetIdx = event.key === "Home" ? 0 : (event.key === "End" ? -1 : null);
+      if (targetIdx !== null) {
+        focusMenuBarItem(openMenuName, targetIdx);
+        return;
+      }
       var menu = menubarRoot && menubarRoot.querySelector('[data-menu="' + openMenuName + '"]');
       if (!menu) return;
-      var items = [];
-      Array.prototype.forEach.call(menu.querySelectorAll(".menu-item"), function (item) {
-        if (!item.classList.contains("hidden")) items.push(item);
-      });
+      var items = visibleMenuItems(menu);
       if (!items.length) return;
       var active = document.activeElement;
       var index = items.indexOf(active);
@@ -1556,7 +2099,9 @@
     if (!event.defaultPrevented && event.key === "Escape") {
       if (openMenuName) {
         event.preventDefault();
+        var activeMenuButton = menubarRoot && menubarRoot.querySelector('[data-menu="' + openMenuName + '"] .menu-btn');
         closeMenuBarMenus();
+        if (activeMenuButton && typeof activeMenuButton.focus === "function") activeMenuButton.focus();
         return;
       }
       if (contextMenuEl && !contextMenuEl.classList.contains("hidden")) {
@@ -1735,11 +2280,13 @@
   }
 
   function changeFontSize(delta) {
+    if (state.settings) state.settings.fontAuto = false;
     var current = state.settings ? state.settings.fontSize : 17;
     updateSetting("fontSize", clampNumber(current + delta, 14, 22, 17));
   }
 
   function resetFontSize() {
+    if (state.settings) state.settings.fontAuto = true;
     updateSetting("fontSize", 17);
   }
 
@@ -1776,7 +2323,7 @@
     if (!mod || event.altKey) return false;
     if (!event.shiftKey && key === "u") {
       event.preventDefault();
-      wrapSelection("<u>", "</u>", "text");
+      dispatchCommand("underline");
       return true;
     }
     if (event.shiftKey && key === "v") {
@@ -1854,10 +2401,19 @@
       changeFontSize(-1);
       return true;
     }
-    if (!event.shiftKey && isShortcutKey(event, "/")) {
+    if (event.shiftKey && isShortcutKey(event, "/", "?")) {
       event.preventDefault();
       openShortcuts();
       return true;
+    }
+    if (!event.shiftKey && isShortcutKey(event, "/")) {
+      var target = event.target;
+      var inEditor = target === input || target === preview || (target && preview.contains(target));
+      if (!inEditor) {
+        event.preventDefault();
+        openShortcuts();
+        return true;
+      }
     }
     return false;
   }
@@ -2054,6 +2610,15 @@
     if (ribbonFilesButton) {
       ribbonFilesButton.classList.toggle("active", Boolean(state.settings && state.settings.showPanels));
     }
+    if (focusBtn) {
+      focusBtn.classList.toggle("active", Boolean(state.focus));
+      focusBtn.setAttribute("aria-pressed", state.focus ? "true" : "false");
+    }
+    if (themeBtn) {
+      var darkActive = theme === "night";
+      themeBtn.classList.toggle("active", darkActive);
+      themeBtn.setAttribute("aria-pressed", darkActive ? "true" : "false");
+    }
     if (state.settings) {
       app.style.setProperty("--editor-font-size", state.settings.fontSize + "px");
       app.style.setProperty("--source-font-size", Math.max(12, state.settings.fontSize - 2) + "px");
@@ -2077,6 +2642,7 @@
     document.querySelectorAll("button[data-mode]").forEach(function (button) {
       button.classList.toggle("active", button.getAttribute("data-mode") === state.mode);
     });
+    refreshMenuBarChecks();
     syncPreviewEditable();
     updateLineGutter();
   }
@@ -2335,10 +2901,11 @@
 
   function ensureMermaidReady(done) {
     if (window.mermaid) {
-      if (mermaidThemeRendered !== state.theme) {
-        mermaidThemeRendered = state.theme;
+      var activeTheme = effectiveTheme();
+      if (mermaidThemeRendered !== activeTheme) {
+        mermaidThemeRendered = activeTheme;
         try {
-          window.mermaid.initialize({ startOnLoad: false, theme: state.theme === "dark" ? "dark" : "default" });
+          window.mermaid.initialize({ startOnLoad: false, theme: activeTheme === "night" ? "dark" : "default" });
         } catch (error) { /* keep defaults */ }
       }
       done();
@@ -2505,8 +3072,12 @@
     var out = {};
     if (!map || typeof map !== "object" || Array.isArray(map)) return out;
     Object.keys(map).forEach(function (id) {
+      if (map[id] === "") {
+        out[id] = "";
+        return;
+      }
       var accel = String(map[id] || "").trim();
-      if (accel && /^[A-Za-z]$|^F([1-9]|1[0-2])$|^Enter$|^Space$|^(Ctrl|Alt|Shift|Meta)\+(Ctrl|Alt|Shift|Meta\+)*[A-Za-z0-9]$/.test(accel)) {
+      if (accel && /^[A-Za-z]$|^F([1-9]|1[0-2])$|^Enter$|^Space$|^(?:(?:Ctrl|Alt|Shift|Meta)\+)+(?:[A-Za-z0-9]|F(?:[1-9]|1[0-2])|Enter|Space)$/.test(accel)) {
         out[id] = accel;
       }
     });
@@ -2570,11 +3141,24 @@
     if (!accel) return;
     event.preventDefault();
     event.stopPropagation();
+    var targetId = shortcutCaptureId;
     var next = {};
     Object.keys(state.settings && state.settings.shortcuts || {}).forEach(function (id) {
-      next[id] = state.settings.shortcuts[id];
+      if (state.settings.shortcuts[id] !== accel) {
+        next[id] = state.settings.shortcuts[id];
+      }
     });
-    next[shortcutCaptureId] = accel;
+    commands.forEach(function (command) {
+      if (command.id !== targetId && command.shortcut === accel && next[command.id] !== "") {
+        next[command.id] = "";
+      }
+    });
+    var targetCommand = commandById(targetId);
+    if (targetCommand && targetCommand.shortcut === accel) {
+      delete next[targetId];
+    } else {
+      next[targetId] = accel;
+    }
     shortcutCaptureId = null;
     updateSetting("shortcuts", next);
     renderShortcutsList();
@@ -2727,6 +3311,7 @@
       debugMode: settings.debugMode === true,
       showBlockSource: settings.showBlockSource !== false,
       shortcuts: normalizeShortcutMap(settings.shortcuts),
+      uiLang: ["en", "zh-CN", "auto"].indexOf(settings.uiLang) !== -1 ? settings.uiLang : "en",
       darkTheme: ["night", "newsprint", "pixyll"].indexOf(settings.darkTheme) !== -1 ? settings.darkTheme : "night",
     };
   }
@@ -2748,6 +3333,11 @@
     state.settings[key] = value;
     state.settings = normalizeSettings(state.settings);
     applyShellState();
+    if (key === "uiLang") {
+      applyUiLanguage();
+    } else if (key === "shortcuts") {
+      buildMenuBar();
+    }
     updateSettingsControls();
     saveNow();
   }
@@ -2851,20 +3441,91 @@
     settingsThemeDark.classList.toggle("active", state.theme === "night");
     settingsThemeNewsprint.classList.toggle("active", state.theme === "newsprint");
     settingsThemePixyll.classList.toggle("active", state.theme === "pixyll");
+    if (settingsUiTypora) {
+      settingsUiTypora.classList.toggle("active", state.uiStyle !== "obsidian");
+      settingsUiTypora.setAttribute("aria-checked", state.uiStyle !== "obsidian" ? "true" : "false");
+    }
+    if (settingsUiObsidian) {
+      settingsUiObsidian.classList.toggle("active", state.uiStyle === "obsidian");
+      settingsUiObsidian.setAttribute("aria-checked", state.uiStyle === "obsidian" ? "true" : "false");
+    }
+    if (settingsUiLang) settingsUiLang.value = state.settings.uiLang || "en";
     updateLineGutter();
+  }
+
+  function prefsNodeSearchText(node) {
+    var parts = [String(node.textContent || "")];
+    var elements = [node];
+    if (node.querySelectorAll) {
+      var nested = node.querySelectorAll("[data-i18n], [data-i18n-title], [data-i18n-aria]");
+      for (var n = 0; n < nested.length; n += 1) elements.push(nested[n]);
+    }
+    for (var i = 0; i < elements.length; i += 1) {
+      var el = elements[i];
+      if (!el || !el.getAttribute) continue;
+      ["data-i18n", "data-i18n-title", "data-i18n-aria"].forEach(function (attr) {
+        var key = el.getAttribute(attr);
+        if (!key) return;
+        if (UI_I18N_EN[key]) parts.push(UI_I18N_EN[key]);
+        if (UI_I18N_ZH[key]) parts.push(UI_I18N_ZH[key]);
+      });
+    }
+    return parts.join(" ").toLowerCase();
   }
 
   function applyPrefsSearch() {
     if (!prefsSearch) return;
     var query = String(prefsSearch.value || "").trim().toLowerCase();
-    var active = document.querySelector(".prefs-page:not(.hidden)");
-    if (!active) return;
-    var children = active.children;
-    for (var i = 0; i < children.length; i += 1) {
-      var node = children[i];
-      var text = String(node.textContent || "").toLowerCase();
-      node.classList.toggle("search-hide", query !== "" && text.indexOf(query) === -1);
+    var pages = document.querySelectorAll(".prefs-page");
+    if (query === "") {
+      var activeBtn = document.querySelector(".prefs-nav-item.active");
+      var activeTab = (activeBtn && activeBtn.getAttribute("data-prefs")) || "markdown";
+      for (var p = 0; p < pages.length; p += 1) {
+        var page = pages[p];
+        page.classList.toggle("hidden", page.getAttribute("data-prefs-page") !== activeTab);
+        var nodes = page.children;
+        for (var c = 0; c < nodes.length; c += 1) {
+          nodes[c].classList.remove("search-hide");
+        }
+      }
+      if (prefsSearchEmpty) prefsSearchEmpty.classList.add("hidden");
+      return;
     }
+    var totalMatches = 0;
+    for (var pi = 0; pi < pages.length; pi += 1) {
+      var pg = pages[pi];
+      var children = pg.children;
+      var pageMatches = 0;
+      var pendingHint = null;
+      var pendingHintSelfMatch = false;
+      var pendingSectionMatch = false;
+      var flushHint = function () {
+        if (!pendingHint) return;
+        var showHint = pendingHintSelfMatch || pendingSectionMatch;
+        pendingHint.classList.toggle("search-hide", !showHint);
+      };
+      for (var i = 0; i < children.length; i += 1) {
+        var node = children[i];
+        var matched = prefsNodeSearchText(node).indexOf(query) !== -1;
+        if (node.classList && node.classList.contains("settings-hint")) {
+          flushHint();
+          pendingHint = node;
+          pendingHintSelfMatch = matched;
+          pendingSectionMatch = false;
+          if (matched) pageMatches += 1;
+          continue;
+        }
+        node.classList.toggle("search-hide", !matched);
+        if (matched) {
+          pageMatches += 1;
+          pendingSectionMatch = true;
+        }
+      }
+      flushHint();
+      pg.classList.toggle("hidden", pageMatches === 0);
+      totalMatches += pageMatches;
+    }
+    if (prefsSearchEmpty) prefsSearchEmpty.classList.toggle("hidden", totalMatches > 0);
   }
 
   function openSettings() {
@@ -3047,29 +3708,35 @@
     var groups = [];
     var grouped = {};
     commands.forEach(function (command) {
-      if (!command.shortcut) return;
-      if (!grouped[command.group]) {
-        grouped[command.group] = [];
-        groups.push(command.group);
+      var groupName = commandGroup(command);
+      var keyText = commandShortcutText(command);
+      if (!command.shortcut && !keyText) return;
+      if (!grouped[groupName]) {
+        grouped[groupName] = [];
+        groups.push(groupName);
       }
-      grouped[command.group].push(command);
+      grouped[groupName].push(command);
     });
     var html = "";
+    var rebindTitle = uiDialogText("shortcutRebindTitle");
+    var capturingText = uiDialogText("shortcutCapturing");
     groups.forEach(function (group) {
       html += '<div class="shortcut-group"><div class="section-title">' + escapeHtml(group) + "</div>";
       grouped[group].forEach(function (command) {
-        var customMap = state.settings && state.settings.shortcuts;
-        var currentKey = customMap && customMap[command.id] ? customMap[command.id] : command.shortcut;
+        var currentKey = commandShortcutText(command);
         var capturing = shortcutCaptureId === command.id;
-        html += '<div class="shortcut-row"><span class="shortcut-label">' + escapeHtml(command.label) +
+        html += '<div class="shortcut-row"><span class="shortcut-label">' + escapeHtml(commandLabel(command)) +
           '</span><button type="button" class="shortcut-key shortcut-rebind' + (capturing ? " capturing" : "") +
-          '" data-shortcut-id="' + escapeAttr(command.id) + '" title="\u70b9\u51fb\u4fee\u6539\u5feb\u6377\u952e">' +
-          (capturing ? "\u6309\u4e0b\u65b0\u7684\u5feb\u6377\u952e\u2026 (Esc \u53d6\u6d88)" : escapeHtml(currentKey)) +
-          "</span></div>";
+          '" data-shortcut-id="' + escapeAttr(command.id) + '" title="' + escapeAttr(rebindTitle) + '">' +
+          (capturing ? escapeHtml(capturingText) : (currentKey ? escapeHtml(currentKey) : "\u2014")) +
+          "</button></div>";
       });
       html += "</div>";
     });
     shortcutsList.innerHTML = html;
+    if (shortcutsResetBtn) {
+      shortcutsResetBtn.disabled = Object.keys((state.settings && state.settings.shortcuts) || {}).length === 0;
+    }
   }
 
   function getRuntimeLabel() {
@@ -3148,7 +3815,7 @@
 
   function syncNativeTitleBarTheme() {
     if (!hasNativeBridge()) return;
-    var theme = state.theme;
+    var theme = effectiveTheme();
     if (state.lastNativeTitleBarTheme === theme) return;
     state.lastNativeTitleBarTheme = theme;
     callNativeBridge("setTitleBarTheme", { theme: theme }).catch(function () {
@@ -3187,7 +3854,7 @@
     return new Promise(function (resolve) {
       if (dialogResolve) dialogResolve(null);
       dialogResolve = resolve;
-      var buttons = options.buttons || [{ label: "确定", value: true }];
+      var buttons = options.buttons || [{ label: uiDialogText("ok"), value: true }];
       dialogPrimaryValue = buttons[0].value;
       dialogCancelValue = buttons[buttons.length - 1].value;
       dialogMessage.textContent = options.message || "";
@@ -3227,8 +3894,8 @@
       input: true,
       inputValue: defaultValue,
       buttons: [
-        { label: "确定", value: true, primary: true },
-        { label: "取消", value: null }
+        { label: uiDialogText("ok"), value: true, primary: true },
+        { label: uiDialogText("cancel"), value: null }
       ]
     }).then(function (accepted) {
       return accepted ? dialogInput.value : null;
@@ -3239,8 +3906,8 @@
     return showDialog({
       message: message,
       buttons: [
-        { label: okLabel || "确定", value: true, primary: true },
-        { label: "取消", value: false }
+        { label: okLabel || uiDialogText("ok"), value: true, primary: true },
+        { label: uiDialogText("cancel"), value: false }
       ]
     });
   }
@@ -3252,11 +3919,11 @@
     var epoch = state.documentEpoch;
     var signature = documentSignature();
     return showDialog({
-      message: "是否保存对当前文档的更改？如果不保存，您的更改将会丢失。",
+      message: uiDialogText("discardPrompt"),
       buttons: [
-        { label: "保存", value: "save", primary: true },
-        { label: "不保存", value: "discard" },
-        { label: "取消", value: "cancel" }
+        { label: uiDialogText("save"), value: "save", primary: true },
+        { label: uiDialogText("discard"), value: "discard" },
+        { label: uiDialogText("cancel"), value: "cancel" }
       ]
     }).then(function (choice) {
       if (epoch !== state.documentEpoch) return false;
@@ -3383,7 +4050,7 @@
       markDocumentPersisted("");
       adoptCurrentDocument();
       flushHistory("new-document");
-      input.focus();
+      (state.mode === "write" ? preview : input).focus();
       return true;
     });
   }
@@ -3428,6 +4095,7 @@
     closeAbout();
     closeMenusExcept();
     applyShellState();
+    applyUiLanguage();
     updateSettingsControls();
     updateAll();
     adoptCurrentDocument();
@@ -3435,11 +4103,11 @@
     updateDirtyState();
     saveState.textContent = "Workspace reset";
     input.setSelectionRange(0, 0);
-    input.focus();
+    (state.mode === "write" ? preview : input).focus();
     return true;
     };
     if (options.skipConfirm) return perform();
-    return confirmDialog("重置本地工作区并丢弃当前文档、设置和最近文件？", "重置").then(function (ok) {
+    return confirmDialog(uiDialogText("resetWorkspacePrompt"), uiDialogText("reset")).then(function (ok) {
       return ok ? perform() : false;
     });
   }
@@ -3606,7 +4274,7 @@
       return;
     }
     if (!(state.settings && state.settings.debugMode)) {
-      saveState.textContent = "调试模式未开启（通用偏好设置中开启后生效）";
+      saveState.textContent = uiDialogText("debugDisabledHint");
       return;
     }
     if (!hasNativeBridge()) return;
@@ -5885,7 +6553,35 @@
     };
   }
 
-  function updateCursor() {
+  function updateCursor(preferSource) {
+    if (!preferSource && (state.mode === "write" || state.mode === "read") && document.activeElement !== input) {
+      var selection = window.getSelection();
+      if (selection && selection.rangeCount) {
+        var range = selection.getRangeAt(0);
+        if (preview.contains(range.commonAncestorContainer) || preview.contains(range.startContainer)) {
+          if (!selection.isCollapsed) {
+            var visStats = countDocumentStats(selection.toString());
+            cursorState.textContent = "Sel " + visStats.words + " words, " + visStats.characters + " chars";
+            return;
+          }
+          var startEl = range.startContainer.nodeType === Node.ELEMENT_NODE
+            ? range.startContainer
+            : range.startContainer.parentElement;
+          var block = startEl && startEl.closest ? startEl.closest("[data-md-line]") : null;
+          if (block && preview.contains(block)) {
+            var lineIdx = Number(block.getAttribute("data-md-line") || 0);
+            var colNum = caretTextOffsetIn(block) + 1;
+            cursorState.textContent = "Ln " + (lineIdx + 1) + ", Col " + colNum;
+            markSourceLine(lineIdx);
+            return;
+          }
+        }
+      }
+      if (!input.selectionStart && input.selectionEnd === input.selectionStart) {
+        cursorState.textContent = "Ln 1, Col 1";
+        return;
+      }
+    }
     var start = input.selectionStart;
     var end = input.selectionEnd;
     var before = input.value.slice(0, start);
@@ -5998,8 +6694,17 @@
     } else if (action === "mark") {
       wrapVisualSelection("mark");
     } else if (action === "link") {
-      showPromptDialog("链接地址", "https://").then(function (href) {
+      var capturedLinkRange = state.visualSelectionRange ? state.visualSelectionRange.cloneRange() : null;
+      showPromptDialog(uiDialogText("linkPrompt"), "https://").then(function (href) {
         if (!href) return;
+        preview.focus();
+        if (capturedLinkRange && preview.contains(capturedLinkRange.commonAncestorContainer)) {
+          var sel = window.getSelection();
+          if (sel) {
+            sel.removeAllRanges();
+            sel.addRange(capturedLinkRange);
+          }
+        }
         document.execCommand("createLink", false, href);
         syncMarkdownFromPreview();
         updateAll({ preservePreview: true });
@@ -6035,16 +6740,33 @@
     }
   }
 
+  var READ_MODE_BLOCKED_COMMANDS = {
+    undo: true, redo: true, pastePlainText: true,
+    bold: true, italic: true, strike: true, code: true, mark: true, underline: true,
+    superscript: true, subscript: true, inlineMath: true, clearFormat: true, comment: true,
+    link: true, image: true, paragraph: true,
+    h1: true, h2: true, h3: true, h4: true, h5: true, h6: true,
+    headingLevelUp: true, headingLevelDown: true,
+    quote: true, bullet: true, ordered: true, task: true, toggleTaskStatus: true,
+    indentLines: true, outdentLines: true,
+    table: true, codeblock: true, mathblock: true, callout: true, footnote: true, frontmatter: true, hr: true,
+    moveUp: true, moveDown: true, duplicate: true, deleteBlock: true, insertToc: true
+  };
+
   function dispatchCommand(id) {
     closeMenusExcept();
+    closeMenuBarMenus();
+    if (state.mode === "read" && READ_MODE_BLOCKED_COMMANDS[id]) {
+      return;
+    }
     if (id === "undo" || id === "redo") {
-      var command = commands.find(function (item) { return item.id === id; });
-      if (command) command.run();
+      var historyCommand = commands.find(function (item) { return item.id === id; });
+      if (historyCommand) historyCommand.run();
       if (state.mode === "write") preview.focus();
       return;
     }
     if (state.mode === "write" && runVisualCommand(id)) {
-      preview.focus();
+      if (!modalFrames.length) preview.focus();
       return;
     }
     var command = commands.find(function (item) { return item.id === id; });
@@ -6059,7 +6781,229 @@
     }
   }
 
+  function ensureVisualSelectionRange() {
+    var selection = window.getSelection();
+    if (selection && selection.rangeCount) {
+      var activeRange = selection.getRangeAt(0);
+      if (preview.contains(activeRange.commonAncestorContainer) || preview.contains(activeRange.startContainer)) {
+        return activeRange;
+      }
+    }
+    if (state.visualSelectionRange && preview.contains(state.visualSelectionRange.commonAncestorContainer)) {
+      if (selection) {
+        selection.removeAllRanges();
+        selection.addRange(state.visualSelectionRange);
+        return selection.getRangeAt(0);
+      }
+    }
+    var target = state.visualBlock && preview.contains(state.visualBlock) ? state.visualBlock : preview.querySelector("[data-md-line]");
+    if (!target) {
+      target = makeVisualElement("p", "");
+      preview.appendChild(target);
+    }
+    focusVisualBlock(target);
+    selection = window.getSelection();
+    return selection && selection.rangeCount ? selection.getRangeAt(0) : null;
+  }
+
+  function unwrapVisualInlineNode(el) {
+    if (!el || !el.parentNode) return null;
+    var parent = el.parentNode;
+    var firstMoved = null;
+    var lastMoved = null;
+    while (el.firstChild) {
+      var child = el.firstChild;
+      if (!firstMoved) firstMoved = child;
+      lastMoved = child;
+      parent.insertBefore(child, el);
+    }
+    parent.removeChild(el);
+    return { first: firstMoved, last: lastMoved, parent: parent };
+  }
+
+  function applyVisualInlineTag(tagName, placeholder) {
+    preview.focus();
+    var range = ensureVisualSelectionRange();
+    if (!range) return false;
+    var startEl = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+    if (startEl && startEl.closest && startEl.closest("pre")) return true;
+    var existing = startEl && startEl.closest ? startEl.closest(tagName) : null;
+    if (existing && !preview.contains(existing)) existing = null;
+    if (tagName === "code" && existing && existing.closest && existing.closest("pre")) existing = null;
+    if (tagName === "sup" && existing && (existing.hasAttribute("data-md-footnote-ref") || existing.hasAttribute("data-md-inline-footnote"))) existing = null;
+    var selection = window.getSelection();
+    if (existing) {
+      var unwrapped = unwrapVisualInlineNode(existing);
+      if (selection && unwrapped && unwrapped.first && unwrapped.last) {
+        var restored = document.createRange();
+        restored.setStartBefore(unwrapped.first);
+        restored.setEndAfter(unwrapped.last);
+        selection.removeAllRanges();
+        selection.addRange(restored);
+      }
+    } else {
+      var wrapper = document.createElement(tagName);
+      if (tagName === "sup" && !(state.settings && state.settings.syntaxSuperscript)) {
+        wrapper.setAttribute("data-md-html-inline", "sup");
+      } else if (tagName === "sub" && !(state.settings && state.settings.syntaxSubscript)) {
+        wrapper.setAttribute("data-md-html-inline", "sub");
+      }
+      if (range.collapsed) {
+        wrapper.textContent = placeholder;
+        range.insertNode(wrapper);
+      } else {
+        try {
+          wrapper.appendChild(range.extractContents());
+          range.insertNode(wrapper);
+        } catch (error) {
+          wrapper.textContent = range.toString() || placeholder;
+          range.deleteContents();
+          range.insertNode(wrapper);
+        }
+      }
+      if (selection) {
+        var next = document.createRange();
+        next.selectNodeContents(wrapper);
+        selection.removeAllRanges();
+        selection.addRange(next);
+      }
+    }
+    syncMarkdownFromPreview(true);
+    updateAll({ preservePreview: true });
+    saveState.textContent = "Edited";
+    flushHistory("visual-command");
+    return true;
+  }
+
+  function insertVisualInlineMath() {
+    preview.focus();
+    var range = ensureVisualSelectionRange();
+    if (!range) return false;
+    var tex = range.collapsed ? "LaTeX" : (range.toString() || "LaTeX").replace(/\r?\n+/g, " ").trim();
+    var code = document.createElement("code");
+    code.className = "inline-math";
+    code.setAttribute("data-md-inline-math", tex);
+    code.textContent = tex;
+    range.deleteContents();
+    range.insertNode(code);
+    var selection = window.getSelection();
+    if (selection) {
+      var after = document.createRange();
+      after.setStartAfter(code);
+      after.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(after);
+    }
+    syncMarkdownFromPreview(true);
+    updateAll();
+    saveState.textContent = "Edited";
+    flushHistory("visual-command");
+    return true;
+  }
+
+  function clearVisualFormatting() {
+    preview.focus();
+    var range = ensureVisualSelectionRange();
+    if (!range) return false;
+    var block = (range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement);
+    block = block && block.closest ? block.closest("[data-md-line]") : null;
+    document.execCommand("removeFormat", false, null);
+    var root = block && preview.contains(block) ? block : preview;
+    var nodes = Array.prototype.slice.call(root.querySelectorAll("strong, b, em, i, del, s, mark, u, sub, sup, a, code"));
+    for (var i = 0; i < nodes.length; i += 1) {
+      var el = nodes[i];
+      if (!preview.contains(el)) continue;
+      if (el.closest("pre, .inline-math, .md-frontmatter, .md-footnotes")) continue;
+      if (el.tagName.toLowerCase() === "sup" && (el.hasAttribute("data-md-footnote-ref") || el.hasAttribute("data-md-inline-footnote"))) continue;
+      var elRange = document.createRange();
+      try {
+        elRange.selectNodeContents(el);
+        var overlaps = elRange.compareBoundaryPoints(Range.END_TO_START, range) < 0 &&
+          elRange.compareBoundaryPoints(Range.START_TO_END, range) > 0;
+        var touches = range.collapsed && (el === range.startContainer || el.contains(range.startContainer));
+        if (overlaps || touches) {
+          unwrapVisualInlineNode(el);
+        }
+      } catch (error) {
+        if (el.contains(range.startContainer)) unwrapVisualInlineNode(el);
+      }
+    }
+    syncMarkdownFromPreview(true);
+    updateAll({ preservePreview: true });
+    saveState.textContent = "Edited";
+    flushHistory("visual-command");
+    return true;
+  }
+
+  function topLevelPreviewBlock(node) {
+    var cur = node && node.nodeType === Node.ELEMENT_NODE ? node : (node ? node.parentElement : null);
+    while (cur && cur.parentElement !== preview) {
+      cur = cur.parentElement;
+    }
+    return cur && cur.parentElement === preview ? cur : null;
+  }
+
+  function insertVisualBlockNode(next, activeNode, reason) {
+    var block = topLevelPreviewBlock(activeNode || state.visualBlock || getVisualBlockFromSelection());
+    if (block && /^(P|DIV)$/i.test(block.tagName) && !String(block.textContent || "").trim()) {
+      block.parentNode.replaceChild(next, block);
+    } else if (block && block.nextSibling) {
+      preview.insertBefore(next, block.nextSibling);
+    } else {
+      preview.appendChild(next);
+    }
+    var childIndex = Array.prototype.indexOf.call(preview.children, next);
+    syncMarkdownFromPreview(true);
+    updateAll();
+    var landed = preview.children[childIndex] || preview.lastElementChild;
+    if (landed) focusVisualBlock(landed);
+    saveState.textContent = "Edited";
+    flushHistory(reason || "visual-block");
+    return true;
+  }
+
+  function runSourceCommandFromVisual(id, rangeEnd) {
+    var visualRangeBlock = getVisualBlockFromSelection();
+    var activeBlock = visualRangeBlock || (state.visualBlock && preview.contains(state.visualBlock) ? state.visualBlock : null);
+    if (document.activeElement === input || (!visualRangeBlock && !activeBlock)) {
+      return false;
+    }
+    var lineIndex = Number(activeBlock.getAttribute("data-md-line") || 0);
+    syncMarkdownFromPreview(true);
+    var lines = input.value.split("\n");
+    var targetIdx = Math.max(0, Math.min(lines.length - 1, lineIndex));
+    var lineStart = 0;
+    for (var li = 0; li < targetIdx; li += 1) lineStart += lines[li].length + 1;
+    var lineEnd = lineStart + (lines[targetIdx] ? lines[targetIdx].length : 0);
+    if (id === "comment") {
+      input.setSelectionRange(lineStart, lineEnd);
+    } else if (rangeEnd) {
+      input.setSelectionRange(lineEnd, lineEnd);
+    } else {
+      input.setSelectionRange(lineStart, lineStart);
+    }
+    var command = commands.find(function (item) { return item.id === id; });
+    if (command) command.run();
+    state.mode = "write";
+    applyShellState();
+    if (id === "copyToc") {
+      preview.focus();
+      return true;
+    }
+    updateAll();
+    var fresh = findPreviewBlockForLine(targetIdx);
+    if (fresh && preview.contains(fresh)) {
+      placeCaretAtTextOffset(fresh, 0);
+      state.visualBlock = fresh;
+    }
+    preview.focus();
+    updateCursor();
+    return true;
+  }
+
   function runVisualCommand(id) {
+    if (state.sourceInline) commitSourceInline();
+    if (state.sourceBlock) transitionSourceView(null);
     var blockMap = {
       paragraph: "p",
       h1: "h1",
@@ -6076,7 +7020,17 @@
     if (id === "ordered") return execVisual("insertOrderedList");
     if (id === "quote") return execVisual("formatBlock", "blockquote");
     if (blockMap[id]) return execVisual("formatBlock", blockMap[id]);
-    if (id === "code") return execVisual("formatBlock", "pre");
+    if (id === "code") return applyVisualInlineTag("code", "code");
+    if (id === "mark") return applyVisualInlineTag("mark", "text");
+    if (id === "underline") return applyVisualInlineTag("u", "text");
+    if (id === "superscript") return applyVisualInlineTag("sup", "2");
+    if (id === "subscript") return applyVisualInlineTag("sub", "2");
+    if (id === "inlineMath") return insertVisualInlineMath();
+    if (id === "clearFormat") return clearVisualFormatting();
+    if (id === "indentLines" || id === "outdentLines") {
+      if (handleVisualListIndent(id === "outdentLines")) return true;
+      return runSourceCommandFromVisual(id);
+    }
     if (id === "moveUp" || id === "moveDown" || id === "duplicate" || id === "deleteBlock") {
       var block = state.visualBlock || getVisualBlockFromSelection();
       if (block && preview.contains(block)) {
@@ -6088,35 +7042,72 @@
         }[id], block);
         return true;
       }
-      syncMarkdownFromPreview();
-      var blockCommand = commands.find(function (item) { return item.id === id; });
-      if (blockCommand) blockCommand.run();
-      state.mode = "write";
-      applyShellState();
-      state.rendering = true;
-      setPreviewHtml(parseMarkdown(input.value).html);
-      state.rendering = false;
-      syncPreviewEditable();
-      return true;
+      return runSourceCommandFromVisual(id);
     }
     if (id === "link") {
-      showPromptDialog("链接地址", "https://").then(function (url) {
+      var capturedRange = ensureVisualSelectionRange();
+      var savedRange = capturedRange ? capturedRange.cloneRange() : null;
+      showPromptDialog(uiDialogText("linkPrompt"), "https://").then(function (url) {
         if (!url) return true;
-        return execVisual("createLink", url);
+        preview.focus();
+        var selection = window.getSelection();
+        if (savedRange && preview.contains(savedRange.commonAncestorContainer) && selection) {
+          selection.removeAllRanges();
+          selection.addRange(savedRange);
+        }
+        var active = selection && selection.rangeCount ? selection.getRangeAt(0) : null;
+        if (active && active.collapsed) {
+          var anchor = document.createElement("a");
+          anchor.setAttribute("href", url);
+          anchor.textContent = "link";
+          active.insertNode(anchor);
+          var linkSel = document.createRange();
+          linkSel.selectNodeContents(anchor);
+          selection.removeAllRanges();
+          selection.addRange(linkSel);
+        } else {
+          document.execCommand("createLink", false, url);
+        }
+        syncMarkdownFromPreview(true);
+        updateAll({ preservePreview: true });
+        saveState.textContent = "Edited";
+        flushHistory("visual-link");
+        return true;
       });
       return true;
     }
-    if (id === "frontmatter" || id === "table" || id === "codeblock" || id === "callout" || id === "footnote" || id === "image" || id === "mark" || id === "comment" || id === "task" || id === "insertToc" || id === "copyToc") {
-      syncMarkdownFromPreview();
-      var command = commands.find(function (item) { return item.id === id; });
-      if (command) command.run();
-      state.mode = "write";
-      applyShellState();
-      state.rendering = true;
-      setPreviewHtml(parseMarkdown(input.value).html);
-      state.rendering = false;
-      syncPreviewEditable();
+    if (id === "table") {
+      return insertVisualBlockNode(createVisualBlock("table"), null, "visual-table");
+    }
+    if (id === "codeblock") {
+      var settings = state.settings || {};
+      var autoLang = settings.autoLangWhen !== "never" && settings.defaultCodeLang ? settings.defaultCodeLang : "text";
+      return insertVisualBlockNode(markdownFragmentToVisual("```" + autoLang + "\n\n```"), null, "visual-codeblock");
+    }
+    if (id === "mathblock") {
+      return insertVisualBlockNode(createVisualBlock("math"), null, "visual-math");
+    }
+    if (id === "callout") {
+      return insertVisualBlockNode(createVisualBlock("callout"), null, "visual-callout");
+    }
+    if (id === "hr") {
+      return insertVisualBlockNode(createVisualBlock("hr"), null, "visual-hr");
+    }
+    if (id === "image") {
+      var imageAnchor = state.visualBlock || getVisualBlockFromSelection();
+      showPromptDialog(uiDialogText("imageAltPrompt"), "image").then(function (alt) {
+        if (!alt) return true;
+        showPromptDialog(uiDialogText("imageUrlPrompt"), "https://").then(function (url) {
+          if (!url) return true;
+          insertVisualBlockNode(markdownFragmentToVisual(createMarkdownImage(alt, url)), imageAnchor, "visual-image");
+          return true;
+        });
+        return true;
+      });
       return true;
+    }
+    if (id === "frontmatter" || id === "footnote" || id === "comment" || id === "task" || id === "toggleTaskStatus" || id === "headingLevelUp" || id === "headingLevelDown" || id === "insertToc" || id === "copyToc") {
+      return runSourceCommandFromVisual(id, id === "footnote");
     }
     return false;
   }
@@ -6159,7 +7150,7 @@
     var start = input.selectionStart;
     var end = input.selectionEnd;
     var selected = normalizeMarkdownInlineText(input.value.slice(start, end) || "link") || "link";
-    showPromptDialog("链接地址", "https://").then(function (url) {
+    showPromptDialog(uiDialogText("linkPrompt"), "https://").then(function (url) {
       if (!url) return;
       var value = createMarkdownLink(selected, url);
       setInputValue(input.value.slice(0, start) + value + input.value.slice(end), start + 1, start + 1 + selected.length);
@@ -6194,9 +7185,9 @@
   }
 
   function insertImage() {
-    showPromptDialog("图片替代文字", "image").then(function (alt) {
+    showPromptDialog(uiDialogText("imageAltPrompt"), "image").then(function (alt) {
       if (!alt) return;
-      showPromptDialog("图片地址", "https://").then(function (url) {
+      showPromptDialog(uiDialogText("imageUrlPrompt"), "https://").then(function (url) {
         if (!url) return;
         insertBlock(createMarkdownImage(alt, url));
       });
@@ -6232,7 +7223,7 @@
 
   function toggleQuote() {
     if (state.settings && state.settings.strict && blockConflictForStrict("quote")) {
-      saveState.textContent = "严格模式：请先移除现有列表标记";
+      saveState.textContent = uiDialogText("strictQuoteHint");
       return;
     }
     transformSelectedLines(function (line) {
@@ -6242,7 +7233,7 @@
 
   function toggleLinePrefix(prefix) {
     if (state.settings && state.settings.strict && blockConflictForStrict("list")) {
-      saveState.textContent = "严格模式：请先移除现有引用标记";
+      saveState.textContent = uiDialogText("strictListHint");
       return;
     }
     transformSelectedLines(function (line) {
@@ -6582,11 +7573,22 @@
     var lines = input.value.split("\n");
     var pos = 0;
     for (var i = 0; i < lineNumber && i < lines.length; i += 1) pos += lines[i].length + 1;
-    input.focus();
     input.setSelectionRange(pos, pos);
+    if (state.mode === "write") {
+      markSourceLine(lineNumber);
+      scrollPreviewToActiveBlock();
+      var targetBlock = findPreviewBlockForLine(lineNumber);
+      if (targetBlock && preview.contains(targetBlock)) {
+        placeCaretAtTextOffset(targetBlock, 0);
+        state.visualBlock = targetBlock;
+      }
+      preview.focus();
+    } else {
+      input.focus();
+      markSourceLine(lineNumber);
+      scrollPreviewToActiveBlock();
+    }
     updateCursor();
-    markSourceLine(lineNumber);
-    scrollPreviewToActiveBlock();
   }
 
   // Typora parity: outline/blocks jumps must scroll the rendered document,
@@ -6624,7 +7626,8 @@
     if (typeof window.__MarkdownStudioGoToLinePrompt === "function") {
       return jump(window.__MarkdownStudioGoToLinePrompt(currentLine, lineCount));
     }
-    showPromptDialog("跳转到行（1-" + lineCount + "）", String(currentLine)).then(function (value) {
+    var suffix = getUiLanguage() === "zh-CN" ? "\uff09" : ")";
+    showPromptDialog(uiDialogText("goToLinePrompt") + lineCount + suffix, String(currentLine)).then(function (value) {
       jump(value);
     });
     return true;
@@ -6760,13 +7763,22 @@
   function renderCommandList() {
     var query = commandSearch.value.trim().toLowerCase();
     var items = commands.filter(function (command) {
-      return !query || command.label.toLowerCase().indexOf(query) !== -1 || command.group.toLowerCase().indexOf(query) !== -1;
+      if (!query) return true;
+      var zh = COMMAND_ZH[command.id];
+      var haystack = [
+        command.id,
+        command.label,
+        command.group,
+        zh ? zh.label : "",
+        zh ? zh.group : ""
+      ].join(" ").toLowerCase();
+      return haystack.indexOf(query) !== -1;
     });
     state.commandIndex = Math.min(state.commandIndex, Math.max(0, items.length - 1));
     commandList.innerHTML = items.map(function (command, index) {
-      return "<button class=\"command-item" + (index === state.commandIndex ? " active" : "") + "\" data-id=\"" + command.id +
-        "\"><span class=\"command-group\">" + command.group + "</span><span>" + command.label +
-        "</span><span class=\"command-key\">" + command.shortcut + "</span></button>";
+      return "<button class=\"command-item" + (index === state.commandIndex ? " active" : "") + "\" data-id=\"" + escapeAttr(command.id) +
+        "\"><span class=\"command-group\">" + escapeHtml(commandGroup(command)) + "</span><span>" + escapeHtml(commandLabel(command)) +
+        "</span><span class=\"command-key\">" + escapeHtml(commandShortcutText(command)) + "</span></button>";
     }).join("");
     commandList.querySelectorAll("[data-id]").forEach(function (button) {
       button.addEventListener("click", function () {
@@ -6905,7 +7917,7 @@
     } else if (mod && event.key.toLowerCase() === "l") {
       event.preventDefault();
       dispatchCommand("link");
-    } else if (mod && isShortcutKey(event, "/", "?")) {
+    } else if (mod && !event.shiftKey && isShortcutKey(event, "/")) {
       event.preventDefault();
       dispatchCommand("comment");
     } else if (mod && event.key === "1") {
@@ -7185,6 +8197,10 @@
       var emarker = el.getAttribute("data-md-em-marker") || "*";
       return { source: emarker + text + emarker, prefix: emarker.length, suffix: emarker.length };
     }
+    if (el.hasAttribute && el.hasAttribute("data-md-html-inline")) {
+      var inlineHtmlTag = String(el.getAttribute("data-md-html-inline") || tag).toLowerCase();
+      return { source: "<" + inlineHtmlTag + ">" + text + "</" + inlineHtmlTag + ">", prefix: inlineHtmlTag.length + 2, suffix: inlineHtmlTag.length + 3 };
+    }
     if (tag === "del") return { source: "~~" + text + "~~", prefix: 2, suffix: 2 };
     if (tag === "mark") return { source: "==" + text + "==", prefix: 2, suffix: 2 };
     if (tag === "u") return { source: "<u>" + text + "</u>", prefix: 3, suffix: 4 };
@@ -7364,6 +8380,9 @@
   function handleSelectionChange() {
     if (visualEditorCore && visualEditorCore.isComposing()) return;
     if (state.sourceSwapping || state.rendering) return;
+    if (state.mode === "write" || state.mode === "read") {
+      updateCursor();
+    }
     if (state.mode !== "write") return;
     if (state.sourceClickSelecting) return;
     if (state.settings && state.settings.showBlockSource === false) return;
@@ -9511,10 +10530,9 @@
       flushHistory("visual-inline-key");
       return;
     }
-    if (mod && event.key.toLowerCase() === "e") {
+    if (mod && !event.shiftKey && event.key.toLowerCase() === "e") {
       event.preventDefault();
-      document.execCommand("formatBlock", false, "pre");
-      handleVisualInput();
+      dispatchCommand("code");
       return;
     }
     if (mod && event.key === "0") {
@@ -9593,7 +10611,7 @@
       event.preventDefault();
       return;
     }
-    if (event.key === "/" && isVisualAtEmptyBlock()) {
+    if (!mod && !event.altKey && event.key === "/" && isVisualAtEmptyBlock()) {
       event.preventDefault();
       openVisualSlash();
     }
@@ -11357,6 +12375,7 @@
   }
 
   function setMode(mode) {
+    closeMenuBarMenus();
     flushEditorInput();
     var wasWrite = state.mode === "write";
     if (wasWrite && mode !== "write" && state.sourceInline) {
@@ -11372,6 +12391,8 @@
     applyShellState();
     if (wasWrite && mode !== "write") {
       updateAll();
+    } else {
+      updateCursor();
     }
     scheduleSave();
   }
@@ -11416,7 +12437,15 @@
   }
 
   function toggleTheme() {
-    state.theme = state.theme === "night" ? "github" : "night";
+    var darkNow = effectiveTheme() === "night";
+    if (darkNow && state.osDark && state.settings && state.settings.darkThemeToggle) {
+      state.settings.darkThemeToggle = false;
+      state.theme = "github";
+    } else if (!darkNow && state.osDark && state.settings && state.settings.darkThemeToggle) {
+      state.theme = (state.settings && state.settings.darkTheme) || "night";
+    } else {
+      state.theme = darkNow ? "github" : "night";
+    }
     applyShellState();
     updateSettingsControls();
     invalidateDiagramRenders();
@@ -11488,9 +12517,13 @@
       return callNativeBridge("saveHtml", {
         title: docTitle.value || "document",
         html: html,
+        inDocs: Boolean(state.settings && state.settings.exportDirMode === "docs"),
       }).then(function (result) {
         if (!result || result.canceled) return;
-        saveState.textContent = result.complete === false ? "HTML export incomplete" : "Exported HTML";
+        saveState.textContent = result.complete !== true ? "HTML export incomplete" : "Exported HTML";
+        if (result.complete === true && state.settings && state.settings.exportReveal) {
+          callNativeBridge("revealLastExport").catch(function () { /* host may refuse */ });
+        }
       }).catch(function (error) {
         saveState.textContent = error.message || "Export failed";
       });
@@ -11505,9 +12538,13 @@
       callNativeBridge("savePlainText", {
         title: docTitle.value || "document",
         text: text,
+        inDocs: Boolean(state.settings && state.settings.exportDirMode === "docs"),
       }).then(function (result) {
         if (!result || result.canceled) return;
-        saveState.textContent = result.complete === false ? "Text export incomplete" : "Exported text";
+        saveState.textContent = result.complete !== true ? "Text export incomplete" : "Exported text";
+        if (result.complete === true && state.settings && state.settings.exportReveal) {
+          callNativeBridge("revealLastExport").catch(function () { /* host may refuse */ });
+        }
       }).catch(function (error) {
         saveState.textContent = error.message || "Export failed";
       });
@@ -11866,6 +12903,7 @@
     state.requiresFileSave = true;
     clearNativeCurrentFile();
     applyShellState();
+    applyUiLanguage();
     updateSettingsControls();
     updateAll();
     state.lastPersistedSignature = documentSignature();
@@ -12232,18 +13270,79 @@
     return null;
   }
 
+  var menubarDocBound = false;
+
+  function visibleMenuItems(menu) {
+    if (!menu) return [];
+    var items = menu.querySelectorAll(".menu-panel .menu-item");
+    return Array.prototype.filter.call(items, function (item) {
+      return !item.disabled && !item.classList.contains("hidden") && item.style.display !== "none";
+    });
+  }
+
+  function focusMenuBarItem(name, index) {
+    if (!menubarRoot) return;
+    var menu = menubarRoot.querySelector('[data-menu="' + name + '"]');
+    var items = visibleMenuItems(menu);
+    if (!items.length) return;
+    var idx = index < 0 ? items.length - 1 : Math.min(items.length - 1, Math.max(0, index || 0));
+    items[idx].focus();
+  }
+
+  function menuLabelText(definition) {
+    if (getUiLanguage() === "zh-CN" && MENU_ZH[definition.name]) return MENU_ZH[definition.name];
+    return definition.label;
+  }
+
+  function updateMenuBarLabels() {
+    if (!menubarRoot) return;
+    var isZh = getUiLanguage() === "zh-CN";
+    MENUBAR_DEFINITIONS.forEach(function (definition) {
+      var btn = menubarRoot.querySelector('[data-menu="' + definition.name + '"] > .menu-btn');
+      if (btn) btn.textContent = menuLabelText(definition);
+      definition.entries.forEach(function (entry) {
+        if (!entry) return;
+        if (entry.theme) {
+          var themeItem = menubarRoot.querySelector('[data-theme-entry="' + entry.theme + '"] .menu-item-label');
+          if (themeItem) themeItem.textContent = isZh && MENU_ZH["theme." + entry.theme] ? MENU_ZH["theme." + entry.theme] : (entry.label || entry.theme);
+        } else if (entry.uiStyle) {
+          var uiItem = menubarRoot.querySelector('[data-ui-style="' + entry.uiStyle + '"] .menu-item-label');
+          if (uiItem) uiItem.textContent = isZh && MENU_ZH["ui." + entry.uiStyle] ? MENU_ZH["ui." + entry.uiStyle] : (entry.label || entry.uiStyle);
+        } else if (entry.mode) {
+          var modeItem = menubarRoot.querySelector('[data-mode="' + entry.mode + '"] .menu-item-label');
+          if (modeItem) modeItem.textContent = isZh ? MENU_ZH["mode." + entry.mode] : (entry.mode === "write" ? "Write mode" : (entry.mode === "source" ? "Source mode" : "Read mode"));
+        } else if (entry.command) {
+          var cmd = commandById(entry.command);
+          var cmdEl = menubarRoot.querySelector('[data-command="' + entry.command + '"]');
+          if (cmd && cmdEl) {
+            var cmdLbl = cmdEl.querySelector(".menu-item-label");
+            var cmdKey = cmdEl.querySelector(".menu-item-key");
+            if (cmdLbl) cmdLbl.textContent = commandLabel(cmd);
+            if (cmdKey) cmdKey.textContent = commandShortcutText(cmd);
+          }
+        }
+      });
+    });
+    refreshMenuBarChecks();
+  }
+
   function buildMenuBar() {
     menubarRoot = document.getElementById("menuBar");
     if (!menubarRoot) return;
+    if (menubarRoot.children.length > 0) {
+      updateMenuBarLabels();
+      return;
+    }
     menubarRoot.innerHTML = "";
-    MENUBAR_DEFINITIONS.forEach(function (definition) {
+    var isZh = getUiLanguage() === "zh-CN";
+    MENUBAR_DEFINITIONS.forEach(function (definition, defIndex) {
       var menu = document.createElement("div");
       menu.className = "menu";
       menu.setAttribute("data-menu", definition.name);
       var button = document.createElement("button");
       button.type = "button";
       button.className = "menu-btn";
-      button.textContent = definition.label;
+      button.textContent = menuLabelText(definition);
       button.setAttribute("aria-haspopup", "true");
       button.setAttribute("aria-expanded", "false");
       button.addEventListener("click", function (event) {
@@ -12252,6 +13351,28 @@
           closeMenuBarMenus();
         } else {
           openMenuBarMenu(definition.name);
+        }
+      });
+      button.addEventListener("keydown", function (event) {
+        if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openMenuBarMenu(definition.name);
+          focusMenuBarItem(definition.name, 0);
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          openMenuBarMenu(definition.name);
+          focusMenuBarItem(definition.name, -1);
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          var dir = event.key === "ArrowRight" ? 1 : -1;
+          var nextDef = MENUBAR_DEFINITIONS[(defIndex + dir + MENUBAR_DEFINITIONS.length) % MENUBAR_DEFINITIONS.length];
+          var nextBtn = menubarRoot.querySelector('[data-menu="' + nextDef.name + '"] .menu-btn');
+          if (openMenuName) {
+            openMenuBarMenu(nextDef.name);
+            focusMenuBarItem(nextDef.name, 0);
+          } else if (nextBtn) {
+            nextBtn.focus();
+          }
         }
       });
       button.addEventListener("mouseenter", function () {
@@ -12280,14 +13401,24 @@
         if (command) {
           if (entry.domId) item.id = entry.domId;
           item.setAttribute("data-command", command.id);
-          label.textContent = command.label;
-          shortcut.textContent = command.shortcut || "";
+          label.textContent = commandLabel(command);
+          shortcut.textContent = commandShortcutText(command);
+          item.addEventListener("click", function (event) {
+            event.stopPropagation();
+            closeMenuBarMenus();
+            dispatchCommand(command.id);
+          });
         } else if (entry.mode) {
           item.setAttribute("data-mode", entry.mode);
-          label.textContent = entry.mode === "write" ? "编辑模式" : (entry.mode === "source" ? "源代码模式" : "只读模式");
+          label.textContent = isZh ? MENU_ZH["mode." + entry.mode] : (entry.mode === "write" ? "Write mode" : (entry.mode === "source" ? "Source mode" : "Read mode"));
+          item.addEventListener("click", function (event) {
+            event.stopPropagation();
+            closeMenuBarMenus();
+            setMode(entry.mode);
+          });
         } else if (entry.panels) {
           item.setAttribute("data-panels-toggle", "true");
-          label.textContent = "Show side panels";
+          label.textContent = isZh ? MENU_ZH["panels.show"] : "Show side panels";
           item.addEventListener("click", function (event) {
             event.stopPropagation();
             closeMenuBarMenus();
@@ -12295,12 +13426,19 @@
           });
         } else if (entry.theme) {
           item.setAttribute("data-theme-entry", entry.theme);
-          var themeLabels = { github: "GitHub（日间）", night: "Night（夜间）", newsprint: "Newsprint（报纸）", pixyll: "Pixyll（杂志）" };
-          label.textContent = themeLabels[entry.theme] || entry.theme;
+          label.textContent = isZh && MENU_ZH["theme." + entry.theme] ? MENU_ZH["theme." + entry.theme] : (entry.label || entry.theme);
           item.addEventListener("click", function (event) {
             event.stopPropagation();
             closeMenuBarMenus();
             setTheme(entry.theme);
+          });
+        } else if (entry.uiStyle) {
+          item.setAttribute("data-ui-style", entry.uiStyle);
+          label.textContent = isZh && MENU_ZH["ui." + entry.uiStyle] ? MENU_ZH["ui." + entry.uiStyle] : (entry.label || entry.uiStyle);
+          item.addEventListener("click", function (event) {
+            event.stopPropagation();
+            closeMenuBarMenus();
+            setUiStyle(entry.uiStyle);
           });
         }
         item.appendChild(label);
@@ -12311,25 +13449,50 @@
       menu.appendChild(panel);
       menubarRoot.appendChild(menu);
     });
-    document.addEventListener("click", function (event) {
-      if (menubarRoot && !menubarRoot.contains(event.target)) closeMenuBarMenus();
-    });
+    if (!menubarDocBound) {
+      menubarDocBound = true;
+      document.addEventListener("click", function (event) {
+        if (menubarRoot && !menubarRoot.contains(event.target)) closeMenuBarMenus();
+      });
+    }
     refreshMenuBarChecks();
   }
 
   function refreshMenuBarChecks() {
     if (!menubarRoot) return;
+    var isZh = getUiLanguage() === "zh-CN";
     var panelsOn = Boolean(state.settings && state.settings.showPanels);
     menubarRoot.querySelectorAll("[data-panels-toggle]").forEach(function (item) {
       var label = item.querySelector(".menu-item-label");
-      label.textContent = panelsOn ? "Hide side panels" : "Show side panels";
+      label.textContent = isZh ? MENU_ZH[panelsOn ? "panels.hide" : "panels.show"] : (panelsOn ? "Hide side panels" : "Show side panels");
       item.classList.toggle("checked", panelsOn);
+      item.setAttribute("aria-checked", panelsOn ? "true" : "false");
+    });
+    menubarRoot.querySelectorAll("[data-mode]").forEach(function (item) {
+      var active = item.getAttribute("data-mode") === state.mode;
+      item.classList.toggle("checked", active);
+      item.setAttribute("aria-checked", active ? "true" : "false");
+    });
+    menubarRoot.querySelectorAll('[data-command="focus"]').forEach(function (item) {
+      var active = Boolean(state.focus);
+      item.classList.toggle("checked", active);
+      item.setAttribute("aria-checked", active ? "true" : "false");
+    });
+    menubarRoot.querySelectorAll('[data-command="typewriter"]').forEach(function (item) {
+      var active = Boolean(state.settings && state.settings.typewriter);
+      item.classList.toggle("checked", active);
+      item.setAttribute("aria-checked", active ? "true" : "false");
     });
     menubarRoot.querySelectorAll("[data-ui-style]").forEach(function (item) {
-      item.classList.toggle("checked", item.getAttribute("data-ui-style") === state.uiStyle);
+      var active = item.getAttribute("data-ui-style") === state.uiStyle;
+      item.classList.toggle("checked", active);
+      item.setAttribute("aria-checked", active ? "true" : "false");
     });
+    var currentTheme = effectiveTheme();
     menubarRoot.querySelectorAll("[data-theme-entry]").forEach(function (item) {
-      item.classList.toggle("checked", item.getAttribute("data-theme-entry") === state.theme);
+      var active = item.getAttribute("data-theme-entry") === currentTheme;
+      item.classList.toggle("checked", active);
+      item.setAttribute("aria-checked", active ? "true" : "false");
     });
   }
 

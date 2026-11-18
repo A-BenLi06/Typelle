@@ -5,54 +5,54 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ZenMD UWP</title>
     <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
-    <link rel="stylesheet" href="./styles.css?v=6ec9a990c7914b4c36ce8ff8" />
+    <link rel="stylesheet" href="./styles.css?v=83c523e668450cd6612d2ddb" />
   </head>
   <body>
-    <div class="app-shell" data-theme="light" data-mode="write" data-focus="off" data-ui="typora">
+    <div class="app-shell" data-theme="github" data-mode="write" data-focus="off" data-ui="typora">
       <header class="menubar">
         <div id="menuBar" class="menu-items" role="menubar" aria-label="Application menu"></div>
-        <input id="docTitle" class="title-input" value="Welcome" aria-label="Document title" />
+        <input id="docTitle" class="title-input" value="Welcome" aria-label="Document title" data-i18n-aria="title.aria" />
         <nav class="menubar-actions" aria-label="Quick actions">
-          <button id="paletteBtn" class="icon-button ghost" title="Command palette (Ctrl+K)" aria-label="Command palette"><span class="mdl2" aria-hidden="true">&#xE8B0;</span></button>
-          <button id="focusBtn" class="icon-button ghost" title="Focus mode (Ctrl+Shift+F)" aria-label="Focus mode"><span class="mdl2" aria-hidden="true">&#xE740;</span></button>
-          <button id="themeBtn" class="icon-button ghost" title="Toggle theme (Ctrl+Shift+T)" aria-label="Toggle theme"><span class="mdl2" aria-hidden="true">&#xE706;</span></button>
+          <button id="paletteBtn" class="icon-button ghost" title="Command palette (Ctrl+K)" aria-label="Command palette" data-i18n-title="quick.paletteTitle" data-i18n-aria="quick.palette"><span class="mdl2" aria-hidden="true">&#xE8B0;</span></button>
+          <button id="focusBtn" class="icon-button ghost" title="Focus mode (Ctrl+Shift+F)" aria-label="Focus mode" data-i18n-title="quick.focusTitle" data-i18n-aria="quick.focus"><span class="mdl2" aria-hidden="true">&#xE740;</span></button>
+          <button id="themeBtn" class="icon-button ghost" title="Toggle theme (Ctrl+Shift+T)" aria-label="Toggle theme" data-i18n-title="quick.themeTitle" data-i18n-aria="quick.theme"><span class="mdl2" aria-hidden="true">&#xE706;</span></button>
         </nav>
       </header>
 
-      <div id="editorToolbar" class="editor-toolbar hidden" role="toolbar" aria-label="编辑器工具栏">
-        <button type="button" data-cmd="h1" title="一级标题 (Ctrl+1)">H1</button>
-        <button type="button" data-cmd="h2" title="二级标题 (Ctrl+2)">H2</button>
-        <button type="button" data-cmd="h3" title="三级标题 (Ctrl+3)">H3</button>
+      <div id="editorToolbar" class="editor-toolbar hidden" role="toolbar" aria-label="Editor toolbar" data-i18n-aria="toolbar.aria">
+        <button type="button" data-cmd="h1" title="Heading 1 (Ctrl+1)" aria-label="Heading 1" data-i18n-title="toolbar.h1" data-i18n-aria="toolbar.h1Aria">H1</button>
+        <button type="button" data-cmd="h2" title="Heading 2 (Ctrl+2)" aria-label="Heading 2" data-i18n-title="toolbar.h2" data-i18n-aria="toolbar.h2Aria">H2</button>
+        <button type="button" data-cmd="h3" title="Heading 3 (Ctrl+3)" aria-label="Heading 3" data-i18n-title="toolbar.h3" data-i18n-aria="toolbar.h3Aria">H3</button>
         <span class="toolbar-sep"></span>
-        <button type="button" data-cmd="bold" title="加粗 (Ctrl+B)"><strong>B</strong></button>
-        <button type="button" data-cmd="italic" title="斜体 (Ctrl+I)"><em>I</em></button>
-        <button type="button" data-cmd="underline" title="下划线 (Ctrl+U)"><u>U</u></button>
-        <button type="button" data-cmd="strike" title="删除线"><s>S</s></button>
-        <button type="button" data-cmd="mark" title="高亮">H</button>
-        <button type="button" data-cmd="superscript" title="上标">x²</button>
-        <button type="button" data-cmd="subscript" title="下标">x₂</button>
-        <button type="button" data-cmd="code" title="行内代码 (Ctrl+E)">&lt;/&gt;</button>
+        <button type="button" data-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold" data-i18n-title="toolbar.bold" data-i18n-aria="toolbar.boldAria"><strong>B</strong></button>
+        <button type="button" data-cmd="italic" title="Italic (Ctrl+I)" aria-label="Italic" data-i18n-title="toolbar.italic" data-i18n-aria="toolbar.italicAria"><em>I</em></button>
+        <button type="button" data-cmd="underline" title="Underline (Ctrl+U)" aria-label="Underline" data-i18n-title="toolbar.underline" data-i18n-aria="toolbar.underlineAria"><u>U</u></button>
+        <button type="button" data-cmd="strike" title="Strikethrough (Ctrl+Shift+X)" aria-label="Strikethrough" data-i18n-title="toolbar.strike" data-i18n-aria="toolbar.strikeAria"><span class="strike-icon" aria-hidden="true">S</span></button>
+        <button type="button" data-cmd="mark" title="Highlight (Ctrl+Shift+H)" aria-label="Highlight" data-i18n-title="toolbar.mark" data-i18n-aria="toolbar.markAria"><span class="tool-glyph" aria-hidden="true">==</span></button>
+        <button type="button" data-cmd="superscript" title="Superscript" aria-label="Superscript" data-i18n-title="toolbar.superscript" data-i18n-aria="toolbar.superscriptAria">x²</button>
+        <button type="button" data-cmd="subscript" title="Subscript" aria-label="Subscript" data-i18n-title="toolbar.subscript" data-i18n-aria="toolbar.subscriptAria">x₂</button>
+        <button type="button" data-cmd="code" title="Inline code (Ctrl+E)" aria-label="Inline code" data-i18n-title="toolbar.code" data-i18n-aria="toolbar.codeAria"><span class="tool-glyph" aria-hidden="true">&lt;/&gt;</span></button>
         <span class="toolbar-sep"></span>
-        <button type="button" data-cmd="bullet" title="无序列表">•≡</button>
-        <button type="button" data-cmd="ordered" title="有序列表">1≡</button>
-        <button type="button" data-cmd="task" title="任务列表">☑</button>
-        <button type="button" data-cmd="quote" title="引用 (Ctrl+Shift+Q)">❝</button>
+        <button type="button" data-cmd="bullet" title="Bullet list (Ctrl+Shift+8)" aria-label="Bullet list" data-i18n-title="toolbar.bullet" data-i18n-aria="toolbar.bulletAria"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
+        <button type="button" data-cmd="ordered" title="Ordered list (Ctrl+Shift+7)" aria-label="Ordered list" data-i18n-title="toolbar.ordered" data-i18n-aria="toolbar.orderedAria"><span class="tool-glyph" aria-hidden="true">1.</span></button>
+        <button type="button" data-cmd="task" title="Task list (Ctrl+Shift+9)" aria-label="Task list" data-i18n-title="toolbar.task" data-i18n-aria="toolbar.taskAria"><span class="mdl2" aria-hidden="true">&#xE73A;</span></button>
+        <button type="button" data-cmd="quote" title="Quote (Ctrl+Shift+Q)" aria-label="Quote" data-i18n-title="toolbar.quote" data-i18n-aria="toolbar.quoteAria"><span class="tool-glyph" aria-hidden="true">&gt;</span></button>
         <span class="toolbar-sep"></span>
-        <button type="button" data-cmd="link" title="链接 (Ctrl+L)">🔗</button>
-        <button type="button" data-cmd="image" title="图像">🖼</button>
-        <button type="button" data-cmd="table" title="表格">▦</button>
-        <button type="button" data-cmd="codeblock" title="代码块">{}</button>
-        <button type="button" data-cmd="inlineMath" title="内联公式">$x^2$</button>
-        <button type="button" data-cmd="mathblock" title="公式块">∑</button>
-        <button type="button" data-cmd="hr" title="水平分割线">―</button>
-        <button type="button" data-cmd="clearFormat" title="清除样式">⌫Format</button>
+        <button type="button" data-cmd="link" title="Link (Ctrl+L)" aria-label="Link" data-i18n-title="toolbar.link" data-i18n-aria="toolbar.linkAria"><span class="mdl2" aria-hidden="true">&#xE71B;</span></button>
+        <button type="button" data-cmd="image" title="Image" aria-label="Image" data-i18n-title="toolbar.image" data-i18n-aria="toolbar.imageAria"><span class="mdl2" aria-hidden="true">&#xEB9F;</span></button>
+        <button type="button" data-cmd="table" title="Table" aria-label="Table" data-i18n-title="toolbar.table" data-i18n-aria="toolbar.tableAria"><span class="table-icon" aria-hidden="true"></span></button>
+        <button type="button" data-cmd="codeblock" title="Code block" aria-label="Code block" data-i18n-title="toolbar.codeblock" data-i18n-aria="toolbar.codeblockAria"><span class="tool-glyph" aria-hidden="true">{ }</span></button>
+        <button type="button" data-cmd="inlineMath" title="Inline math" aria-label="Inline math" data-i18n-title="toolbar.inlineMath" data-i18n-aria="toolbar.inlineMathAria"><span class="tool-glyph" aria-hidden="true">$x$</span></button>
+        <button type="button" data-cmd="mathblock" title="Math block" aria-label="Math block" data-i18n-title="toolbar.mathblock" data-i18n-aria="toolbar.mathblockAria"><span class="tool-glyph" aria-hidden="true">&Sigma;</span></button>
+        <button type="button" data-cmd="hr" title="Horizontal rule" aria-label="Horizontal rule" data-i18n-title="toolbar.hr" data-i18n-aria="toolbar.hrAria"><span class="tool-glyph" aria-hidden="true">&mdash;</span></button>
+        <button type="button" data-cmd="clearFormat" title="Clear formatting" aria-label="Clear formatting" data-i18n-title="toolbar.clearFormat" data-i18n-aria="toolbar.clearFormatAria"><span class="mdl2" aria-hidden="true">&#xE894;</span></button>
       </div>
 
       <div class="workspace">
         <aside class="side-panel left-panel" aria-label="Navigation">
           <div class="panel-tabs">
-            <button class="active" data-panel="outline">Outline</button>
-            <button data-panel="blocks">Blocks</button>
+            <button class="active" data-panel="outline" data-i18n="panel.outline">Outline</button>
+            <button data-panel="blocks" data-i18n="panel.blocks">Blocks</button>
           </div>
           <div id="outlinePanel" class="panel-section"></div>
           <div id="blocksPanel" class="panel-section hidden"></div>
@@ -274,46 +274,46 @@
 
         <aside class="side-panel right-panel" aria-label="Inspector">
           <section class="inspector-section">
-            <div class="section-title">Search</div>
+            <div class="section-title" data-i18n="panel.search">Search</div>
             <div class="search-grid">
-              <input id="searchInput" type="search" placeholder="Find" aria-label="Find" />
-              <input id="replaceInput" type="text" placeholder="Replace" aria-label="Replace" />
+              <input id="searchInput" type="search" placeholder="Find" aria-label="Find" data-i18n-placeholder="search.find" data-i18n-aria="search.find" />
+              <input id="replaceInput" type="text" placeholder="Replace" aria-label="Replace" data-i18n-placeholder="search.replace" data-i18n-aria="search.replace" />
               <div class="search-options" aria-label="Search options">
-                <label class="search-option" title="Match case">
+                <label class="search-option" title="Match case" data-i18n-title="search.caseTitle">
                   <input id="searchCaseToggle" type="checkbox" />
                   <span>Aa</span>
                 </label>
-                <label class="search-option" title="Match whole word">
+                <label class="search-option" title="Match whole word" data-i18n-title="search.wordTitle">
                   <input id="searchWholeWordToggle" type="checkbox" />
-                  <span>Word</span>
+                  <span data-i18n="search.word">Word</span>
                 </label>
-                <label class="search-option" title="Use regular expression">
+                <label class="search-option" title="Use regular expression" data-i18n-title="search.regexTitle">
                   <input id="searchRegexToggle" type="checkbox" />
                   <span>.*</span>
                 </label>
               </div>
-              <button id="prevMatchBtn" title="Previous match">Prev</button>
-              <button id="nextMatchBtn" title="Next match">Next</button>
-              <button id="replaceBtn" title="Replace active match">Replace</button>
-              <button id="replaceAllBtn" title="Replace all matches">All</button>
+              <button id="prevMatchBtn" title="Previous match" data-i18n="search.prev" data-i18n-title="search.prevTitle">Prev</button>
+              <button id="nextMatchBtn" title="Next match" data-i18n="search.next" data-i18n-title="search.nextTitle">Next</button>
+              <button id="replaceBtn" title="Replace active match" data-i18n="search.replaceBtn" data-i18n-title="search.replaceBtnTitle">Replace</button>
+              <button id="replaceAllBtn" title="Replace all matches" data-i18n="search.all" data-i18n-title="search.allTitle">All</button>
             </div>
             <div id="matchStatus" class="muted-line">0 matches</div>
           </section>
           <section class="inspector-section">
             <div class="inspector-header">
-              <div class="section-title">Recent</div>
-              <button id="recentClearBtn" class="inspector-action" type="button" title="Clear recent files" aria-label="Clear recent files">
+              <div class="section-title" data-i18n="panel.recent">Recent</div>
+              <button id="recentClearBtn" class="inspector-action" type="button" title="Clear recent files" aria-label="Clear recent files" data-i18n-title="panel.clearRecent" data-i18n-aria="panel.clearRecent">
                 <span class="mdl2" aria-hidden="true">&#xE74D;</span>
               </button>
             </div>
             <div id="recentPanel" class="recent-list"></div>
           </section>
           <section class="inspector-section">
-            <div class="section-title">Metadata</div>
+            <div class="section-title" data-i18n="panel.metadata">Metadata</div>
             <div id="metaPanel" class="meta-list"></div>
           </section>
           <section class="inspector-section">
-            <div class="section-title">References</div>
+            <div class="section-title" data-i18n="panel.references">References</div>
             <div id="referencePanel" class="reference-list"></div>
           </section>
         </aside>
@@ -321,14 +321,14 @@
 
       <footer class="statusbar">
         <div class="status-actions" aria-label="Panel shortcuts">
-          <button id="ribbonFilesBtn" class="status-icon" title="Toggle side panels" aria-label="Toggle side panels"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
-          <button id="ribbonSearchBtn" class="status-icon" title="Search" aria-label="Search"><span class="mdl2" aria-hidden="true">&#xE721;</span></button>
-          <button id="ribbonSettingsBtn" class="status-icon" title="Settings" aria-label="Settings"><span class="mdl2" aria-hidden="true">&#xE713;</span></button>
+          <button id="ribbonFilesBtn" class="status-icon" title="Toggle side panels" aria-label="Toggle side panels" data-i18n-title="quick.panels" data-i18n-aria="quick.panels"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
+          <button id="ribbonSearchBtn" class="status-icon" title="Search" aria-label="Search" data-i18n-title="quick.search" data-i18n-aria="quick.search"><span class="mdl2" aria-hidden="true">&#xE721;</span></button>
+          <button id="ribbonSettingsBtn" class="status-icon" title="Settings" aria-label="Settings" data-i18n-title="quick.settings" data-i18n-aria="quick.settings"><span class="mdl2" aria-hidden="true">&#xE713;</span></button>
         </div>
         <div class="mode-switch" role="tablist" aria-label="View mode">
-          <button class="segmented active" data-mode="write" title="编辑模式">编辑</button>
-          <button class="segmented" data-mode="source" title="源代码模式">源代码</button>
-          <button class="segmented" data-mode="read" title="只读模式">只读</button>
+          <button class="segmented active" data-mode="write" title="Write mode" data-i18n="mode.write" data-i18n-title="mode.writeTitle">Write</button>
+          <button class="segmented" data-mode="source" title="Source mode" data-i18n="mode.source" data-i18n-title="mode.sourceTitle">Source</button>
+          <button class="segmented" data-mode="read" title="Read mode" data-i18n="mode.read" data-i18n-title="mode.readTitle">Read</button>
         </div>
         <span class="status-spacer" aria-hidden="true"></span>
         <span id="wordCount">0 words</span>
@@ -339,218 +339,226 @@
       </footer>
     </div>
 
-    <div id="commandPalette" class="modal hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div id="commandPalette" class="modal hidden" role="dialog" aria-modal="true" aria-label="Command palette" data-i18n-aria="palette.aria">
       <div class="modal-panel">
-        <input id="commandSearch" type="search" placeholder="Command" aria-label="Command search" />
+        <input id="commandSearch" type="search" placeholder="Command" aria-label="Command search" data-i18n-placeholder="palette.placeholder" data-i18n-aria="palette.searchAria" />
         <div id="commandList" class="command-list"></div>
       </div>
     </div>
 
-    <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="偏好设置">
+    <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Preferences" data-i18n-aria="prefs.title">
       <div class="modal-panel prefs-panel">
         <div class="prefs-nav">
-          <div class="prefs-title">偏好设置</div>
-          <input id="prefsSearch" class="prefs-search" type="search" placeholder="查找设置…" aria-label="查找设置" />
-          <button class="prefs-nav-item" data-prefs="file" type="button">文件</button>
-          <button class="prefs-nav-item" data-prefs="editor" type="button">编辑器</button>
-          <button class="prefs-nav-item" data-prefs="images" type="button">图像</button>
-          <button class="prefs-nav-item active" data-prefs="markdown" type="button">Markdown</button>
-          <button class="prefs-nav-item" data-prefs="export" type="button">导出</button>
-          <button class="prefs-nav-item" data-prefs="appearance" type="button">外观</button>
-          <button class="prefs-nav-item" data-prefs="general" type="button">通用</button>
-          <button id="settingsCloseBtn" class="prefs-close" type="button" title="关闭偏好设置">关闭</button>
+          <div class="prefs-title" data-i18n="prefs.title">Preferences</div>
+          <input id="prefsSearch" class="prefs-search" type="search" placeholder="Search settings…" aria-label="Search settings" data-i18n-placeholder="prefs.searchPlaceholder" data-i18n-aria="prefs.searchAria" />
+          <button class="prefs-nav-item" data-prefs="file" type="button" data-i18n="prefs.nav.file">File</button>
+          <button class="prefs-nav-item" data-prefs="editor" type="button" data-i18n="prefs.nav.editor">Editor</button>
+          <button class="prefs-nav-item" data-prefs="images" type="button" data-i18n="prefs.nav.images">Images</button>
+          <button class="prefs-nav-item active" data-prefs="markdown" type="button" data-i18n="prefs.nav.markdown">Markdown</button>
+          <button class="prefs-nav-item" data-prefs="export" type="button" data-i18n="prefs.nav.export">Export</button>
+          <button class="prefs-nav-item" data-prefs="appearance" type="button" data-i18n="prefs.nav.appearance">Appearance</button>
+          <button class="prefs-nav-item" data-prefs="general" type="button" data-i18n="prefs.nav.general">General</button>
+          <button id="settingsCloseBtn" class="prefs-close" type="button" title="Close preferences" data-i18n="common.close" data-i18n-title="prefs.closeTitle">Close</button>
         </div>
         <div class="prefs-content">
+          <div id="prefsSearchEmpty" class="prefs-search-empty hidden" data-i18n="prefs.searchEmpty">No matching settings</div>
           <div class="prefs-page hidden" data-prefs-page="file">
-            <div class="settings-hint">启动选项</div>
+            <div class="settings-hint" data-i18n="prefs.file.startupSection">Startup</div>
             <label class="settings-row">
-              <span>启动选项</span>
-              <select id="settingsLaunch" aria-label="启动选项">
-                <option value="new">打开新文件</option>
-                <option value="reopen">打开上次的文件</option>
+              <span data-i18n="prefs.file.startupOption">On launch</span>
+              <select id="settingsLaunch" aria-label="On launch" data-i18n-aria="prefs.file.startupOption">
+                <option value="new" data-i18n="prefs.file.launchNew">Open new document</option>
+                <option value="reopen" data-i18n="prefs.file.launchReopen">Reopen last file</option>
               </select>
               <output></output>
             </label>
             <label class="settings-check">
               <input id="settingsOutlineCollapse" type="checkbox" checked />
-              <span>允许折叠和展开侧边栏的大纲视图</span>
+              <span data-i18n="prefs.file.outlineCollapse">Allow collapsing side navigation panels</span>
             </label>
             <label class="settings-row">
-              <span>默认文件类型 / 扩展名</span>
-              <select id="settingsDefaultExt" aria-label="默认文件类型">
+              <span data-i18n="prefs.file.defaultExt">Default file extension</span>
+              <select id="settingsDefaultExt" aria-label="Default file extension" data-i18n-aria="prefs.file.defaultExt">
                 <option value=".md">Markdown (.md)</option>
                 <option value=".markdown">Markdown (.markdown)</option>
-                <option value=".txt">纯文本 (.txt)</option>
+                <option value=".txt" data-i18n="prefs.file.extTxt">Plain text (.txt)</option>
               </select>
               <output></output>
             </label>
-            <div class="settings-hint">保存 &amp; 恢复</div>
+            <div class="settings-hint" data-i18n="prefs.file.saveRecoverySection">Save &amp; Recovery</div>
             <label class="settings-check">
               <input id="settingsAutosave" type="checkbox" checked />
-              <span>自动保存</span>
+              <span data-i18n="prefs.file.autosave">Auto save local draft</span>
             </label>
             <label class="settings-check">
               <input id="settingsAutosaveSwitch" type="checkbox" checked />
-              <span>切换文件时自动保存对上个文件的更改</span>
+              <span data-i18n="prefs.file.autosaveSwitch">Flush local draft when switching files</span>
             </label>
             <label class="settings-check">
               <input id="settingsRecordHistory" type="checkbox" checked />
-              <span>记录历史文件和文件夹</span>
+              <span data-i18n="prefs.file.recordHistory">Record recent documents</span>
             </label>
             <div class="settings-actions">
-              <button id="draftResetBtn" class="ghost-btn" type="button">重置本地草稿</button>
-              <button id="recentClearPrefsBtn" class="ghost-btn" type="button">清除历史文件记录</button>
+              <button id="draftResetBtn" class="ghost-btn" type="button" data-i18n="prefs.file.resetDraft">Reset local draft</button>
+              <button id="recentClearPrefsBtn" class="ghost-btn" type="button" data-i18n="prefs.file.clearRecent">Clear recent files</button>
             </div>
-            <div class="settings-hint">当拖入文件/文件夹至窗口时</div>
+            <div class="settings-hint" data-i18n="prefs.file.dropSection">When dropping files into the window</div>
             <label class="settings-row">
-              <span>当拖入 Markdown 文件时</span>
-              <select id="settingsDropMd" aria-label="拖入 Markdown 文件时">
-                <option value="open">在编辑器中打开</option>
-                <option value="import">导入为纯文本</option>
+              <span data-i18n="prefs.file.dropMd">When dropping a Markdown file</span>
+              <select id="settingsDropMd" aria-label="When dropping a Markdown file" data-i18n-aria="prefs.file.dropMd">
+                <option value="open" data-i18n="prefs.file.dropOpen">Open in editor</option>
+                <option value="import" data-i18n="prefs.file.dropImport">Import as unbound draft</option>
               </select>
               <output></output>
             </label>
             <label class="settings-row">
-              <span>当拖入可被导入的文件时</span>
-              <select id="settingsDropImport" aria-label="拖入可导入文件时">
-                <option value="import">导入为纯文本</option>
-                <option value="open">在编辑器中打开</option>
+              <span data-i18n="prefs.file.dropOther">When dropping a plain text file</span>
+              <select id="settingsDropImport" aria-label="When dropping a plain text file" data-i18n-aria="prefs.file.dropOther">
+                <option value="import" data-i18n="prefs.file.dropImport">Import as unbound draft</option>
+                <option value="open" data-i18n="prefs.file.dropOpen">Open in editor</option>
               </select>
               <output></output>
             </label>
             <label class="settings-row">
-              <span>当拖入文件夹时</span>
-              <select id="settingsDropFolder" aria-label="拖入文件夹时" disabled>
-                <option>Single-document editing</option>
+              <span data-i18n="prefs.file.dropFolder">When dropping a folder</span>
+              <select id="settingsDropFolder" aria-label="When dropping a folder" data-i18n-aria="prefs.file.dropFolder" disabled>
+                <option data-i18n="prefs.file.singleDocMode">Single-document editing</option>
               </select>
               <output></output>
             </label>
-            <div class="settings-hint">Open one document at a time. Use Recent documents to return to another file; save your changes before switching.</div>
+            <div class="settings-hint" data-i18n="prefs.file.singleDocHint">Open one document at a time. Use Recent documents to return to another file; save your changes before switching.</div>
           </div>
 
           <div class="prefs-page hidden" data-prefs-page="editor">
-            <div class="settings-hint">默认缩进（只对通过菜单栏或快捷键生成的引用和列表有效）</div>
+            <div class="settings-hint" data-i18n="prefs.editor.indentSection">Default indentation (applies to source list continuation and Tab indentation)</div>
             <label class="settings-check">
               <input id="settingsAlignIndent" type="checkbox" checked />
-              <span>对齐缩进</span>
+              <span data-i18n="prefs.editor.alignIndent">Continue lists and quotes on Enter</span>
             </label>
             <label class="settings-row">
-              <span>默认缩进</span>
-              <select id="settingsIndentSize" aria-label="默认缩进">
-                <option value="2">2 空格</option>
-                <option value="4">4 空格</option>
-                <option value="8">8 空格</option>
+              <span data-i18n="prefs.editor.indentSize">Default indent size</span>
+              <select id="settingsIndentSize" aria-label="Default indent size" data-i18n-aria="prefs.editor.indentSize">
+                <option value="2" data-i18n="prefs.common.spaces2">2 spaces</option>
+                <option value="4" data-i18n="prefs.common.spaces4">4 spaces</option>
+                <option value="8" data-i18n="prefs.common.spaces8">8 spaces</option>
               </select>
               <output></output>
             </label>
-            <div class="settings-hint">使用成对的符号</div>
+            <div class="settings-hint" data-i18n="prefs.editor.pairSection">Auto-pair symbols</div>
             <label class="settings-check">
               <input id="settingsAutoPairBrackets" type="checkbox" checked />
-              <span>匹配括号和引号</span>
+              <span data-i18n="prefs.editor.autoPairBrackets">Match brackets and quotes</span>
             </label>
             <label class="settings-check">
               <input id="settingsAutoPairMarkdown" type="checkbox" checked />
-              <span>匹配 Markdown 字符（$、*、_、~ 等）</span>
+              <span data-i18n="prefs.editor.autoPairMarkdown">Match Markdown characters ($, *, _, ~, `)</span>
             </label>
-            <div class="settings-hint">自动补全</div>
+            <div class="settings-hint" data-i18n="prefs.editor.autocompleteSection">Autocomplete</div>
             <label class="settings-check">
               <input id="settingsEmoji" type="checkbox" checked />
-              <span>开启 Emoji 自动补全（:smile: → 😄）</span>
+              <span data-i18n="prefs.editor.emoji">Enable Emoji autocomplete (:smile: → 😄)</span>
             </label>
-            <div class="settings-hint">即时渲染</div>
+            <div class="settings-hint" data-i18n="prefs.editor.liveRenderSection">Live rendering</div>
             <label class="settings-check">
               <input id="settingsShowBlockSource" type="checkbox" checked />
-              <span>显示当前块元素的 Markdown 源码（光标所在块显示源码，移开后渲染）</span>
+              <span data-i18n="prefs.editor.showBlockSource">Show Markdown source for active inline syntax and math blocks</span>
             </label>
-            <div class="settings-hint">默认复制行为 (ctrl+c)</div>
+            <div class="settings-hint" data-i18n="prefs.editor.copySection">Default copy behavior (Ctrl+C)</div>
             <label class="settings-check">
               <input id="settingsCopyMarkdown" type="checkbox" />
-              <span>当复制渲染文本时复制 Markdown 源码</span>
+              <span data-i18n="prefs.editor.copyMarkdown">Copy Markdown source when copying rendered selection</span>
             </label>
             <label class="settings-check">
               <input id="settingsCopyLine" type="checkbox" />
-              <span>复制或剪切时，若没有文字被选中，则复制或剪切光标所在的一整行</span>
+              <span data-i18n="prefs.editor.copyLine">Copy or cut entire line when no text is selected in Source mode</span>
             </label>
-            <div class="settings-hint">默认换行符（新文件的默认换行符）</div>
+            <div class="settings-hint" data-i18n="prefs.editor.lineEndSection">Default line ending (for saved files)</div>
             <label class="settings-row">
-              <span>默认换行符</span>
-              <span class="mode-switch" role="radiogroup" aria-label="默认换行符">
-                <button id="settingsLf" class="segmented active" type="button" role="radio" aria-checked="true">LF (Unix Style)</button>
-                <button id="settingsCrlf" class="segmented" type="button" role="radio" aria-checked="false">CRLF (Windows Style)</button>
+              <span data-i18n="prefs.editor.lineEnding">Default line ending</span>
+              <span class="mode-switch" role="radiogroup" aria-label="Default line ending" data-i18n-aria="prefs.editor.lineEnding">
+                <button id="settingsLf" class="segmented active" type="button" role="radio" aria-checked="true">LF (Unix)</button>
+                <button id="settingsCrlf" class="segmented" type="button" role="radio" aria-checked="false">CRLF (Windows)</button>
               </span>
               <output></output>
             </label>
-            <div class="settings-hint">拼写检查（默认的拼写检查选项）</div>
+            <div class="settings-hint" data-i18n="prefs.editor.spellSection">Spellcheck</div>
             <label class="settings-check">
               <input id="settingsSpellcheck" type="checkbox" />
-              <span>拼写检查</span>
+              <span data-i18n="prefs.editor.spellcheck">Enable spellcheck</span>
             </label>
             <label class="settings-row">
-              <span>拼写检查语言</span>
-              <select id="settingsSpellLang" aria-label="拼写检查语言">
-                <option value="auto">System language</option>
-                <option value="en">英语 (en)</option>
+              <span data-i18n="prefs.editor.spellLang">Document language</span>
+              <select id="settingsSpellLang" aria-label="Document language" data-i18n-aria="prefs.editor.spellLang">
+                <option value="auto" data-i18n="prefs.editor.langAuto">System language</option>
+                <option value="en" data-i18n="prefs.editor.langEn">English (en)</option>
+                <option value="zh-CN" data-i18n="prefs.editor.langZhCn">Simplified Chinese (zh-CN)</option>
+                <option value="zh-TW" data-i18n="prefs.editor.langZhTw">Traditional Chinese (zh-TW)</option>
+                <option value="ja" data-i18n="prefs.editor.langJa">Japanese (ja)</option>
+                <option value="ko" data-i18n="prefs.editor.langKo">Korean (ko)</option>
+                <option value="fr" data-i18n="prefs.editor.langFr">French (fr)</option>
+                <option value="de" data-i18n="prefs.editor.langDe">German (de)</option>
+                <option value="es" data-i18n="prefs.editor.langEs">Spanish (es)</option>
               </select>
               <output></output>
             </label>
-            <div class="settings-hint">打字机模式</div>
+            <div class="settings-hint" data-i18n="prefs.editor.typewriterSection">Typewriter &amp; line numbers</div>
             <label class="settings-check">
               <input id="settingsTypewriter" type="checkbox" />
-              <span>在打字机模式下，始终保证光标在屏幕中间</span>
+              <span data-i18n="prefs.editor.typewriter">Typewriter mode (keep active caret centered while writing)</span>
             </label>
             <label class="settings-check">
               <input id="settingsSourceLineNumbers" type="checkbox" />
-              <span>源代码模式显示行号</span>
+              <span data-i18n="prefs.editor.sourceLineNumbers">Show line numbers in Source mode</span>
             </label>
             <label class="settings-check">
               <input id="settingsCodeLineNumbers" type="checkbox" checked />
-              <span>代码块显示行号</span>
+              <span data-i18n="prefs.editor.codeLineNumbers">Show line numbers in code blocks</span>
             </label>
           </div>
 
           <div class="prefs-page hidden" data-prefs-page="images">
-            <div class="settings-hint">插入图片时…</div>
+            <div class="settings-hint" data-i18n="prefs.images.insertSection">When inserting images…</div>
             <label class="settings-check">
               <input id="settingsImgLocal" type="checkbox" checked />
-              <span>Apply URL formatting to local images</span>
+              <span data-i18n="prefs.images.imgLocal">Apply URL formatting to local images</span>
             </label>
             <label class="settings-check">
               <input id="settingsImgNetwork" type="checkbox" checked />
-              <span>Apply URL formatting to web images</span>
+              <span data-i18n="prefs.images.imgNetwork">Apply URL formatting to web images</span>
             </label>
-            <div class="settings-hint">图片语法偏好</div>
+            <div class="settings-hint" data-i18n="prefs.images.syntaxSection">Image path preferences</div>
             <label class="settings-check">
               <input id="settingsImageRefs" type="checkbox" />
-              <span>优先使用相对路径</span>
+              <span data-i18n="prefs.images.imageRefs">Prefer relative asset folder paths (.assets)</span>
             </label>
             <label class="settings-check">
               <input id="settingsImgDotSlash" type="checkbox" />
-              <span>为相对路径添加 ./</span>
+              <span data-i18n="prefs.images.imgDotSlash">Prefix relative paths with ./</span>
             </label>
             <label class="settings-check">
               <input id="settingsImgEscape" type="checkbox" checked />
-              <span>插入时自动转义图片 URL</span>
+              <span data-i18n="prefs.images.imgEscape">Escape spaces and parentheses in image URLs</span>
             </label>
-            <div class="settings-hint">Saved documents can copy images to a sibling .assets folder. Windows may ask you to select the document folder. Unsaved documents and browser use embed images. Keep the .assets folder beside the Markdown file when moving it.</div>
+            <div class="settings-hint" data-i18n="prefs.images.hint">Saved documents can copy images to a sibling .assets folder. Windows may ask you to select the document folder. Unsaved documents and browser use embed images. Keep the .assets folder beside the Markdown file when moving it.</div>
           </div>
 
           <div class="prefs-page" data-prefs-page="markdown">
-            <div class="settings-hint">Markdown 语法偏好（下面选项将在重启后生效；只对通过菜单栏或快捷键生成的引用和列表有效）</div>
+            <div class="settings-hint" data-i18n="prefs.md.syntaxSection">Markdown syntax preferences (for menu and shortcut commands)</div>
             <label class="settings-check">
               <input id="settingsStrict" type="checkbox" />
-              <span>严格模式</span>
+              <span data-i18n="prefs.md.strict">Strict mode (warn before nesting quotes and lists)</span>
             </label>
             <label class="settings-row">
-              <span>标题样式</span>
-              <select id="settingsHeadingStyle" aria-label="标题样式">
-                <option value="atx">atx (#)</option>
-                <option value="setext">setext (===)</option>
+              <span data-i18n="prefs.md.headingStyle">Heading style</span>
+              <select id="settingsHeadingStyle" aria-label="Heading style" data-i18n-aria="prefs.md.headingStyle">
+                <option value="atx">ATX (#)</option>
+                <option value="setext">Setext (===)</option>
               </select>
               <output></output>
             </label>
             <label class="settings-row">
-              <span>无序列表</span>
-              <select id="settingsListMarker" aria-label="无序列表">
+              <span data-i18n="prefs.md.unorderedList">Unordered list marker</span>
+              <select id="settingsListMarker" aria-label="Unordered list marker" data-i18n-aria="prefs.md.unorderedList">
                 <option value="-">-</option>
                 <option value="*">*</option>
                 <option value="+">+</option>
@@ -558,212 +566,212 @@
               <output></output>
             </label>
             <label class="settings-row">
-              <span>有序列表</span>
-              <select id="settingsOrderedMarker" aria-label="有序列表">
-                <option value=".">1 . 2 . 3</option>
-                <option value=")">1 ) 2 ) 3</option>
+              <span data-i18n="prefs.md.orderedList">Ordered list marker</span>
+              <select id="settingsOrderedMarker" aria-label="Ordered list marker" data-i18n-aria="prefs.md.orderedList">
+                <option value=".">1. 2. 3.</option>
+                <option value=")">1) 2) 3)</option>
               </select>
               <output></output>
             </label>
-            <div class="settings-hint">Markdown 扩展语法</div>
+            <div class="settings-hint" data-i18n="prefs.md.extSection">Markdown extensions</div>
             <label class="settings-check">
               <input id="settingsAutolink" type="checkbox" checked />
-              <span>自动识别链接 （例: https://example.com）</span>
+              <span data-i18n="prefs.md.autolink">Auto-link URLs (e.g. https://example.com)</span>
             </label>
             <label class="settings-check">
               <input id="settingsInlineMath" type="checkbox" checked />
-              <span>内联公式（例： $\LaTeX$ ）</span>
+              <span data-i18n="prefs.md.inlineMath">Inline math (e.g. $\LaTeX$)</span>
             </label>
             <label class="settings-check">
               <input id="settingsSyntaxSub" type="checkbox" />
-              <span>下标（例： H~2~O ）</span>
+              <span data-i18n="prefs.md.sub">Subscript (e.g. H~2~O)</span>
             </label>
             <label class="settings-check">
               <input id="settingsSyntaxSup" type="checkbox" />
-              <span>上标（例： X^2^ ）</span>
+              <span data-i18n="prefs.md.sup">Superscript (e.g. X^2^)</span>
             </label>
             <label class="settings-check">
               <input id="settingsHighlight" type="checkbox" checked />
-              <span>高亮（例： ==key== ）</span>
+              <span data-i18n="prefs.md.highlight">Highlight (e.g. ==key==)</span>
             </label>
             <label class="settings-check">
               <input id="settingsDiagrams" type="checkbox" checked />
-              <span>图表 （序列图、流程图 和 Mermaid 图）</span>
+              <span data-i18n="prefs.md.diagrams">Diagrams (Mermaid, sequence, flowchart)</span>
             </label>
             <label class="settings-check">
               <input id="settingsGfmAlerts" type="checkbox" checked />
-              <span>Github 风格警报框（[!NOTE] 等）</span>
+              <span data-i18n="prefs.md.gfmAlerts">GitHub-style callout alerts ([!NOTE], etc.)</span>
             </label>
-            <div class="settings-hint">智能标点</div>
+            <div class="settings-hint" data-i18n="prefs.md.smartySection">Smart punctuation</div>
             <label class="settings-row">
-              <span>转换方式</span>
-              <select id="settingsSmartyMode" aria-label="智能标点转换方式">
-                <option value="input">输入时转换</option>
-                <option value="paste">粘贴与输入时转换</option>
-                <option value="off">不转换</option>
+              <span data-i18n="prefs.md.smartyMode">Convert punctuation</span>
+              <select id="settingsSmartyMode" aria-label="Convert punctuation" data-i18n-aria="prefs.md.smartyMode">
+                <option value="input" data-i18n="prefs.md.smartyInput">On typing</option>
+                <option value="paste" data-i18n="prefs.md.smartyPaste">On typing &amp; paste</option>
+                <option value="off" data-i18n="prefs.md.smartyOff">Never</option>
               </select>
               <output></output>
             </label>
             <label class="settings-check">
               <input id="settingsSmartQuotes" type="checkbox" />
-              <span>智能引号</span>
+              <span data-i18n="prefs.md.smartQuotes">Smart quotes</span>
             </label>
             <label class="settings-row">
-              <span>引号样式</span>
-              <select id="settingsQuoteSingle" aria-label="单引号样式" disabled>
-                <option value="curly">'abc'（弯引号）</option>
-                <option value="straight">'abc'（直引号）</option>
+              <span data-i18n="prefs.md.quoteStyle">Quote style</span>
+              <select id="settingsQuoteSingle" aria-label="Single quote style" data-i18n-aria="prefs.md.singleQuoteAria" disabled>
+                <option value="curly" data-i18n="prefs.md.singleCurly">'abc' (Curly)</option>
+                <option value="straight" data-i18n="prefs.md.singleStraight">'abc' (Straight)</option>
               </select>
-              <select id="settingsQuoteDouble" aria-label="双引号样式" disabled>
-                <option value="curly">"abc"（弯引号）</option>
-                <option value="straight">"abc"（直引号）</option>
+              <select id="settingsQuoteDouble" aria-label="Double quote style" data-i18n-aria="prefs.md.doubleQuoteAria" disabled>
+                <option value="curly" data-i18n="prefs.md.doubleCurly">"abc" (Curly)</option>
+                <option value="straight" data-i18n="prefs.md.doubleStraight">"abc" (Straight)</option>
               </select>
               <output></output>
             </label>
             <label class="settings-check">
               <input id="settingsSmartDashes" type="checkbox" />
-              <span>智能破折号（-- → –，--- → —）</span>
+              <span data-i18n="prefs.md.smartDashes">Smart dashes (-- → –, --- → —)</span>
             </label>
             <label class="settings-check">
               <input id="settingsUnicodePunct" type="checkbox" />
-              <span>解析 Markdown 时允许并转化 Unicode 标点</span>
+              <span data-i18n="prefs.md.unicodePunct">Convert typographic punctuation when rendering paragraphs</span>
             </label>
-            <div class="settings-hint">代码块</div>
+            <div class="settings-hint" data-i18n="prefs.md.codeSection">Code blocks</div>
             <label class="settings-check">
               <input id="settingsCodeWrap" type="checkbox" />
-              <span>代码块自动换行</span>
+              <span data-i18n="prefs.md.codeWrap">Wrap long lines in code blocks</span>
             </label>
             <label class="settings-check">
               <input id="settingsCodeShiftIndent" type="checkbox" checked />
-              <span>使用 Shift+Tab 自动调整所选代码的缩进</span>
+              <span data-i18n="prefs.md.codeShiftIndent">Allow Shift+Tab to outdent code lines</span>
             </label>
             <label class="settings-row">
-              <span>代码缩进</span>
-              <select id="settingsCodeIndent" aria-label="代码缩进">
-                <option value="2">2 空格</option>
-                <option value="4" selected>4 空格</option>
-                <option value="8">8 空格</option>
+              <span data-i18n="prefs.md.codeIndent">Code indent width</span>
+              <select id="settingsCodeIndent" aria-label="Code indent width" data-i18n-aria="prefs.md.codeIndent">
+                <option value="2" data-i18n="prefs.common.spaces2">2 spaces</option>
+                <option value="4" selected data-i18n="prefs.common.spaces4">4 spaces</option>
+                <option value="8" data-i18n="prefs.common.spaces8">8 spaces</option>
               </select>
               <output></output>
             </label>
             <label class="settings-row">
-              <span>默认的代码块语言</span>
-              <input id="settingsDefaultCodeLang" type="text" placeholder="（空）" aria-label="默认的代码块语言" />
+              <span data-i18n="prefs.md.defaultCodeLang">Default code language</span>
+              <input id="settingsDefaultCodeLang" type="text" placeholder="(none)" aria-label="Default code language" data-i18n-placeholder="prefs.md.defaultCodeLangPlaceholder" data-i18n-aria="prefs.md.defaultCodeLang" />
               <output></output>
             </label>
             <label class="settings-row">
-              <span>以下情况自动添加代码块语言</span>
-              <select id="settingsAutoLangWhen" aria-label="自动添加代码块语言">
-                <option value="md">当通过Markdown代码插入代码块</option>
-                <option value="never">从不自动添加</option>
+              <span data-i18n="prefs.md.autoLangWhen">Auto-insert default language</span>
+              <select id="settingsAutoLangWhen" aria-label="Auto-insert default language" data-i18n-aria="prefs.md.autoLangWhen">
+                <option value="md" data-i18n="prefs.md.autoLangCmd">When inserting a code block via menu/command</option>
+                <option value="never" data-i18n="prefs.md.autoLangNever">Never</option>
               </select>
               <output></output>
             </label>
-            <div class="settings-hint">公式</div>
+            <div class="settings-hint" data-i18n="prefs.md.mathSection">Math</div>
             <label class="settings-check">
               <input id="settingsMathInline" type="checkbox" checked />
-              <span>内联公式 （例： $\LaTeX$）</span>
+              <span data-i18n="prefs.md.inlineMath">Inline math (e.g. $\LaTeX$)</span>
             </label>
             <label class="settings-check">
               <input id="settingsLatexDelims" type="checkbox" checked />
-              <span>LaTeX Math Delimiter \( \) \[ \]</span>
+              <span data-i18n="prefs.md.latexDelims">LaTeX delimiters \( \) and \[ \]</span>
             </label>
             <label class="settings-check">
               <input id="settingsCodeBlockMath" type="checkbox" checked />
-              <span>Code Block Math (```math 代码块)</span>
+              <span data-i18n="prefs.md.codeBlockMath">Code block math (```math)</span>
             </label>
             <label class="settings-check">
               <input id="settingsPhysicsPkg" type="checkbox" />
-              <span>启用 physics 包（常用物理宏）</span>
+              <span data-i18n="prefs.md.physicsPkg">Enable physics macros (\grad, \div, \curl, \abs, \norm, \order)</span>
             </label>
             <label class="settings-row">
-              <span>自动添加序号</span>
-              <select id="settingsMathNumbering" aria-label="公式自动编号">
-                <option value="none">不启用公式的自动编号</option>
-                <option value="doc">按文档顺序编号</option>
+              <span data-i18n="prefs.md.mathNumbering">Equation numbering</span>
+              <select id="settingsMathNumbering" aria-label="Equation numbering" data-i18n-aria="prefs.md.mathNumbering">
+                <option value="none" data-i18n="prefs.md.mathNumNone">None</option>
+                <option value="doc" data-i18n="prefs.md.mathNumDoc">Number equations in document order</option>
               </select>
               <output></output>
             </label>
             <div class="settings-actions">
-              <button id="enableMathBtn" class="ghost-btn" type="button">开启内联公式和代码块公式</button>
+              <button id="enableMathBtn" class="ghost-btn" type="button" data-i18n="prefs.md.enableMathBtn">Enable inline &amp; block math</button>
             </div>
-            <div class="settings-hint">空格与换行</div>
+            <div class="settings-hint" data-i18n="prefs.md.whitespaceSection">Whitespace &amp; line breaks</div>
             <label class="settings-row">
-              <span>空格</span>
-              <select id="settingsSpaces" aria-label="空格处理">
-                <option value="preserve">保留连续的空格</option>
-                <option value="collapse">合并连续的空格</option>
+              <span data-i18n="prefs.md.spaces">Spaces</span>
+              <select id="settingsSpaces" aria-label="Spaces" data-i18n-aria="prefs.md.spaces">
+                <option value="preserve" data-i18n="prefs.md.spacesPreserve">Preserve consecutive spaces</option>
+                <option value="collapse" data-i18n="prefs.md.spacesCollapse">Collapse consecutive spaces</option>
               </select>
               <output></output>
             </label>
             <label class="settings-check">
               <input id="settingsShowBr" type="checkbox" checked />
-              <span>显示 &lt;br/&gt;（单个换行渲染为换行）</span>
+              <span data-i18n="prefs.md.showBr">Render single line breaks as &lt;br/&gt;</span>
             </label>
             <label class="settings-check">
               <input id="settingsFirstLineIndent" type="checkbox" />
-              <span>编辑时：首行缩进（段落首行缩进 2em）</span>
+              <span data-i18n="prefs.md.firstLineIndent">First-line paragraph indent (2em)</span>
             </label>
-            <div class="settings-hint">导出与打印</div>
+            <div class="settings-hint" data-i18n="prefs.md.exportBreaksSection">Export line breaks</div>
             <label class="settings-row">
-              <span>导出时换行</span>
-              <select id="settingsBreakExport" aria-label="导出时换行处理">
-                <option value="preserve">保留连续的空格与单个换行</option>
-                <option value="collapse">合并换行为空格</option>
+              <span data-i18n="prefs.md.breakExport">Line breaks when exporting</span>
+              <select id="settingsBreakExport" aria-label="Line breaks when exporting" data-i18n-aria="prefs.md.breakExport">
+                <option value="preserve" data-i18n="prefs.md.breakPreserve">Preserve soft line breaks</option>
+                <option value="collapse" data-i18n="prefs.md.breakCollapse">Collapse soft breaks to spaces</option>
               </select>
               <output></output>
             </label>
           </div>
 
           <div class="prefs-page hidden" data-prefs-page="export">
-            <div class="settings-hint">支持的导出格式（文件菜单 → 导出）</div>
+            <div class="settings-hint" data-i18n="prefs.export.formatsSection">Supported export formats (File menu → Export)</div>
             <div class="export-format-list">
-              <div class="export-format-item">PDF（打印 / 导出 PDF，Ctrl+P）</div>
-              <div class="export-format-item">HTML（含样式）</div>
-              <div class="export-format-item">HTML (without Styles)</div>
+              <div class="export-format-item" data-i18n="prefs.export.fmtPdf">PDF (Print / Save as PDF, Ctrl+P)</div>
+              <div class="export-format-item" data-i18n="prefs.export.fmtHtml">HTML (Styled standalone document)</div>
+              <div class="export-format-item" data-i18n="prefs.export.fmtHtmlBare">HTML (without Styles)</div>
               <div class="export-format-item">Word-compatible HTML (.doc)</div>
             </div>
-            <div class="settings-hint">Export location</div>
+            <div class="settings-hint" data-i18n="prefs.export.locationSection">Export location</div>
             <label class="settings-row">
-              <span>Starting folder</span>
-              <select id="settingsExportDirMode" aria-label="默认的导出文件夹">
-                <option value="auto">Choose in the save dialog</option>
-                <option value="docs">Start in Documents</option>
+              <span data-i18n="prefs.export.startingFolder">Starting folder</span>
+              <select id="settingsExportDirMode" aria-label="Starting folder" data-i18n-aria="prefs.export.startingFolder">
+                <option value="auto" data-i18n="prefs.export.dirAuto">Choose in the save dialog</option>
+                <option value="docs" data-i18n="prefs.export.dirDocs">Start in Documents</option>
               </select>
               <output></output>
             </label>
-            <div class="settings-hint">导出后</div>
+            <div class="settings-hint" data-i18n="prefs.export.afterSection">After export</div>
             <label class="settings-check">
               <input id="settingsExportReveal" type="checkbox" />
-              <span>打开导出文件所在目录</span>
+              <span data-i18n="prefs.export.reveal">Open exported file folder</span>
             </label>
-            <div class="settings-hint">For sharing, export HTML or print to PDF. Word-compatible export contains HTML in a .doc file; it is not a native .docx document. Check layout and equations in the receiving app.</div>
+            <div class="settings-hint" data-i18n="prefs.export.wordNote">For sharing, export HTML or print to PDF. Word-compatible export contains HTML in a .doc file; it is not a native .docx document. Check layout and equations in the receiving app.</div>
           </div>
 
           <div class="prefs-page hidden" data-prefs-page="appearance">
-            <div class="settings-hint">字体大小</div>
+            <div class="settings-hint" data-i18n="prefs.appearance.typographySection">Typography</div>
             <label class="settings-row">
-              <span>字体大小</span>
-              <span class="mode-switch" role="radiogroup" aria-label="字体大小模式">
-                <button id="settingsFontAuto" class="segmented active" type="button" role="radio" aria-checked="true">自动（推荐）</button>
-                <button id="settingsFontCustom" class="segmented" type="button" role="radio" aria-checked="false">自定义</button>
+              <span data-i18n="prefs.appearance.fontSizeMode">Font size</span>
+              <span class="mode-switch" role="radiogroup" aria-label="Font size mode" data-i18n-aria="prefs.appearance.fontSizeMode">
+                <button id="settingsFontAuto" class="segmented active" type="button" role="radio" aria-checked="true" data-i18n="prefs.appearance.fontAuto">Auto (Recommended)</button>
+                <button id="settingsFontCustom" class="segmented" type="button" role="radio" aria-checked="false" data-i18n="prefs.appearance.fontCustom">Custom</button>
               </span>
               <output></output>
             </label>
             <label class="settings-row">
-              <span>自定义字号</span>
+              <span data-i18n="prefs.appearance.customFontSize">Custom font size</span>
               <input id="settingsFontSize" type="range" min="14" max="22" step="1" disabled />
               <output id="settingsFontSizeValue"></output>
             </label>
             <label class="settings-row">
-              <span>编辑区宽度</span>
+              <span data-i18n="prefs.appearance.lineWidth">Editor line width</span>
               <input id="settingsLineWidth" type="range" min="620" max="980" step="20" />
               <output id="settingsLineWidthValue"></output>
             </label>
-            <div class="settings-hint">缩放</div>
+            <div class="settings-hint" data-i18n="prefs.appearance.zoomSection">Zoom</div>
             <label class="settings-row">
-              <span>缩放</span>
-              <select id="settingsZoom" aria-label="缩放">
+              <span data-i18n="prefs.appearance.zoom">Zoom level</span>
+              <select id="settingsZoom" aria-label="Zoom level" data-i18n-aria="prefs.appearance.zoom">
                 <option value="75">75%</option>
                 <option value="90">90%</option>
                 <option value="100" selected>100%</option>
@@ -776,37 +784,37 @@
               <output></output>
             </label>
             <div class="settings-actions">
-              <button id="zoomResetBtn" class="ghost-btn" type="button">重置缩放</button>
+              <button id="zoomResetBtn" class="ghost-btn" type="button" data-i18n="prefs.appearance.resetZoom">Reset zoom</button>
             </div>
             <label class="settings-check">
               <input id="settingsCtrlWheelZoom" type="checkbox" checked />
-              <span>按住 Ctrl 时使用鼠标滑轮缩放</span>
+              <span data-i18n="prefs.appearance.ctrlWheelZoom">Use Ctrl + mouse wheel to zoom</span>
             </label>
-            <div class="settings-hint">状态栏</div>
+            <div class="settings-hint" data-i18n="prefs.appearance.statusSection">Status bar</div>
             <label class="settings-check">
               <input id="settingsShowStatus" type="checkbox" />
-              <span>显示状态栏</span>
+              <span data-i18n="prefs.appearance.showStatus">Show status bar</span>
             </label>
             <label class="settings-check">
               <input id="settingsAlwaysWordCount" type="checkbox" checked />
-              <span>显示字符数与阅读时长</span>
+              <span data-i18n="prefs.appearance.showWordCount">Show character count and reading time</span>
             </label>
             <label class="settings-row">
-              <span>阅读速度</span>
-              <input id="settingsReadingWpm" type="number" min="60" max="1200" step="1" value="382" aria-label="阅读速度（词每分钟）" />
-              <span>词每分钟</span>
-              <button id="wpmResetBtn" class="ghost-btn" type="button">重置</button>
+              <span data-i18n="prefs.appearance.readingSpeed">Reading speed</span>
+              <input id="settingsReadingWpm" type="number" min="60" max="1200" step="1" value="382" aria-label="Reading speed (words per minute)" data-i18n-aria="prefs.appearance.readingSpeed" />
+              <span data-i18n="prefs.appearance.wpmUnit">words/min</span>
+              <button id="wpmResetBtn" class="ghost-btn" type="button" data-i18n="common.reset">Reset</button>
               <output></output>
             </label>
-            <div class="settings-hint">工具栏</div>
+            <div class="settings-hint" data-i18n="prefs.appearance.toolbarSection">Toolbar</div>
             <label class="settings-check">
               <input id="settingsShowToolbar" type="checkbox" />
-              <span>显示编辑器工具栏</span>
+              <span data-i18n="prefs.appearance.showToolbar">Show formatting toolbar</span>
             </label>
-            <div class="settings-hint">主题</div>
+            <div class="settings-hint" data-i18n="prefs.appearance.themeSection">Theme &amp; Skin</div>
             <label class="settings-row">
-              <span>主题</span>
-              <div class="mode-switch" role="group" aria-label="主题">
+              <span data-i18n="prefs.appearance.theme">Theme</span>
+              <div class="mode-switch" role="group" aria-label="Theme" data-i18n-aria="prefs.appearance.theme">
                 <button id="settingsThemeLight" class="segmented" type="button">Github</button>
                 <button id="settingsThemeDark" class="segmented" type="button">Night</button>
                 <button id="settingsThemeNewsprint" class="segmented" type="button">Newsprint</button>
@@ -814,83 +822,99 @@
               </div>
               <output></output>
             </label>
+            <label class="settings-row">
+              <span data-i18n="prefs.appearance.uiStyle">Interface style</span>
+              <div class="mode-switch" role="group" aria-label="Interface style" data-i18n-aria="prefs.appearance.uiStyle">
+                <button id="settingsUiTypora" class="segmented active" type="button">Typora</button>
+                <button id="settingsUiObsidian" class="segmented" type="button">Obsidian</button>
+              </div>
+              <output></output>
+            </label>
             <label class="settings-check">
               <input id="settingsDarkThemeToggle" type="checkbox" />
-              <span>在深色模式下使用独立的主题</span>
+              <span data-i18n="prefs.appearance.darkThemeToggle">Use separate theme when Windows is in dark mode</span>
             </label>
             <label class="settings-row">
-              <span>深色主题</span>
-              <select id="settingsDarkTheme" aria-label="深色主题" disabled>
+              <span data-i18n="prefs.appearance.darkTheme">Dark mode theme</span>
+              <select id="settingsDarkTheme" aria-label="Dark mode theme" data-i18n-aria="prefs.appearance.darkTheme" disabled>
                 <option value="night">Night</option>
                 <option value="newsprint">Newsprint</option>
                 <option value="pixyll">Pixyll</option>
               </select>
               <output></output>
             </label>
-            <div class="settings-hint">Choose a built-in theme above. Your document content remains the same across themes.</div>
+            <div class="settings-hint" data-i18n="prefs.appearance.themeHint">Choose a built-in theme above. Your document content remains the same across themes.</div>
             <label class="settings-check">
               <input id="settingsShowPanels" type="checkbox" />
-              <span>默认显示侧边栏（大纲）</span>
+              <span data-i18n="prefs.appearance.showPanels">Show side panels by default</span>
             </label>
           </div>
 
           <div class="prefs-page hidden" data-prefs-page="general">
+            <div class="settings-hint" data-i18n="prefs.general.langSection">Language</div>
             <label class="settings-row">
-              <span>语言</span>
-              <span>简体中文（本应用仅提供中文界面）</span>
+              <span data-i18n="prefs.general.uiLang">Interface language</span>
+              <select id="settingsUiLang" aria-label="Interface language" data-i18n-aria="prefs.general.uiLang">
+                <option value="en">English</option>
+                <option value="zh-CN">简体中文</option>
+                <option value="auto" data-i18n="prefs.editor.langAuto">System language</option>
+              </select>
               <output></output>
             </label>
-            <div class="settings-hint">快捷键</div>
+            <div class="settings-hint" data-i18n="prefs.general.shortcutsSection">Keyboard shortcuts</div>
             <div class="settings-actions">
-              <button id="customShortcutsBtn" class="ghost-btn" type="button">自定义快捷键</button>
+              <button id="customShortcutsBtn" class="ghost-btn" type="button" data-i18n="prefs.general.customShortcuts">Customize keyboard shortcuts…</button>
             </div>
-            <div class="settings-hint">高级设置</div>
+            <div class="settings-hint" data-i18n="prefs.general.advancedSection">Advanced</div>
             <label class="settings-check">
               <input id="settingsDebug" type="checkbox" />
-              <span>开启调试模式（Ctrl+Alt+Shift+T 运行文件自检）</span>
+              <span data-i18n="prefs.general.debug">Enable debug mode (Ctrl+Alt+Shift+T runs file self-test)</span>
             </label>
-            <div class="settings-hint">ZenMD works offline and does not send telemetry. Install updates from your original distribution source. Save your document and export a document backup before updating or resetting application data. Open Help for recovery and support.</div>
+            <div class="settings-hint" data-i18n="prefs.general.offlineHint">ZenMD works offline and does not send telemetry. Install updates from your original distribution source. Save your document and export a document backup before updating or resetting application data. Open Help for recovery and support.</div>
           </div>
         </div>
       </div>
     </div>
 
-    <div id="shortcutsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+    <div id="shortcutsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" data-i18n-aria="shortcuts.title">
       <div class="modal-panel shortcuts-panel">
         <div class="settings-header">
-          <div class="section-title">Keyboard shortcuts</div>
-          <button id="shortcutsCloseBtn" type="button" title="Close keyboard shortcuts">Close</button>
+          <div class="section-title" data-i18n="shortcuts.title">Keyboard shortcuts</div>
+          <div class="settings-header-actions">
+            <button id="shortcutsResetBtn" type="button" title="Reset all shortcuts to defaults" data-i18n="shortcuts.reset" data-i18n-title="shortcuts.resetTitle">Reset defaults</button>
+            <button id="shortcutsCloseBtn" type="button" title="Close keyboard shortcuts" data-i18n="common.close" data-i18n-title="shortcuts.closeTitle">Close</button>
+          </div>
         </div>
         <div id="shortcutsList" class="shortcuts-list"></div>
       </div>
     </div>
 
-    <div id="aboutModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="About">
+    <div id="aboutModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="About" data-i18n-aria="about.title">
       <div class="modal-panel about-panel">
         <div class="settings-header">
-          <div class="section-title">About</div>
-          <button id="aboutCloseBtn" type="button" title="Close about">Close</button>
+          <div class="section-title" data-i18n="about.title">About</div>
+          <button id="aboutCloseBtn" type="button" title="Close about" data-i18n="common.close" data-i18n-title="about.closeTitle">Close</button>
         </div>
         <div class="about-hero">
           <div class="brand-mark about-mark" aria-hidden="true">Z</div>
           <div>
             <h2>ZenMD UWP</h2>
-            <p>Independent offline Markdown writing for Windows.</p>
-            <p>Not affiliated with Typora or Obsidian.</p>
+            <p data-i18n="about.subtitle">Independent offline Markdown writing for Windows.</p>
+            <p data-i18n="about.affiliation">Not affiliated with Typora or Obsidian.</p>
           </div>
         </div>
         <dl class="about-grid">
           <div>
-            <dt>Version</dt>
+            <dt data-i18n="about.version">Version</dt>
             <dd id="aboutVersion"></dd>
           </div>
-          <div><dt>Channel</dt><dd id="aboutChannel"></dd></div>
+          <div><dt data-i18n="about.channel">Channel</dt><dd id="aboutChannel"></dd></div>
         </dl>
         <div class="settings-actions">
-          <button id="aboutGuideBtn" type="button">User guide</button>
-          <button id="aboutSupportBtn" type="button">Save support report…</button>
-          <button id="aboutContactBtn" class="hidden" type="button">Contact support</button>
-          <button id="aboutDiagnosticsBtn" type="button" aria-expanded="false" aria-controls="aboutDiagnostics">Diagnostics</button>
+          <button id="aboutGuideBtn" type="button" data-i18n="about.userGuide">User guide</button>
+          <button id="aboutSupportBtn" type="button" data-i18n="about.saveSupportReport">Save support report…</button>
+          <button id="aboutContactBtn" class="hidden" type="button" data-i18n="about.contactSupport">Contact support</button>
+          <button id="aboutDiagnosticsBtn" type="button" aria-expanded="false" aria-controls="aboutDiagnostics" data-i18n="about.diagnostics">Diagnostics</button>
         </div>
         <div id="aboutDiagnostics" class="hidden">
         <dl class="about-grid">
@@ -932,8 +956,8 @@
     <div id="userGuideModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="userGuideTitle">
       <div class="modal-panel user-guide-panel">
         <div class="settings-header">
-          <h2 id="userGuideTitle">Using ZenMD UWP</h2>
-          <button id="userGuideCloseBtn" type="button">Close</button>
+          <h2 id="userGuideTitle" data-i18n="guide.title">Using ZenMD UWP</h2>
+          <button id="userGuideCloseBtn" type="button" data-i18n="common.close">Close</button>
         </div>
         <div class="user-guide-content">
           <h3>Write and save</h3>
@@ -952,7 +976,7 @@
           <p>Get updates from the source that supplied your installation. Save your files and a document backup before an update. Updating an installation with the same package identity preserves local app data; uninstalling or resetting the app does not.</p>
           <p>Choose Help → Save support report, then contact your distribution source with that report, the steps to reproduce, and any error message. The report includes build and runtime details; document text, names, paths, and recent-file tokens are excluded. Share a separate sample document only when you choose to.</p>
           <h3>Supported scope</h3>
-          <p>ZenMD is an independent single-document Markdown editor for Windows 10. It does not manage a knowledge vault. Interface labels currently include Chinese and English; spellcheck uses your chosen document language and the dictionaries available on Windows. Preview releases have the channel shown in About.</p>
+          <p>ZenMD is an independent single-document Markdown editor for Windows 10. It does not manage a knowledge vault. You can switch the interface language between English, Simplified Chinese, and the system language in Preferences → General; spellcheck uses your chosen document language and the dictionaries available on Windows. Preview releases have the channel shown in About.</p>
         </div>
       </div>
     </div>
@@ -972,7 +996,7 @@
     <script src="./vendor/katex/katex.min.js"></script>
     <script src="./shared/editor-core/code-language-catalog.js?v=ea8f236786f01c7355549cac"></script>
     <script src="./shared/editor-core/editor-core.js?v=6145925d9f41ce7b3909729b"></script>
-    <script src="./release-metadata.js?v=9b1400c9e66e0bf02b4d34c6"></script>
-    <script src="./app.js?v=b689561dca988e1d3aff94e8"></script>
+    <script src="./release-metadata.js?v=9d1ba5530c07094228dc68c8"></script>
+    <script src="./app.js?v=8235398287852162b92f41c0"></script>
   </body>
 </html>

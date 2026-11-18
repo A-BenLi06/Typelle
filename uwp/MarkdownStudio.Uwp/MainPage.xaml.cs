@@ -408,7 +408,8 @@ namespace MarkdownStudio.Uwp
                             GetString(payload, "html"),
                             ".html",
                             "HTML document",
-                            new[] { ".html", ".htm" });
+                            new[] { ".html", ".htm" },
+                            GetBoolean(payload, "inDocs"));
                         break;
                     case "saveExport":
                         responsePayload = await SaveTextAsync(
@@ -431,7 +432,8 @@ namespace MarkdownStudio.Uwp
                             GetString(payload, "text"),
                             ".txt",
                             "Plain text document",
-                            new[] { ".txt" });
+                            new[] { ".txt" },
+                            GetBoolean(payload, "inDocs"));
                         break;
                     case "copyText":
                         responsePayload = CopyTextToClipboard(GetString(payload, "text"));

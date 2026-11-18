@@ -1790,7 +1790,7 @@ step("visual quote continuation");
         await new Promise((resolve) => setTimeout(resolve, 80));
         const discardDialogEl = doc.getElementById("dialogModal");
         assert(!discardDialogEl.classList.contains("hidden"), "dirty new document should open the discard dialog");
-        assert(doc.getElementById("dialogMessage").textContent.includes("更改"), "discard dialog should explain unsaved changes");
+        assert(doc.getElementById("dialogMessage").textContent.toLowerCase().includes("changes"), "discard dialog should explain unsaved changes");
         const dialogButtons = Array.from(doc.querySelectorAll("#dialogActions button"));
         assert(dialogButtons.length === 3, "discard dialog should offer save/discard/cancel");
         dialogButtons[2].click();

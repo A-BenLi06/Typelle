@@ -21,7 +21,9 @@ await withBrowser(root, async ({ send, evaluate: cdpEvaluate, logs, baseUrl }) =
   for (let n = 0; n < 100 && !await evaluate('!!window.__MarkdownStudioTest'); n++) await sleep(50);
   assert.equal(await evaluate('location.pathname'), '/index.html');
   assert.match(await evaluate('document.title'), /ZenMD UWP/);
-  assert.equal(await evaluate('document.querySelectorAll("#menuBar button").length > 0'), true);
+  assert.equal(await evaluate('document.documentElement.lang'), 'en');
+  assert.equal(await evaluate('document.querySelector("#menuBar .menu-btn").textContent'), 'File');
+  assert.equal(await evaluate('document.querySelector(".mode-switch button.segmented.active").textContent'), 'Write');
   async function key(key, code, modifiers = 0) {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key, windowsVirtualKeyCode: code, modifiers, ...(key === 'Enter' ? {text:'\r'} : {}) });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code, modifiers });
@@ -82,7 +84,7 @@ await withBrowser(root, async ({ send, evaluate: cdpEvaluate, logs, baseUrl }) =
   await command('exportWord');
   assert.match(await evaluate('dialogMessage.textContent'), /HTML in a .doc file/);
   await key('Tab', 9);
-  assert.equal(await evaluate('document.activeElement.textContent'), '取消');
+  assert.equal(await evaluate('document.activeElement.textContent'), 'Cancel');
   await key('Enter', 13);
   assert.equal(await evaluate('dialogModal.classList.contains("hidden")'), true, 'Enter activates focused Cancel');
 
@@ -111,6 +113,92 @@ await withBrowser(root, async ({ send, evaluate: cdpEvaluate, logs, baseUrl }) =
   await command('exportHtmlBare');
   await sleep(50);
   assert.equal(await evaluate('saveState.textContent'), 'Export incomplete', 'Incomplete native export cannot claim success');
+
+  // Native export settings parity (exportDirMode + exportReveal) for saveHtml & savePlainText
+  await evaluate(`exportComplete=true; supportCalls=[]; settingsExportDirMode.value='docs'; settingsExportDirMode.dispatchEvent(new Event('change',{bubbles:true})); settingsExportReveal.checked=true; settingsExportReveal.dispatchEvent(new Event('change',{bubbles:true}));`);
+  await command('exportHtml');
+  await sleep(80);
+  assert.equal(await evaluate('supportCalls.some(r => r.action === "saveHtml" && r.payload && r.payload.inDocs === true)'), true, 'saveHtml forwards inDocs setting');
+  assert.equal(await evaluate('supportCalls.some(r => r.action === "revealLastExport")'), true, 'saveHtml reveals export when exportReveal is enabled');
+  await evaluate('supportCalls=[]');
+  await command('exportPlainText');
+  await sleep(80);
+  assert.equal(await evaluate('supportCalls.some(r => r.action === "savePlainText" && r.payload && r.payload.inDocs === true)'), true, 'savePlainText forwards inDocs setting');
+  assert.equal(await evaluate('supportCalls.some(r => r.action === "revealLastExport")'), true, 'savePlainText reveals export when exportReveal is enabled');
+
+  // Restore viewport to 1280x800 and verify Preferences full-viewport, cross-tab bilingual search, language switch, and font auto reset
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await key(',', 188, 2);
+  assert.equal(await evaluate('(() => { const r = document.querySelector(".prefs-panel").getBoundingClientRect(); return r.width >= innerWidth - 2 && r.height >= innerHeight - 2; })()'), true, 'Preferences panel fills viewport');
+  await evaluate(`document.querySelector('.prefs-nav-item[data-prefs="markdown"]').click(); prefsSearch.value='zoom'; prefsSearch.dispatchEvent(new Event('input',{bubbles:true}));`);
+  assert.equal(await evaluate('!settingsZoom.closest(".prefs-page").classList.contains("hidden") && !settingsZoom.closest(".settings-row").classList.contains("search-hide")'), true, 'Cross-tab search reveals Zoom row from Markdown tab');
+  await evaluate(`prefsSearch.value='zzzz-nonexistent'; prefsSearch.dispatchEvent(new Event('input',{bubbles:true}));`);
+  assert.equal(await evaluate('!prefsSearchEmpty.classList.contains("hidden")'), true, 'Empty search state shows message');
+  await evaluate(`prefsSearch.value=''; prefsSearch.dispatchEvent(new Event('input',{bubbles:true}));`);
+  assert.equal(await evaluate('prefsSearchEmpty.classList.contains("hidden") && !document.querySelector(".prefs-page[data-prefs-page=markdown]").classList.contains("hidden")'), true, 'Clearing search restores active tab');
+
+  // Language switch en <-> zh-CN
+  await evaluate(`settingsUiLang.value='zh-CN'; settingsUiLang.dispatchEvent(new Event('change',{bubbles:true}));`);
+  assert.equal(await evaluate('document.documentElement.lang'), 'zh-CN');
+  assert.equal(await evaluate('document.querySelector(".prefs-title").textContent'), '偏好设置');
+  assert.equal(await evaluate('document.querySelector("#menuBar .menu-btn").textContent'), '文件');
+  assert.equal(await evaluate('document.querySelector(".mode-switch button[data-mode=write]").textContent'), '编辑');
+  await evaluate(`settingsUiLang.value='en'; settingsUiLang.dispatchEvent(new Event('change',{bubbles:true}));`);
+  assert.equal(await evaluate('document.documentElement.lang'), 'en');
+  assert.equal(await evaluate('document.querySelector("#menuBar .menu-btn").textContent'), 'File');
+
+  // Obsidian Night skin, fontAuto reset, and codeLineNumbers toggle
+  await evaluate(`settingsFontSize.disabled = false; settingsFontSize.value='20'; settingsFontSize.dispatchEvent(new Event('input',{bubbles:true}));`);
+  assert.equal(await evaluate('settingsFontSize.value'), '20');
+  await evaluate('settingsFontAuto.click()');
+  assert.equal(await evaluate('settingsFontSize.disabled === true && getComputedStyle(preview).fontSize === "17px" && getComputedStyle(markdownInput).fontSize === "15px"'), true, 'Font Auto restores 17px default');
+  await evaluate('settingsUiObsidian.click(); settingsThemeDark.click();');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".app-shell")).getPropertyValue("--bg").trim().toLowerCase()'), '#1e1e1e', 'Obsidian Night skin sets dark background variable');
+  await key('Escape', 27);
+
+  // Code block line numbers toggle
+  await evaluate(`document.querySelector('[data-mode="source"]').click(); markdownInput.value = "\`\`\`js\\nconst a = 1;\\n\`\`\`"; markdownInput.dispatchEvent(new Event("input", {bubbles:true}));`);
+  await sleep(60);
+  await evaluate('settingsCodeLineNumbers.checked = false; settingsCodeLineNumbers.dispatchEvent(new Event("change", {bubbles:true}));');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector("#preview .code-line-no")).display'), 'none', 'Disabling code line numbers hides .code-line-no');
+  await evaluate('settingsCodeLineNumbers.checked = true; settingsCodeLineNumbers.dispatchEvent(new Event("change", {bubbles:true}));');
+
+  // Menubar keyboard navigation (ArrowDown -> ArrowRight -> Escape focus return)
+  await evaluate('document.querySelector("#menuBar .menu-btn").focus()');
+  await key('ArrowDown', 40);
+  assert.equal(await evaluate('document.activeElement.classList.contains("menu-item") && !document.querySelector("#menuBar [data-menu=file] .menu-panel").classList.contains("hidden")'), true, 'ArrowDown opens File menu and focuses item');
+  await key('ArrowRight', 39);
+  assert.equal(await evaluate('document.activeElement.classList.contains("menu-item") && !document.querySelector("#menuBar [data-menu=edit] .menu-panel").classList.contains("hidden")'), true, 'ArrowRight moves to Edit menu');
+  await key('Escape', 27);
+  assert.equal(await evaluate('document.activeElement.classList.contains("menu-btn") && document.querySelector("#menuBar [data-menu=edit] .menu-panel").classList.contains("hidden")'), true, 'Escape closes menu and restores focus to menu button');
+
+  // Write mode selection cursor status & #editorToolbar inline/table commands
+  await evaluate(`document.querySelector('[data-mode="write"]').click(); markdownInput.value = "hello world item super"; markdownInput.dispatchEvent(new Event("input", {bubbles:true}));`);
+  await sleep(60);
+  await evaluate(`(() => { const p = document.querySelector("#preview p"); const t = p.firstChild; const r = document.createRange(); r.setStart(t, 0); r.setEnd(t, 5); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new Event("selectionchange")); })()`);
+  await sleep(50);
+  assert.match(await evaluate('cursorState.textContent'), /^Sel 1 words/, 'Write mode selection updates cursorState');
+  await evaluate('document.querySelector("#editorToolbar button[data-cmd=code]").click()');
+  assert.equal(await evaluate('Boolean(preview.querySelector("p code")) && !preview.querySelector("pre") && markdownInput.value.includes("`hello`")'), true, 'Write mode toolbar code wraps inline code, not pre');
+  await evaluate(`(() => { const p = document.querySelector("#preview p"); const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = walker.nextNode())) { const i = n.nodeValue.indexOf("world"); if (i !== -1) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 5); const s = getSelection(); s.removeAllRanges(); s.addRange(r); break; } } })()`);
+  await evaluate('document.querySelector("#editorToolbar button[data-cmd=underline]").click()');
+  assert.equal(await evaluate('Boolean(preview.querySelector("u")) && markdownInput.value.includes("<u>world</u>")'), true, 'Write mode toolbar underline inserts u tag');
+  await evaluate(`(() => { const p = document.querySelector("#preview p"); const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = walker.nextNode())) { const i = n.nodeValue.indexOf("super"); if (i !== -1) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 5); const s = getSelection(); s.removeAllRanges(); s.addRange(r); break; } } })()`);
+  await evaluate('document.querySelector("#editorToolbar button[data-cmd=superscript]").click()');
+  assert.equal(await evaluate('Boolean(preview.querySelector("sup")) && markdownInput.value.includes("<sup>super</sup>")'), true, 'Write mode toolbar superscript inserts sup');
+  await evaluate('document.querySelector("#editorToolbar button[data-cmd=table]").click()');
+  assert.equal(await evaluate('Boolean(preview.querySelector("table")) && markdownInput.value.includes("| Column 1")'), true, 'Write mode toolbar table inserts table block');
+
+  // Shortcuts dialog rebind & reset (with Ctrl+Shift+/ outside conflict)
+  await command('shortcuts');
+  assert.equal(await evaluate('document.querySelectorAll("#shortcutsList button.shortcut-rebind").length > 0'), true, 'Shortcut items render as button.shortcut-rebind');
+  assert.equal(await evaluate('shortcutsResetBtn.disabled'), true, 'Reset defaults disabled before custom bindings');
+  await evaluate('document.querySelector("#shortcutsList button.shortcut-rebind[data-shortcut-id=find]").click()');
+  await key('K', 75, 2 | 1); // Ctrl+Alt+K? wait: modifiers 2=Ctrl, 1=Alt, 8=Shift in CDP!
+  assert.equal(await evaluate('shortcutsResetBtn.disabled === false && document.querySelector("#shortcutsList button.shortcut-rebind[data-shortcut-id=find]").textContent === "Ctrl+Alt+K"'), true, 'Rebinding updates shortcut and enables reset');
+  await evaluate('shortcutsResetBtn.click()');
+  assert.equal(await evaluate('shortcutsResetBtn.disabled === true && document.querySelector("#shortcutsList button.shortcut-rebind[data-shortcut-id=find]").textContent === "Ctrl+F"'), true, 'Reset restores default shortcuts');
+  await key('Escape', 27);
 
   const errors = logs.filter(log => log.type === 'exception' || (log.type === 'console' && log.level === 'error'));
   assert.deepEqual(errors, []);

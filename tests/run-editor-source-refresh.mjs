@@ -38,6 +38,8 @@ await withBrowser(root, async ({send, evaluate, logs, baseUrl}) => {
     window.sourceFixture = source.value;
     window.sourcePreviewBefore = preview.innerHTML;
   })()`);
+  // Let the initial 1000-paragraph source-pane layout settle before timing the typing burst.
+  await evaluate('new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))');
 
   const burst = await evaluate(`(() => {
     const source = document.getElementById('markdownInput');
