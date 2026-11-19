@@ -8,7 +8,6 @@ import { assertBuildAvailability, discoverMsbuildCandidates, getBuildRequest, is
 import { toPackageVersion } from "../tools/release-metadata.mjs";
 
 const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const uwpProjectRoot = path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp");
 const arm64PreflightScript = path.join(workspaceRoot, "tools", "check-uwp-arm64-toolchain.ps1");
 const product = JSON.parse(fs.readFileSync(path.join(workspaceRoot, "product.json"), "utf8"));
 const productVersion = product.version;
@@ -53,7 +52,6 @@ function archiveUwpPackage(configuration, platform, buildOutputRoot) {
   const artifactRoot = path.join(workspaceRoot, "artifacts", `uwp-${configuration.toLowerCase()}`);
   fs.mkdirSync(artifactRoot, { recursive: true });
   const normalized = platform.toLowerCase();
-  const suffix = configuration === "Debug" ? `_${platform}_Debug` : `_${platform}`;
   const files = fs.existsSync(packageRoot) ? fs.readdirSync(packageRoot) : [];
   const packageFiles = files.filter((name) => isRequestedPackageArtifact(name, configuration, [platform]));
 
@@ -1453,6 +1451,7 @@ async function main() {
   await runStep("Verify packaged language modules and aliases", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-code-highlight.mjs")]);
   await runStep("Verify DOM selection mapping", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-selection.mjs")]);
   await runStep("Replay editor text and selection", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-input.mjs")]);
+  await runStep("Verify inline Enter caret and continued input", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-enter.mjs")]);
   await runStep("Replay structural editing and navigation", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-structure.mjs")]);
   await runStep("Replay code editing and literal clipboard input", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-code.mjs")]);
   await runStep("Replay code input without beforeinput", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-code.mjs")], {

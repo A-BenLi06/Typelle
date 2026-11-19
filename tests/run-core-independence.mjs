@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const directory = path.join(root, 'shared/editor-core');
 const standalone = fs.mkdtempSync(path.join(os.tmpdir(), 'zenmd-core-'));
+if (path.dirname(path.resolve(standalone)) !== path.resolve(os.tmpdir()) || !path.basename(standalone).startsWith('zenmd-core-')) throw new Error('Unexpected scratch directory');
 try {
   // Consume only this package from outside either product, without global DOM,
   // application modules, localStorage or a UWP bridge.
@@ -57,6 +58,5 @@ try {
   assert.equal(obsidian.events.size, 0);
   console.log('PASS standalone Core: package-only CommonJS/browser loading, pure edits, separate document/IME/commit/disposal state');
 } finally {
-  if (path.dirname(path.resolve(standalone)) !== path.resolve(os.tmpdir()) || !path.basename(standalone).startsWith('zenmd-core-')) throw new Error('Unexpected scratch directory');
   fs.rmSync(standalone, { recursive: true, force: true });
 }

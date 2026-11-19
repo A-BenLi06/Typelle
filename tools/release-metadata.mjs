@@ -80,7 +80,7 @@ export function collectResourceHashes(base = root, overrides = {}) {
   }
   if (fs.existsSync(path.join(base, 'THIRD_PARTY_NOTICES.md'))) files.push('THIRD_PARTY_NOTICES.md');
   // Include product-owned scripts without coupling the reusable editor package to them.
-  for (const reference of text('index.html', base).matchAll(/(?:src|href)="\.\/([^"?]+\.(?:js|css))(?:\?[^\"]*)?"/g)) {
+  for (const reference of text('index.html', base).matchAll(/(?:src|href)="\.\/([^"?]+\.(?:js|css))(?:\?[^"]*)?"/g)) {
     if (!generatedFiles.has(reference[1]) && !files.includes(reference[1])) files.push(reference[1]);
   }
   if (fs.existsSync(path.join(base, 'document-core'))) files.push(...walk('document-core', base));

@@ -137,6 +137,23 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.ok((await content()).includes('Typed while picker was open'));
   assert.equal(await evaluate(`hostCalls.some(r=>r.action==='bindMarkdownFile' && r.payload.token==='copy-token')`), false);
   assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), true);
+
+  // The native completion can arrive inside the visual serialization delay.
+  await open('![image](photo.png)\n\nOriginal');
+  await waitFor(`document.querySelector('#preview img')?.getAttribute('src').startsWith('data:image/')`);
+  await evaluate(`hostCalls=[]; document.getElementById('exportMdBtn').click()`);
+  await waitFor(`hostCalls.some(r=>r.action==='saveMarkdownAs')`);
+  await evaluate(`(() => {
+    const preview = document.getElementById('preview');
+    const paragraph = preview.querySelectorAll('p')[1];
+    paragraph.textContent = 'Edit just before native completion';
+    preview.dispatchEvent(new Event('input',{bubbles:true}));
+    replySave({complete:true,fileName:'Fast copy.md',token:'fast-copy-token'});
+  })()`);
+  await waitFor(`document.getElementById('saveState').textContent.includes('newer edits remain')`);
+  assert.equal(await content(), '![image](photo.png)\n\nEdit just before native completion', 'Portable save cannot replace pending visual edits');
+  assert.equal(await evaluate(`hostCalls.some(r=>r.action==='bindMarkdownFile' && r.payload.token==='fast-copy-token')`), false);
+  assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), true);
   assert.ok(!logs.some(log => log.type === 'exception' || log.type === 'console' && log.level === 'error'), JSON.stringify(logs));
   console.log('PASS document images: managed insertion, authorization/fallback, source-preserving hydration, recovery bytes, portable Save As/HTML/backup, unavailable assets, concurrent edits');
 });

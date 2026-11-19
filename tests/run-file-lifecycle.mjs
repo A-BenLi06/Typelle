@@ -146,6 +146,26 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await reply({complete:true,fileName:'A.md',token:'token-A'});
   assert.equal(await content(), merged, 'Merged drops reject the previous document save callback');
   assert.equal(await evaluate(`document.getElementById('docTitle').value`), 'Dropped files');
+
+  await clear(); await evaluate(`document.getElementById('saveBtn').click()`); await waitSave();
+  await reply({complete:true,fileName:'Saved.md',token:'saved-token'});
+  await sleep(900);
+  assert.equal(await evaluate(`document.getElementById('saveState').textContent`), 'Saved to file', 'An obsolete draft timer cannot overwrite the file result');
+  await evaluate(`settingsAutosave.checked=false; settingsAutosave.dispatchEvent(new Event('change'))`);
+  await type('autosave disabled');
+  assert.equal(await evaluate(`document.getElementById('saveState').textContent`), 'Unsaved file changes', 'Disabled autosave cannot display a pending save');
+
+  await clear(); await evaluate(`document.getElementById('saveBtn').click()`); await waitSave();
+  await reply({complete:true,fileName:'Saved.md',token:'saved-token'});
+  assert.equal(await dirty(), false);
+  const unload = await evaluate(`(() => {
+    document.querySelector('[data-mode="write"]').click();
+    preview.querySelector('p').textContent = 'last visible edit';
+    preview.dispatchEvent(new Event('input',{bubbles:true}));
+    const event = new Event('beforeunload', {cancelable:true}); window.dispatchEvent(event);
+    return {blocked:event.defaultPrevented,markdown:markdownInput.value,dirty:__MarkdownStudioTest.isDirty()};
+  })()`);
+  assert.deepEqual(unload, {blocked:true,markdown:'last visible edit',dirty:true}, 'Close checks the pending visible edit before deciding whether to prompt');
   assert.ok(!logs.some(log => log.type === 'exception' || log.type === 'console' && log.level === 'error'), JSON.stringify(logs));
   console.log('PASS file lifecycle: save/cancel/failure/incomplete, concurrent edits, stale callbacks, native open acceptance, picker latency and backup confirmation');
 });

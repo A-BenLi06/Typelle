@@ -1312,7 +1312,7 @@ select {
 
 /* Line-highlight + source-active mapping */
 
-.markdown-body [data-md-line].is-source-active {
+.markdown-body .is-source-active {
   box-shadow: inset 3px 0 0 var(--accent);
   background: rgba(65, 131, 196, 0.08);
 }

@@ -82,7 +82,7 @@ if(fs.existsSync(baselinePath)) {
   const baseline=JSON.parse(fs.readFileSync(baselinePath,'utf8'));
   const expected={source:baseline.source,title:baseline.title,mode:baseline.mode,settings:JSON.parse(baseline.backup).workspace.settings,vaults:{}};
   for(const [key,value] of Object.entries(baseline.storage)) {
-    try { const parsed=JSON.parse(value);if(parsed&&parsed.files)expected.vaults[key]={files:parsed.files,folders:parsed.folders,bookmarks:parsed.bookmarks,activePath:parsed.activePath,nativeToken:parsed.nativeToken}; } catch {}
+    try { const parsed=JSON.parse(value);if(parsed&&parsed.files)expected.vaults[key]={files:parsed.files,folders:parsed.folders,bookmarks:parsed.bookmarks,activePath:parsed.activePath,nativeToken:parsed.nativeToken}; } catch { /* Non-JSON storage entries have no vault fields to compare. */ }
   }
   fs.writeFileSync(path.join(out,'check-restored.js'),`(function(){var expected=${JSON.stringify(expected)},settings=JSON.parse(window.__MarkdownStudioTest.buildWorkspaceBackup()).workspace.settings;
     var vaultsExact=Object.keys(expected.vaults).every(function(key){var actual=JSON.parse(localStorage.getItem(key));return Object.keys(expected.vaults[key]).every(function(field){return JSON.stringify(actual[field])===JSON.stringify(expected.vaults[key][field]);});});

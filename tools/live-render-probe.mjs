@@ -98,7 +98,7 @@ console.log("HEADING:", JSON.stringify(heading));
 
 // Typora-style link raw: hidden square brackets, label(href) visible,
 // serializer still round-trips the full [label](href)
-const linkSetup = await evalPage(`(() => {
+await evalPage(`(() => {
   const input = document.getElementById("markdownInput");
   input.value = "# Head One\\n\\nGo to [sitelink](https://ex.io) now.\\n\\nValue: $E = mc^2$ end.\\n";
   input.dispatchEvent(new Event("input", { bubbles: true }));

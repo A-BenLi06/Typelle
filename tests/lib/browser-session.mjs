@@ -30,6 +30,8 @@ export async function waitForDevToolsPort(file, options = {}) {
 
 export async function withBrowser(root, run) {
   const profile = fs.mkdtempSync(path.join(root, '.codex-cdp-'));
+  // Validate the exact cleanup target before the test can fail.
+  if (path.dirname(path.resolve(profile)) !== path.resolve(root)) throw new Error('Temporary profile escaped the workspace');
   let server, browser, socket, fatal;
   const pending = new Map(), logs = [];
   function fail(error) { fatal = error; for (const entry of pending.values()) entry.reject(error); pending.clear(); }
@@ -99,7 +101,6 @@ export async function withBrowser(root, run) {
     }
     if (server) await new Promise(resolve => server.close(resolve));
     // The target is the exact temporary directory created by mkdtemp above.
-    if (path.dirname(path.resolve(profile)) !== path.resolve(root)) throw new Error('Temporary profile escaped the workspace');
     for (let attempt = 0; attempt < 5; attempt++) {
       try { fs.rmSync(profile, { recursive: true, force: true }); break; } catch (_) { await sleep(100); }
     }

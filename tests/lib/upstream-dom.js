@@ -49,7 +49,7 @@
         var value = node.getAttribute(name);
         if ((name === "title" || name === "alt") && value === "") return;
         if (name === "href" || name === "src") {
-          try { value = new URL(value, "https://fixture.invalid/").href; } catch (_) {}
+          try { value = new URL(value, "https://fixture.invalid/").href; } catch (_) { /* Keep malformed URLs verbatim for comparison. */ }
         }
         if (name !== "start" || Number(value) !== 1) attributes[name] = value;
       });

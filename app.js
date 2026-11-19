@@ -1230,7 +1230,7 @@
     var after = input.value.slice(pos);
     if ((ch === '"' || ch === "'") && settings.smartQuotes) {
       var prev = before.slice(0, -1);
-      var opening = !prev.trim() || /[\s(\[{>\-]/.test(prev.slice(-1));
+      var opening = !prev.trim() || /[\s([{>-]/.test(prev.slice(-1));
       var replacement = ch;
       if (ch === '"') {
         if (settings.quoteDouble !== "straight") replacement = opening ? "\u201C" : "\u201D";
@@ -1370,7 +1370,7 @@
 
   function applyLaunchOption() {
     if (!(state.settings && state.settings.launch === "reopen")) return;
-    var hasDraft = false;
+    var hasDraft;
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       hasDraft = Boolean(raw && JSON.parse(raw).markdown);
@@ -2680,7 +2680,6 @@
     preview.style.maxWidth = Math.min(lineWidth, skinCap) + "px";
     preview.classList.toggle("hide-code-line-no", !(state.settings && state.settings.codeLineNumbers));
     preview.classList.toggle("first-line-indent", Boolean(state.settings && state.settings.firstLineIndent));
-    var wc = document.getElementById("wordCount");
     var cc = document.getElementById("charCount");
     var rt = document.getElementById("readTime");
     var statsOn = !(state.settings && state.settings.alwaysWordCount === false);
@@ -3105,9 +3104,8 @@
   function accelMatches(event, accel) {
     if (!accel) return false;
     var need = { ctrl: false, alt: false, shift: false, meta: false };
-    var key = accel;
     var segs = String(accel).split("+");
-    key = segs.pop();
+    var key = segs.pop();
     segs.forEach(function (seg) {
       var s = seg.toLowerCase();
       if (s === "ctrl") need.ctrl = true;
@@ -3778,6 +3776,8 @@
   }
 
   function normalizeWindowTitleText(value, fallback) {
+    // Strip control characters from native and browser window captions.
+    // eslint-disable-next-line no-control-regex
     var text = String(value || "").replace(/[\u0000\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
     if (!text) text = fallback;
     if (text.length > 96) text = text.slice(0, 93) + "...";
@@ -3937,6 +3937,8 @@
   }
 
   function handleBeforeUnload(event) {
+    flushEditorInput();
+    updateDirtyState();
     if (!state.dirty) return undefined;
     event.preventDefault();
     event.returnValue = "";
@@ -4210,6 +4212,9 @@
           saveState.textContent = "Save incomplete";
           return false;
         }
+        // A picker can finish before the visual input debounce. Compare the
+        // acknowledged snapshot with every edit already visible on screen.
+        flushEditorInput();
         if (snapshot.markdown !== snapshot.originalMarkdown) {
           if (markdownForSave() !== snapshot.originalMarkdown && markdownForSave() !== snapshot.markdown) {
             addRecentDocument(result.fileName || "document", result.token || "");
@@ -4289,6 +4294,8 @@
 
   function saveNow() {
     flushEditorInput();
+    window.clearTimeout(state.saveTimer);
+    state.saveTimer = null;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         markdown: markdownForSave(),
@@ -4330,10 +4337,11 @@
   }
 
   function scheduleSave() {
-    saveState.textContent = "Saving";
     updateDirtyState();
-    if (state.settings && state.settings.autosave === false) return;
     window.clearTimeout(state.saveTimer);
+    state.saveTimer = null;
+    saveState.textContent = state.dirty ? "Unsaved file changes" : "No unsaved file changes";
+    if (state.settings && state.settings.autosave === false) return;
     state.saveTimer = window.setTimeout(saveNow, AUTO_SAVE_DELAY);
   }
 
@@ -4344,9 +4352,9 @@
     var outline = [];
     var blocks = [];
     var definitions;
-    var references = {};
-    var referenceDefinitions = [];
-    var footnotes = {};
+    var references;
+    var referenceDefinitions;
+    var footnotes;
     var footnoteDefinitions = {};
     var frontmatter = null;
     var slugCounts = Object.create(null);
@@ -4836,11 +4844,6 @@
     return renderQuoteBlocks(lines, references, footnotes, { preserveSoftBreaks: true }, renderContext);
   }
 
-  function renderParagraphs(lines, references, footnotes, renderContext) {
-    return lines.join("\n").split(/\n{2,}/).filter(Boolean).map(function (part) {
-      return "<p>" + renderInline(part.replace(/\n/g, " "), references, footnotes, renderContext) + "</p>";
-    }).join("");
-  }
 
   function renderCalloutParagraph(lines, references, footnotes, renderContext) {
     return "<p>" + (lines || []).map(function (line) {
@@ -5050,7 +5053,7 @@
     if (!match) return null;
     var marker = match ? match[2] : "-";
     var text = match ? (match[3] || "") : String(line || "");
-    var task = text.match(/^\[([^\s\[\]\\]| )\](?:\s+(.*))?$/);
+    var task = text.match(/^\[([^\s[\]\\]| )\](?:\s+(.*))?$/);
     if (task) text = task[2] || "";
     return {
       indent: match ? Math.floor((match[1] || "").replace(/\t/g, "  ").length / 2) : 0,
@@ -5288,6 +5291,8 @@
       return token;
     }
     function resolveHeldTokens(value) {
+      // NUL-delimited placeholders keep authored Markdown out of HTML tokens.
+      // eslint-disable-next-line no-control-regex
       return String(value || "").replace(/\u0000(\d+)\u0000/g, function (_, index) {
         return stash[Number(index)] || "";
       });
@@ -5380,7 +5385,7 @@
       content = content.replace(/~~([^~]+)~~/g, "<del>$1</del>");
       if (state.settings && state.settings.syntaxHighlight !== false) content = content.replace(/==([^=]+)==/g, "<mark>$1</mark>");
       if (state.settings && state.settings.syntaxSuperscript) {
-        content = content.replace(/\^([^\^\s]+)\^/g, "<sup>$1</sup>");
+        content = content.replace(/\^([^^\s]+)\^/g, "<sup>$1</sup>");
       }
       if (state.settings && state.settings.syntaxSubscript) {
         content = content.replace(/~([^~\s]+)~/g, "<sub>$1</sub>");
@@ -5461,7 +5466,7 @@
     text = text.replace(/~~([^~]+)~~/g, "<del>$1</del>");
     if (state.settings && state.settings.syntaxHighlight !== false) text = text.replace(/==([^=]+)==/g, "<mark>$1</mark>");
     if (state.settings && state.settings.syntaxSuperscript) {
-      text = text.replace(/\^([^\^\s]+)\^/g, "<sup>$1</sup>");
+      text = text.replace(/\^([^^\s]+)\^/g, "<sup>$1</sup>");
     }
     if (state.settings && state.settings.syntaxSubscript) {
       text = text.replace(/~([^~\s]+)~/g, "<sub>$1</sub>");
@@ -5540,36 +5545,6 @@
       "$1<em data-md-em-marker=\"_\">$2</em>");
   }
 
-  function replaceMarkdownCodeSpanTokens(value, hold) {
-    var text = String(value || "");
-    var output = "";
-    var cursor = 0;
-    while (cursor < text.length) {
-      var start = text.indexOf("`", cursor);
-      if (start === -1) {
-        output += text.slice(cursor);
-        break;
-      }
-      if (isEscapedMarkdownPosition(text, start)) {
-        output += text.slice(cursor, start + 1);
-        cursor = start + 1;
-        continue;
-      }
-      var fenceLength = countMarkdownBacktickRun(text, start);
-      var bodyStart = start + fenceLength;
-      var end = findMarkdownCodeSpanEnd(text, bodyStart, fenceLength);
-      if (end === -1) {
-        output += text.slice(cursor, bodyStart);
-        cursor = bodyStart;
-        continue;
-      }
-      var rawBody = text.slice(bodyStart, end);
-      var normalizedBody = normalizeMarkdownCodeSpanBody(rawBody);
-      output += text.slice(cursor, start) + renderMarkdownCodeSpan(fenceLength, rawBody, normalizedBody, hold);
-      cursor = end + fenceLength;
-    }
-    return output;
-  }
 
   function findMarkdownCodeSpanEnd(text, start, fenceLength) {
     for (var index = start; index < text.length; index += 1) {
@@ -5623,7 +5598,7 @@
       hellip: "\u2026",
     };
     var lower = value.toLowerCase();
-    var code = 0;
+    var code;
     if (Object.prototype.hasOwnProperty.call(named, lower)) return named[lower];
     if (/^#x[0-9a-f]+$/i.test(value)) {
       code = parseInt(value.slice(2), 16);
@@ -5852,14 +5827,14 @@
   }
 
   function replaceEscapedMarkdownPunctuation(value, hold) {
-    return String(value || "").replace(/\\(&lt;|&gt;|&amp;|&quot;|&#39;|[!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/g, function (_, character) {
+    return String(value || "").replace(/\\(&lt;|&gt;|&amp;|&quot;|&#39;|[!"#$%&'()*+,\-./:;<=>?@[\]\\^_`{|}~])/g, function (_, character) {
       var display = decodeEscapedMarkdownPunctuation(character);
       return hold("<span data-md-escaped-punctuation=\"" + escapeAttr(display) + "\">" + escapeHtml(display) + "</span>");
     });
   }
 
   function unescapeMarkdownPunctuation(value) {
-    return String(value || "").replace(/\\(&lt;|&gt;|&amp;|&quot;|&#39;|[!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/g, function (_, character) {
+    return String(value || "").replace(/\\(&lt;|&gt;|&amp;|&quot;|&#39;|[!"#$%&'()*+,\-./:;<=>?@[\]\\^_`{|}~])/g, function (_, character) {
       return escapeHtml(decodeEscapedMarkdownPunctuation(character));
     });
   }
@@ -5901,7 +5876,7 @@
   function decodeMarkdownAttribute(value) {
     // Remove the renderer's HTML escaping, then decode Markdown escapes and
     // entities once. Escaped ampersands must not become entity syntax again.
-    return decodeHtmlText(value).replace(/\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])|&(?:#[xX][0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]+);/g, function (match, punctuation) {
+    return decodeHtmlText(value).replace(/\\([!"#$%&'()*+,\-./:;<=>?@[\]\\^_`{|}~])|&(?:#[xX][0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]+);/g, function (match, punctuation) {
       return punctuation === undefined ? decodeHtmlText(match) : punctuation;
     });
   }
@@ -5951,8 +5926,8 @@
   function parseMarkdownReferencePayload(payload) {
     var text = String(payload || "").trim();
     if (!text) return { destination: "", title: "" };
-    var destination = "";
-    var rest = "";
+    var destination;
+    var rest;
     var angle = text.match(/^<([^>\n]*)>\s*(.*)$/);
     if (angle) {
       destination = angle[1].trim();
@@ -6342,7 +6317,6 @@
 
   function renderReferences(parsed) {
     parsed = parsed || {};
-    var references = parsed.references || {};
     var referenceDefinitions = parsed.referenceDefinitions || [];
     var footnotes = parsed.footnotes || {};
     var footnoteDefinitions = parsed.footnoteDefinitions || {};
@@ -6573,6 +6547,15 @@
             var colNum = caretTextOffsetIn(block) + 1;
             cursorState.textContent = "Ln " + (lineIdx + 1) + ", Col " + colNum;
             markSourceLine(lineIdx);
+            return;
+          }
+          // Newly inserted paragraphs have no source line until they contain
+          // Markdown. Keep their visible activity independent of source maps.
+          var visualBlock = getVisualBlockFromSelection();
+          if (visualBlock) {
+            preview.querySelectorAll(".is-source-active").forEach(function (node) { node.classList.remove("is-source-active"); });
+            visualBlock.classList.add("is-source-active");
+            cursorState.textContent = "Col " + (caretTextOffsetIn(visualBlock) + 1);
             return;
           }
         }
@@ -7252,7 +7235,7 @@
         .replace(/==([^=]+)==/g, "$1")
         .replace(/~~([^~]+)~~/g, "$1")
         .replace(/`([^`]+)`/g, "$1")
-        .replace(/\^([^\^]+)\^/g, "$1");
+        .replace(/\^([^^]+)\^/g, "$1");
     });
   }
 
@@ -7635,7 +7618,7 @@
 
   function markSourceLine(lineNumber) {
     var line = Number(lineNumber || 0);
-    preview.querySelectorAll("[data-md-line].is-source-active").forEach(function (node) {
+    preview.querySelectorAll(".is-source-active").forEach(function (node) {
       node.classList.remove("is-source-active");
     });
     var block = findPreviewBlockForLine(line);
@@ -7847,7 +7830,7 @@
       return;
     }
     var nextChar = input.value.charAt(end);
-    if (nextChar && !/[\s\)\]\}'",;]/.test(nextChar)) return;
+    if (nextChar && !/[\s)\]}'",;]/.test(nextChar)) return;
     event.preventDefault();
     input.value = input.value.slice(0, start) + opener + closer + input.value.slice(end);
     input.setSelectionRange(start + 1, start + 1);
@@ -8223,7 +8206,8 @@
       }
       var href = el.getAttribute("href") || "";
       var aTitle = el.getAttribute("title") || "";
-      return { source: "[" + text + "](" + href + (aTitle ? " \"" + aTitle + "\"" : "") + ")", prefix: 1, suffix: 1 };
+      var suffix = "](" + href + (aTitle ? " \"" + aTitle + "\"" : "") + ")";
+      return { source: "[" + text + suffix, prefix: 1, suffix: suffix.length };
     }
     return null;
   }
@@ -8342,10 +8326,7 @@
   function commitSourceInline() {
     var span = state.sourceInline;
     if (!span) return false;
-    var meta = state.sourceInlineMeta;
     var restore = caretInlineRestoreOffset();
-    var preLen = meta ? meta.preLen : 0;
-    var bodyLen = meta ? Math.max(0, meta.spanLen - meta.prefixLen - meta.suffixLen) : 0;
     var caretStillInSpan = preview.contains(span) && selectionInside(span);
     state.sourceInline = null;
     state.sourceInlineMeta = null;
@@ -9336,8 +9317,8 @@
       ref.setAttribute("data-md-inline-footnote", encodeDataAttr(text));
       syncMarkdownFromPreview();
       updateAll();
-      var updated = preview.querySelector('[data-md-footnote-ref="' + cssEscape(oldId) + '"]');
-      if (updated) showVisualFootnotePopover(updated); else hideVisualFootnotePopover();
+      var updatedInline = preview.querySelector('[data-md-footnote-ref="' + cssEscape(oldId) + '"]');
+      if (updatedInline) showVisualFootnotePopover(updatedInline); else hideVisualFootnotePopover();
       saveState.textContent = "Edited";
       flushHistory("visual-footnote");
       return;
@@ -9797,19 +9778,6 @@
     flushHistory("visual-image-remove");
   }
 
-  function updateVisualBlockToolbar(event) {
-    if (state.mode !== "write" || !event || !event.target || event.target === visualBlockToolbar || visualBlockToolbar.contains(event.target)) return;
-    var block = getVisualTopBlock(event.target);
-    if (!block) {
-      hideVisualBlockToolbar();
-      return;
-    }
-    if (block.classList && (block.classList.contains("md-math") || block.classList.contains("md-diagram"))) {
-      hideVisualBlockToolbar();
-      return;
-    }
-    state.visualBlock = block;
-  }
 
   function getVisualTopBlock(target) {
     var node = target && target.nodeType === Node.TEXT_NODE ? target.parentElement : target;
@@ -9842,55 +9810,8 @@
     state.visualBlock = null;
   }
 
-  function updateVisualMathPopover(event) {
-    if (state.mode !== "write" || !event || !event.target || visualMathPopover.contains(event.target)) return;
-    var math = event.target.closest ? event.target.closest(".md-math, .inline-math") : null;
-    if (!math || !preview.contains(math)) {
-      if (!visualMathPopover.matches(":hover") && !visualMathPopover.contains(document.activeElement)) hideVisualMathPopover();
-      return;
-    }
-    if (state.visualMathBlock !== math && state.visualInlineMath !== math || visualMathPopover.classList.contains("hidden")) {
-      showVisualMathPopover(math, false);
-    } else {
-      positionVisualMathPopover(math);
-    }
-    hideVisualBlockToolbar();
-    hideVisualTableToolbar();
-    hideVisualReferencePopover();
-    hideVisualWikiPopover();
-    hideVisualKbdPopover();
-    hideVisualFrontmatterPopover();
-    hideVisualFootnotePopover();
-    hideVisualCalloutPopover();
-    hideVisualImagePopover();
-    hideVisualCodeToolbar();
-    hideVisualDiagramPopover();
-  }
 
-  function updateVisualDiagramPopover(event) {
-    if (state.mode !== "write" || !event || !event.target || visualDiagramPopover.contains(event.target)) return;
-    var diagram = event.target.closest ? event.target.closest(".md-diagram") : null;
-    if (!diagram || !preview.contains(diagram)) {
-      if (!visualDiagramPopover.matches(":hover") && !visualDiagramPopover.contains(document.activeElement)) hideVisualDiagramPopover();
-      return;
-    }
-    if (state.visualDiagram !== diagram || visualDiagramPopover.classList.contains("hidden")) {
-      showVisualDiagramPopover(diagram, false);
-    } else {
-      positionVisualDiagramPopover(diagram);
-    }
-    hideVisualBlockToolbar();
-    hideVisualTableToolbar();
-    hideVisualReferencePopover();
-    hideVisualWikiPopover();
-    hideVisualKbdPopover();
-    hideVisualFrontmatterPopover();
-    hideVisualFootnotePopover();
-    hideVisualCalloutPopover();
-    hideVisualImagePopover();
-    hideVisualCodeToolbar();
-    hideVisualMathPopover();
-  }
+
 
   function updateVisualCodeToolbar(event) {
     if (state.mode !== "write" || !event || !event.target || visualCodeToolbar.contains(event.target)) return;
@@ -10009,13 +9930,6 @@
     return String(value || "").replace(/\u00a0/g, " ").replace(/\r\n?/g, "\n").trim();
   }
 
-  function collectVisualPlainText(node) {
-    if (!node) return "";
-    if (node.nodeType === Node.TEXT_NODE) return node.nodeValue || "";
-    if (node.nodeType !== Node.ELEMENT_NODE) return "";
-    if (node.tagName && node.tagName.toLowerCase() === "br") return "\n";
-    return Array.prototype.map.call(node.childNodes, collectVisualPlainText).join("");
-  }
 
   function normalizeCodeLanguage(value) {
     return String(value || "text").trim().replace(/[`\s]+/g, "-") || "text";
@@ -10026,19 +9940,6 @@
     return /^(?:[-+*]|\d+[.)])$/.test(marker) ? marker : "";
   }
 
-  function updateVisualTableToolbar(event) {
-    if (state.mode !== "write" || !event || !event.target || visualTableToolbar.contains(event.target)) return;
-    var cell = event.target.closest ? event.target.closest("td, th") : null;
-    var table = cell && cell.closest("table");
-    if (!cell || !table || !preview.contains(table)) {
-      hideVisualTableToolbar();
-      return;
-    }
-    state.visualTable = table;
-    state.visualTableCell = cell;
-    positionVisualTableToolbar(cell, table);
-    visualTableToolbar.classList.remove("hidden");
-  }
 
   function positionVisualTableToolbar(cell, table) {
     if (!cell || !table) {
@@ -10618,7 +10519,7 @@
   }
 
   function runVisualAutoPair(event) {
-    if (event.key !== "Backspace" && !/^[()[\]{}\"']$/.test(event.key)) return false;
+    if (event.key !== "Backspace" && !/^[()[\]{}"']$/.test(event.key)) return false;
     var enabled = state.settings && state.settings.autoPair !== false && state.settings.autoPairBrackets !== false;
     return visualEditorCore.dispatch("auto-pair", function () {
       if (!visualEditorCore.autoPair(event, enabled)) return false;
@@ -10995,24 +10896,8 @@
     return true;
   }
 
-  function getVisualTableCellFromSelection() {
-    var selection = window.getSelection();
-    if (!selection || !selection.anchorNode || !preview.contains(selection.anchorNode)) return null;
-    var node = selection.anchorNode.nodeType === Node.TEXT_NODE
-      ? selection.anchorNode.parentElement
-      : selection.anchorNode;
-    if (!node || !node.closest) return null;
-    var cell = node.closest("td, th");
-    if (!cell || !preview.contains(cell)) return null;
-    if (cell.closest(".md-frontmatter, .md-footnotes")) return null;
-    return cell;
-  }
 
-  function getVisualTableRowCells(row) {
-    return Array.prototype.slice.call(row.children).filter(function (child) {
-      return /^(TD|TH)$/i.test(child.nodeName);
-    });
-  }
+
 
   function handleVisualTableTab(backwards) {
     return visualEditorCore.dispatch("table-tab", function () {
@@ -11062,7 +10947,10 @@
 
   function handleVisualParagraphKey(event) {
     return visualEditorCore.dispatch("paragraph-" + event.key.toLowerCase(), function () {
-      var formatted = event.key === "Enter" && !event.shiftKey && state.sourceInlineMeta && /^(strong|em|del|mark)$/.test(state.sourceInlineMeta.tag);
+      // Split rendered inline elements so their delimiters and destinations
+      // stay attached to their content. A raw span would split the syntax and
+      // its later commit would replace the new caret's DOM nodes.
+      var formatted = event.key === "Enter" && !event.shiftKey && state.sourceInline;
       if (formatted) { commitSourceInline(); rememberEditorSelection(); }
       var handled = applyVisualStructureResult(window.EditorCore.structures.listKey(preview, event, { createItem: createVisualListItemLike }) || window.EditorCore.structures.tableKey(preview, event) || window.EditorCore.structures.paragraphKey(preview, event), "visual-structure-key");
       if (formatted && handled) holdRenderedInlineAtSelection();
@@ -11811,7 +11699,7 @@
       var marker = normalizeListMarker(node.getAttribute("data-md-marker") || "");
       if (!marker) marker = node.parentElement && node.parentElement.tagName.toLowerCase() === "ol" ? "1." : "-";
       var text = renderListItemInlineMarkdown(node);
-      var line = "";
+      var line;
       if (checkbox) {
         var taskMarker = /^\d+[.)]$/.test(marker) ? marker : "-";
         var originalTaskMarker = checkbox.getAttribute("data-md-task-marker") || " ";
@@ -11858,9 +11746,8 @@
       }
       if (/katex-html/.test(className)) return "";
       if (/katex-display/.test(className)) {
-        var displayTex = "";
         var displayAnnotation = node.querySelector ? node.querySelector("annotation[encoding='application/x-tex']") : null;
-        displayTex = cleanText(displayAnnotation ? displayAnnotation.textContent : node.getAttribute("data-tex") || "");
+        var displayTex = cleanText(displayAnnotation ? displayAnnotation.textContent : node.getAttribute("data-tex") || "");
         if (displayTex) return "\n$$\n" + displayTex + "\n$$\n\n";
         return cleanText(node.textContent) + "\n\n";
       }
@@ -12724,7 +12611,7 @@
     scratch.focus();
     scratch.select();
 
-    var copied = false;
+    var copied;
     try {
       copied = Boolean(document.execCommand && document.execCommand("copy"));
     } catch (error) {
@@ -13772,11 +13659,11 @@
   }
 
   function normalizeMarkdownInlineText(value) {
-    return String(value || "").replace(/[\r\n\[\]]+/g, " ").replace(/\s+/g, " ").trim();
+    return String(value || "").replace(/[\r\n[\]]+/g, " ").replace(/\s+/g, " ").trim();
   }
 
   function normalizeMarkdownWikiPart(value) {
-    return String(value || "").replace(/[\r\n\[\]|]+/g, " ").replace(/\s+/g, " ").trim();
+    return String(value || "").replace(/[\r\n[\]|]+/g, " ").replace(/\s+/g, " ").trim();
   }
 
   function formatMarkdownWikiSyntax(target, alias, embedded) {
@@ -13844,7 +13731,7 @@
   }
 
   function normalizeMarkdownLabel(value) {
-    return String(value || "").replace(/[\r\n\[\]]+/g, " ").replace(/\s+/g, " ").trim() || "note";
+    return String(value || "").replace(/[\r\n[\]]+/g, " ").replace(/\s+/g, " ").trim() || "note";
   }
 
   function renderSetextHeadingUnderline(text, level) {
@@ -14155,6 +14042,8 @@
 
   function sanitizeUrl(url) {
     var clean = String(url || "").trim().replace(/&amp;/g, "&");
+    // Reject URL control characters before checking allowed schemes.
+    // eslint-disable-next-line no-control-regex
     if (/[\u0000-\u001f\u007f\\]/.test(clean)) return "";
     if (/^(https?:|mailto:|tel:|#|\/|\.\/|\.\.\/|data:image\/)/i.test(clean)) return escapeAttr(clean);
     if (clean && !/^[a-z][a-z0-9+.-]*:/i.test(clean)) return escapeAttr(clean);
@@ -14175,7 +14064,7 @@
       .replace(/```[\s\S]*?```/g, " ")
       .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-      .replace(/[#>*_`~=\[\]()-]/g, " ")
+      .replace(/[#>*_`~=[\]()-]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
   }

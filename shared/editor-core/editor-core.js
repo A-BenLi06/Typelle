@@ -277,7 +277,7 @@
     var range = selection.getRangeAt(0);
     if (!leaf.contains(range.startContainer) || !leaf.contains(range.endContainer)) return false;
     var originalEmpty = new WeakMap();
-    Array.prototype.forEach.call(leaf.querySelectorAll("strong, b, em, i, del, s, mark, code, a, sup, sub"), function (node) {
+    Array.prototype.forEach.call(leaf.querySelectorAll("strong, b, em, i, del, s, mark, code, a, u, sup, sub"), function (node) {
       if (!textLength(node)) originalEmpty.set(node, true);
     });
     range.deleteContents();
@@ -288,7 +288,7 @@
     // Range extraction clones inline ancestors at the split. Empty clones
     // are insertion boundaries, not literal pairs of Markdown delimiters.
     [leaf, next].forEach(function (part) {
-      var inline = part.querySelectorAll("strong, b, em, i, del, s, mark, code, a, sup, sub");
+      var inline = part.querySelectorAll("strong, b, em, i, del, s, mark, code, a, u, sup, sub");
       for (var i = inline.length - 1; i >= 0; i--) {
         var node = inline[i];
         if (!originalEmpty.has(node) && !textLength(node) && !node.querySelector("img, [data-md-inline-math]") && !node.hasAttribute("id")) node.parentNode.removeChild(node);
@@ -568,7 +568,7 @@
       var tail = after.extractContents();
       var head = range.cloneRange(); head.setEnd(leaf, leaf.childNodes.length); head.deleteContents();
       cursor = leaf.nextElementSibling;
-      while (cursor) { var following = cursor.nextElementSibling; cursor.parentNode.removeChild(cursor); if (cursor === endLeaf) break; cursor = following; }
+      while (cursor) { var nextSibling = cursor.nextElementSibling; cursor.parentNode.removeChild(cursor); if (cursor === endLeaf) break; cursor = nextSibling; }
       if (event.key === "Enter" && !event.shiftKey) {
         var split = root.ownerDocument.createElement("p"); split.appendChild(tail); leaf.parentNode.insertBefore(split, leaf.nextSibling);
         return { changed: true, target: split, offset: 0 };
@@ -783,7 +783,7 @@
 
   function regexpMayStart(code) {
     var previous = code.replace(/\s+$/, ""), last = previous.charAt(previous.length - 1);
-    if (!previous || /[({\[=,:;!?&|*%^~<>]/.test(last)) return true;
+    if (!previous || /[({[=,:;!?&|*%^~<>]/.test(last)) return true;
     if (last === "+" || last === "-") return previous.charAt(previous.length - 2) !== last;
     return /(?:^|[^\w.$])(?:return|throw|case|yield|await|void|typeof|delete|new|in|instanceof|of|else|do)$/.test(previous);
   }
@@ -816,7 +816,7 @@
         canClose = mode === "string" && text.slice(i, i + closer.length) === closer &&
           (!doubledQuote || text.charAt(i + 1) !== closer) && (!regexp || !regexpClass);
       }
-      var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false, commentPart = mode === "comment", commentCloser = closer, lineMarker = "";
+      var size = 1, ch = text.charAt(i), activePart = false, templateOpen = false, commentPart = mode === "comment", commentCloser = closer, lineMarker;
       var rawMatch = policy.language === "rust" && !/[\w\u00c0-\uffff]/.test(text.charAt(i - 1)) && /^(?:br|r)(#*)"/.exec(text.slice(i));
       if (mode === "comment") {
         if (closer === "\n" && ch === "\n") { mode = ""; closer = ""; }
@@ -1107,7 +1107,7 @@
         var remove = event.shiftKey ? (/^(?:\t| +)/.exec(text.slice(position)) || [""])[0].slice(0, width).length : 0;
         var add = event.shiftKey ? "" : new Array(width + 1).join(" ");
         if (remove || add) edits.push({ start: position, remove: remove, add: add });
-        var next = text.indexOf("\n", position); if (next < 0) break; position = next + 1;
+        var nextLine = text.indexOf("\n", position); if (nextLine < 0) break; position = nextLine + 1;
       }
       function mapOffset(value) {
         var delta = 0;
@@ -1405,9 +1405,9 @@
           }
           var start = removed ? entries[prefix].start : prefix ? entries[prefix - 1].end : 0;
           var end = removed ? entries[entries.length - suffix - 1].end : start;
-          var value = current.slice(prefix, current.length - suffix).map(serialize).filter(function (text) { return text !== ""; }).join("\n\n");
-          if (!removed && value) value = (prefix ? "\n\n" : "") + value + (!prefix && suffix ? "\n\n" : "");
-          var result = source.slice(0, start) + value + source.slice(end);
+          var replacementText = current.slice(prefix, current.length - suffix).map(serialize).filter(function (text) { return text !== ""; }).join("\n\n");
+          if (!removed && replacementText) replacementText = (prefix ? "\n\n" : "") + replacementText + (!prefix && suffix ? "\n\n" : "");
+          var result = source.slice(0, start) + replacementText + source.slice(end);
           projection.dispose();
           return result;
         }

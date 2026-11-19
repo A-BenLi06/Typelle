@@ -3,7 +3,7 @@
   "files": {
     "README.md": "7b6630a9910f9cf4832496f90f4af7bc619698487851c69c2a143501575554ab",
     "code-language-catalog.js": "ea8f236786f01c7355549cac8c47936a2eb853b5145de916e617ffae43ba47b9",
-    "editor-core.js": "6145925d9f41ce7b3909729bbc9599b939c742064dc0fa832c11392ddba2b70b",
+    "editor-core.js": "7f0f00d4c897369b20dca7b3465af63d79a949099334ec20bb6a858b0bc1d055",
     "example.cjs": "ddf8f017f5107ba03853ad1129b97ade4ecdfa2dc6b2d47bccbaf8695adeab2c",
     "package.json": "4969a17feee8db51cfadef8e2a00d582f43d3a88216fea7ebace532406f3421e"
   }

@@ -14,7 +14,7 @@ const file={suite:'markdownit',path:'fixture.txt',url:'fixture',revision:'fixtur
 const dot=parseSource(file,Buffer.from('Title\r\n.\r\n\r\n.\r\n\r\n.\r\n'));
 assert.equal(dot.length,1);assert.equal(dot[0].markdown,'');assert.equal(dot[0].html,'');
 assert.throws(()=>parseSource(file,Buffer.from('no examples')),/zero imported/);
-assert.throws(()=>parseSource(file,Buffer.from('.\nx\n.\n<p>x<\/p>\n')),/missing example terminator/);
+assert.throws(()=>parseSource(file,Buffer.from('.\nx\n.\n<p>x</p>\n')),/missing example terminator/);
 const fence='`'.repeat(32),gfm=parseSource({...file,suite:'gfm'},Buffer.from(`${fence} example\n→x\n.\n<pre>→x</pre>\n${fence}\n`));
 assert.equal(gfm[0].markdown,'\tx\n');assert.equal(gfm[0].html,'<pre>\tx</pre>\n');
 console.log('PASS imported counts, tab/LF semantics and malformed/empty fixture rejection');
