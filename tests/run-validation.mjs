@@ -894,7 +894,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   });
 
   // Verify every packaged editor resource, rather than trusting a version label alone.
-  for (const relative of ["index.html", "app.js", "styles.css", "release-metadata.js", "release-metadata.json", "THIRD_PARTY_NOTICES.md", ...listFilesRecursive(path.join(workspaceRoot, "shared", "editor-core")).map((file) => path.relative(workspaceRoot, file).replace(/\\/g, "/")), ...listFilesRecursive(path.join(workspaceRoot, "vendor")).map((file) => path.relative(workspaceRoot, file).replace(/\\/g, "/"))]) {
+  for (const relative of ["index.html", "app.js", "styles.css", "release-metadata.js", "release-metadata.json", "third-party-notices.js", "THIRD_PARTY_NOTICES.md", ...listFilesRecursive(path.join(workspaceRoot, "shared", "editor-core")).map((file) => path.relative(workspaceRoot, file).replace(/\\/g, "/")), ...listFilesRecursive(path.join(workspaceRoot, "vendor")).map((file) => path.relative(workspaceRoot, file).replace(/\\/g, "/"))]) {
     if (!appx.hasEntry("www/" + relative) || sha256Buffer(appx.readEntryBuffer("www/" + relative)) !== sha256(path.join(workspaceRoot, relative))) throw new Error(`${configuration}|${platform} stale or missing packaged resource: ${relative}`);
   }
   const indexHtml = appx.readEntryText("www/index.html");
@@ -1435,6 +1435,7 @@ async function main() {
   }
   if (request.preflightOnly) return;
   await runStep("Verify release metadata", process.execPath, [path.join(workspaceRoot, "tools", "release-metadata.mjs"), ...(request.release ? ["--release"] : [])]);
+  await runStep("Verify offline license documents", process.execPath, [path.join(workspaceRoot, "tools", "build-third-party-notices.mjs")]);
   await runStep("Verify release identity regressions", process.execPath, [path.join(workspaceRoot, "tests", "run-release-metadata.mjs")]);
   await runStep("Verify public and UWP distribution versions", process.execPath, [path.join(workspaceRoot, "tests", "run-distribution-version.mjs")]);
   await runStep("Verify UWP build target policy", process.execPath, [path.join(workspaceRoot, "tests", "run-uwp-build-plan.mjs")]);
@@ -1442,6 +1443,7 @@ async function main() {
   await runStep("Verify file lifecycle transactions", process.execPath, [path.join(workspaceRoot, "tests", "run-file-lifecycle.mjs")]);
   await runStep("Verify document image portability", process.execPath, [path.join(workspaceRoot, "tests", "run-document-images.mjs")]);
   await runStep("Verify product help, accessibility and recovery", process.execPath, [path.join(workspaceRoot, "tests", "run-productization.mjs")]);
+  await runStep("Verify About and offline licenses", process.execPath, [path.join(workspaceRoot, "tests", "run-about-licenses.mjs")]);
   await runStep("Verify standalone core isolation", process.execPath, [path.join(workspaceRoot, "tests", "run-core-independence.mjs")]);
   await runStep("Verify shared editor hashes", process.execPath, [path.join(workspaceRoot, "tools", "sync-editor-core.mjs")]);
   await runStep("Verify editor asset version", process.execPath, [path.join(workspaceRoot, "tools", "update-editor-version.mjs")]);

@@ -21,7 +21,7 @@ export default [
     languageOptions: { globals: globals.node }
   },
   {
-    files: ['app.js', 'release-metadata.js', 'shared/editor-core/*.js', 'tests/lib/upstream-dom.js'],
+    files: ['app.js', 'release-metadata.js', 'third-party-notices.js', 'shared/editor-core/*.js', 'tests/lib/upstream-dom.js'],
     languageOptions: { sourceType: 'script', ecmaVersion: 2017, globals: globals.browser }
   },
   {

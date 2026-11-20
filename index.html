@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ZenMD UWP</title>
     <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
-    <link rel="stylesheet" href="./styles.css?v=d7239927dc9ba79b5e62ffd2" />
+    <link rel="stylesheet" href="./styles.css?v=a76ce1b98340c0858e9ae4b1" />
   </head>
   <body>
     <div class="app-shell" data-theme="github" data-mode="write" data-focus="off" data-ui="typora">
@@ -892,15 +892,14 @@
     <div id="aboutModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="About" data-i18n-aria="about.title">
       <div class="modal-panel about-panel">
         <div class="settings-header">
-          <div class="section-title" data-i18n="about.title">About</div>
+          <h2 class="section-title" data-i18n="about.title">About</h2>
           <button id="aboutCloseBtn" type="button" title="Close about" data-i18n="common.close" data-i18n-title="about.closeTitle">Close</button>
         </div>
         <div class="about-hero">
           <div class="brand-mark about-mark" aria-hidden="true">Z</div>
           <div>
-            <h2>ZenMD UWP</h2>
+            <h2 id="aboutProductName">ZenMD UWP</h2>
             <p data-i18n="about.subtitle">Independent offline Markdown writing for Windows.</p>
-            <p data-i18n="about.affiliation">Not affiliated with Typora or Obsidian.</p>
           </div>
         </div>
         <dl class="about-grid">
@@ -909,46 +908,83 @@
             <dd id="aboutVersion"></dd>
           </div>
           <div><dt data-i18n="about.channel">Channel</dt><dd id="aboutChannel"></dd></div>
+          <div><dt data-i18n="about.publisher">Publisher</dt><dd id="aboutPublisher"></dd></div>
+          <div><dt data-i18n="about.platform">Supported Windows</dt><dd id="aboutPlatform"></dd></div>
         </dl>
+        <div class="about-section">
+          <h3 data-i18n="about.dataTitle">Your documents and data</h3>
+          <p data-i18n="about.dataText">Documents, preferences and recovery drafts are stored on this device. ZenMD sends no telemetry. Web images and external links connect to their original websites when loaded or opened.</p>
+        </div>
+        <div class="about-section">
+          <h3 data-i18n="about.supportTitle">Updates and support</h3>
+          <p data-i18n="about.updateText">Get updates from the source that supplied your installation. Save your files and export a document backup before updating.</p>
+          <p data-i18n="about.reportText">A support report includes version, build and runtime details. Your document text, file names and paths are excluded.</p>
+        </div>
         <div class="settings-actions">
           <button id="aboutGuideBtn" type="button" data-i18n="about.userGuide">User guide</button>
+          <button id="aboutLicensesBtn" type="button" data-i18n="licenses.title">Open-source licenses</button>
+          <button id="aboutCopyBtn" type="button" data-i18n="about.copyVersion">Copy version info</button>
           <button id="aboutSupportBtn" type="button" data-i18n="about.saveSupportReport">Save support report…</button>
           <button id="aboutContactBtn" class="hidden" type="button" data-i18n="about.contactSupport">Contact support</button>
           <button id="aboutDiagnosticsBtn" type="button" aria-expanded="false" aria-controls="aboutDiagnostics" data-i18n="about.diagnostics">Diagnostics</button>
         </div>
+        <p id="aboutStatus" class="about-status" role="status" aria-live="polite"></p>
         <div id="aboutDiagnostics" class="hidden">
         <dl class="about-grid">
           <div>
-            <dt>Build</dt>
+            <dt data-i18n="about.build">Build (UTC)</dt>
             <dd id="aboutBuild"></dd>
           </div>
-          <div><dt>Source revision</dt><dd id="aboutRevision"></dd></div>
-          <div><dt>Resources</dt><dd id="aboutResources"></dd></div>
+          <div><dt data-i18n="about.revision">Source revision</dt><dd id="aboutRevision"></dd></div>
+          <div><dt data-i18n="about.resources">Resources</dt><dd id="aboutResources"></dd></div>
           <div>
-            <dt>Runtime</dt>
+            <dt data-i18n="about.runtime">Runtime</dt>
             <dd id="aboutRuntime"></dd>
           </div>
           <div>
-            <dt>Package</dt>
+            <dt data-i18n="about.package">Package</dt>
             <dd id="aboutPackage"></dd>
           </div>
           <div>
-            <dt>Current file</dt>
+            <dt data-i18n="about.file">Current file</dt>
             <dd id="aboutFile"></dd>
           </div>
           <div>
-            <dt>Autosave</dt>
+            <dt data-i18n="about.autosave">Local draft</dt>
             <dd id="aboutStorage"></dd>
           </div>
           <div>
-            <dt>Recovery</dt>
+            <dt data-i18n="about.recovery">Recovery</dt>
             <dd id="aboutRecovery"></dd>
           </div>
           <div>
-            <dt>UWP bridge</dt>
+            <dt data-i18n="about.bridge">Windows integration</dt>
             <dd id="aboutBridge"></dd>
           </div>
         </dl>
+        </div>
+        <p class="about-affiliation" data-i18n="about.affiliation">Not affiliated with Typora or Obsidian.</p>
+      </div>
+    </div>
+
+    <div id="licensesModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="licensesTitle" aria-describedby="licensesIntro">
+      <div class="modal-panel licenses-panel">
+        <div class="settings-header">
+          <h2 id="licensesTitle" data-i18n="licenses.title">Open-source licenses</h2>
+          <button id="licensesCloseBtn" type="button" data-i18n="common.close">Close</button>
+        </div>
+        <p id="licensesIntro" data-i18n="licenses.intro">ZenMD uses these open-source components. Their license texts and bundled notices are available here offline.</p>
+        <div class="licenses-layout">
+          <div id="licenseList" class="license-list" role="group" aria-label="Components" data-i18n-aria="licenses.components"></div>
+          <section id="licenseDetail" class="license-detail" aria-labelledby="licenseName">
+            <h3 id="licenseName"></h3>
+            <p id="licenseMeta" class="license-meta"></p>
+            <a id="licenseSource" class="license-source" target="_blank" rel="noopener noreferrer" data-i18n="licenses.source">Package source</a>
+            <label id="licenseDocumentLabel" for="licenseDocument" data-i18n="licenses.document">License document</label>
+            <select id="licenseDocument" aria-controls="licenseText"></select>
+            <pre id="licenseText" class="license-text" tabindex="0" aria-label="License text" data-i18n-aria="licenses.text"></pre>
+            <div id="licenseOverview" class="license-overview hidden" tabindex="0"></div>
+          </section>
         </div>
       </div>
     </div>
@@ -996,7 +1032,8 @@
     <script src="./vendor/katex/katex.min.js"></script>
     <script src="./shared/editor-core/code-language-catalog.js?v=ea8f236786f01c7355549cac"></script>
     <script src="./shared/editor-core/editor-core.js?v=7f0f00d4c897369b20dca7b3"></script>
-    <script src="./release-metadata.js?v=02335e81d05ce0ea2efff222"></script>
-    <script src="./app.js?v=369815041fa23bf213002805"></script>
+    <script src="./release-metadata.js?v=820e6803748169ef0c96c037"></script>
+    <script src="./third-party-notices.js?v=d13839ebc051ca4e9f762e74"></script>
+    <script src="./app.js?v=29dde0b051c4c19b0b54de25"></script>
   </body>
 </html>

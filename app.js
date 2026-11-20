@@ -437,6 +437,7 @@
     { id: "focus", group: "View", label: "Focus mode", shortcut: "Ctrl+Shift+F", run: toggleFocus },
     { id: "settings", group: "File", label: "Preferences", shortcut: "Ctrl+,", run: openSettings },
     { id: "userGuide", group: "Help", label: "User guide", shortcut: "F1", run: openUserGuide },
+    { id: "licenses", group: "Help", label: "Open-source licenses", shortcut: "", run: openLicenses },
     { id: "authorizeDocumentImages", group: "Help", label: "Allow document image folder…", shortcut: "", run: authorizeDocumentImages },
     { id: "supportReport", group: "Help", label: "Save support report…", shortcut: "", run: exportSupportReport },
     { id: "about", group: "Help", label: "About", shortcut: "", run: openAbout },
@@ -562,7 +563,7 @@
       { command: "toggleTheme" } ] },
     { name: "help", label: "Help", entries: [
       { command: "userGuide" }, { command: "authorizeDocumentImages" }, { command: "supportReport" },
-      { command: "shortcuts" }, { command: "about", domId: "aboutBtn" } ] },
+      { command: "shortcuts" }, { command: "licenses" }, { command: "about", domId: "aboutBtn" } ] },
   ];
   var openMenuName = null;
   var menubarRoot = null;
@@ -845,6 +846,29 @@
     "about.saveSupportReport": "保存支持报告…",
     "about.contactSupport": "联系支持",
     "about.diagnostics": "诊断信息",
+    "about.publisher": "发布者",
+    "about.platform": "支持的 Windows",
+    "about.dataTitle": "文档与数据",
+    "about.dataText": "文档、偏好设置和恢复草稿保存在此设备上。ZenMD 不发送遥测数据。网页图片和外部链接在加载或打开时会连接到原网站。",
+    "about.supportTitle": "更新与支持",
+    "about.updateText": "请从提供安装包的来源获取更新。更新前请保存文件并导出文档备份。",
+    "about.reportText": "支持报告包含版本、构建和运行环境信息，不包含文档正文、文件名或路径。",
+    "about.copyVersion": "复制版本信息",
+    "about.build": "构建时间（UTC）",
+    "about.revision": "源码版本",
+    "about.resources": "资源标识",
+    "about.runtime": "运行环境",
+    "about.package": "应用包",
+    "about.file": "当前文件",
+    "about.autosave": "本地草稿",
+    "about.recovery": "恢复状态",
+    "about.bridge": "Windows 集成",
+    "licenses.title": "开源许可证",
+    "licenses.intro": "ZenMD 使用以下开源组件。您可以离线查阅它们的原文许可证及随包声明。",
+    "licenses.components": "组件",
+    "licenses.source": "组件源码包",
+    "licenses.document": "许可文档",
+    "licenses.text": "许可证正文",
     "guide.title": "ZenMD UWP 使用指南"
   };
 
@@ -933,6 +957,7 @@
     focus: { group: "视图", label: "专注模式" },
     settings: { group: "文件", label: "偏好设置" },
     userGuide: { group: "帮助", label: "使用指南" },
+    licenses: { group: "帮助", label: "开源许可证" },
     authorizeDocumentImages: { group: "帮助", label: "授权文档图片目录…" },
     supportReport: { group: "帮助", label: "保存支持报告…" },
     about: { group: "帮助", label: "关于" }
@@ -949,6 +974,30 @@
   var DIALOG_I18N = {
     en: {
       ok: "OK",
+      licenseNotices: "Third-party notices",
+      licenseUnavailable: "License documents are unavailable in this installation. Reinstall from your distribution source to restore them.",
+      versionCopied: "Version information copied",
+      clipboardUnavailable: "Clipboard unavailable",
+      channelPreview: "Preview",
+      channelStable: "Stable",
+      channelExperimental: "Experimental",
+      channelDevelopment: "Development",
+      modifiedSource: "Modified source",
+      reportSaved: "Support report saved",
+      reportIncomplete: "Support report could not be saved completely",
+      reportCanceled: "Support report canceled",
+      reportFailed: "Support report could not be saved",
+      reportDownload: "Support report download started",
+      reportSaving: "Saving support report…",
+      aboutUntitled: "Untitled document",
+      aboutDraftEmpty: "Empty",
+      aboutDraftLocal: "local",
+      aboutAvailable: "Available",
+      aboutUnavailable: "Unavailable",
+      aboutReady: "Ready",
+      aboutRecovered: "Recovered invalid autosave",
+      aboutMigrated: "Migrated welcome autosave",
+      aboutStorageUnavailable: "Storage unavailable",
       cancel: "Cancel",
       save: "Save",
       discard: "Don't save",
@@ -973,6 +1022,30 @@
     },
     "zh-CN": {
       ok: "确定",
+      licenseNotices: "第三方声明",
+      licenseUnavailable: "此安装中缺少许可文档。请从原发布来源重新安装以恢复文档。",
+      versionCopied: "版本信息已复制",
+      clipboardUnavailable: "剪贴板不可用",
+      channelPreview: "预览版",
+      channelStable: "稳定版",
+      channelExperimental: "实验版",
+      channelDevelopment: "开发版",
+      modifiedSource: "已修改源码",
+      reportSaved: "支持报告已保存",
+      reportIncomplete: "支持报告未能完整保存",
+      reportCanceled: "已取消支持报告",
+      reportFailed: "支持报告保存失败",
+      reportDownload: "支持报告已开始下载",
+      reportSaving: "正在保存支持报告…",
+      aboutUntitled: "未命名文档",
+      aboutDraftEmpty: "空",
+      aboutDraftLocal: "本地",
+      aboutAvailable: "可用",
+      aboutUnavailable: "不可用",
+      aboutReady: "就绪",
+      aboutRecovered: "已恢复异常草稿",
+      aboutMigrated: "已迁移欢迎文档草稿",
+      aboutStorageUnavailable: "存储不可用",
       cancel: "取消",
       save: "保存",
       discard: "不保存",
@@ -2017,6 +2090,19 @@
     document.getElementById("aboutCloseBtn").addEventListener("click", closeAbout);
     document.getElementById("userGuideCloseBtn").addEventListener("click", closeUserGuide);
     document.getElementById("aboutGuideBtn").addEventListener("click", openUserGuide);
+    document.getElementById("aboutLicensesBtn").addEventListener("click", openLicenses);
+    document.getElementById("aboutCopyBtn").addEventListener("click", copyVersionInfo);
+    document.getElementById("licensesCloseBtn").addEventListener("click", function () { hideManagedModal(document.getElementById("licensesModal")); });
+    document.getElementById("licensesModal").addEventListener("click", function (event) {
+      if (event.target === this) hideManagedModal(this);
+      var link = event.target.closest && event.target.closest("a[href]");
+      if (link && this.contains(link)) { event.preventDefault(); openExternalLink(link.getAttribute("href")); }
+    });
+    document.getElementById("licenseList").addEventListener("click", function (event) {
+      var button = event.target.closest && event.target.closest("[data-license-id]");
+      if (button) selectLicense(button.getAttribute("data-license-id"));
+    });
+    document.getElementById("licenseDocument").addEventListener("change", showLicenseDocument);
     document.getElementById("aboutSupportBtn").addEventListener("click", exportSupportReport);
     document.getElementById("aboutContactBtn").addEventListener("click", function () { if (releaseInfo.supportUrl) openExternalLink(releaseInfo.supportUrl); });
     document.getElementById("aboutDiagnosticsBtn").addEventListener("click", function () {
@@ -3559,18 +3645,24 @@
 
   function updateAboutDetails() {
     var info = getAboutInfo();
+    document.getElementById("aboutProductName").textContent = PRODUCT_NAME;
+    document.getElementById("aboutPublisher").textContent = releaseInfo.publisherDisplayName || "\u2014";
+    document.getElementById("aboutPlatform").textContent = releaseInfo.supportedWindows || "\u2014";
     aboutVersion.textContent = info.version;
     document.getElementById("aboutContactBtn").classList.toggle("hidden", !releaseInfo.supportUrl);
     aboutBuild.textContent = info.build;
-    document.getElementById("aboutChannel").textContent = info.channel;
-    document.getElementById("aboutRevision").textContent = info.revision + (releaseInfo.sourceDirty ? " (modified source)" : "");
+    var channelKey = { preview: "channelPreview", stable: "channelStable", experimental: "channelExperimental", development: "channelDevelopment" }[info.channel];
+    document.getElementById("aboutChannel").textContent = channelKey ? uiDialogText(channelKey) : info.channel;
+    document.getElementById("aboutRevision").textContent = info.revision + (releaseInfo.sourceDirty ? " (" + uiDialogText("modifiedSource") + ")" : "");
     document.getElementById("aboutResources").textContent = info.resources;
     aboutRuntime.textContent = info.runtime;
     aboutPackage.textContent = info.packageTarget;
-    aboutFile.textContent = info.currentFile;
-    aboutStorage.textContent = info.autosave;
-    aboutRecovery.textContent = info.recovery;
-    aboutBridge.textContent = info.bridge;
+    aboutFile.textContent = state.currentFileName || uiDialogText("aboutUntitled");
+    var storageBytes = getAutosaveBytes();
+    aboutStorage.textContent = storageBytes ? formatBytes(storageBytes) + " " + uiDialogText("aboutDraftLocal") : uiDialogText("aboutDraftEmpty");
+    var recoveryKey = { recovered: "aboutRecovered", migrated: "aboutMigrated", unavailable: "aboutStorageUnavailable", "save-error": "aboutStorageUnavailable" }[(state.storageDiagnostic || {}).status] || "aboutReady";
+    aboutRecovery.textContent = uiDialogText(recoveryKey);
+    aboutBridge.textContent = uiDialogText(hasNativeBridge() ? "aboutAvailable" : "aboutUnavailable");
   }
 
   function formatStorageDiagnostic(diagnostic) {
@@ -3583,7 +3675,91 @@
 
   function openAbout() {
     updateAboutDetails();
+    document.getElementById("aboutStatus").textContent = "";
     showManagedModal(aboutModal, document.getElementById("aboutCloseBtn"));
+  }
+
+  function copyVersionInfo() {
+    var info = getAboutInfo();
+    var text = [PRODUCT_NAME + " " + info.version + " (" + info.channel + ")", info.runtime,
+      "Build " + info.build, "Source " + info.revision, "Resources " + info.resources].join("\n");
+    return copyTextToClipboard(text, uiDialogText("versionCopied")).then(function (copied) {
+      document.getElementById("aboutStatus").textContent = uiDialogText(copied ? "versionCopied" : "clipboardUnavailable");
+      return copied;
+    });
+  }
+
+  function openLicenses() {
+    var list = document.getElementById("licenseList");
+    var data = window.ZenMDNotices;
+    list.innerHTML = "";
+    var items = [{ id: "notices", name: uiDialogText("licenseNotices") }].concat(data && data.components || []);
+    items.forEach(function (item) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "license-component";
+      button.setAttribute("data-license-id", item.id);
+      button.setAttribute("aria-controls", "licenseDetail");
+      button.textContent = item.name;
+      if (item.version) {
+        var version = document.createElement("span");
+        version.textContent = item.version;
+        button.appendChild(version);
+      }
+      list.appendChild(button);
+    });
+    selectLicense(data && data.components.length ? data.components[0].id : "notices");
+    showManagedModal(document.getElementById("licensesModal"), document.getElementById("licensesCloseBtn"));
+  }
+
+  function selectLicense(id) {
+    var data = window.ZenMDNotices;
+    var component = data && data.components.find(function (item) { return item.id === id; });
+    document.getElementById("licenseList").querySelectorAll("button").forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.getAttribute("data-license-id") === id));
+    });
+    var overview = document.getElementById("licenseOverview");
+    var source = document.getElementById("licenseSource");
+    var select = document.getElementById("licenseDocument");
+    document.getElementById("licenseName").textContent = component ? component.name : uiDialogText("licenseNotices");
+    document.getElementById("licenseMeta").textContent = component ? component.version + " · " + component.license : "";
+    document.getElementById("licenseMeta").classList.toggle("hidden", !component);
+    source.classList.toggle("hidden", !component);
+    source.removeAttribute("href");
+    select.innerHTML = "";
+    select.classList.toggle("hidden", !component);
+    document.getElementById("licenseDocumentLabel").classList.toggle("hidden", !component);
+    document.getElementById("licenseText").classList.toggle("hidden", !component);
+    overview.classList.toggle("hidden", Boolean(component));
+    if (component) {
+      source.setAttribute("href", component.source);
+      component.documents.forEach(function (entry, index) {
+        var option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = entry.file;
+        select.appendChild(option);
+      });
+      select.setAttribute("data-license-id", id);
+      showLicenseDocument();
+    } else {
+      if (data) overview.innerHTML = parseMarkdown(data.notices).html;
+      else overview.textContent = uiDialogText("licenseUnavailable");
+      overview.scrollTop = 0;
+    }
+    document.getElementById("licenseDetail").scrollTop = 0;
+  }
+
+  function showLicenseDocument() {
+    var select = document.getElementById("licenseDocument");
+    var component = window.ZenMDNotices.components.find(function (item) { return item.id === select.getAttribute("data-license-id"); });
+    var previous = document.getElementById("licenseText");
+    var focused = document.activeElement === previous;
+    // A different document gets its own scroll container. An unfinished
+    // keyboard scroll in the previous document must not move this one.
+    var text = previous.cloneNode(false);
+    text.textContent = component.documents[Number(select.value)].text;
+    previous.parentNode.replaceChild(text, previous);
+    if (focused) text.focus();
   }
 
   function closeAbout() {
@@ -3614,11 +3790,27 @@
       recovery: formatStorageDiagnostic(state.storageDiagnostic), documentLanguage: getDocumentLanguage(),
       generatedAt: new Date().toISOString() }, null, 2);
     // Deliberately omit document text, title, paths and recent-file access tokens.
+    function status(key) {
+      saveState.textContent = uiDialogText(key);
+      document.getElementById("aboutStatus").textContent = saveState.textContent;
+    }
     if (hasNativeBridge()) {
-      callNativeBridge("saveExport", { title: "ZenMD-support-report", text: report, ext: ".json", label: "Support report" }).then(function (result) {
-        if (result && !result.canceled) saveState.textContent = result.complete === true ? "Support report saved" : "Report incomplete";
-      }).catch(function (error) { saveState.textContent = error.message || "Report export failed"; });
-    } else download("ZenMD-support-report", "json", report, "application/json");
+      status("reportSaving");
+      return callNativeBridge("saveExport", { title: PRODUCT_NAME + "-support-report", text: report, ext: ".json", label: "Support report" }).then(function (result) {
+        status(result && result.canceled ? "reportCanceled" : result && result.complete === true ? "reportSaved" : "reportIncomplete");
+        return Boolean(result && result.complete === true && !result.canceled);
+      }).catch(function (error) {
+        status("reportFailed");
+        if (error.message) {
+          saveState.textContent += ". " + error.message;
+          document.getElementById("aboutStatus").textContent = saveState.textContent;
+        }
+        return false;
+      });
+    }
+    download(PRODUCT_NAME + "-support-report", "json", report, "application/json");
+    status("reportDownload");
+    return Promise.resolve(false);
   }
 
   function modalFocusables(modal) {
@@ -12607,7 +12799,9 @@
     scratch.style.left = "-9999px";
     scratch.style.top = "0";
     scratch.style.opacity = "0";
-    document.body.appendChild(scratch);
+    // Keep the fallback selection inside the active dialog's focus boundary.
+    var scratchHost = modalFrames.length ? modalFrames[modalFrames.length - 1].modal : document.body;
+    scratchHost.appendChild(scratch);
     scratch.focus();
     scratch.select();
 

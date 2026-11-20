@@ -144,6 +144,10 @@
       <Link>www\THIRD_PARTY_NOTICES.md</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\..\third-party-notices.js">
+      <Link>www\third-party-notices.js</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\styles.css">
       <Link>www\styles.css</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -172,6 +176,7 @@
     <Error Condition="'$(PackageCertificateKeyFile)' != '' and !Exists('$(PackageCertificateKeyFile)')" Text="The configured package-signing certificate file does not exist." />
   </Target>
   <Target Name="ValidateReleaseIdentity" BeforeTargets="PrepareForBuild">
+    <Exec Command="node &quot;$(MSBuildProjectDirectory)\..\..\tools\build-third-party-notices.mjs&quot;" />
     <Exec Command="node &quot;$(MSBuildProjectDirectory)\..\..\tools\release-metadata.mjs&quot;" />
     <Exec Command="node &quot;$(MSBuildProjectDirectory)\..\..\tools\update-editor-version.mjs&quot;" />
   </Target>

@@ -42,3 +42,7 @@ node tests/run-validation.mjs
 Use `node tools/sync-editor-core.mjs` to verify synchronized package copies and `--write` when intentionally updating the shared package. See [Editor acceptance workflow](docs/editor-acceptance-workflow.md) for targeted checks.
 
 Third-party attributions and distribution checks are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). For a reproducible issue, provide the About diagnostics, Windows version, steps, and a minimal document with private content removed. The maintainer's configured support URL, when available, is exposed in the installed app; no unverified contact destination is invented.
+
+Help → Open-source licenses provides offline access to the bundled licenses, including Mermaid's transitive notices and DOMPurify's terms. About includes publisher and platform information, data storage guidance, version copying and support report export. These screens follow the selected interface language. License documents retain their original wording.
+
+After changing bundled notices or dependency manifests, run `node tools/build-third-party-notices.mjs --write` to regenerate the offline viewer. Builds verify the generated text against its source files. Run `npm ci` and `npm run lint` for the pinned JavaScript checks.

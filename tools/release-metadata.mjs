@@ -74,7 +74,7 @@ export function collectResourceHashes(base = root, overrides = {}) {
   for (const file of ['uwp/MarkdownStudio.Uwp/App.xaml', 'uwp/MarkdownStudio.Uwp/MarkdownStudio.Uwp.csproj',
     'uwp/MarkdownStudio.Uwp/project.json', 'uwp/MarkdownStudio.Uwp/project.lock.json',
     'uwp/MarkdownStudio.Uwp/Properties/Default.rd.xml', 'tests/native-debug/NativeDebugHarness.cs',
-    'tools/release-metadata.mjs', 'tools/update-editor-version.mjs', 'tools/uwp-build-plan.mjs',
+    'tools/release-metadata.mjs', 'tools/update-editor-version.mjs', 'tools/build-third-party-notices.mjs', 'tools/uwp-build-plan.mjs',
     'tools/check-uwp-arm64-toolchain.ps1', 'tests/run-validation.mjs']) {
     if (fs.existsSync(path.join(base, file))) files.push(file);
   }
@@ -121,7 +121,7 @@ export function buildMetadata(product, resources, source, builtAt) {
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(builtAt) || !Number.isFinite(Date.parse(builtAt))) throw new Error('Build time must be an ISO UTC timestamp.');
   return { schemaVersion: 1, productName: product.name, version: product.version, packageVersion: toPackageVersion(product.version),
     channel: product.channel, packageIdentity: product.packageIdentity, packagePublisher: product.packagePublisher,
-    supportedWindows: product.supportedWindows, supportUrl: product.supportUrl || '',
+    supportedWindows: product.supportedWindows, publisherDisplayName: product.publisherDisplayName, supportUrl: product.supportUrl || '',
     ...source, builtAt, resourceDigest: resourceDigest(resources), resources };
 }
 

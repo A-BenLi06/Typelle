@@ -18,6 +18,7 @@ assert.deepEqual(buildMetadata(product, resources, source, builtAt), metadata, '
 assert.equal(metadata.version, product.version);
 assert.equal(metadata.packageVersion, toPackageVersion(product.version));
 assert.equal(metadata.productName, product.name);
+assert.equal(metadata.publisherDisplayName, product.publisherDisplayName);
 assert.equal(metadata.channel, product.channel);
 assert.deepEqual(verifyMetadata(metadata, product, resources), metadata);
 assert.throws(() => verifyMetadata(metadata, product, { ...resources, 'app.js': 'changed' }), /stale/);

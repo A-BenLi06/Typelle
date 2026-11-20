@@ -2,7 +2,7 @@
   "name": "zenmd-uwp",
   "private": true,
   "scripts": {
-    "lint": "eslint eslint.config.mjs app.js release-metadata.js shared/editor-core tests tools --no-warn-ignored --max-warnings 0",
+    "lint": "eslint eslint.config.mjs app.js release-metadata.js third-party-notices.js shared/editor-core tests tools --no-warn-ignored --max-warnings 0",
     "test": "node tests/run-validation.mjs"
   },
   "devDependencies": {
