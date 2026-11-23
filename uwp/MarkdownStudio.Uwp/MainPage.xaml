@@ -4,8 +4,34 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
     <Grid>
-        <WebView x:Name="EditorWebView" />
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border x:Name="NativeShell" Visibility="Collapsed"
+                Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+                BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}"
+                BorderThickness="0,0,0,1" Padding="4,0" SizeChanged="OnNativeShellSizeChanged" KeyDown="OnNativeShellKeyDown">
+            <Grid MinHeight="44">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="NativeMenus" Orientation="Horizontal" VerticalAlignment="Center" />
+                <Button x:Name="CompactMenuButton" Visibility="Collapsed" VerticalAlignment="Center"
+                        Background="Transparent" BorderThickness="0" Padding="10,8" Click="OnCompactMenuClick">
+                    <FontIcon Glyph="&#xE700;" FontSize="16" />
+                </Button>
+                <TextBox x:Name="NativeDocumentTitle" Grid.Column="1" Margin="8,4"
+                         VerticalAlignment="Center" Background="Transparent" BorderThickness="0"
+                         LostFocus="OnNativeTitleLostFocus" KeyDown="OnNativeTitleKeyDown" />
+                <StackPanel x:Name="NativeQuickActions" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+        <WebView x:Name="EditorWebView" Grid.Row="1" />
         <Border x:Name="StatusOverlay"
+                Grid.RowSpan="2"
                 Background="#FFF4F6F8">
             <StackPanel HorizontalAlignment="Center"
                         VerticalAlignment="Center"

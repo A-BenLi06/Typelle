@@ -16,6 +16,9 @@ using Windows.UI;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls.Primitives;
+using Windows.UI.Xaml.Automation;
+using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Navigation;
 
 namespace MarkdownStudio.Uwp
@@ -115,6 +118,17 @@ namespace MarkdownStudio.Uwp
         private string pendingShareText;
         private string pendingShareHtml;
         private bool editorReady;
+        private bool nativeShellReady;
+        private string nativeDocumentTitle = string.Empty;
+        private readonly Dictionary<string, List<MenuFlyoutItem>> nativeMenuItems = new Dictionary<string, List<MenuFlyoutItem>>();
+        private readonly Dictionary<string, Button> nativeMenuButtons = new Dictionary<string, Button>();
+        private readonly Dictionary<string, MenuFlyout> nativeMenuFlyouts = new Dictionary<string, MenuFlyout>();
+        private readonly Dictionary<string, MenuFlyoutSubItem> nativeCompactGroups = new Dictionary<string, MenuFlyoutSubItem>();
+        private readonly Dictionary<string, ButtonBase> nativeActionButtons = new Dictionary<string, ButtonBase>();
+        private MenuFlyout compactMenu;
+        private MenuFlyout activeNativeMenu;
+        private bool openingNativeMenu;
+        private JsonArray nativeShellShortcuts = new JsonArray();
 #if DEBUG
         private bool runDebugFileSelfTestOnReady;
         private bool runDebugImageSelfTestOnReady;
@@ -221,6 +235,7 @@ namespace MarkdownStudio.Uwp
                 return false;
             }
 
+            await CommitNativeTitleAsync();
             var response = await EditorWebView.InvokeScriptAsync("eval", new[] { EditorSuspendSaveScript });
             JsonObject result;
             return JsonObject.TryParse(response, out result) && GetBoolean(result, "saved");
@@ -234,6 +249,7 @@ namespace MarkdownStudio.Uwp
             currentMarkdownFile = null;
             currentMarkdownToken = string.Empty;
             editorReady = false;
+            ResetNativeShell();
             StatusOverlay.Visibility = Visibility.Visible;
             StatusText.Text = "Opening " + (args.Uri == null ? "editor" : args.Uri.ToString());
         }
@@ -257,6 +273,7 @@ namespace MarkdownStudio.Uwp
             }
 
             editorReady = true;
+            await InitializeNativeShellAsync();
             StatusOverlay.Visibility = Visibility.Collapsed;
             var activationError = await LoadActivatedFileAsync();
             if (!string.IsNullOrEmpty(activationError))
@@ -319,6 +336,19 @@ namespace MarkdownStudio.Uwp
                 switch (action)
                 {
                     case "bridgeReadyCheck":
+                        responsePayload = CreateReadyResponse();
+                        break;
+                    case "updateNativeShell":
+                        ApplyNativeShellState(payload);
+                        responsePayload = CreateReadyResponse();
+                        break;
+                    case "focusNativeMenu":
+                        if (nativeShellReady && NativeShell.IsHitTestVisible)
+                        {
+                            var target = CompactMenuButton.Visibility == Visibility.Visible
+                                ? CompactMenuButton : nativeMenuButtons.Values.FirstOrDefault();
+                            if (target != null) target.Focus(FocusState.Keyboard);
+                        }
                         responsePayload = CreateReadyResponse();
                         break;
                     case "openMarkdown":
@@ -496,6 +526,341 @@ namespace MarkdownStudio.Uwp
                     StatusText.Text = "Native bridge response failed: " + responseEx.Message;
                 }
             }
+        }
+
+        private void ResetNativeShell()
+        {
+            nativeShellReady = false;
+            if (activeNativeMenu != null) activeNativeMenu.Hide();
+            activeNativeMenu = null;
+            NativeShell.Visibility = Visibility.Collapsed;
+            NativeMenus.Children.Clear();
+            NativeQuickActions.Children.Clear();
+            nativeMenuItems.Clear();
+            nativeMenuButtons.Clear();
+            nativeMenuFlyouts.Clear();
+            nativeCompactGroups.Clear();
+            nativeActionButtons.Clear();
+            compactMenu = null;
+        }
+
+        private async Task<string> InvokeEditorShellAsync(string method, params string[] arguments)
+        {
+            var values = new JsonArray();
+            foreach (var argument in arguments) values.Add(JsonValue.CreateStringValue(argument ?? string.Empty));
+            return await EditorWebView.InvokeScriptAsync("eval", new[] {
+                "window.MarkdownStudioUwp." + method + ".apply(window.MarkdownStudioUwp," + values.Stringify() + ")"
+            });
+        }
+
+        private async Task InitializeNativeShellAsync()
+        {
+            try
+            {
+                ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
+                if (await InvokeEditorShellAsync("setShellEnabled", "true") != "true") return;
+                nativeShellReady = true;
+                NativeShell.Visibility = Visibility.Visible;
+            }
+            catch (Exception ex)
+            {
+                // A failed capability handshake leaves the usable web shell in place.
+                ResetNativeShell();
+                System.Diagnostics.Debug.WriteLine("Native shell initialization: " + ex.Message);
+                try { await InvokeEditorShellAsync("setShellEnabled", "false"); }
+                catch (Exception) { }
+            }
+        }
+
+        private void ApplyNativeShellState(JsonObject model)
+        {
+            if (model.GetNamedNumber("version", 0) != 1) throw new InvalidOperationException("Unsupported native shell contract.");
+            var groups = model.GetNamedArray("menus");
+            var actions = model.GetNamedArray("actions");
+            nativeShellShortcuts = model.GetNamedArray("shortcuts", new JsonArray());
+            NativeShell.RequestedTheme = GetBoolean(model, "dark") ? ElementTheme.Dark : ElementTheme.Light;
+            NativeShell.Language = GetString(model, "language");
+            if (compactMenu == null)
+            {
+                compactMenu = new MenuFlyout();
+                TrackNativeFlyout(compactMenu);
+                foreach (var value in groups)
+                {
+                    var group = value.GetObject();
+                    var id = GetString(group, "id");
+                    var button = new Button {
+                        Tag = id, Padding = new Thickness(10, 8, 10, 8), BorderThickness = new Thickness(0),
+                        Background = new Windows.UI.Xaml.Media.SolidColorBrush(Colors.Transparent)
+                    };
+                    AutomationProperties.SetAutomationId(button, "NativeMenu-" + id);
+                    button.Click += OnNativeMenuClick;
+                    button.KeyDown += OnNativeMenuKeyDown;
+                    NativeMenus.Children.Add(button);
+                    nativeMenuButtons.Add(id, button);
+                    var flyout = new MenuFlyout();
+                    TrackNativeFlyout(flyout);
+                    nativeMenuFlyouts.Add(id, flyout);
+                    var compactGroup = new MenuFlyoutSubItem();
+                    nativeCompactGroups.Add(id, compactGroup);
+                    compactMenu.Items.Add(compactGroup);
+                    foreach (var itemValue in group.GetNamedArray("items"))
+                    {
+                        var item = itemValue.GetObject();
+                        flyout.Items.Add(CreateNativeMenuItem(item, id));
+                        compactGroup.Items.Add(CreateNativeMenuItem(item, null));
+                    }
+                }
+                foreach (var value in actions)
+                {
+                    var item = value.GetObject();
+                    var id = GetString(item, "id");
+                    ButtonBase button = item.ContainsKey("checked") ? (ButtonBase)new ToggleButton() : new Button();
+                    button.Tag = id;
+                    button.Padding = new Thickness(10, 8, 10, 8);
+                    button.BorderThickness = new Thickness(0);
+                    button.Background = new Windows.UI.Xaml.Media.SolidColorBrush(Colors.Transparent);
+                    button.Content = new FontIcon { Glyph = GetString(item, "icon"), FontSize = 16 };
+                    AutomationProperties.SetAutomationId(button, "NativeAction-" + id);
+                    button.Click += OnNativeCommandClick;
+                    NativeQuickActions.Children.Add(button);
+                    nativeActionButtons.Add(id, button);
+                }
+            }
+
+            var enabled = GetBoolean(model, "enabled");
+            if (!enabled && activeNativeMenu != null) activeNativeMenu.Hide();
+            CompactMenuButton.IsEnabled = enabled;
+            NativeDocumentTitle.IsEnabled = enabled;
+            nativeDocumentTitle = GetString(model, "title");
+            if (NativeDocumentTitle.FocusState == FocusState.Unfocused && NativeDocumentTitle.Text != nativeDocumentTitle)
+                NativeDocumentTitle.Text = nativeDocumentTitle;
+            AutomationProperties.SetName(NativeDocumentTitle, GetString(model, "titleLabel"));
+            AutomationProperties.SetName(CompactMenuButton, GetString(model, "menuLabel"));
+            ToolTipService.SetToolTip(CompactMenuButton, GetString(model, "menuLabel"));
+
+            foreach (var value in groups)
+            {
+                var group = value.GetObject();
+                var id = GetString(group, "id");
+                var label = GetString(group, "label");
+                nativeMenuButtons[id].Content = label;
+                nativeMenuButtons[id].IsEnabled = enabled;
+                nativeCompactGroups[id].Text = label;
+                foreach (var itemValue in group.GetNamedArray("items"))
+                {
+                    var item = itemValue.GetObject();
+                    if (GetBoolean(item, "separator")) continue;
+                    foreach (var control in nativeMenuItems[GetString(item, "id")])
+                    {
+                        control.Text = NativeMenuText(item);
+                        control.IsEnabled = GetBoolean(item, "enabled");
+                        var toggle = control as ToggleMenuFlyoutItem;
+                        if (toggle != null) toggle.IsChecked = GetBoolean(item, "checked");
+                    }
+                }
+            }
+            foreach (var value in actions)
+            {
+                var item = value.GetObject();
+                var button = nativeActionButtons[GetString(item, "id")];
+                button.IsEnabled = GetBoolean(item, "enabled");
+                var toggle = button as ToggleButton;
+                if (toggle != null) toggle.IsChecked = GetBoolean(item, "checked");
+                AutomationProperties.SetName(button, GetString(item, "label"));
+                ToolTipService.SetToolTip(button, NativeMenuText(item));
+            }
+            var presenterStyle = new Style(typeof(MenuFlyoutPresenter));
+            presenterStyle.Setters.Add(new Setter(FrameworkElement.RequestedThemeProperty, NativeShell.RequestedTheme));
+            compactMenu.MenuFlyoutPresenterStyle = presenterStyle;
+            foreach (var flyout in nativeMenuFlyouts.Values) flyout.MenuFlyoutPresenterStyle = presenterStyle;
+            UpdateNativeShellLayout();
+        }
+
+        private static string NativeMenuText(JsonObject item)
+        {
+            var shortcut = GetString(item, "shortcut");
+            return GetString(item, "label") + (shortcut.Length == 0 ? "" : "    " + shortcut);
+        }
+
+        private MenuFlyoutItemBase CreateNativeMenuItem(JsonObject item, string menuId)
+        {
+            if (GetBoolean(item, "separator")) return new MenuFlyoutSeparator();
+            var id = GetString(item, "id");
+            MenuFlyoutItem control = item.ContainsKey("checked") ? new ToggleMenuFlyoutItem() : new MenuFlyoutItem();
+            control.Tag = id;
+            AutomationProperties.SetAutomationId(control, "NativeItem-" + id);
+            control.Click += OnNativeCommandClick;
+            if (menuId != null) control.KeyDown += (sender, args) => {
+                if (args.Key != VirtualKey.Left && args.Key != VirtualKey.Right) return;
+                args.Handled = true;
+                SwitchNativeMenu(menuId, args.Key == VirtualKey.Right ? 1 : -1, true);
+            };
+            if (!nativeMenuItems.ContainsKey(id)) nativeMenuItems.Add(id, new List<MenuFlyoutItem>());
+            nativeMenuItems[id].Add(control);
+            return control;
+        }
+
+        private void TrackNativeFlyout(MenuFlyout flyout)
+        {
+            flyout.Opened += (sender, args) => { activeNativeMenu = flyout; };
+            flyout.Closed += (sender, args) => { if (activeNativeMenu == flyout) activeNativeMenu = null; };
+        }
+
+        private async void OnNativeMenuClick(object sender, RoutedEventArgs e)
+        {
+            var button = (Button)sender;
+            await OpenNativeMenuAsync(button, nativeMenuFlyouts[(string)button.Tag]);
+        }
+
+        private async void OnCompactMenuClick(object sender, RoutedEventArgs e)
+        {
+            await OpenNativeMenuAsync(CompactMenuButton, compactMenu);
+        }
+
+        private async Task OpenNativeMenuAsync(Button button, MenuFlyout flyout)
+        {
+            if (!nativeShellReady || openingNativeMenu || flyout == null) return;
+            openingNativeMenu = true;
+            try
+            {
+                await CommitNativeTitleAsync();
+                ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("prepareMenu")));
+                if (!button.IsEnabled) return;
+                if (activeNativeMenu != null) activeNativeMenu.Hide();
+                flyout.ShowAt(button);
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native menu: " + ex.Message); }
+            finally { openingNativeMenu = false; }
+        }
+
+        private async void OnNativeCommandClick(object sender, RoutedEventArgs e)
+        {
+            await ExecuteNativeCommandAsync((string)((FrameworkElement)sender).Tag, sender is ButtonBase);
+        }
+
+        private async Task ExecuteNativeCommandAsync(string id, bool prepare)
+        {
+            if (!nativeShellReady) return;
+            try
+            {
+                await CommitNativeTitleAsync();
+                if (activeNativeMenu != null) activeNativeMenu.Hide();
+                if (prepare) await InvokeEditorShellAsync("prepareMenu");
+                // Focus the WebView before dispatch: the command may open a dialog
+                // or search field whose DOM focus must not be overwritten afterwards.
+                EditorWebView.Focus(FocusState.Programmatic);
+                await InvokeEditorShellAsync("executeMenuItem", id);
+                ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native command: " + ex.Message); }
+        }
+
+        private async void OnNativeShellKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Handled || !nativeShellReady) return;
+            if (e.Key == VirtualKey.Escape && activeNativeMenu == null)
+            {
+                e.Handled = true;
+                EditorWebView.Focus(FocusState.Keyboard);
+                return;
+            }
+            if (e.Key == VirtualKey.F10)
+            {
+                e.Handled = true;
+                var target = CompactMenuButton.Visibility == Visibility.Visible ? CompactMenuButton : nativeMenuButtons.Values.FirstOrDefault();
+                if (target != null) target.Focus(FocusState.Keyboard);
+                return;
+            }
+            var window = Windows.UI.Core.CoreWindow.GetForCurrentThread();
+            Func<VirtualKey, bool> down = key => (window.GetKeyState(key) & Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
+            var keyCode = (int)e.Key;
+            var keyName = keyCode >= 48 && keyCode <= 90 ? ((char)keyCode).ToString()
+                : keyCode >= 112 && keyCode <= 123 ? "F" + (keyCode - 111)
+                : keyCode == 188 ? "," : keyCode == 187 ? "=" : keyCode == 189 ? "-" : keyCode == 191 ? "/" : "";
+            if (keyName.Length == 0) return;
+            var chord = (down(VirtualKey.Control) ? "Ctrl+" : "") + (down(VirtualKey.Menu) ? "Alt+" : "")
+                + (down(VirtualKey.Shift) ? "Shift+" : "") + keyName;
+            var match = nativeShellShortcuts.Select(value => value.GetObject()).FirstOrDefault(item =>
+                GetBoolean(item, "enabled") && string.Equals(GetString(item, "shortcut"), chord, StringComparison.OrdinalIgnoreCase));
+            if (match == null) return;
+            // TextBox retains its own selection, clipboard and undo shortcuts.
+            if (NativeDocumentTitle.FocusState != FocusState.Unfocused && down(VirtualKey.Control)
+                && !down(VirtualKey.Menu) && new[] { VirtualKey.A, VirtualKey.C, VirtualKey.X, VirtualKey.V, VirtualKey.Z, VirtualKey.Y }.Contains(e.Key)) return;
+            e.Handled = true;
+            await ExecuteNativeCommandAsync(GetString(match, "id"), true);
+        }
+
+        private void OnNativeMenuKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            var button = (Button)sender;
+            if (e.Key == VirtualKey.Down || e.Key == VirtualKey.Up)
+            {
+                e.Handled = true;
+                OnNativeMenuClick(button, e);
+            }
+            else if (e.Key == VirtualKey.Left || e.Key == VirtualKey.Right)
+            {
+                e.Handled = true;
+                SwitchNativeMenu((string)button.Tag, e.Key == VirtualKey.Right ? 1 : -1, false);
+            }
+            else if (e.Key == VirtualKey.Escape)
+            {
+                e.Handled = true;
+                EditorWebView.Focus(FocusState.Keyboard);
+            }
+        }
+
+        private async void SwitchNativeMenu(string id, int direction, bool open)
+        {
+            var buttons = NativeMenus.Children.Cast<Button>().ToList();
+            var index = buttons.FindIndex(button => (string)button.Tag == id);
+            var target = buttons[(index + direction + buttons.Count) % buttons.Count];
+            target.Focus(FocusState.Keyboard);
+            if (open) await OpenNativeMenuAsync(target, nativeMenuFlyouts[(string)target.Tag]);
+        }
+
+        private async Task CommitNativeTitleAsync()
+        {
+            if (!nativeShellReady || NativeDocumentTitle.Text == nativeDocumentTitle) return;
+            var title = NativeDocumentTitle.Text;
+            if (await InvokeEditorShellAsync("renameDocument", title) == "true") nativeDocumentTitle = title;
+        }
+
+        private async void OnNativeTitleLostFocus(object sender, RoutedEventArgs e)
+        {
+            try { await CommitNativeTitleAsync(); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native title: " + ex.Message); }
+        }
+
+        private async void OnNativeTitleKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key != VirtualKey.Enter && e.Key != VirtualKey.Escape) return;
+            e.Handled = true;
+            try
+            {
+                if (e.Key == VirtualKey.Escape) NativeDocumentTitle.Text = nativeDocumentTitle;
+                else await CommitNativeTitleAsync();
+                EditorWebView.Focus(FocusState.Keyboard);
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native title: " + ex.Message); }
+        }
+
+        private void OnNativeShellSizeChanged(object sender, SizeChangedEventArgs e) { UpdateNativeShellLayout(); }
+
+        private void UpdateNativeShellLayout()
+        {
+            if (NativeShell.ActualWidth <= 0 || nativeMenuButtons.Count == 0) return;
+            // Measure translated labels instead of choosing a language-specific breakpoint.
+            var menuWidth = 0.0;
+            foreach (var button in nativeMenuButtons.Values)
+            {
+                button.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+                menuWidth += button.DesiredSize.Width;
+            }
+            NativeQuickActions.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+            var compact = menuWidth + NativeQuickActions.DesiredSize.Width + 160 > NativeShell.ActualWidth;
+            NativeMenus.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            CompactMenuButton.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private static string GetString(JsonObject source, string key)

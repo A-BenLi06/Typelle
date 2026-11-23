@@ -1445,6 +1445,7 @@ async function main() {
   await runStep("Verify product help, accessibility and recovery", process.execPath, [path.join(workspaceRoot, "tests", "run-productization.mjs")]);
   await runStep("Verify About and offline licenses", process.execPath, [path.join(workspaceRoot, "tests", "run-about-licenses.mjs")]);
   await runStep("Verify responsive UI and command navigation", process.execPath, [path.join(workspaceRoot, "tests", "run-ui-layout.mjs")]);
+  await runStep("Verify native shell command contract", process.execPath, [path.join(workspaceRoot, "tests", "run-native-shell.mjs")]);
   await runStep("Verify standalone core isolation", process.execPath, [path.join(workspaceRoot, "tests", "run-core-independence.mjs")]);
   await runStep("Verify shared editor hashes", process.execPath, [path.join(workspaceRoot, "tools", "sync-editor-core.mjs")]);
   await runStep("Verify editor asset version", process.execPath, [path.join(workspaceRoot, "tools", "update-editor-version.mjs")]);

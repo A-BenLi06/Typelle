@@ -333,6 +333,7 @@
     nextId: 1,
     pending: {},
   };
+  var nativeShell = { enabled: false, timer: null, lastState: "", selection: null };
 
   var blockCommands = [
     { id: "paragraph", key: "P", label: "Paragraph", run: function () { replaceCurrentLine(""); } },
@@ -454,6 +455,29 @@
     },
     bridgeReadyCheck: bridgeReadyCheck,
     saveForSuspension: saveForSuspension,
+    getShellState: function () { return JSON.stringify(buildNativeShellState()); },
+    setShellEnabled: function (enabled) {
+      nativeShell.enabled = enabled === "true" && hasNativeBridge();
+      app.setAttribute("data-native-shell", String(nativeShell.enabled));
+      nativeShell.lastState = "";
+      closeMenuBarMenus();
+      scheduleNativeShellSync();
+      return String(nativeShell.enabled);
+    },
+    prepareMenu: function () {
+      flushEditorInput();
+      captureNativeShellSelection();
+      nativeShell.menuSelection = nativeShell.selection;
+      return JSON.stringify(buildNativeShellState());
+    },
+    executeMenuItem: executeNativeMenuItem,
+    renameDocument: function (title) {
+      if (!nativeShell.enabled || modalFrames.length) return "false";
+      docTitle.value = title;
+      scheduleSave();
+      queueHistory("title");
+      return "true";
+    },
   };
 
   window.__MarkdownStudioTest = {
@@ -571,6 +595,7 @@
 
   var UI_I18N_EN = {};
   var UI_I18N_ZH = {
+    "menu.aria": "应用菜单",
     "title.aria": "文档标题",
     "quick.palette": "命令面板",
     "quick.paletteTitle": "命令面板 (Ctrl+K)",
@@ -1535,6 +1560,7 @@
     input.addEventListener("select", function () {
       updateCursor(true);
       updateSelectionTools();
+      captureNativeShellSelection();
     });
     input.addEventListener("keyup", function () {
       updateCursor(true);
@@ -1571,6 +1597,8 @@
     preview.addEventListener("scroll", syncSourceScroll);
     preview.addEventListener("input", handleVisualInput);
     preview.addEventListener("blur", handleVisualBlur);
+    preview.addEventListener("blur", captureNativeShellSelection);
+    input.addEventListener("blur", captureNativeShellSelection);
     preview.addEventListener("keydown", handleVisualKeydown);
     preview.addEventListener("click", updateVisualCodeToolbar);
     preview.addEventListener("keyup", function (event) {
@@ -2156,6 +2184,12 @@
       return;
     }
     if (modalFrames.length) return;
+    if (nativeShell.enabled && !event.defaultPrevented && event.key === "F10" && !event.shiftKey) {
+      event.preventDefault();
+      captureNativeShellSelection();
+      callNativeBridge("focusNativeMenu").catch(function () {});
+      return;
+    }
     if (!event.defaultPrevented && openMenuName && /^(ArrowDown|ArrowUp|ArrowLeft|ArrowRight|Home|End)$/.test(event.key)) {
       event.preventDefault();
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -2672,6 +2706,7 @@
       button.disabled = !canRedo;
       button.setAttribute("aria-disabled", canRedo ? "false" : "true");
     });
+    scheduleNativeShellSync();
   }
 
   function effectiveTheme() {
@@ -3836,6 +3871,7 @@
       frame.modal.setAttribute("aria-hidden", frame.modal === top ? "false" : "true");
       frame.modal.style.zIndex = String(1000 + index);
     });
+    scheduleNativeShellSync();
   }
 
   function showManagedModal(modal, initial) {
@@ -4003,6 +4039,7 @@
   }
 
   function syncWindowTitle() {
+    scheduleNativeShellSync();
     var title = formatWindowTitle();
     if (document.title !== title) document.title = title;
     if (state.lastBrowserWindowTitle !== title) state.lastBrowserWindowTitle = title;
@@ -8575,6 +8612,7 @@
   function handleSelectionChange() {
     if (visualEditorCore && visualEditorCore.isComposing()) return;
     if (state.sourceSwapping || state.rendering) return;
+    captureNativeShellSelection();
     if (state.mode === "write" || state.mode === "read") {
       updateCursor();
     }
@@ -13375,6 +13413,112 @@
 
   var menubarDocBound = false;
 
+  // The host renders these descriptors with XAML. Commands, translations and
+  // user shortcut overrides remain owned by this product adapter.
+  function menuEntryId(entry) {
+    if (entry.panels) return "panels";
+    var kind = entry.command ? "command" : entry.mode ? "mode" : entry.theme ? "theme" : "uiStyle";
+    return kind + ":" + entry[kind];
+  }
+
+  function menuEntryLabel(entry) {
+    var isZh = getUiLanguage() === "zh-CN";
+    if (entry.command) return commandLabel(commandById(entry.command));
+    if (entry.mode) return isZh ? MENU_ZH["mode." + entry.mode] : ({ write: "Write mode", source: "Source mode", read: "Read mode" })[entry.mode];
+    if (entry.panels) {
+      var shown = Boolean(state.settings && state.settings.showPanels);
+      return isZh ? MENU_ZH[shown ? "panels.hide" : "panels.show"] : (shown ? "Hide side panels" : "Show side panels");
+    }
+    var key = entry.theme ? "theme." + entry.theme : "ui." + entry.uiStyle;
+    return isZh && MENU_ZH[key] ? MENU_ZH[key] : (entry.label || entry.theme || entry.uiStyle);
+  }
+
+  function describeMenuEntry(entry) {
+    if (!entry) return { separator: true };
+    var command = entry.command && commandById(entry.command);
+    var enabled = !modalFrames.length;
+    if (entry.command === "undo") enabled = enabled && Boolean(state.historyIndex > 0 || state.historyPending);
+    if (entry.command === "redo") enabled = enabled && state.historyIndex >= 0 && state.historyIndex < state.history.length - 1;
+    if (state.mode === "read" && READ_MODE_BLOCKED_COMMANDS[entry.command]) enabled = false;
+    var item = { id: menuEntryId(entry), label: menuEntryLabel(entry), shortcut: command ? commandShortcutText(command) : "", enabled: Boolean(enabled) };
+    if (entry.mode) item.checked = entry.mode === state.mode;
+    else if (entry.theme) item.checked = entry.theme === effectiveTheme();
+    else if (entry.uiStyle) item.checked = entry.uiStyle === state.uiStyle;
+    else if (entry.panels) item.checked = Boolean(state.settings && state.settings.showPanels);
+    else if (entry.command === "focus") item.checked = Boolean(state.focus);
+    else if (entry.command === "typewriter") item.checked = Boolean(state.settings && state.settings.typewriter);
+    return item;
+  }
+
+  function buildNativeShellState() {
+    return {
+      version: 1, enabled: !modalFrames.length, language: getUiLanguage(),
+      dark: effectiveTheme() === "night", title: docTitle.value,
+      titleLabel: docTitle.getAttribute("aria-label"), menuLabel: menubarRoot.getAttribute("aria-label"),
+      shortcuts: commands.filter(function (command) {
+        return /^(File|View|Themes|Help)$/.test(command.group) || /^(find|replace|goToLine)$/.test(command.id);
+      }).map(function (command) { return describeMenuEntry({ command: command.id }); }),
+      menus: MENUBAR_DEFINITIONS.map(function (definition) {
+        return { id: definition.name, label: menuLabelText(definition), items: definition.entries.map(describeMenuEntry) };
+      }),
+      actions: ["palette", "focus", "toggleTheme"].map(function (id, index) {
+        var item = describeMenuEntry({ command: id });
+        item.icon = document.getElementById(["paletteBtn", "focusBtn", "themeBtn"][index]).querySelector(".mdl2").textContent;
+        return item;
+      })
+    };
+  }
+
+  function scheduleNativeShellSync() {
+    if (!nativeShell.enabled || nativeShell.timer !== null) return;
+    nativeShell.timer = window.setTimeout(function () {
+      nativeShell.timer = null;
+      var model = buildNativeShellState();
+      var serialized = JSON.stringify(model);
+      if (serialized === nativeShell.lastState) return;
+      nativeShell.lastState = serialized;
+      callNativeBridge("updateNativeShell", model).catch(function () {
+        nativeShell.lastState = "";
+      });
+    }, 0);
+  }
+
+  function captureNativeShellSelection() {
+    if (!nativeShell.enabled || modalFrames.length || state.rendering || state.sourceSwapping) return;
+    var visual = state.mode === "write" && window.EditorCore.selection.capture(preview);
+    if (state.mode === "write" && !visual) return;
+    nativeShell.selection = {
+      epoch: state.documentEpoch, mode: state.mode, visual: visual,
+      start: input.selectionStart, end: input.selectionEnd, direction: input.selectionDirection
+    };
+  }
+
+  function executeNativeMenuItem(id) {
+    if (!nativeShell.enabled || modalFrames.length) return "false";
+    var entry = null;
+    MENUBAR_DEFINITIONS.some(function (definition) {
+      return definition.entries.some(function (candidate) {
+        if (!candidate || menuEntryId(candidate) !== id) return false;
+        entry = candidate;
+        return true;
+      });
+    });
+    if (!entry || !describeMenuEntry(entry).enabled) return "false";
+    var saved = nativeShell.menuSelection || nativeShell.selection;
+    nativeShell.menuSelection = null;
+    if (saved && saved.epoch === state.documentEpoch && saved.mode === state.mode) {
+      if (state.mode === "write" && saved.visual) window.EditorCore.selection.restore(preview, saved.visual, true);
+      else if (state.mode === "source") { input.focus(); input.setSelectionRange(saved.start, saved.end, saved.direction); }
+    }
+    if (entry.command) dispatchCommand(entry.command);
+    else if (entry.mode) setMode(entry.mode);
+    else if (entry.theme) setTheme(entry.theme);
+    else if (entry.uiStyle) setUiStyle(entry.uiStyle);
+    else if (entry.panels) updateSetting("showPanels", !state.settings.showPanels);
+    scheduleNativeShellSync();
+    return "true";
+  }
+
   function visibleMenuItems(menu) {
     if (!menu) return [];
     var items = menu.querySelectorAll(".menu-panel .menu-item");
@@ -13399,31 +13543,15 @@
 
   function updateMenuBarLabels() {
     if (!menubarRoot) return;
-    var isZh = getUiLanguage() === "zh-CN";
     MENUBAR_DEFINITIONS.forEach(function (definition) {
-      var btn = menubarRoot.querySelector('[data-menu="' + definition.name + '"] > .menu-btn');
-      if (btn) btn.textContent = menuLabelText(definition);
-      definition.entries.forEach(function (entry) {
+      var menu = menubarRoot.querySelector('[data-menu="' + definition.name + '"]');
+      menu.querySelector(".menu-btn").textContent = menuLabelText(definition);
+      var items = menu.querySelector(".menu-panel").children;
+      definition.entries.forEach(function (entry, index) {
         if (!entry) return;
-        if (entry.theme) {
-          var themeItem = menubarRoot.querySelector('[data-theme-entry="' + entry.theme + '"] .menu-item-label');
-          if (themeItem) themeItem.textContent = isZh && MENU_ZH["theme." + entry.theme] ? MENU_ZH["theme." + entry.theme] : (entry.label || entry.theme);
-        } else if (entry.uiStyle) {
-          var uiItem = menubarRoot.querySelector('[data-ui-style="' + entry.uiStyle + '"] .menu-item-label');
-          if (uiItem) uiItem.textContent = isZh && MENU_ZH["ui." + entry.uiStyle] ? MENU_ZH["ui." + entry.uiStyle] : (entry.label || entry.uiStyle);
-        } else if (entry.mode) {
-          var modeItem = menubarRoot.querySelector('[data-mode="' + entry.mode + '"] .menu-item-label');
-          if (modeItem) modeItem.textContent = isZh ? MENU_ZH["mode." + entry.mode] : (entry.mode === "write" ? "Write mode" : (entry.mode === "source" ? "Source mode" : "Read mode"));
-        } else if (entry.command) {
-          var cmd = commandById(entry.command);
-          var cmdEl = menubarRoot.querySelector('[data-command="' + entry.command + '"]');
-          if (cmd && cmdEl) {
-            var cmdLbl = cmdEl.querySelector(".menu-item-label");
-            var cmdKey = cmdEl.querySelector(".menu-item-key");
-            if (cmdLbl) cmdLbl.textContent = commandLabel(cmd);
-            if (cmdKey) cmdKey.textContent = commandShortcutText(cmd);
-          }
-        }
+        var item = items[index];
+        item.querySelector(".menu-item-label").textContent = menuEntryLabel(entry);
+        item.querySelector(".menu-item-key").textContent = entry.command ? commandShortcutText(commandById(entry.command)) : "";
       });
     });
     refreshMenuBarChecks();
@@ -13437,7 +13565,6 @@
       return;
     }
     menubarRoot.innerHTML = "";
-    var isZh = getUiLanguage() === "zh-CN";
     MENUBAR_DEFINITIONS.forEach(function (definition, defIndex) {
       var menu = document.createElement("div");
       menu.className = "menu";
@@ -13504,7 +13631,6 @@
         if (command) {
           if (entry.domId) item.id = entry.domId;
           item.setAttribute("data-command", command.id);
-          label.textContent = commandLabel(command);
           shortcut.textContent = commandShortcutText(command);
           item.addEventListener("click", function (event) {
             event.stopPropagation();
@@ -13513,7 +13639,6 @@
           });
         } else if (entry.mode) {
           item.setAttribute("data-mode", entry.mode);
-          label.textContent = isZh ? MENU_ZH["mode." + entry.mode] : (entry.mode === "write" ? "Write mode" : (entry.mode === "source" ? "Source mode" : "Read mode"));
           item.addEventListener("click", function (event) {
             event.stopPropagation();
             closeMenuBarMenus();
@@ -13521,7 +13646,6 @@
           });
         } else if (entry.panels) {
           item.setAttribute("data-panels-toggle", "true");
-          label.textContent = isZh ? MENU_ZH["panels.show"] : "Show side panels";
           item.addEventListener("click", function (event) {
             event.stopPropagation();
             closeMenuBarMenus();
@@ -13529,7 +13653,6 @@
           });
         } else if (entry.theme) {
           item.setAttribute("data-theme-entry", entry.theme);
-          label.textContent = isZh && MENU_ZH["theme." + entry.theme] ? MENU_ZH["theme." + entry.theme] : (entry.label || entry.theme);
           item.addEventListener("click", function (event) {
             event.stopPropagation();
             closeMenuBarMenus();
@@ -13537,13 +13660,13 @@
           });
         } else if (entry.uiStyle) {
           item.setAttribute("data-ui-style", entry.uiStyle);
-          label.textContent = isZh && MENU_ZH["ui." + entry.uiStyle] ? MENU_ZH["ui." + entry.uiStyle] : (entry.label || entry.uiStyle);
           item.addEventListener("click", function (event) {
             event.stopPropagation();
             closeMenuBarMenus();
             setUiStyle(entry.uiStyle);
           });
         }
+        label.textContent = menuEntryLabel(entry);
         item.appendChild(label);
         item.appendChild(shortcut);
         panel.appendChild(item);
@@ -13562,6 +13685,7 @@
   }
 
   function refreshMenuBarChecks() {
+    scheduleNativeShellSync();
     if (!menubarRoot) return;
     var isZh = getUiLanguage() === "zh-CN";
     var panelsOn = Boolean(state.settings && state.settings.showPanels);

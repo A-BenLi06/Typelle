@@ -293,6 +293,10 @@ select {
 
 /* --- Menu bar ------------------------------------------------------------ */
 
+.app-shell[data-native-shell="true"] > .menubar {
+  display: none;
+}
+
 .menubar {
   display: flex;
   align-items: center;
