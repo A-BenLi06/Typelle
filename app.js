@@ -657,6 +657,8 @@
     "mode.readTitle": "只读模式",
     "palette.aria": "命令面板",
     "palette.placeholder": "输入命令…",
+    "palette.commands": "命令",
+    "palette.empty": "没有匹配的命令",
     "palette.searchAria": "搜索命令",
     "common.close": "关闭",
     "common.reset": "重置",
@@ -2088,6 +2090,7 @@
       if (event.target === settingsModal) closeSettings();
     });
     document.getElementById("aboutCloseBtn").addEventListener("click", closeAbout);
+    document.getElementById("commandCloseBtn").addEventListener("click", closeCommandPalette);
     document.getElementById("userGuideCloseBtn").addEventListener("click", closeUserGuide);
     document.getElementById("aboutGuideBtn").addEventListener("click", openUserGuide);
     document.getElementById("aboutLicensesBtn").addEventListener("click", openLicenses);
@@ -2717,6 +2720,7 @@
       preview.setAttribute("lang", documentLanguage);
       var zoom = clampNumber(state.settings.zoom, 50, 300, 100);
       document.body.style.zoom = String(zoom / 100);
+      handleHostResize();
       preview.classList.toggle("preserve-spaces", state.settings.spaces !== "collapse");
       preview.classList.toggle("code-wrap", state.settings.codeWrap === true);
       preview.classList.toggle("hide-math-eq-no", state.settings.mathNumbering === "none");
@@ -2727,6 +2731,7 @@
     syncNativeTitleBarTheme();
     document.querySelectorAll("button[data-mode]").forEach(function (button) {
       button.classList.toggle("active", button.getAttribute("data-mode") === state.mode);
+      if (button.classList.contains("segmented")) button.setAttribute("aria-pressed", String(button.getAttribute("data-mode") === state.mode));
     });
     refreshMenuBarChecks();
     syncPreviewEditable();
@@ -2783,8 +2788,12 @@
   function handleHostResize() {
     var shell = document.querySelector(".app-shell");
     if (!shell) return;
-    shell.style.width = innerWidth + "px";
-    shell.style.height = innerHeight + "px";
+    var scale = clampNumber(state.settings && state.settings.zoom, 50, 300, 100) / 100;
+    shell.style.width = (innerWidth / scale) + "px";
+    shell.style.height = (innerHeight / scale) + "px";
+    document.documentElement.setAttribute("data-compact", innerWidth / scale <= 700 ? "true" : "false");
+    document.documentElement.setAttribute("data-narrow", innerWidth / scale <= 820 ? "true" : "false");
+    positionMenuBarPanel();
     queueTypewriterScroll();
   }
 
@@ -7935,7 +7944,8 @@
     hideManagedModal(commandPalette);
   }
 
-  function renderCommandList() {
+  function renderCommandList(event) {
+    if (event && event.type === "input") state.commandIndex = 0;
     var query = commandSearch.value.trim().toLowerCase();
     var items = commands.filter(function (command) {
       if (!query) return true;
@@ -7949,12 +7959,24 @@
       ].join(" ").toLowerCase();
       return haystack.indexOf(query) !== -1;
     });
-    state.commandIndex = Math.min(state.commandIndex, Math.max(0, items.length - 1));
+    state.commandIndex = Math.max(0, Math.min(state.commandIndex, items.length - 1));
+    document.getElementById("commandEmpty").classList.toggle("hidden", items.length > 0);
     commandList.innerHTML = items.map(function (command, index) {
+      var key = commandShortcutText(command);
       return "<button class=\"command-item" + (index === state.commandIndex ? " active" : "") + "\" data-id=\"" + escapeAttr(command.id) +
-        "\"><span class=\"command-group\">" + escapeHtml(commandGroup(command)) + "</span><span>" + escapeHtml(commandLabel(command)) +
-        "</span><span class=\"command-key\">" + escapeHtml(commandShortcutText(command)) + "</span></button>";
+        "\" id=\"command-option-" + escapeAttr(command.id) + "\" role=\"option\" aria-selected=\"" + (index === state.commandIndex) +
+        "\"><span class=\"command-description\"><span class=\"command-label\">" + escapeHtml(commandLabel(command)) +
+        "</span><span class=\"command-group\">" + escapeHtml(commandGroup(command)) + "</span></span>" +
+        (key ? "<span class=\"command-key\">" + escapeHtml(key) + "</span>" : "") + "</button>";
     }).join("");
+    var active = commandList.querySelector(".active");
+    if (active) {
+      commandSearch.setAttribute("aria-activedescendant", active.id);
+      var row = active.getBoundingClientRect(), list = commandList.getBoundingClientRect();
+      var scale = clampNumber(state.settings && state.settings.zoom, 50, 300, 100) / 100;
+      if (row.top < list.top) commandList.scrollTop -= (list.top - row.top) / scale;
+      else if (row.bottom > list.bottom) commandList.scrollTop += (row.bottom - list.bottom) / scale;
+    } else commandSearch.removeAttribute("aria-activedescendant");
     commandList.querySelectorAll("[data-id]").forEach(function (button) {
       button.addEventListener("click", function () {
         closeCommandPalette();
@@ -13586,6 +13608,20 @@
     menu.querySelector(".menu-panel").classList.remove("hidden");
     menu.querySelector(".menu-btn").setAttribute("aria-expanded", "true");
     openMenuName = name;
+    positionMenuBarPanel();
+  }
+
+  function positionMenuBarPanel() {
+    if (!menubarRoot || !openMenuName) return;
+    var menu = menubarRoot.querySelector('[data-menu="' + openMenuName + '"]');
+    var panel = menu.querySelector(".menu-panel");
+    var anchor = menu.querySelector(".menu-btn").getBoundingClientRect();
+    var scale = clampNumber(state.settings && state.settings.zoom, 50, 300, 100) / 100;
+    var inset = 8;
+    panel.style.maxWidth = (innerWidth / scale - 2 * inset) + "px";
+    panel.style.maxHeight = Math.max(0, (innerHeight - anchor.bottom) / scale - inset - 4) + "px";
+    panel.style.top = (anchor.bottom / scale + 4) + "px";
+    panel.style.left = Math.max(inset, Math.min(anchor.left / scale, (innerWidth - panel.getBoundingClientRect().width) / scale - inset)) + "px";
   }
 
   function closeMenuBarMenus() {

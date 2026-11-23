@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ZenMD UWP</title>
     <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
-    <link rel="stylesheet" href="./styles.css?v=a76ce1b98340c0858e9ae4b1" />
+    <link rel="stylesheet" href="./styles.css?v=0740698b931f53b89daa1e37" />
   </head>
   <body>
     <div class="app-shell" data-theme="github" data-mode="write" data-focus="off" data-ui="typora">
@@ -325,24 +325,29 @@
           <button id="ribbonSearchBtn" class="status-icon" title="Search" aria-label="Search" data-i18n-title="quick.search" data-i18n-aria="quick.search"><span class="mdl2" aria-hidden="true">&#xE721;</span></button>
           <button id="ribbonSettingsBtn" class="status-icon" title="Settings" aria-label="Settings" data-i18n-title="quick.settings" data-i18n-aria="quick.settings"><span class="mdl2" aria-hidden="true">&#xE713;</span></button>
         </div>
-        <div class="mode-switch" role="tablist" aria-label="View mode">
+        <div class="mode-switch" role="group" aria-label="View mode">
           <button class="segmented active" data-mode="write" title="Write mode" data-i18n="mode.write" data-i18n-title="mode.writeTitle">Write</button>
           <button class="segmented" data-mode="source" title="Source mode" data-i18n="mode.source" data-i18n-title="mode.sourceTitle">Source</button>
           <button class="segmented" data-mode="read" title="Read mode" data-i18n="mode.read" data-i18n-title="mode.readTitle">Read</button>
         </div>
-        <span class="status-spacer" aria-hidden="true"></span>
+        <div class="status-details">
         <span id="wordCount">0 words</span>
         <span id="charCount">0 chars</span>
         <span id="readTime">0 min</span>
         <span id="cursorState">Ln 1, Col 1</span>
         <span id="saveState" role="status" aria-live="polite">Ready</span>
+        </div>
       </footer>
     </div>
 
     <div id="commandPalette" class="modal hidden" role="dialog" aria-modal="true" aria-label="Command palette" data-i18n-aria="palette.aria">
-      <div class="modal-panel">
-        <input id="commandSearch" type="search" placeholder="Command" aria-label="Command search" data-i18n-placeholder="palette.placeholder" data-i18n-aria="palette.searchAria" />
-        <div id="commandList" class="command-list"></div>
+      <div class="modal-panel command-panel">
+        <div class="command-search-row">
+          <input id="commandSearch" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="commandList" placeholder="Search commands…" aria-label="Command search" data-i18n-placeholder="palette.placeholder" data-i18n-aria="palette.searchAria" />
+          <button id="commandCloseBtn" class="ghost-btn" type="button" data-i18n="common.close">Close</button>
+        </div>
+        <div id="commandList" class="command-list" role="listbox" aria-label="Commands" data-i18n-aria="palette.commands"></div>
+        <p id="commandEmpty" class="command-empty hidden" role="status" data-i18n="palette.empty">No matching commands</p>
       </div>
     </div>
 
@@ -351,6 +356,7 @@
         <div class="prefs-nav">
           <div class="prefs-title" data-i18n="prefs.title">Preferences</div>
           <input id="prefsSearch" class="prefs-search" type="search" placeholder="Search settings…" aria-label="Search settings" data-i18n-placeholder="prefs.searchPlaceholder" data-i18n-aria="prefs.searchAria" />
+          <div class="prefs-sections">
           <button class="prefs-nav-item" data-prefs="file" type="button" data-i18n="prefs.nav.file">File</button>
           <button class="prefs-nav-item" data-prefs="editor" type="button" data-i18n="prefs.nav.editor">Editor</button>
           <button class="prefs-nav-item" data-prefs="images" type="button" data-i18n="prefs.nav.images">Images</button>
@@ -358,6 +364,7 @@
           <button class="prefs-nav-item" data-prefs="export" type="button" data-i18n="prefs.nav.export">Export</button>
           <button class="prefs-nav-item" data-prefs="appearance" type="button" data-i18n="prefs.nav.appearance">Appearance</button>
           <button class="prefs-nav-item" data-prefs="general" type="button" data-i18n="prefs.nav.general">General</button>
+          </div>
           <button id="settingsCloseBtn" class="prefs-close" type="button" title="Close preferences" data-i18n="common.close" data-i18n-title="prefs.closeTitle">Close</button>
         </div>
         <div class="prefs-content">
@@ -1032,8 +1039,8 @@
     <script src="./vendor/katex/katex.min.js"></script>
     <script src="./shared/editor-core/code-language-catalog.js?v=ea8f236786f01c7355549cac"></script>
     <script src="./shared/editor-core/editor-core.js?v=7f0f00d4c897369b20dca7b3"></script>
-    <script src="./release-metadata.js?v=820e6803748169ef0c96c037"></script>
+    <script src="./release-metadata.js?v=b2bd13e477a05373dcd85c0a"></script>
     <script src="./third-party-notices.js?v=d13839ebc051ca4e9f762e74"></script>
-    <script src="./app.js?v=29dde0b051c4c19b0b54de25"></script>
+    <script src="./app.js?v=dff54492440ceadbefc5a0e5"></script>
   </body>
 </html>
