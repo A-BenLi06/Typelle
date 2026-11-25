@@ -93,11 +93,16 @@ await withBrowser(root, async ({ send, evaluate: cdpEvaluate, logs, baseUrl }) =
   assert.equal(JSON.parse(backup).type, 'typora-markdown-studio-backup');
   await evaluate(`__MarkdownStudioTest.applyWorkspaceBackup(${JSON.stringify(backup)}, 'recovery.json', {skipConfirm:true})`);
   assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), true, 'Restored backup needs a file save');
+  await evaluate('window.__beforeReload = true');
   await send('Page.reload');
   // A restored draft is intentionally dirty; accept the real beforeunload
   // prompt when testing restart recovery, just as the user choosing Leave.
-  await send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
-  await sleep(300);
+  for (let n = 0; n < 50; n++) {
+    const handled = await send('Page.handleJavaScriptDialog', { accept: true }).then(() => true, () => false);
+    if (handled) break;
+    await sleep(40);
+  }
+  for (let n = 0; n < 100 && !await evaluate('!window.__beforeReload && !!window.__MarkdownStudioTest'); n++) await sleep(50);
   assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), true, 'Recovery save requirement survives restart');
   await evaluate('void __MarkdownStudioTest.newDocument()');
   assert.equal(await evaluate('dialogModal.classList.contains("hidden")'), false, 'Leaving recovery offers save/discard/cancel');

@@ -7,12 +7,13 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Border x:Name="NativeShell" Visibility="Collapsed"
                 Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
                 BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,0,0,1" Padding="4,0" SizeChanged="OnNativeShellSizeChanged" KeyDown="OnNativeShellKeyDown">
-            <Grid MinHeight="44">
+                BorderThickness="0,0,0,1" Padding="6,0" SizeChanged="OnNativeShellSizeChanged" KeyDown="OnNativeShellKeyDown">
+            <Grid MinHeight="42">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -20,23 +21,69 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel x:Name="NativeMenus" Orientation="Horizontal" VerticalAlignment="Center" />
                 <Button x:Name="CompactMenuButton" Visibility="Collapsed" VerticalAlignment="Center"
-                        Background="Transparent" BorderThickness="0" Padding="10,8" Click="OnCompactMenuClick">
-                    <FontIcon Glyph="&#xE700;" FontSize="16" />
+                        Background="Transparent" BorderThickness="0" Padding="10,6" Click="OnCompactMenuClick">
+                    <FontIcon Glyph="&#xE700;" FontSize="15" />
                 </Button>
-                <TextBox x:Name="NativeDocumentTitle" Grid.Column="1" Margin="8,4"
-                         VerticalAlignment="Center" Background="Transparent" BorderThickness="0"
-                         LostFocus="OnNativeTitleLostFocus" KeyDown="OnNativeTitleKeyDown" />
+                <Grid Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="NativeDirtyBadge" Text="&#x25CF;" FontSize="9" VerticalAlignment="Center"
+                               Margin="2,0,4,0" Visibility="Collapsed" />
+                    <TextBox x:Name="NativeDocumentTitle" Grid.Column="1" Margin="2,4"
+                             FontSize="13" TextAlignment="Center" IsSpellCheckEnabled="False"
+                             VerticalAlignment="Center" Background="Transparent" BorderThickness="0"
+                             LostFocus="OnNativeTitleLostFocus" KeyDown="OnNativeTitleKeyDown" />
+                </Grid>
                 <StackPanel x:Name="NativeQuickActions" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" />
             </Grid>
         </Border>
         <WebView x:Name="EditorWebView" Grid.Row="1" />
+        <Border x:Name="NativeStatusBar" Grid.Row="2" Visibility="Collapsed"
+                Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+                BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}"
+                BorderThickness="0,1,0,0" Padding="8,2"
+                SizeChanged="OnNativeStatusBarSizeChanged" KeyDown="OnNativeShellKeyDown">
+            <Grid MinHeight="32">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel x:Name="NativeStatusActions" Orientation="Horizontal" VerticalAlignment="Center" />
+                    <Border x:Name="NativeStatusDivider" Width="1" Height="16" Margin="8,0" VerticalAlignment="Center" />
+                    <StackPanel x:Name="NativeModeSwitch" Orientation="Horizontal" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel x:Name="NativeStatusDetails" Grid.Row="0" Grid.Column="1" Orientation="Horizontal"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <TextBlock x:Name="NativeWordCount" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock x:Name="NativeCharCount" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock x:Name="NativeReadTime" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <Button x:Name="NativeCursorButton" FontSize="12" Padding="6,2" Margin="0,0,10,0"
+                            Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
+                            Click="OnNativeCursorClick" AutomationProperties.AutomationId="NativeStatus-cursor" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" MaxWidth="260">
+                        <TextBlock x:Name="NativeStatusDirtyMark" Text="* " FontSize="12" FontWeight="Bold"
+                                   VerticalAlignment="Center" Visibility="Collapsed" />
+                        <TextBlock x:Name="NativeSaveState" FontSize="12" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
         <Border x:Name="StatusOverlay"
-                Grid.RowSpan="2"
+                Grid.RowSpan="3"
                 Background="#FFF4F6F8">
             <StackPanel HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Width="460">
-                <TextBlock Text="Loading ZenMD UWP"
+                <TextBlock x:Name="StatusTitle"
+                           Text="Loading ZenMD UWP"
                            FontSize="20"
                            FontWeight="SemiBold"
                            Foreground="#232827"

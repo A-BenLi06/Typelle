@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ZenMD UWP</title>
     <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
-    <link rel="stylesheet" href="./styles.css?v=41df750b7af637e17668973d" />
+    <link rel="stylesheet" href="./styles.css?v=e8a14d9f5063655d7e104238" />
   </head>
   <body>
     <div class="app-shell" data-theme="github" data-mode="write" data-focus="off" data-ui="typora">
@@ -113,159 +113,159 @@
               <button data-table-action="delete-row" title="Delete row" aria-label="Delete row"><span class="tool-glyph" aria-hidden="true">R-</span></button>
               <button data-table-action="delete-col" title="Delete column" aria-label="Delete column"><span class="tool-glyph" aria-hidden="true">C-</span></button>
             </div>
-            <div id="visualWikiPopover" class="visual-wiki-popover hidden" role="dialog" aria-label="Wiki link editor">
+            <div id="visualWikiPopover" class="visual-wiki-popover hidden" role="dialog" aria-label="Wiki link editor" data-i18n-aria="popover.wikiAria">
               <label>
-                <span>Target</span>
-                <input id="visualWikiTarget" type="text" aria-label="Wiki link target" />
+                <span data-i18n="popover.target">Target</span>
+                <input id="visualWikiTarget" type="text" aria-label="Wiki link target" data-i18n-aria="popover.wikiTargetAria" />
               </label>
               <label>
-                <span>Alias</span>
-                <input id="visualWikiAlias" type="text" aria-label="Wiki link alias" />
+                <span data-i18n="popover.alias">Alias</span>
+                <input id="visualWikiAlias" type="text" aria-label="Wiki link alias" data-i18n-aria="popover.wikiAliasAria" />
               </label>
               <div class="wiki-popover-actions">
-                <button data-wiki-action="apply" title="Apply wiki link">Apply</button>
-                <button data-wiki-action="unlink" title="Remove wiki link">Unlink</button>
+                <button data-wiki-action="apply" title="Apply wiki link" data-i18n="popover.apply" data-i18n-title="popover.wikiApplyTitle">Apply</button>
+                <button data-wiki-action="unlink" title="Remove wiki link" data-i18n="popover.unlink" data-i18n-title="popover.wikiUnlinkTitle">Unlink</button>
               </div>
             </div>
-            <div id="visualKbdPopover" class="visual-kbd-popover hidden" role="dialog" aria-label="Keyboard key editor">
+            <div id="visualKbdPopover" class="visual-kbd-popover hidden" role="dialog" aria-label="Keyboard key editor" data-i18n-aria="popover.kbdAria">
               <label>
-                <span>Key</span>
-                <input id="visualKbdText" type="text" aria-label="Keyboard key text" />
+                <span data-i18n="popover.key">Key</span>
+                <input id="visualKbdText" type="text" aria-label="Keyboard key text" data-i18n-aria="popover.kbdTextAria" />
               </label>
               <div class="kbd-popover-actions">
-                <button data-kbd-action="apply" title="Apply keyboard key">Apply</button>
-                <button data-kbd-action="text" title="Convert to text">Text</button>
+                <button data-kbd-action="apply" title="Apply keyboard key" data-i18n="popover.apply" data-i18n-title="popover.kbdApplyTitle">Apply</button>
+                <button data-kbd-action="text" title="Convert to text" data-i18n="popover.text" data-i18n-title="popover.toTextTitle">Text</button>
               </div>
             </div>
-            <div id="visualReferencePopover" class="visual-reference-popover hidden" role="dialog" aria-label="Reference link editor">
+            <div id="visualReferencePopover" class="visual-reference-popover hidden" role="dialog" aria-label="Reference link editor" data-i18n-aria="popover.refAria">
               <label>
-                <span>Text</span>
-                <input id="visualReferenceText" type="text" aria-label="Reference link text" />
+                <span data-i18n="popover.text">Text</span>
+                <input id="visualReferenceText" type="text" aria-label="Reference link text" data-i18n-aria="popover.refTextAria" />
               </label>
               <label>
-                <span>ID</span>
-                <input id="visualReferenceId" type="text" aria-label="Reference link id" />
+                <span data-i18n="popover.id">ID</span>
+                <input id="visualReferenceId" type="text" aria-label="Reference link id" data-i18n-aria="popover.refIdAria" />
               </label>
               <label>
-                <span>URL</span>
-                <input id="visualReferenceHref" type="url" aria-label="Reference link URL" />
+                <span data-i18n="popover.url">URL</span>
+                <input id="visualReferenceHref" type="url" aria-label="Reference link URL" data-i18n-aria="popover.refUrlAria" />
               </label>
               <label>
-                <span>Title</span>
-                <input id="visualReferenceTitle" type="text" aria-label="Reference link title" />
+                <span data-i18n="popover.title">Title</span>
+                <input id="visualReferenceTitle" type="text" aria-label="Reference link title" data-i18n-aria="popover.refTitleAria" />
               </label>
               <div class="reference-popover-actions">
-                <button data-reference-action="apply" title="Apply reference">Apply</button>
-                <button data-reference-action="inline" title="Convert to inline link">Inline</button>
-                <button data-reference-action="unlink" title="Remove link">Unlink</button>
+                <button data-reference-action="apply" title="Apply reference" data-i18n="popover.apply" data-i18n-title="popover.refApplyTitle">Apply</button>
+                <button data-reference-action="inline" title="Convert to inline link" data-i18n="popover.inline" data-i18n-title="popover.refInlineTitle">Inline</button>
+                <button data-reference-action="unlink" title="Remove link" data-i18n="popover.unlink" data-i18n-title="popover.unlinkTitle">Unlink</button>
               </div>
             </div>
-            <div id="visualFrontmatterPopover" class="visual-frontmatter-popover hidden" role="dialog" aria-label="Frontmatter editor">
+            <div id="visualFrontmatterPopover" class="visual-frontmatter-popover hidden" role="dialog" aria-label="Frontmatter editor" data-i18n-aria="popover.fmAria">
               <label>
-                <span>Fence</span>
-                <input id="visualFrontmatterFence" type="text" aria-label="Frontmatter fence" />
+                <span data-i18n="popover.fence">Fence</span>
+                <input id="visualFrontmatterFence" type="text" aria-label="Frontmatter fence" data-i18n-aria="popover.fmFenceAria" />
               </label>
               <label>
-                <span>Raw</span>
-                <textarea id="visualFrontmatterRaw" rows="5" aria-label="Frontmatter raw content"></textarea>
+                <span data-i18n="popover.raw">Raw</span>
+                <textarea id="visualFrontmatterRaw" rows="5" aria-label="Frontmatter raw content" data-i18n-aria="popover.fmRawAria"></textarea>
               </label>
               <div class="frontmatter-popover-actions">
-                <button data-frontmatter-action="apply" title="Apply frontmatter">Apply</button>
-                <button data-frontmatter-action="yaml" title="Use YAML fence">YAML</button>
-                <button data-frontmatter-action="toml" title="Use TOML fence">TOML</button>
-                <button data-frontmatter-action="remove" title="Remove frontmatter">Remove</button>
+                <button data-frontmatter-action="apply" title="Apply frontmatter" data-i18n="popover.apply" data-i18n-title="popover.fmApplyTitle">Apply</button>
+                <button data-frontmatter-action="yaml" title="Use YAML fence" data-i18n-title="popover.fmYamlTitle">YAML</button>
+                <button data-frontmatter-action="toml" title="Use TOML fence" data-i18n-title="popover.fmTomlTitle">TOML</button>
+                <button data-frontmatter-action="remove" title="Remove frontmatter" data-i18n="popover.remove" data-i18n-title="popover.fmRemoveTitle">Remove</button>
               </div>
             </div>
-            <div id="visualFootnotePopover" class="visual-footnote-popover hidden" role="dialog" aria-label="Footnote editor">
+            <div id="visualFootnotePopover" class="visual-footnote-popover hidden" role="dialog" aria-label="Footnote editor" data-i18n-aria="popover.fnAria">
               <label>
-                <span>Label</span>
-                <input id="visualFootnoteLabel" type="text" aria-label="Footnote label" />
+                <span data-i18n="popover.label">Label</span>
+                <input id="visualFootnoteLabel" type="text" aria-label="Footnote label" data-i18n-aria="popover.fnLabelAria" />
               </label>
               <label>
-                <span>Definition</span>
-                <textarea id="visualFootnoteText" rows="4" aria-label="Footnote definition"></textarea>
+                <span data-i18n="popover.definition">Definition</span>
+                <textarea id="visualFootnoteText" rows="4" aria-label="Footnote definition" data-i18n-aria="popover.fnDefAria"></textarea>
               </label>
               <div class="footnote-popover-actions">
-                <button data-footnote-action="apply" title="Apply footnote">Apply</button>
-                <button data-footnote-action="goto" title="Go to definition">Go to</button>
-                <button data-footnote-action="remove" title="Remove footnote">Remove</button>
+                <button data-footnote-action="apply" title="Apply footnote" data-i18n="popover.apply" data-i18n-title="popover.fnApplyTitle">Apply</button>
+                <button data-footnote-action="goto" title="Go to definition" data-i18n="popover.goto" data-i18n-title="popover.fnGotoTitle">Go to</button>
+                <button data-footnote-action="remove" title="Remove footnote" data-i18n="popover.remove" data-i18n-title="popover.fnRemoveTitle">Remove</button>
               </div>
             </div>
-            <div id="visualCalloutPopover" class="visual-callout-popover hidden" role="dialog" aria-label="Callout editor">
+            <div id="visualCalloutPopover" class="visual-callout-popover hidden" role="dialog" aria-label="Callout editor" data-i18n-aria="popover.calloutAria">
               <label>
-                <span>Kind</span>
-                <input id="visualCalloutKind" type="text" aria-label="Callout kind" />
+                <span data-i18n="popover.kind">Kind</span>
+                <input id="visualCalloutKind" type="text" aria-label="Callout kind" data-i18n-aria="popover.calloutKindAria" />
               </label>
               <label>
-                <span>Title</span>
-                <input id="visualCalloutTitle" type="text" aria-label="Callout title" />
+                <span data-i18n="popover.title">Title</span>
+                <input id="visualCalloutTitle" type="text" aria-label="Callout title" data-i18n-aria="popover.calloutTitleAria" />
               </label>
               <label>
-                <span>Fold</span>
-                <select id="visualCalloutFold" aria-label="Callout fold state">
-                  <option value="">None</option>
-                  <option value="+">Open</option>
-                  <option value="-">Collapsed</option>
+                <span data-i18n="popover.fold">Fold</span>
+                <select id="visualCalloutFold" aria-label="Callout fold state" data-i18n-aria="popover.calloutFoldAria">
+                  <option value="" data-i18n="popover.foldNone">None</option>
+                  <option value="+" data-i18n="popover.foldOpen">Open</option>
+                  <option value="-" data-i18n="popover.foldCollapsed">Collapsed</option>
                 </select>
               </label>
               <label>
-                <span>Body</span>
-                <textarea id="visualCalloutBody" rows="4" aria-label="Callout body"></textarea>
+                <span data-i18n="popover.body">Body</span>
+                <textarea id="visualCalloutBody" rows="4" aria-label="Callout body" data-i18n-aria="popover.calloutBodyAria"></textarea>
               </label>
               <div class="callout-popover-actions">
-                <button data-callout-action="apply" title="Apply callout">Apply</button>
-                <button data-callout-action="paragraph" title="Convert to quote">Quote</button>
+                <button data-callout-action="apply" title="Apply callout" data-i18n="popover.apply" data-i18n-title="popover.calloutApplyTitle">Apply</button>
+                <button data-callout-action="paragraph" title="Convert to quote" data-i18n="popover.quote" data-i18n-title="popover.calloutQuoteTitle">Quote</button>
               </div>
             </div>
-            <div id="visualImagePopover" class="visual-image-popover hidden" role="dialog" aria-label="Image editor">
+            <div id="visualImagePopover" class="visual-image-popover hidden" role="dialog" aria-label="Image editor" data-i18n-aria="popover.imageAria">
               <label>
-                <span>Alt</span>
-                <input id="visualImageAlt" type="text" aria-label="Image alt text" />
+                <span data-i18n="popover.alt">Alt</span>
+                <input id="visualImageAlt" type="text" aria-label="Image alt text" data-i18n-aria="popover.imageAltAria" />
               </label>
               <label>
-                <span>Source</span>
-                <input id="visualImageSrc" type="url" aria-label="Image source" />
+                <span data-i18n="popover.source">Source</span>
+                <input id="visualImageSrc" type="url" aria-label="Image source" data-i18n-aria="popover.imageSrcAria" />
               </label>
               <label>
-                <span>Title</span>
-                <input id="visualImageTitle" type="text" aria-label="Image title" />
+                <span data-i18n="popover.title">Title</span>
+                <input id="visualImageTitle" type="text" aria-label="Image title" data-i18n-aria="popover.imageTitleAria" />
               </label>
               <div class="image-popover-actions">
-                <button data-image-action="apply" title="Apply image">Apply</button>
-                <button data-image-action="remove" title="Remove image">Remove</button>
+                <button data-image-action="apply" title="Apply image" data-i18n="popover.apply" data-i18n-title="popover.imageApplyTitle">Apply</button>
+                <button data-image-action="remove" title="Remove image" data-i18n="popover.remove" data-i18n-title="popover.imageRemoveTitle">Remove</button>
               </div>
             </div>
-            <div id="visualCodeToolbar" class="visual-code-toolbar hidden" role="toolbar" aria-label="Code block tools">
+            <div id="visualCodeToolbar" class="visual-code-toolbar hidden" role="toolbar" aria-label="Code block tools" data-i18n-aria="popover.codeToolbarAria">
               <label>
-                <span>Lang</span>
-                <input id="visualCodeLang" type="text" aria-label="Code language" />
+                <span data-i18n="popover.lang">Lang</span>
+                <input id="visualCodeLang" type="text" aria-label="Code language" data-i18n-aria="popover.codeLangAria" />
               </label>
-              <button data-code-action="apply" title="Apply language" aria-label="Apply language"><span class="mdl2" aria-hidden="true">&#xE73E;</span></button>
-              <button data-code-action="copy" title="Copy code" aria-label="Copy code"><span class="mdl2" aria-hidden="true">&#xE8C8;</span></button>
-              <button data-code-action="paragraph" title="Convert to paragraph" aria-label="Convert to paragraph">P</button>
+              <button data-code-action="apply" title="Apply language" aria-label="Apply language" data-i18n-title="popover.codeApplyTitle" data-i18n-aria="popover.codeApplyTitle"><span class="mdl2" aria-hidden="true">&#xE73E;</span></button>
+              <button data-code-action="copy" title="Copy code" aria-label="Copy code" data-i18n-title="popover.codeCopyTitle" data-i18n-aria="popover.codeCopyTitle"><span class="mdl2" aria-hidden="true">&#xE8C8;</span></button>
+              <button data-code-action="paragraph" title="Convert to paragraph" aria-label="Convert to paragraph" data-i18n-title="popover.toParagraphTitle" data-i18n-aria="popover.toParagraphTitle">P</button>
             </div>
-            <div id="visualMathPopover" class="visual-math-popover hidden" role="dialog" aria-label="Math editor">
+            <div id="visualMathPopover" class="visual-math-popover hidden" role="dialog" aria-label="Math editor" data-i18n-aria="popover.mathAria">
               <label>
-                <span>Formula</span>
-                <textarea id="visualMathSource" rows="4" aria-label="Math formula"></textarea>
+                <span data-i18n="popover.formula">Formula</span>
+                <textarea id="visualMathSource" rows="4" aria-label="Math formula" data-i18n-aria="popover.mathFormulaAria"></textarea>
               </label>
               <div class="math-popover-actions">
-                <button data-math-action="apply" title="Apply formula">Apply</button>
-                <button data-math-action="paragraph" title="Convert to paragraph">Text</button>
+                <button data-math-action="apply" title="Apply formula" data-i18n="popover.apply" data-i18n-title="popover.mathApplyTitle">Apply</button>
+                <button data-math-action="paragraph" title="Convert to paragraph" data-i18n="popover.text" data-i18n-title="popover.toParagraphTitle">Text</button>
               </div>
             </div>
-            <div id="visualDiagramPopover" class="visual-diagram-popover hidden" role="dialog" aria-label="Diagram editor">
+            <div id="visualDiagramPopover" class="visual-diagram-popover hidden" role="dialog" aria-label="Diagram editor" data-i18n-aria="popover.diagramAria">
               <label>
-                <span>Lang</span>
-                <input id="visualDiagramLang" type="text" aria-label="Diagram language" />
+                <span data-i18n="popover.lang">Lang</span>
+                <input id="visualDiagramLang" type="text" aria-label="Diagram language" data-i18n-aria="popover.diagramLangAria" />
               </label>
               <label>
-                <span>Source</span>
-                <textarea id="visualDiagramSource" rows="5" aria-label="Diagram source"></textarea>
+                <span data-i18n="popover.source">Source</span>
+                <textarea id="visualDiagramSource" rows="5" aria-label="Diagram source" data-i18n-aria="popover.diagramSourceAria"></textarea>
               </label>
               <div class="diagram-popover-actions">
-                <button data-diagram-action="apply" title="Apply diagram">Apply</button>
-                <button data-diagram-action="code" title="Convert to code block">Code</button>
+                <button data-diagram-action="apply" title="Apply diagram" data-i18n="popover.apply" data-i18n-title="popover.diagramApplyTitle">Apply</button>
+                <button data-diagram-action="code" title="Convert to code block" data-i18n="popover.code" data-i18n-title="popover.diagramCodeTitle">Code</button>
               </div>
             </div>
             <article id="preview" class="markdown-body" tabindex="0"></article>
@@ -1026,6 +1026,7 @@
 
     <div id="dialogModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Dialog">
       <div class="modal-panel dialog-panel">
+        <h2 id="dialogTitle" class="dialog-title hidden"></h2>
         <div id="dialogMessage" class="dialog-message"></div>
         <div id="dialogInputWrap" class="dialog-input-wrap hidden">
           <input id="dialogInput" type="text" aria-label="Input" />
@@ -1039,8 +1040,8 @@
     <script src="./vendor/katex/katex.min.js"></script>
     <script src="./shared/editor-core/code-language-catalog.js?v=ea8f236786f01c7355549cac"></script>
     <script src="./shared/editor-core/editor-core.js?v=7f0f00d4c897369b20dca7b3"></script>
-    <script src="./release-metadata.js?v=48d8ed6d439adde8f5e42b4f"></script>
+    <script src="./release-metadata.js?v=2b4ff1103c2552ad9b327059"></script>
     <script src="./third-party-notices.js?v=d13839ebc051ca4e9f762e74"></script>
-    <script src="./app.js?v=bd92ca5586cc7e22b2179602"></script>
+    <script src="./app.js?v=18112d4ce5620539a1682988"></script>
   </body>
 </html>

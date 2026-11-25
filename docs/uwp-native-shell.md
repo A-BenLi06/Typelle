@@ -1,53 +1,60 @@
 # ZenMD UWP native shell
 
-Investigation and implementation: 2026-11-23, UTC+08:00.
+Investigation and implementation: 2026-11-23 through 2026-11-25, UTC+08:00.
 
 ## Scope and findings
 
 ZenMD UWP originally hosted the complete application header inside its EdgeHTML WebView. The C# host already owned file pickers, StorageFile access and file activation, clipboard access, sharing, external links, full screen and window captions. Restyling HTML menus had not made those menus native.
 
-The application header now uses UWP XAML controls: application menu buttons, MenuFlyout items and separators, checked menu items, a document-title TextBox and quick action buttons. Narrow windows use a compact MenuFlyout with the same groups as submenus. The editor remains in the WebView below the header.
+The application chrome now uses UWP XAML controls across both the top header and the bottom status bar (`NativeStatusBar`), alongside native `ContentDialog` prompts/confirmations and native `MenuFlyout` context menus. Narrow windows use a compact header `MenuFlyout` with the same groups as submenus and wrap/adapt status bar details cleanly. The editor canvas, live Markdown preview, inspector panels, preferences, and command palette remain hosted in the EdgeHTML WebView between the native header and footer.
 
 | Surface | Current owner | Assessment |
 | --- | --- | --- |
-| Application menus, title editing, header actions | UWP XAML | Migrated in this iteration; a clear boundary with system focus, popup navigation and theme resources |
-| File pickers, save/open, clipboard, share, window controls | UWP host | Already native; menu commands continue through the established file lifecycle |
-| Markdown editing, rendering, history, code/math/table editing | WebView and shared editor | Preserve the existing implementation and source/selection guarantees |
-| Preferences, command palette, help and recent files | WebView | Remain functional; moving these requires a structured settings/data contract before building another presentation layer |
-| Confirmation/input dialogs | WebView | A possible next native boundary using ContentDialog, with the existing Promise results and dirty-document transaction guards preserved |
-| Context menus and inline editing tools | WebView | Require separate pointer-coordinate, selection and focus work; not migrated by the application-menu change |
+| Application menus, title editing, dirty badge, dynamic Sun/Moon theme icon, header actions | UWP XAML | Native XAML in Row 0 with translated labels, user shortcut hints, unified theme palette, and focus/modal isolation |
+| Status bar (`NativeStatusBar`: panel/search/settings actions, mode switcher, word/char/read-time stats, Go-to-line cursor button, dirty/save indicator) | UWP XAML | Native XAML in Row 2 synchronized live via `MutationObserver` on `#saveState` and state push; `.statusbar` hidden in CSS only when `nativeShell.enabled === true` |
+| Confirmation and input dialogs | UWP XAML (`ContentDialog`) | Serialized through `SemaphoreSlim(1, 1)` with SDK 10586 1/2/3-button support, localized titles, selection/modal focus restoration, pending-dialog lock, and automatic fallback to `#dialogModal` |
+| Context menus (Write, Source, and Read modes) | UWP XAML (`MenuFlyout`) | Native `MenuFlyout` + `MenuFlyoutSubItem` (`Table`, `Turn into`), custom shortcuts, UWP clipboard Cut/Copy/Paste via host bridge, bilingual labels, and zoom-invariant keyboard-navigable web `.context-menu` fallback |
+| Theme palette & startup overlay | UWP host & XAML | Active skin/theme palette (`Github`, `Night`, `Newsprint`, `Pixyll`, `Obsidian` light & dark `#1e1e1e`) synced across Windows `TitleBar`, `NativeShell`, `NativeStatusBar`, and theme-aware `StatusOverlay` |
+| File pickers, save/open, clipboard, share, window controls | UWP host | Already native; menu and context commands share the established file lifecycle and clipboard bridge |
+| Markdown editing, rendering, history, code/math/table/diagram/popover tools | WebView and shared editor | Preserve existing implementation, source/selection guarantees, and added bilingual (`en`/`zh-CN`) visual popovers and EdgeHTML-safe spacing |
+| Preferences, command palette, help and recent files | WebView | Remain functional inside WebView with localized panel empty states and modal/dialog focus isolation |
 
 Only ZenMD UWP files changed. The other product checkout and the shared editor core were not modified.
 
 ## Compatibility and design
 
-The project builds with VS2015 and SDK 10.0.10586.0, with minimum OS 10.0.10240.0. The later UWP MenuBar requires Windows 10 1809; using Button, MenuFlyout, MenuFlyoutSubItem and ToggleMenuFlyoutItem preserves the existing SDK target. These are system XAML controls, including the popup contents. See Microsoft's [MenuBar reference](https://learn.microsoft.com/en-us/uwp/api/windows.ui.xaml.controls.menubar) and [ToggleMenuFlyoutItem reference](https://learn.microsoft.com/en-us/uwp/api/windows.ui.xaml.controls.togglemenuflyoutitem).
+The project builds with VS2015 and SDK 10.0.10586.0, with minimum OS 10.0.10240.0. The later UWP `MenuBar` requires Windows 10 1809; using `Button`, `MenuFlyout`, `MenuFlyoutSubItem` (`IsEnabled`), and `ToggleMenuFlyoutItem` preserves the existing SDK target. For `ContentDialog`, SDK 10586 `IContentDialog` exposes `Title`, `PrimaryButtonText`, `SecondaryButtonText`, `Opened`, `Hide()`, and `ShowAsync()`, without `CloseButtonText` or `DefaultButton`; two-button dialogs map directly to primary/secondary buttons, while three-button dialogs (`Save` / `Discard` / `Cancel`) render equal-width XAML `Button` controls inside `Content` (`ColumnDefinitions` without `Grid.ColumnSpacing`) and serialize calls through `SemaphoreSlim(1, 1)` to prevent overlapping `ContentDialog` exceptions. See Microsoft's [MenuBar reference](https://learn.microsoft.com/en-us/uwp/api/windows.ui.xaml.controls.menubar), [ToggleMenuFlyoutItem reference](https://learn.microsoft.com/en-us/uwp/api/windows.ui.xaml.controls.togglemenuflyoutitem), and [ContentDialog reference](https://learn.microsoft.com/en-us/uwp/api/windows.ui.xaml.controls.contentdialog).
 
-`app.js` owns command definitions, translated labels, user shortcut overrides and editor state. The versioned shell descriptor exposes these to `MainPage.xaml.cs`; C# contains no second translated menu catalog. Web menus use the same label function. The browser retains its header, and the UWP host hides it only after the native shell handshake succeeds.
+`app.js` owns command definitions, translated labels (`en`/`zh-CN`), user shortcut overrides, active CSS palette values (`readNativeThemePalette()`), and editor state. The versioned shell descriptor exposes these to `MainPage.xaml.cs`; C# contains no second translated catalog. Web chrome and fallback overlays (`.menubar`, `.statusbar`, `#dialogModal` with `#dialogTitle`, `.context-menu`) remain active in plain browser and partial-bridge environments and are hidden/bridged only after `nativeShell.enabled === true`. `syncNativeTitleBarTheme` keys its cache on `theme + ":" + uiStyle` so switching between `typora:night` (`#363b40`) and `obsidian:night` (`#1e1e1e`) updates `TitleBar`, `NativeShell`, and `NativeStatusBar` colors immediately.
 
-The host creates controls once, then updates their labels, enabled/checked states, title and light/dark theme. Updates are coalesced and unchanged snapshots are not sent. Menu opening flushes editor input and captures a bookmark; execution validates the item against the current definitions and restores the selection only for the same document epoch and mode. Undo availability, read-mode restrictions and managed modals are checked again at execution time.
+The host creates controls once, then updates labels, enabled/checked states, title, dirty indicators (`NativeDirtyBadge`, `NativeStatusDirtyMark`), Sun/Moon glyph (`\uE706`/`\uE708`), status counts, and palette brushes cleanly on change. Menu/context-menu opening and `ContentDialog` prompts flush editor input and capture bookmarks; execution restores source or backward visual selections only for matching `documentEpoch` and mode (or restores focus inside an open managed modal such as `Settings` when triggered from a nested button). Because EdgeHTML blocks `execCommand("cut"/"paste")` and native XAML menu clicks run outside a WebView user gesture, UWP Cut/Copy/Paste context items route through the `copyText` / `getClipboardText` host bridge and push undoable history snapshots.
 
-F10 moves from the editor into the native menu row. Arrow keys navigate menu buttons and flyout items. Application shortcuts from File/View/Themes/Help and search commands also work while native header controls have focus; title selection, clipboard and text undo stay with the TextBox. Shortcut hints use the existing strings because the targeted SDK predates modern accelerator-label APIs.
+F10 moves from the editor into the native menu row. Arrow keys navigate menu buttons and flyout items, and browser `.context-menu` supports `ArrowUp`/`ArrowDown`/`Home`/`End`/`Escape` plus scaled CSS `zoom` positioning (`maxWidth`/`maxHeight` clamped to the scaled viewport). Native header, status bar, `ContentDialog`, and context menu actions are uniformly guarded while managed web modals or native dialogs are active (`dialogDepth > 0`).
 
-The title commits on Enter, focus loss, before a native command and before suspension. Escape cancels the uncommitted title. Managed web dialogs disable the native header while open. Width measurement uses translated button sizes, so compact mode does not depend on hardcoded language widths.
+The title commits on Enter, focus loss, before a native command and before suspension. Escape cancels the uncommitted title. Width measurement uses translated button and status-bar sizes, so compact mode adapts dynamically without hardcoded language widths.
 
 ## Verification
 
 | Check | Result |
 | --- | --- |
-| `node tests/run-native-shell.mjs` | Passed: activation/fallback, shared labels, custom shortcuts, bilingual updates, backward visual/source selections, undo/redo, read mode, theme/check state, modal isolation, title and F10 bridge |
-| `npm run lint` | Passed |
+| `node tests/run-native-shell.mjs` | Passed: shared labels/shortcuts, theme palette sync (`#1e1e1e` vs `#363b40`), `NativeStatusBar` contract & `MutationObserver`, `ContentDialog` 3/2-button/prompt/lock/fallback, `MenuFlyout` Source/Write/Read/clipboard/`zh-CN`, and 150% zoom web fallback |
+| `npm run lint` (`npm.cmd run lint`) | Passed (0 errors, 0 warnings) |
 | `node tests/run-smoke-cdp.mjs` | Passed, 758 assertions |
 | `node tests/run-parser-regression.mjs` | Passed, 425 assertions |
+| `node tests/run-productization.mjs` | Passed |
+| `node tools/sync-editor-core.mjs` | Passed shared editor hashes |
+| `$env:SKIP_UWP_BUILD='1'; node tests/run-validation.mjs` | Passed (all non-MSBuild validation steps, including `verifyUwpSourceFeatures`, `run-productization.mjs`, `run-native-shell.mjs`, editor/code suites, smoke 758 assertions, parser 425 assertions; `tests/run-validation.mjs` ran `verifyUwpSourceFeatures` against both `MainPage.xaml.cs` and `MainPage.xaml`) |
 | `node tests/run-ui-layout.mjs` | Passed, browser header and responsive/keyboard flows |
+| `node tests/run-about-licenses.mjs` | Passed, About/licenses/offline/bilingual/dark checks |
 | `node tests/run-file-lifecycle.mjs` | Passed, save/open transaction and stale-callback checks |
-| `node tools/command-sweep.mjs` | Passed: 88 registered, 81 visible, 19 executed; 62 registration-only |
-| VS2015 Debug x64 build, SDK 10586 | Passed; unsigned development package generated |
-| Windows 10 desktop, actual EdgeHTML/XAML | Native menus opened; source and visual selection survived native formatting; continued input reached the selection; F10/Right/Down/Enter executed Undo; dark menu/check state and approximately 510-pixel compact submenus worked |
-| Final 0.2.8.0 development registration | Verified installed version; native title containing Chinese committed before Ctrl+, opened Preferences; native controls disabled during the modal and recovered afterwards; read-mode formatting items disabled |
+| `node tests/run-document-images.mjs` | Passed, managed images/portable export/recovery |
+| `node tests/run-release-metadata.mjs` & `node tests/run-distribution-version.mjs` | Passed, 3-part public / 4-part package identity (`0.2.9` / `0.2.9.0`) |
+| `node tools/command-sweep.mjs` | Passed: 88 registered, 81 visible, 19 executed, 62 registration-only, 0 failures |
+| VS2015 MSBuild 14 `Debug\|x64` build, SDK 10586 | Passed (`0.2.9.0`); unsigned `MarkdownStudio.Uwp_0.2.9.0_x64_Debug.appx` generated (`8339018` bytes) |
+| Local `0.2.9.0` development registration | Extracted built `.appx` over `uwp/MarkdownStudio.Uwp/bin/x64/Debug/AppX`, registered with `Add-AppxPackage -Register` (`IsDevelopmentMode : True`), verified SHA-256 parity for `Core` shim (`MarkdownStudio.Uwp.exe`), `entrypoint\MarkdownStudio.Uwp.exe`, and `www\app.js`, and confirmed smoke-launch (`Responding : True`) |
 
-Browser plugin was not available; automated web checks used the repository's existing Chromium/CDP harness. On-device input used the Computer Use plugin. The disposable native document began as `alpha beta gamma`; the Windows double-click selection included the space after `beta`. The later visual replacement persisted exactly as `alpha probegamma`, and the native title persisted as `Native title 测试`. The original workspace DOMStore was backed up and restored byte-for-byte afterwards.
+Browser plugin was not available; automated web checks used the repository's existing Chromium/CDP harness. Prior `0.2.8.0` on-device checks via Computer Use verified the initial XAML header flows (`alpha probegamma`, `Native title 测试`); in this `0.2.9` iteration, MSBuild compilation, full `.appx` layout extraction/registration, SHA-256 verification, and smoke-launch process survival ran on the local Windows 10 host.
 
-The existing loose Debug AppX directory initially contained an older executable despite updated web resources. Device testing therefore refreshed the entire development layout from the newly built AppX, then used `Add-AppxPackage -Register <layout>\AppxManifest.xml` in Windows PowerShell. An unpacked development layout should not use `-DisableDevelopmentMode`. Verify the registered version and all deployed assets before interpreting host behavior; copying only `www` does not deploy a changed C# host.
+Note on loose Debug `.appx` layouts: in `.NET Core` UWP Debug builds, `bin/x64/Debug/AppX/MarkdownStudio.Uwp.exe` is the CoreCLR shim (`bin/x64/Debug/Core/MarkdownStudio.Uwp.exe`) while the compiled managed entrypoint lives at `bin/x64/Debug/AppX/entrypoint/MarkdownStudio.Uwp.exe`, and `SyncDebugLooseAppxWebAssets` only refreshes `www/`. Always extract the newly built `.appx` over the `AppX` directory and register `AppxManifest.xml` (without `-DisableDevelopmentMode`), then verify both `Core` shim and `entrypoint` EXE hashes along with `www/app.js`.
 
-This iteration does not establish signed Release delivery, other architectures, high-contrast/Narrator behavior or real IME composition behavior. No complete package matrix was requested or run.
+This iteration does not establish interactive desktop GUI/pointer input on `0.2.9.0`, signed Release delivery, other architectures, high-contrast/Narrator behavior, or real IME composition behavior. No complete package matrix was requested or run.

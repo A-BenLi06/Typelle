@@ -1544,6 +1544,7 @@ async function main() {
 
 function verifyUwpSourceFeatures() {
   const mainPage = fs.readFileSync(path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp", "MainPage.xaml.cs"), "utf8");
+  const mainPageXaml = fs.readFileSync(path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp", "MainPage.xaml"), "utf8");
   const app = fs.readFileSync(path.join(workspaceRoot, "uwp", "MarkdownStudio.Uwp", "App.xaml.cs"), "utf8");
   assertText(mainPage, /case "copyText"/i, "UWP native clipboard bridge action");
   assertText(mainPage, /case "copyHtml"/i, "UWP native rich HTML clipboard bridge action");
@@ -1566,6 +1567,11 @@ function verifyUwpSourceFeatures() {
   assertText(mainPage, /ApplicationView\.GetForCurrentView\(\)\.Title/i, "UWP native window-title assignment");
   assertText(mainPage, /case "setTitleBarTheme"/i, "UWP title-bar theme bridge action");
   assertText(mainPage, /ApplicationView\.GetForCurrentView\(\)\.TitleBar/i, "UWP native title-bar theme assignment");
+  assertText(mainPage, /case "showNativeDialog"/i, "UWP native ContentDialog bridge action");
+  assertText(mainPage, /case "showNativeContextMenu"/i, "UWP native context menu bridge action");
+  assertText(mainPage, /ContentDialog/i, "UWP native ContentDialog implementation");
+  assertText(mainPageXaml, /x:Name="NativeStatusBar"/i, "UWP native status bar XAML element");
+  assertText(mainPageXaml, /x:Name="NativeDirtyBadge"/i, "UWP native dirty badge XAML element");
   assertText(mainPage, /PersistEditorStateForSuspensionAsync/i, "UWP suspension autosave flush entrypoint");
   assertText(mainPage, /EditorSuspendSaveScript/i, "UWP suspension autosave WebView script");
   assertText(mainPage, /currentMarkdownFile\.Path/i, "UWP current file path source");

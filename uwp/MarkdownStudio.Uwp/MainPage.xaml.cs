@@ -3,6 +3,7 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Text;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Data.Json;
@@ -13,12 +14,14 @@ using Windows.Storage.Provider;
 using Windows.Security.Cryptography;
 using Windows.System;
 using Windows.UI;
+using Windows.UI.Text;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
 
 namespace MarkdownStudio.Uwp
@@ -125,10 +128,18 @@ namespace MarkdownStudio.Uwp
         private readonly Dictionary<string, MenuFlyout> nativeMenuFlyouts = new Dictionary<string, MenuFlyout>();
         private readonly Dictionary<string, MenuFlyoutSubItem> nativeCompactGroups = new Dictionary<string, MenuFlyoutSubItem>();
         private readonly Dictionary<string, ButtonBase> nativeActionButtons = new Dictionary<string, ButtonBase>();
+        private readonly Dictionary<string, ButtonBase> nativeStatusActionButtons = new Dictionary<string, ButtonBase>();
+        private readonly Dictionary<string, Button> nativeModeButtons = new Dictionary<string, Button>();
         private MenuFlyout compactMenu;
         private MenuFlyout activeNativeMenu;
         private bool openingNativeMenu;
         private JsonArray nativeShellShortcuts = new JsonArray();
+        private ElementTheme? lastMenuFlyoutTheme;
+        private Style cachedMenuFlyoutPresenterStyle;
+        private readonly SemaphoreSlim nativeDialogGate = new SemaphoreSlim(1, 1);
+        private bool lastStatusShowWordCount = true;
+        private Color activeAccentColor = ColorFromRgb(0x41, 0x83, 0xc4);
+        private Color activeAccentInkColor = ColorFromRgb(0xff, 0xff, 0xff);
 #if DEBUG
         private bool runDebugFileSelfTestOnReady;
         private bool runDebugImageSelfTestOnReady;
@@ -137,6 +148,7 @@ namespace MarkdownStudio.Uwp
         public MainPage()
         {
             InitializeComponent();
+            ApplyInitialOverlayTheme();
 #if DEBUG
             NativeDebugHarness.Attach(EditorWebView);
 #endif
@@ -388,7 +400,13 @@ namespace MarkdownStudio.Uwp
                         responsePayload = SetWindowTitle(GetString(payload, "title"));
                         break;
                     case "setTitleBarTheme":
-                        responsePayload = SetTitleBarTheme(GetString(payload, "theme"));
+                        responsePayload = SetTitleBarTheme(payload);
+                        break;
+                    case "showNativeDialog":
+                        responsePayload = await ShowNativeDialogAsync(payload);
+                        break;
+                    case "showNativeContextMenu":
+                        responsePayload = ShowNativeContextMenu(payload);
                         break;
                     case "revealCurrentFile":
                         responsePayload = await RevealCurrentFileAsync();
@@ -528,20 +546,47 @@ namespace MarkdownStudio.Uwp
             }
         }
 
+        private void ApplyInitialOverlayTheme()
+        {
+            var dark = Application.Current.RequestedTheme == ApplicationTheme.Dark;
+            try
+            {
+                var uiSettings = new UISettings();
+                var bgColor = uiSettings.GetColorValue(UIColorType.Background);
+                dark = (bgColor.R + bgColor.G + bgColor.B) < 384;
+            }
+            catch (Exception)
+            {
+                // Fall back to Application.RequestedTheme when UISettings is unavailable.
+            }
+
+            StatusOverlay.Background = new SolidColorBrush(dark ? ColorFromRgb(0x1e, 0x1e, 0x1e) : ColorFromRgb(0xf6, 0xf7, 0xf3));
+            StatusTitle.Foreground = new SolidColorBrush(dark ? ColorFromRgb(0xda, 0xda, 0xda) : ColorFromRgb(0x23, 0x28, 0x27));
+            StatusText.Foreground = new SolidColorBrush(dark ? ColorFromRgb(0x99, 0x99, 0x99) : ColorFromRgb(0x68, 0x73, 0x6f));
+            ApplyTitleBarPalette(dark, null);
+        }
+
         private void ResetNativeShell()
         {
             nativeShellReady = false;
             if (activeNativeMenu != null) activeNativeMenu.Hide();
             activeNativeMenu = null;
             NativeShell.Visibility = Visibility.Collapsed;
+            NativeStatusBar.Visibility = Visibility.Collapsed;
             NativeMenus.Children.Clear();
             NativeQuickActions.Children.Clear();
+            NativeStatusActions.Children.Clear();
+            NativeModeSwitch.Children.Clear();
             nativeMenuItems.Clear();
             nativeMenuButtons.Clear();
             nativeMenuFlyouts.Clear();
             nativeCompactGroups.Clear();
             nativeActionButtons.Clear();
+            nativeStatusActionButtons.Clear();
+            nativeModeButtons.Clear();
             compactMenu = null;
+            lastMenuFlyoutTheme = null;
+            cachedMenuFlyoutPresenterStyle = null;
         }
 
         private async Task<string> InvokeEditorShellAsync(string method, params string[] arguments)
@@ -561,6 +606,8 @@ namespace MarkdownStudio.Uwp
                 if (await InvokeEditorShellAsync("setShellEnabled", "true") != "true") return;
                 nativeShellReady = true;
                 NativeShell.Visibility = Visibility.Visible;
+                UpdateNativeShellLayout();
+                UpdateNativeStatusBarLayout();
             }
             catch (Exception ex)
             {
@@ -572,14 +619,32 @@ namespace MarkdownStudio.Uwp
             }
         }
 
+        private Style GetMenuFlyoutPresenterStyle(ElementTheme theme)
+        {
+            if (cachedMenuFlyoutPresenterStyle != null && lastMenuFlyoutTheme == theme)
+            {
+                return cachedMenuFlyoutPresenterStyle;
+            }
+            var style = new Style(typeof(MenuFlyoutPresenter));
+            style.Setters.Add(new Setter(FrameworkElement.RequestedThemeProperty, theme));
+            cachedMenuFlyoutPresenterStyle = style;
+            lastMenuFlyoutTheme = theme;
+            return style;
+        }
+
         private void ApplyNativeShellState(JsonObject model)
         {
             if (model.GetNamedNumber("version", 0) != 1) throw new InvalidOperationException("Unsupported native shell contract.");
             var groups = model.GetNamedArray("menus");
             var actions = model.GetNamedArray("actions");
             nativeShellShortcuts = model.GetNamedArray("shortcuts", new JsonArray());
-            NativeShell.RequestedTheme = GetBoolean(model, "dark") ? ElementTheme.Dark : ElementTheme.Light;
-            NativeShell.Language = GetString(model, "language");
+            var dark = GetBoolean(model, "dark");
+            var theme = dark ? ElementTheme.Dark : ElementTheme.Light;
+            var language = GetString(model, "language");
+            NativeShell.RequestedTheme = theme;
+            NativeShell.Language = language;
+            NativeStatusBar.RequestedTheme = theme;
+            NativeStatusBar.Language = language;
             if (compactMenu == null)
             {
                 compactMenu = new MenuFlyout();
@@ -589,8 +654,8 @@ namespace MarkdownStudio.Uwp
                     var group = value.GetObject();
                     var id = GetString(group, "id");
                     var button = new Button {
-                        Tag = id, Padding = new Thickness(10, 8, 10, 8), BorderThickness = new Thickness(0),
-                        Background = new Windows.UI.Xaml.Media.SolidColorBrush(Colors.Transparent)
+                        Tag = id, Padding = new Thickness(10, 6, 10, 6), FontSize = 13, BorderThickness = new Thickness(0),
+                        Background = new SolidColorBrush(Colors.Transparent)
                     };
                     AutomationProperties.SetAutomationId(button, "NativeMenu-" + id);
                     button.Click += OnNativeMenuClick;
@@ -616,10 +681,10 @@ namespace MarkdownStudio.Uwp
                     var id = GetString(item, "id");
                     ButtonBase button = item.ContainsKey("checked") ? (ButtonBase)new ToggleButton() : new Button();
                     button.Tag = id;
-                    button.Padding = new Thickness(10, 8, 10, 8);
+                    button.Padding = new Thickness(10, 6, 10, 6);
                     button.BorderThickness = new Thickness(0);
-                    button.Background = new Windows.UI.Xaml.Media.SolidColorBrush(Colors.Transparent);
-                    button.Content = new FontIcon { Glyph = GetString(item, "icon"), FontSize = 16 };
+                    button.Background = new SolidColorBrush(Colors.Transparent);
+                    button.Content = new FontIcon { Glyph = GetString(item, "icon"), FontSize = 15 };
                     AutomationProperties.SetAutomationId(button, "NativeAction-" + id);
                     button.Click += OnNativeCommandClick;
                     NativeQuickActions.Children.Add(button);
@@ -634,6 +699,11 @@ namespace MarkdownStudio.Uwp
             nativeDocumentTitle = GetString(model, "title");
             if (NativeDocumentTitle.FocusState == FocusState.Unfocused && NativeDocumentTitle.Text != nativeDocumentTitle)
                 NativeDocumentTitle.Text = nativeDocumentTitle;
+            var dirty = GetBoolean(model, "dirty");
+            NativeDirtyBadge.Visibility = dirty ? Visibility.Visible : Visibility.Collapsed;
+            var dirtyLabel = GetString(model, "dirtyLabel");
+            AutomationProperties.SetName(NativeDirtyBadge, dirtyLabel);
+            ToolTipService.SetToolTip(NativeDirtyBadge, dirtyLabel);
             AutomationProperties.SetName(NativeDocumentTitle, GetString(model, "titleLabel"));
             AutomationProperties.SetName(CompactMenuButton, GetString(model, "menuLabel"));
             ToolTipService.SetToolTip(CompactMenuButton, GetString(model, "menuLabel"));
@@ -664,16 +734,465 @@ namespace MarkdownStudio.Uwp
                 var item = value.GetObject();
                 var button = nativeActionButtons[GetString(item, "id")];
                 button.IsEnabled = GetBoolean(item, "enabled");
+                var glyph = GetString(item, "icon");
+                var icon = button.Content as FontIcon;
+                if (icon != null && glyph.Length > 0 && icon.Glyph != glyph) icon.Glyph = glyph;
                 var toggle = button as ToggleButton;
                 if (toggle != null) toggle.IsChecked = GetBoolean(item, "checked");
                 AutomationProperties.SetName(button, GetString(item, "label"));
                 ToolTipService.SetToolTip(button, NativeMenuText(item));
             }
-            var presenterStyle = new Style(typeof(MenuFlyoutPresenter));
-            presenterStyle.Setters.Add(new Setter(FrameworkElement.RequestedThemeProperty, NativeShell.RequestedTheme));
+            var presenterStyle = GetMenuFlyoutPresenterStyle(theme);
             compactMenu.MenuFlyoutPresenterStyle = presenterStyle;
             foreach (var flyout in nativeMenuFlyouts.Values) flyout.MenuFlyoutPresenterStyle = presenterStyle;
+            UpdateNativeStatusBar(GetObject(model, "status"));
+            ApplyNativePalette(dark, GetObject(model, "palette"));
             UpdateNativeShellLayout();
+            UpdateNativeStatusBarLayout();
+        }
+
+        private void UpdateNativeStatusBar(JsonObject status)
+        {
+            if (status == null || !status.ContainsKey("visible"))
+            {
+                NativeStatusBar.Visibility = Visibility.Collapsed;
+                return;
+            }
+            var visible = GetBoolean(status, "visible");
+            NativeStatusBar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            var statusActions = status.GetNamedArray("actions", new JsonArray());
+            var statusModes = status.GetNamedArray("modes", new JsonArray());
+            if (nativeStatusActionButtons.Count == 0 && statusActions.Count > 0)
+            {
+                foreach (var value in statusActions)
+                {
+                    var item = value.GetObject();
+                    var id = GetString(item, "id");
+                    ButtonBase button = item.ContainsKey("checked") ? (ButtonBase)new ToggleButton() : new Button();
+                    button.Tag = id;
+                    button.Padding = new Thickness(7, 4, 7, 4);
+                    button.Margin = new Thickness(0, 0, 2, 0);
+                    button.BorderThickness = new Thickness(0);
+                    button.Background = new SolidColorBrush(Colors.Transparent);
+                    button.Content = new FontIcon { Glyph = GetString(item, "icon"), FontSize = 13 };
+                    AutomationProperties.SetAutomationId(button, "NativeStatus-" + id);
+                    button.Click += OnNativeCommandClick;
+                    NativeStatusActions.Children.Add(button);
+                    nativeStatusActionButtons.Add(id, button);
+                }
+            }
+            if (nativeModeButtons.Count == 0 && statusModes.Count > 0)
+            {
+                foreach (var value in statusModes)
+                {
+                    var item = value.GetObject();
+                    var id = GetString(item, "id");
+                    var mode = GetString(item, "mode");
+                    var button = new Button
+                    {
+                        Tag = id,
+                        MinWidth = 48,
+                        Padding = new Thickness(8, 4, 8, 4),
+                        Margin = new Thickness(0, 0, 2, 0),
+                        FontSize = 12,
+                        BorderThickness = new Thickness(0, 0, 0, 2),
+                        BorderBrush = new SolidColorBrush(Colors.Transparent),
+                        Background = new SolidColorBrush(Colors.Transparent)
+                    };
+                    AutomationProperties.SetAutomationId(button, "NativeMode-" + mode);
+                    button.Click += OnNativeCommandClick;
+                    NativeModeSwitch.Children.Add(button);
+                    nativeModeButtons.Add(mode, button);
+                }
+            }
+
+            foreach (var value in statusActions)
+            {
+                var item = value.GetObject();
+                var id = GetString(item, "id");
+                ButtonBase button;
+                if (!nativeStatusActionButtons.TryGetValue(id, out button)) continue;
+                button.IsEnabled = GetBoolean(item, "enabled");
+                var toggle = button as ToggleButton;
+                if (toggle != null) toggle.IsChecked = GetBoolean(item, "checked");
+                AutomationProperties.SetName(button, GetString(item, "label"));
+                ToolTipService.SetToolTip(button, GetString(item, "tooltip"));
+            }
+            foreach (var value in statusModes)
+            {
+                var item = value.GetObject();
+                var mode = GetString(item, "mode");
+                Button button;
+                if (!nativeModeButtons.TryGetValue(mode, out button)) continue;
+                var isChecked = GetBoolean(item, "checked");
+                button.Content = GetString(item, "label");
+                button.IsEnabled = GetBoolean(item, "enabled");
+                button.Tag = GetString(item, "id");
+                button.FontWeight = isChecked ? FontWeights.SemiBold : FontWeights.Normal;
+                AutomationProperties.SetName(button, GetString(item, "tooltip"));
+                ToolTipService.SetToolTip(button, GetString(item, "tooltip"));
+            }
+
+            lastStatusShowWordCount = GetBoolean(status, "showWordCount");
+            NativeWordCount.Text = GetString(status, "wordCount");
+            NativeCharCount.Text = GetString(status, "charCount");
+            NativeReadTime.Text = GetString(status, "readTime");
+            NativeCursorButton.Content = GetString(status, "cursorState");
+            NativeCursorButton.IsEnabled = GetBoolean(status, "cursorEnabled");
+            var cursorTip = GetString(status, "cursorTooltip");
+            AutomationProperties.SetName(NativeCursorButton, cursorTip);
+            ToolTipService.SetToolTip(NativeCursorButton, cursorTip);
+            NativeStatusDirtyMark.Visibility = GetBoolean(status, "dirty") ? Visibility.Visible : Visibility.Collapsed;
+            NativeSaveState.Text = GetString(status, "saveState");
+            ToolTipService.SetToolTip(NativeSaveState, GetString(status, "saveTooltip"));
+        }
+
+        private async void OnNativeCursorClick(object sender, RoutedEventArgs e)
+        {
+            await ExecuteNativeCommandAsync("command:goToLine", true);
+        }
+
+        private void OnNativeStatusBarSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            UpdateNativeStatusBarLayout();
+        }
+
+        private void UpdateNativeStatusBarLayout()
+        {
+            if (NativeStatusBar.Visibility != Visibility.Visible) return;
+            var width = NativeStatusBar.ActualWidth;
+            var compact = width > 0 && width <= 700;
+            var narrow = width > 0 && width <= 820;
+            NativeCharCount.Visibility = lastStatusShowWordCount && !narrow ? Visibility.Visible : Visibility.Collapsed;
+            NativeReadTime.Visibility = lastStatusShowWordCount && !narrow ? Visibility.Visible : Visibility.Collapsed;
+            Grid.SetRow(NativeStatusDetails, compact ? 1 : 0);
+            Grid.SetColumn(NativeStatusDetails, compact ? 0 : 1);
+            Grid.SetColumnSpan(NativeStatusDetails, compact ? 2 : 1);
+            NativeStatusDetails.HorizontalAlignment = compact ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            NativeStatusDetails.Margin = compact ? new Thickness(0, 4, 0, 2) : new Thickness(12, 0, 0, 0);
+        }
+
+        private void ApplyNativePalette(bool dark, JsonObject palette)
+        {
+            var panelColor = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x36, 0x3b, 0x40) : ColorFromRgb(0xff, 0xff, 0xff));
+            var inkColor = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xc8, 0xcc, 0xd0) : ColorFromRgb(0x33, 0x33, 0x33));
+            var mutedColor = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x8d, 0x94, 0x9a) : ColorFromRgb(0x77, 0x77, 0x77));
+            var lineColor = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4a, 0x50, 0x55) : ColorFromRgb(0xe5, 0xe5, 0xe5));
+            var lineSoftColor = ParseColor(GetString(palette, "lineSoft"), dark ? ColorFromRgb(0x43, 0x49, 0x4f) : ColorFromRgb(0xee, 0xee, 0xee));
+            var accentColor = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x4e, 0x9a, 0xcf) : ColorFromRgb(0x41, 0x83, 0xc4));
+            var accentInkColor = ParseColor(GetString(palette, "accentInk"), dark ? ColorFromRgb(0x10, 0x23, 0x1f) : ColorFromRgb(0xff, 0xff, 0xff));
+            var goldColor = ParseColor(GetString(palette, "gold"), dark ? ColorFromRgb(0xc6, 0x90, 0x26) : ColorFromRgb(0xb0, 0x88, 0x00));
+
+            activeAccentColor = accentColor;
+            activeAccentInkColor = accentInkColor;
+
+            var panelBrush = new SolidColorBrush(panelColor);
+            var inkBrush = new SolidColorBrush(inkColor);
+            var mutedBrush = new SolidColorBrush(mutedColor);
+            var lineSoftBrush = new SolidColorBrush(lineSoftColor);
+            var lineBrush = new SolidColorBrush(lineColor);
+            var accentBrush = new SolidColorBrush(accentColor);
+            var goldBrush = new SolidColorBrush(goldColor);
+            var transparentBrush = new SolidColorBrush(Colors.Transparent);
+
+            Background = panelBrush;
+            NativeShell.Background = panelBrush;
+            NativeShell.BorderBrush = lineSoftBrush;
+            NativeStatusBar.Background = panelBrush;
+            NativeStatusBar.BorderBrush = lineSoftBrush;
+            NativeStatusDivider.Background = lineBrush;
+            NativeDirtyBadge.Foreground = goldBrush;
+            NativeStatusDirtyMark.Foreground = goldBrush;
+            NativeDocumentTitle.Foreground = inkBrush;
+            CompactMenuButton.Foreground = inkBrush;
+
+            foreach (var button in nativeMenuButtons.Values)
+            {
+                button.Foreground = inkBrush;
+            }
+            foreach (var button in nativeActionButtons.Values)
+            {
+                button.Foreground = mutedBrush;
+            }
+            foreach (var button in nativeStatusActionButtons.Values)
+            {
+                button.Foreground = mutedBrush;
+            }
+            foreach (var button in nativeModeButtons.Values)
+            {
+                var isActive = button.FontWeight.Weight == FontWeights.SemiBold.Weight;
+                button.Foreground = isActive ? inkBrush : mutedBrush;
+                button.BorderBrush = isActive ? accentBrush : transparentBrush;
+            }
+
+            NativeWordCount.Foreground = mutedBrush;
+            NativeCharCount.Foreground = mutedBrush;
+            NativeReadTime.Foreground = mutedBrush;
+            NativeCursorButton.Foreground = mutedBrush;
+            NativeSaveState.Foreground = mutedBrush;
+
+            ApplyTitleBarPalette(dark, palette);
+        }
+
+        private async Task<JsonObject> ShowNativeDialogAsync(JsonObject payload)
+        {
+            await nativeDialogGate.WaitAsync();
+            try
+            {
+                if (activeNativeMenu != null) activeNativeMenu.Hide();
+
+                var title = GetString(payload, "title");
+                var message = GetString(payload, "message");
+                var isInput = GetBoolean(payload, "input");
+                var inputValue = GetString(payload, "inputValue");
+                var inputLabel = GetString(payload, "inputLabel");
+                var dark = GetBoolean(payload, "dark");
+                var language = GetString(payload, "language");
+                var buttonEntries = payload.GetNamedArray("buttons", new JsonArray());
+                var palette = GetObject(payload, "palette");
+                if (palette.Count > 0)
+                {
+                    activeAccentColor = ParseColor(GetString(palette, "accent"), activeAccentColor);
+                    activeAccentInkColor = ParseColor(GetString(palette, "accentInk"), activeAccentInkColor);
+                }
+
+                var dialog = new ContentDialog
+                {
+                    Title = string.IsNullOrWhiteSpace(title) ? "ZenMD UWP" : title,
+                    RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light
+                };
+                if (!string.IsNullOrWhiteSpace(language)) dialog.Language = language;
+
+                TextBox inputBox = null;
+                if (isInput)
+                {
+                    inputBox = new TextBox
+                    {
+                        Text = inputValue,
+                        Margin = new Thickness(0, 0, 0, 4)
+                    };
+                    if (!string.IsNullOrWhiteSpace(inputLabel))
+                    {
+                        AutomationProperties.SetName(inputBox, inputLabel);
+                    }
+                }
+
+                if (buttonEntries.Count <= 2)
+                {
+                    if (buttonEntries.Count >= 1) dialog.PrimaryButtonText = GetString(buttonEntries[0].GetObject(), "label");
+                    if (buttonEntries.Count >= 2) dialog.SecondaryButtonText = GetString(buttonEntries[1].GetObject(), "label");
+
+                    var enterSubmitted = false;
+                    if (inputBox != null)
+                    {
+                        var panel = new StackPanel();
+                        if (!string.IsNullOrEmpty(message))
+                        {
+                            panel.Children.Add(new TextBlock
+                            {
+                                Text = message,
+                                TextWrapping = TextWrapping.WrapWholeWords,
+                                Margin = new Thickness(0, 0, 0, 10)
+                            });
+                        }
+                        panel.Children.Add(inputBox);
+                        dialog.Content = panel;
+                        inputBox.KeyDown += (sender, args) =>
+                        {
+                            if (args.Key != VirtualKey.Enter) return;
+                            args.Handled = true;
+                            enterSubmitted = true;
+                            dialog.Hide();
+                        };
+                        dialog.Opened += (sender, args) =>
+                        {
+                            inputBox.Focus(FocusState.Programmatic);
+                            inputBox.SelectAll();
+                        };
+                    }
+                    else
+                    {
+                        dialog.Content = new TextBlock
+                        {
+                            Text = message,
+                            TextWrapping = TextWrapping.WrapWholeWords
+                        };
+                    }
+
+                    var dlgResult = await dialog.ShowAsync();
+                    var buttonIndex = -1;
+                    if (enterSubmitted) buttonIndex = 0;
+                    else if (dlgResult == ContentDialogResult.Primary && buttonEntries.Count >= 1) buttonIndex = 0;
+                    else if (dlgResult == ContentDialogResult.Secondary && buttonEntries.Count >= 2) buttonIndex = 1;
+
+                    return new JsonObject
+                    {
+                        ["canceled"] = JsonValue.CreateBooleanValue(buttonIndex < 0),
+                        ["buttonIndex"] = JsonValue.CreateNumberValue(buttonIndex),
+                        ["inputValue"] = JsonValue.CreateStringValue(inputBox != null ? inputBox.Text : string.Empty)
+                    };
+                }
+                else
+                {
+                    var chosenIndex = -1;
+                    var panel = new StackPanel();
+                    if (!string.IsNullOrEmpty(message))
+                    {
+                        panel.Children.Add(new TextBlock
+                        {
+                            Text = message,
+                            TextWrapping = TextWrapping.WrapWholeWords,
+                            Margin = new Thickness(0, 0, 0, 16)
+                        });
+                    }
+                    if (inputBox != null)
+                    {
+                        inputBox.Margin = new Thickness(0, 0, 0, 16);
+                        panel.Children.Add(inputBox);
+                    }
+
+                    var buttonGrid = new Grid { HorizontalAlignment = HorizontalAlignment.Stretch };
+                    Button firstButton = null;
+                    for (var i = 0; i < buttonEntries.Count; i += 1)
+                    {
+                        buttonGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                        var entry = buttonEntries[i].GetObject();
+                        var idx = i;
+                        var btn = new Button
+                        {
+                            Content = GetString(entry, "label"),
+                            HorizontalAlignment = HorizontalAlignment.Stretch,
+                            HorizontalContentAlignment = HorizontalAlignment.Center,
+                            Margin = i < buttonEntries.Count - 1 ? new Thickness(0, 0, 8, 0) : new Thickness(0)
+                        };
+                        if (GetBoolean(entry, "primary"))
+                        {
+                            btn.Background = new SolidColorBrush(activeAccentColor);
+                            btn.Foreground = new SolidColorBrush(activeAccentInkColor);
+                        }
+                        btn.Click += (sender, args) =>
+                        {
+                            chosenIndex = idx;
+                            dialog.Hide();
+                        };
+                        Grid.SetColumn(btn, i);
+                        buttonGrid.Children.Add(btn);
+                        if (i == 0) firstButton = btn;
+                    }
+                    panel.Children.Add(buttonGrid);
+                    dialog.Content = panel;
+                    dialog.Opened += (sender, args) =>
+                    {
+                        if (inputBox != null)
+                        {
+                            inputBox.Focus(FocusState.Programmatic);
+                            inputBox.SelectAll();
+                        }
+                        else if (firstButton != null)
+                        {
+                            firstButton.Focus(FocusState.Programmatic);
+                        }
+                    };
+
+                    await dialog.ShowAsync();
+                    return new JsonObject
+                    {
+                        ["canceled"] = JsonValue.CreateBooleanValue(chosenIndex < 0),
+                        ["buttonIndex"] = JsonValue.CreateNumberValue(chosenIndex),
+                        ["inputValue"] = JsonValue.CreateStringValue(inputBox != null ? inputBox.Text : string.Empty)
+                    };
+                }
+            }
+            finally
+            {
+                EditorWebView.Focus(FocusState.Programmatic);
+                nativeDialogGate.Release();
+            }
+        }
+
+        private JsonObject ShowNativeContextMenu(JsonObject payload)
+        {
+            if (!nativeShellReady) return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(false) };
+            var items = payload.GetNamedArray("items", new JsonArray());
+            if (items.Count == 0) return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(false) };
+
+            var flyout = new MenuFlyout();
+            var dark = GetBoolean(payload, "dark");
+            flyout.MenuFlyoutPresenterStyle = GetMenuFlyoutPresenterStyle(dark ? ElementTheme.Dark : ElementTheme.Light);
+            var invoked = false;
+
+            Func<JsonObject, MenuFlyoutItemBase> buildItem = null;
+            buildItem = entry =>
+            {
+                if (GetBoolean(entry, "separator")) return new MenuFlyoutSeparator();
+                if (entry.ContainsKey("items"))
+                {
+                    var sub = new MenuFlyoutSubItem
+                    {
+                        Text = GetString(entry, "label"),
+                        IsEnabled = GetBoolean(entry, "enabled")
+                    };
+                    foreach (var childValue in entry.GetNamedArray("items"))
+                    {
+                        sub.Items.Add(buildItem(childValue.GetObject()));
+                    }
+                    return sub;
+                }
+                var itemId = GetString(entry, "id");
+                var control = new MenuFlyoutItem
+                {
+                    Text = NativeMenuText(entry),
+                    IsEnabled = GetBoolean(entry, "enabled")
+                };
+                AutomationProperties.SetAutomationId(control, "NativeContext-" + itemId);
+                control.Click += async (sender, args) =>
+                {
+                    invoked = true;
+                    await ExecuteNativeContextItemAsync(itemId);
+                };
+                return control;
+            };
+
+            foreach (var value in items)
+            {
+                flyout.Items.Add(buildItem(value.GetObject()));
+            }
+
+            TrackNativeFlyout(flyout);
+            flyout.Closed += async (sender, args) =>
+            {
+                if (!invoked)
+                {
+                    EditorWebView.Focus(FocusState.Programmatic);
+                    try { await InvokeEditorShellAsync("clearContextMenu"); }
+                    catch (Exception) { }
+                }
+            };
+
+            if (activeNativeMenu != null) activeNativeMenu.Hide();
+            var vx = payload.GetNamedNumber("x", 0);
+            var vy = payload.GetNamedNumber("y", 0);
+            var vw = Math.Max(1.0, payload.GetNamedNumber("viewportWidth", EditorWebView.ActualWidth));
+            var vh = Math.Max(1.0, payload.GetNamedNumber("viewportHeight", EditorWebView.ActualHeight));
+            var hostW = Math.Max(16.0, EditorWebView.ActualWidth);
+            var hostH = Math.Max(16.0, EditorWebView.ActualHeight);
+            var px = Math.Max(4.0, Math.Min(hostW - 4.0, (vx / vw) * hostW));
+            var py = Math.Max(4.0, Math.Min(hostH - 4.0, (vy / vh) * hostH));
+            flyout.ShowAt(EditorWebView, new Windows.Foundation.Point(px, py));
+            return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(true) };
+        }
+
+        private async Task ExecuteNativeContextItemAsync(string id)
+        {
+            if (!nativeShellReady) return;
+            try
+            {
+                await CommitNativeTitleAsync();
+                EditorWebView.Focus(FocusState.Programmatic);
+                await InvokeEditorShellAsync("executeContextMenuItem", id);
+                ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native context menu: " + ex.Message); }
         }
 
         private static string NativeMenuText(JsonObject item)
@@ -861,6 +1380,7 @@ namespace MarkdownStudio.Uwp
             var compact = menuWidth + NativeQuickActions.DesiredSize.Width + 160 > NativeShell.ActualWidth;
             NativeMenus.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
             CompactMenuButton.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+            NativeDocumentTitle.TextAlignment = compact ? TextAlignment.Left : TextAlignment.Center;
         }
 
         private static string GetString(JsonObject source, string key)
@@ -1044,29 +1564,73 @@ namespace MarkdownStudio.Uwp
             };
         }
 
-        private static JsonObject SetTitleBarTheme(string theme)
+        private static JsonObject SetTitleBarTheme(JsonObject payload)
         {
-            var dark = string.Equals(theme, "dark", StringComparison.OrdinalIgnoreCase) || string.Equals(theme, "night", StringComparison.OrdinalIgnoreCase);
-            var titleBar = ApplicationView.GetForCurrentView().TitleBar;
-
-            titleBar.BackgroundColor = dark ? ColorFromRgb(0x18, 0x1b, 0x1a) : ColorFromRgb(0xf6, 0xf7, 0xf3);
-            titleBar.ForegroundColor = dark ? ColorFromRgb(0xe6, 0xec, 0xe8) : ColorFromRgb(0x23, 0x28, 0x27);
-            titleBar.InactiveBackgroundColor = dark ? ColorFromRgb(0x20, 0x24, 0x22) : ColorFromRgb(0xf0, 0xf3, 0xee);
-            titleBar.InactiveForegroundColor = dark ? ColorFromRgb(0xa5, 0xb0, 0xaa) : ColorFromRgb(0x68, 0x73, 0x6f);
-            titleBar.ButtonBackgroundColor = titleBar.BackgroundColor;
-            titleBar.ButtonForegroundColor = titleBar.ForegroundColor;
-            titleBar.ButtonHoverBackgroundColor = dark ? ColorFromRgb(0x26, 0x2b, 0x28) : ColorFromRgb(0xe9, 0xee, 0xe9);
-            titleBar.ButtonHoverForegroundColor = titleBar.ForegroundColor;
-            titleBar.ButtonPressedBackgroundColor = dark ? ColorFromRgb(0x5e, 0xc3, 0xa5) : ColorFromRgb(0x2f, 0x8f, 0x75);
-            titleBar.ButtonPressedForegroundColor = dark ? ColorFromRgb(0x10, 0x20, 0x1b) : ColorFromRgb(0xff, 0xff, 0xff);
-            titleBar.ButtonInactiveBackgroundColor = titleBar.InactiveBackgroundColor;
-            titleBar.ButtonInactiveForegroundColor = titleBar.InactiveForegroundColor;
+            var theme = GetString(payload, "theme");
+            var dark = GetBoolean(payload, "dark") ||
+                string.Equals(theme, "dark", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(theme, "night", StringComparison.OrdinalIgnoreCase);
+            var palette = GetObject(payload, "palette");
+            ApplyTitleBarPalette(dark, palette);
 
             return new JsonObject
             {
                 ["updated"] = JsonValue.CreateBooleanValue(true),
                 ["theme"] = JsonValue.CreateStringValue(dark ? "night" : "github")
             };
+        }
+
+        private static void ApplyTitleBarPalette(bool dark, JsonObject palette)
+        {
+            var titleBar = ApplicationView.GetForCurrentView().TitleBar;
+            var bg = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x36, 0x3b, 0x40) : ColorFromRgb(0xff, 0xff, 0xff));
+            var fg = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xc8, 0xcc, 0xd0) : ColorFromRgb(0x33, 0x33, 0x33));
+            var inactiveBg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
+            var inactiveFg = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x8d, 0x94, 0x9a) : ColorFromRgb(0x77, 0x77, 0x77));
+            var hoverBg = ParseColor(GetString(palette, "hover"), dark ? ColorFromRgb(0x43, 0x49, 0x4f) : ColorFromRgb(0xf2, 0xf2, 0xf2));
+            var accent = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x4e, 0x9a, 0xcf) : ColorFromRgb(0x41, 0x83, 0xc4));
+            var accentInk = ParseColor(GetString(palette, "accentInk"), dark ? ColorFromRgb(0x10, 0x23, 0x1f) : ColorFromRgb(0xff, 0xff, 0xff));
+
+            titleBar.BackgroundColor = bg;
+            titleBar.ForegroundColor = fg;
+            titleBar.InactiveBackgroundColor = inactiveBg;
+            titleBar.InactiveForegroundColor = inactiveFg;
+            titleBar.ButtonBackgroundColor = bg;
+            titleBar.ButtonForegroundColor = fg;
+            titleBar.ButtonHoverBackgroundColor = hoverBg;
+            titleBar.ButtonHoverForegroundColor = fg;
+            titleBar.ButtonPressedBackgroundColor = accent;
+            titleBar.ButtonPressedForegroundColor = accentInk;
+            titleBar.ButtonInactiveBackgroundColor = inactiveBg;
+            titleBar.ButtonInactiveForegroundColor = inactiveFg;
+        }
+
+        private static bool TryParseHexColor(string value, out Color color)
+        {
+            color = Colors.Transparent;
+            if (string.IsNullOrWhiteSpace(value)) return false;
+            var hex = value.Trim();
+            if (hex.StartsWith("#", StringComparison.Ordinal)) hex = hex.Substring(1);
+            if (hex.Length == 3)
+            {
+                hex = new string(new[] { hex[0], hex[0], hex[1], hex[1], hex[2], hex[2] });
+            }
+            if (hex.Length != 6) return false;
+            byte r, g, b;
+            if (!byte.TryParse(hex.Substring(0, 2), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out r) ||
+                !byte.TryParse(hex.Substring(2, 2), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out g) ||
+                !byte.TryParse(hex.Substring(4, 2), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out b))
+            {
+                return false;
+            }
+            color = ColorFromRgb(r, g, b);
+            return true;
+        }
+
+        private static Color ParseColor(string value, Color fallback)
+        {
+            Color parsed;
+            return TryParseHexColor(value, out parsed) ? parsed : fallback;
         }
 
         private static Color ColorFromRgb(byte red, byte green, byte blue)

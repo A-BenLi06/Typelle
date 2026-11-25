@@ -9,9 +9,63 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.hostCalls = [];
+    window.hostThemes = [];
+    window.hostDialogs = [];
+    window.hostContextMenus = [];
+    window.__hostClipboard = '';
+    window.__nextNativeDialogResult = null;
+    window.__deferNativeDialog = false;
+    window.__pendingNativeDialogResolve = null;
+    window.__nativeSaveResult = { canceled: false, complete: true, fileName: 'saved.md', token: 'tok-native' };
+    window.__contextMenuResult = { shown: true };
     window.MarkdownStudioNativeHost = { notify(raw) {
       var request = JSON.parse(raw); hostCalls.push(request);
-      queueMicrotask(function () { MarkdownStudioUwp.receive({id:request.id,ok:true,payload:{ready:true}}); });
+      var respond = function (payload, ok) {
+        MarkdownStudioUwp.receive({ id: request.id, ok: ok !== false, payload: payload });
+      };
+      if (request.action === 'setTitleBarTheme') {
+        hostThemes.push(request.payload);
+        queueMicrotask(function () { respond({ ok: true }); });
+        return;
+      }
+      if (request.action === 'copyText') {
+        window.__hostClipboard = String((request.payload && request.payload.text) || '');
+        queueMicrotask(function () { respond({ ok: true }); });
+        return;
+      }
+      if (request.action === 'getClipboardText') {
+        var clip = String(window.__hostClipboard || '');
+        queueMicrotask(function () { respond({ ok: true, text: clip }); });
+        return;
+      }
+      if (request.action === 'saveMarkdownAs' || request.action === 'saveMarkdown') {
+        var saveRes = window.__nativeSaveResult || { canceled: true };
+        queueMicrotask(function () { respond(saveRes); });
+        return;
+      }
+      if (request.action === 'showNativeDialog') {
+        hostDialogs.push(request.payload);
+        var next = window.__nextNativeDialogResult;
+        window.__nextNativeDialogResult = null;
+        if (window.__deferNativeDialog) {
+          window.__pendingNativeDialogResolve = function (override) {
+            window.__pendingNativeDialogResolve = null;
+            var res = override !== undefined ? override : (typeof next === 'function' ? next(request.payload) : (next || { canceled: true }));
+            respond(res);
+          };
+          return;
+        }
+        var dialogRes = typeof next === 'function' ? next(request.payload) : (next || { canceled: true });
+        queueMicrotask(function () { respond(dialogRes); });
+        return;
+      }
+      if (request.action === 'showNativeContextMenu') {
+        hostContextMenus.push(request.payload);
+        var ctxRes = window.__contextMenuResult || { shown: true };
+        queueMicrotask(function () { respond(ctxRes); });
+        return;
+      }
+      queueMicrotask(function () { respond({ ready: true }); });
     }};
     localStorage.setItem('typora-markdown-studio:v1', JSON.stringify({
       markdown:'alpha beta gamma', title:'Native menu fixture', mode:'source', settingsVersion:2,
@@ -93,9 +147,275 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.ok(await evaluate('hostCalls.some(call => call.action === "focusNativeMenu")'));
   await sleep(40);
   assert.ok(await evaluate('hostCalls.some(call => call.action === "updateNativeShell" && call.payload.title === docTitle.value)'));
+
+  // 1. Unified theme palette, Sun/Moon icon, Obsidian Night (#1e1e1e), and setTitleBarTheme cache key fix
+  await evaluate('settingsUiLang.value = "en"; settingsUiLang.dispatchEvent(new Event("change", {bubbles:true}))');
+  await evaluate('window.hostThemes = []');
+  await command('uiStyle:typora');
+  await command('theme:github');
+  await sleep(30);
+  let stateSnap = await model();
+  assert.equal(stateSnap.dark, false);
+  assert.equal(stateSnap.palette.bg, '#ffffff');
+  assert.equal(stateSnap.actions.find(a => a.id === 'command:toggleTheme').icon, '\uE708');
+  assert.equal(entry(stateSnap, 'command:toggleTheme').checked, false);
+
+  await command('theme:newsprint');
+  await sleep(30);
+  stateSnap = await model();
+  assert.equal(stateSnap.palette.bg, '#f3f2ee');
+
+  await command('theme:pixyll');
+  await sleep(30);
+  stateSnap = await model();
+  assert.equal(stateSnap.palette.bg, '#ffffff');
+
+  await command('theme:night');
+  await sleep(30);
+  stateSnap = await model();
+  assert.equal(stateSnap.dark, true);
+  assert.equal(stateSnap.palette.bg, '#363b40');
+  assert.equal(stateSnap.actions.find(a => a.id === 'command:toggleTheme').icon, '\uE706');
+  assert.equal(entry(stateSnap, 'command:toggleTheme').checked, true);
+
+  const themesBeforeObsidian = await evaluate('hostThemes.length');
+  await command('uiStyle:obsidian');
+  await sleep(40);
+  stateSnap = await model();
+  assert.equal(stateSnap.palette.bg, '#1e1e1e');
+  assert.ok(await evaluate(`hostThemes.length > ${themesBeforeObsidian}`), 'Switching typora:night -> obsidian:night must emit setTitleBarTheme');
+  await command('uiStyle:typora');
+  await sleep(40);
+  stateSnap = await model();
+  assert.equal(stateSnap.palette.bg, '#363b40');
+  await command('theme:github');
+  await sleep(30);
+
+  // 2. Native status bar contract, visibility, dirty state, and MutationObserver push
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".statusbar")).display'), 'none');
+  stateSnap = await model();
+  assert.equal(stateSnap.dirty, true);
+  assert.ok(stateSnap.dirtyLabel && stateSnap.dirtyLabel.length > 0);
+  assert.equal(stateSnap.status.visible, true);
+  assert.equal(stateSnap.status.showWordCount, true);
+  assert.equal(stateSnap.status.mode, 'source');
+  assert.equal(stateSnap.status.modes.length, 3);
+  assert.deepEqual(stateSnap.status.actions.map(a => a.id), ['panels', 'command:find', 'command:settings']);
+  assert.equal(stateSnap.status.wordCount, '3 words');
+  assert.equal(stateSnap.status.charCount, '16 chars');
+  assert.ok(stateSnap.status.cursorState.startsWith('Ln '));
+  assert.ok(stateSnap.status.saveState.length > 0);
+
+  await command('command:focus');
+  assert.equal((await model()).status.visible, false);
+  await command('command:focus');
+  assert.equal((await model()).status.visible, true);
+
+  await command('command:settings');
+  assert.equal((await model()).status.actions.every(a => a.enabled === false), true);
+  assert.equal((await model()).status.cursorEnabled, false);
+  await evaluate('settingsAlwaysWordCount.checked = false; settingsAlwaysWordCount.dispatchEvent(new Event("change", {bubbles:true}))');
+  assert.equal((await model()).status.showWordCount, false);
+  await evaluate('settingsAlwaysWordCount.checked = true; settingsAlwaysWordCount.dispatchEvent(new Event("change", {bubbles:true}))');
+  await evaluate('document.getElementById("settingsCloseBtn").click()');
+  assert.equal((await model()).status.actions.every(a => a.enabled === true), true);
+
+  await command('panels');
+  assert.equal((await model()).status.actions.find(a => a.id === 'panels').checked, true);
+  await command('panels');
+  await command('command:find');
+  for (let n = 0; n < 40 && await evaluate('document.activeElement.id') !== 'searchInput'; n++) await sleep(20);
+  assert.equal(await evaluate('document.activeElement.id'), 'searchInput');
+  await command('panels');
+
+  await evaluate('hostCalls.length = 0; saveState.textContent = "Observer status check";');
+  await sleep(50);
+  assert.ok(await evaluate('hostCalls.some(c => c.action === "updateNativeShell" && c.payload.status && c.payload.status.saveState === "Observer status check")'));
+
+  // 3. Native ContentDialog (3-button Discard/Save/Cancel, 2-button confirm, prompt + selection restore, pending lock, fallback)
+  await evaluate('markdownInput.value = "unsaved edits"; markdownInput.dispatchEvent(new Event("input", {bubbles:true})); markdownInput.focus(); markdownInput.setSelectionRange(0, 7, "backward");');
+  await evaluate('hostDialogs.length = 0; window.__deferNativeDialog = true;');
+  await command('command:newDocument');
+  await sleep(30);
+  assert.equal(await evaluate('hostDialogs.length'), 1);
+  assert.equal(await evaluate('hostDialogs[0].buttons.length'), 3);
+  assert.equal((await model()).enabled, false);
+  assert.equal(await command('command:bold'), 'false');
+  assert.equal(await evaluate('MarkdownStudioUwp.renameDocument("blocked-during-dialog")'), 'false');
+  await evaluate('window.__pendingNativeDialogResolve({ canceled: true })');
+  await sleep(30);
+  assert.equal(await text(), 'unsaved edits');
+  assert.equal((await model()).enabled, true);
+
+  await evaluate('window.__deferNativeDialog = false; window.__nextNativeDialogResult = { canceled: false, buttonIndex: 1 };');
+  await command('command:newDocument');
+  await sleep(40);
+  assert.equal(await text(), '');
+  assert.equal((await model()).dirty, false);
+
+  await evaluate('markdownInput.value = "save before new"; markdownInput.dispatchEvent(new Event("input", {bubbles:true}));');
+  await evaluate('hostCalls.length = 0; window.__nextNativeDialogResult = { canceled: false, buttonIndex: 0 };');
+  await command('command:newDocument');
+  await sleep(50);
+  assert.ok(await evaluate('hostCalls.some(c => c.action === "saveMarkdownAs")'));
+  assert.equal(await text(), '');
+  assert.equal((await model()).dirty, false);
+
+  await evaluate('hostDialogs.length = 0; hostCalls.length = 0; window.__nextNativeDialogResult = { canceled: true };');
+  await command('command:exportWord');
+  await sleep(30);
+  assert.equal(await evaluate('hostDialogs.length'), 1);
+  assert.equal(await evaluate('hostDialogs[0].buttons.length'), 2);
+  assert.equal(await evaluate('hostCalls.some(c => c.action === "saveExport")'), false);
+
+  await evaluate('markdownInput.value = "first line\\nsecond line"; markdownInput.dispatchEvent(new Event("input", {bubbles:true})); markdownInput.focus(); markdownInput.setSelectionRange(0, 5);');
+  await evaluate('window.__nextNativeDialogResult = { canceled: false, buttonIndex: 0, inputValue: "2" };');
+  await command('command:goToLine');
+  await sleep(40);
+  assert.equal(await evaluate('document.activeElement.id'), 'markdownInput');
+  assert.ok((await model()).status.cursorState.startsWith('Ln 2,'));
+
+  await evaluate('window.__nextNativeDialogResult = { fallback: true };');
+  await command('command:exportWord');
+  await sleep(30);
+  assert.equal(await evaluate('!document.getElementById("dialogModal").classList.contains("hidden")'), true);
+  assert.ok((await evaluate('document.getElementById("dialogTitle").textContent')).length > 0);
+  await evaluate('document.querySelector("#dialogActions button:last-child").click()');
+  assert.equal(await evaluate('document.getElementById("dialogModal").classList.contains("hidden")'), true);
+
+  // 4. Native MenuFlyout context menus (Source clipboard/formatting, Write submenus/code, Read mode, zh-CN, epoch/clear)
+  await evaluate('markdownInput.value = "alpha beta gamma"; markdownInput.dispatchEvent(new Event("input", {bubbles:true})); markdownInput.focus(); markdownInput.setSelectionRange(10, 6, "backward"); markdownInput.setSelectionRange(6, 10, "backward");');
+  await evaluate('hostContextMenus.length = 0; window.__hostClipboard = "";');
+  await evaluate('markdownInput.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 120, clientY: 140 }));');
+  await sleep(20);
+  const srcMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
+  const findCtxId = (items, label) => {
+    for (const item of items) {
+      if (item.label === label && item.id) return item.id;
+      if (Array.isArray(item.items)) {
+        const nested = findCtxId(item.items, label);
+        if (nested) return nested;
+      }
+    }
+    return null;
+  };
+  assert.ok(srcMenu && Array.isArray(srcMenu.items));
+  assert.equal(srcMenu.items.find(i => i.label === 'Bold').shortcut, 'Ctrl+Alt+B');
+  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(findCtxId(srcMenu.items, 'Copy'))})`), 'true');
+  assert.equal(await evaluate('window.__hostClipboard'), 'beta');
+
+  await evaluate('markdownInput.setSelectionRange(11, 16); markdownInput.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 120, clientY: 140 }));');
+  await sleep(20);
+  const cutMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
+  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(findCtxId(cutMenu.items, 'Cut'))})`), 'true');
+  assert.equal(await text(), 'alpha beta ');
+  assert.equal(await evaluate('window.__hostClipboard'), 'gamma');
+
+  await evaluate('markdownInput.setSelectionRange(11, 11); markdownInput.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 120, clientY: 140 }));');
+  await sleep(20);
+  const pasteMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
+  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(findCtxId(pasteMenu.items, 'Paste'))})`), 'true');
+  await sleep(30);
+  assert.equal(await text(), 'alpha beta gamma');
+  await command('command:undo');
+  assert.equal(await text(), 'alpha beta ');
+  await evaluate('markdownInput.value = "alpha beta gamma"; markdownInput.dispatchEvent(new Event("input", {bubbles:true})); markdownInput.setSelectionRange(6, 10, "backward"); markdownInput.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 120, clientY: 140 }));');
+  await sleep(20);
+  const boldSrcMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
+  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(findCtxId(boldSrcMenu.items, 'Bold'))})`), 'true');
+  assert.equal(await text(), 'alpha **beta** gamma');
+
+  // Write mode: backward selection formatting + Table submenu + Code block actions
+  await evaluate('markdownInput.value = "alpha beta\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\\n```js\\nlet x = 1;\\n```"; markdownInput.dispatchEvent(new Event("input", {bubbles:true}));');
+  await command('mode:write');
+  await sleep(40);
+  await evaluate(`(() => {
+    var preview = document.getElementById('preview');
+    preview.focus();
+    var p = preview.querySelector('p');
+    var t = p.firstChild;
+    getSelection().setBaseAndExtent(t, 10, t, 6);
+    p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 140, clientY: 150 }));
+  })()`);
+  await sleep(20);
+  const writeMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
+  assert.ok(writeMenu.items.some(i => i.label === 'Turn into' && Array.isArray(i.items)));
+  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(findCtxId(writeMenu.items, 'Bold'))})`), 'true');
+  for (let n = 0; n < 60 && !(await text()).includes('alpha **beta**'); n++) await sleep(20);
+  assert.ok((await text()).includes('alpha **beta**'));
+
+  await evaluate(`(() => {
+    var cell = document.querySelector('#preview td');
+    getSelection().collapse(cell.firstChild, 0);
+    cell.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 160, clientY: 180 }));
+  })()`);
+  await sleep(20);
+  const tableMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
+  assert.ok(tableMenu.items.some(i => i.label === 'Table' && Array.isArray(i.items) && i.items.some(c => c.label === 'Insert row below')));
+
+  await evaluate(`(() => {
+    var code = document.querySelector('#preview pre code');
+    getSelection().collapse(code.firstChild, 0);
+    code.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 160, clientY: 220 }));
+  })()`);
+  await sleep(20);
+  const codeMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
+  assert.ok(codeMenu.items.some(i => i.label === 'Code language\u2026'));
+  assert.ok(codeMenu.items.some(i => i.label === 'Copy code'));
+
+  // Read mode context menu
+  await command('mode:read');
+  await evaluate(`(() => {
+    var preview = document.getElementById('preview');
+    var t = preview.querySelector('p').firstChild;
+    getSelection().setBaseAndExtent(t, 0, t, 5);
+    preview.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 140, clientY: 150 }));
+  })()`);
+  await sleep(20);
+  const readMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
+  assert.ok(readMenu.items.some(i => i.label === 'Copy'));
+  assert.ok(readMenu.items.some(i => i.label === 'Select all'));
+  await evaluate('MarkdownStudioUwp.clearContextMenu()');
+  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(findCtxId(readMenu.items, 'Select all'))})`), 'false');
+
+  // zh-CN localized context menu, status bar counts, cursor, and empty panels
+  await command('mode:source');
+  await command('panels');
+  await command('command:settings');
+  await evaluate('settingsUiLang.value = "zh-CN"; settingsUiLang.dispatchEvent(new Event("change", {bubbles:true})); document.getElementById("settingsCloseBtn").click();');
+  await evaluate('markdownInput.focus(); markdownInput.setSelectionRange(0, 0); markdownInput.dispatchEvent(new Event("keyup", {bubbles:true}));');
+  await sleep(30);
+  stateSnap = await model();
+  assert.ok(stateSnap.status.wordCount.includes('字'));
+  assert.ok(stateSnap.status.charCount.includes('字符'));
+  assert.ok(stateSnap.status.readTime.includes('分钟'));
+  assert.ok(stateSnap.status.cursorState.includes('第') && stateSnap.status.cursorState.includes('列'));
+  assert.equal(await evaluate('document.getElementById("outlinePanel").textContent.trim()'), '暂无标题');
+  await evaluate('markdownInput.focus(); markdownInput.setSelectionRange(0, 5); markdownInput.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 120, clientY: 140 }));');
+  await sleep(20);
+  const zhCtx = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
+  assert.ok(zhCtx.items.some(i => i.label === '剪切') && zhCtx.items.some(i => i.label === '复制') && zhCtx.items.some(i => i.label === '粘贴') && zhCtx.items.some(i => i.label === '全选'));
+  await evaluate('MarkdownStudioUwp.clearContextMenu()');
+  await command('panels');
+
+  // Restore English and verify browser fallback (.statusbar restored + .context-menu at 150% zoom)
+  await command('command:settings');
+  await evaluate('settingsUiLang.value = "en"; settingsUiLang.dispatchEvent(new Event("change", {bubbles:true})); settingsZoom.value = "150"; settingsZoom.dispatchEvent(new Event("change", {bubbles:true})); document.getElementById("settingsCloseBtn").click();');
   await evaluate('MarkdownStudioUwp.setShellEnabled("false")');
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".menubar")).display'), 'flex');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".statusbar")).display'), 'flex');
+  await evaluate('markdownInput.focus(); markdownInput.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: window.innerWidth - 10, clientY: window.innerHeight - 10 }));');
+  await sleep(20);
+  const webCtxRect = await evaluate('document.querySelector(".context-menu:not(.hidden)").getBoundingClientRect().toJSON()');
+  assert.ok(webCtxRect.width > 0 && webCtxRect.right <= await evaluate('window.innerWidth') + 2 && webCtxRect.bottom <= await evaluate('window.innerHeight') + 2, 'Scaled web context menu must stay within viewport');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', windowsVirtualKeyCode: 40 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', windowsVirtualKeyCode: 40 });
+  assert.ok(await evaluate('document.activeElement.classList.contains("menu-item")'));
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', windowsVirtualKeyCode: 27 });
+  assert.equal(await evaluate('document.querySelector(".context-menu").classList.contains("hidden")'), true);
+
   assert.equal(await command('command:bold'), 'false');
   assert.equal(logs.filter(log => log.type === 'exception' || log.level === 'error').length, 0, JSON.stringify(logs));
-  console.log('PASS native shell contract: shared labels/shortcuts, activation/fallback, selection, history, read mode, themes, modal isolation, title, F10 and state push');
+  console.log('PASS native shell contract: shared labels/shortcuts, themes/palette, statusbar, ContentDialog, MenuFlyout context menus, zh-CN, zoom fallback, F10 and state push');
 });

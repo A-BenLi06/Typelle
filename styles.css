@@ -293,7 +293,8 @@ select {
 
 /* --- Menu bar ------------------------------------------------------------ */
 
-.app-shell[data-native-shell="true"] > .menubar {
+.app-shell[data-native-shell="true"] > .menubar,
+.app-shell[data-native-shell="true"] > .statusbar {
   display: none;
 }
 
@@ -423,6 +424,23 @@ select {
   height: 1px;
   margin: 5px 8px;
   background: var(--line-soft);
+}
+
+.context-menu-group {
+  margin-top: 2px;
+}
+
+.context-menu-sublabel {
+  padding: 5px 10px 3px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.context-menu-group .menu-item {
+  padding-left: 18px;
 }
 
 .title-input {
@@ -1858,6 +1876,8 @@ mark.search-hit {
   z-index: 10;
   display: grid;
   grid-template-columns: 1fr 170px auto;
+  gap: 8px;
+  grid-gap: 8px;
   width: 620px;
   max-width: calc(100% - 16px);
   padding: 10px;
@@ -1868,6 +1888,8 @@ mark.search-hit {
   z-index: 10;
   display: grid;
   grid-template-columns: 1fr auto;
+  gap: 8px;
+  grid-gap: 8px;
   width: 420px;
   max-width: calc(100% - 16px);
   padding: 10px;
@@ -1878,6 +1900,8 @@ mark.search-hit {
   z-index: 10;
   display: grid;
   grid-template-columns: 100px 100px 1fr 130px auto;
+  gap: 8px;
+  grid-gap: 8px;
   width: 760px;
   max-width: calc(100% - 16px);
   padding: 10px;
@@ -1888,6 +1912,8 @@ mark.search-hit {
   z-index: 10;
   display: grid;
   grid-template-columns: 110px 1fr auto;
+  gap: 8px;
+  grid-gap: 8px;
   width: 780px;
   max-width: calc(100% - 16px);
   padding: 10px;
@@ -1898,6 +1924,8 @@ mark.search-hit {
   z-index: 10;
   display: grid;
   grid-template-columns: 110px 1fr 120px auto;
+  gap: 8px;
+  grid-gap: 8px;
   width: 680px;
   max-width: calc(100% - 16px);
   padding: 10px;
@@ -1908,6 +1936,8 @@ mark.search-hit {
   z-index: 10;
   display: grid;
   grid-template-columns: 110px 1fr auto;
+  gap: 8px;
+  grid-gap: 8px;
   width: 760px;
   max-width: calc(100% - 16px);
   padding: 10px;
@@ -1918,6 +1948,8 @@ mark.search-hit {
   z-index: 10;
   display: grid;
   grid-template-columns: 110px 130px 1fr auto;
+  gap: 8px;
+  grid-gap: 8px;
   width: 840px;
   max-width: calc(100% - 16px);
   padding: 10px;
@@ -1933,10 +1965,16 @@ mark.search-hit {
   font-family: var(--sans);
 }
 
+.visual-code-toolbar > * + * {
+  margin-left: 6px;
+}
+
 .visual-math-popover {
   z-index: 10;
   display: grid;
   grid-template-columns: 1fr auto;
+  gap: 8px;
+  grid-gap: 8px;
   width: 620px;
   max-width: calc(100% - 16px);
   padding: 10px;
@@ -1947,6 +1985,8 @@ mark.search-hit {
   z-index: 10;
   display: grid;
   grid-template-columns: 110px 1fr auto;
+  gap: 8px;
+  grid-gap: 8px;
   width: 760px;
   max-width: calc(100% - 16px);
   padding: 10px;
@@ -2506,6 +2546,14 @@ code.inline-math.inline-math-rendered .katex {
   width: 460px;
   max-width: calc(100vw - 28px);
   padding: 18px;
+}
+
+.dialog-title {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .dialog-message {

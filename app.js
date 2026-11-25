@@ -333,7 +333,16 @@
     nextId: 1,
     pending: {},
   };
-  var nativeShell = { enabled: false, timer: null, lastState: "", selection: null };
+  var nativeShell = {
+    enabled: false,
+    timer: null,
+    lastState: "",
+    selection: null,
+    menuSelection: null,
+    dialogDepth: 0,
+    contextActions: {},
+    contextEpoch: -1,
+  };
 
   var blockCommands = [
     { id: "paragraph", key: "P", label: "Paragraph", run: function () { replaceCurrentLine(""); } },
@@ -471,8 +480,10 @@
       return JSON.stringify(buildNativeShellState());
     },
     executeMenuItem: executeNativeMenuItem,
+    executeContextMenuItem: executeNativeContextMenuItem,
+    clearContextMenu: clearNativeContextMenu,
     renameDocument: function (title) {
-      if (!nativeShell.enabled || modalFrames.length) return "false";
+      if (!nativeShell.enabled || modalFrames.length || nativeShell.dialogDepth) return "false";
       docTitle.value = title;
       scheduleSave();
       queueHistory("title");
@@ -896,7 +907,91 @@
     "licenses.source": "组件源码包",
     "licenses.document": "许可文档",
     "licenses.text": "许可证正文",
-    "guide.title": "ZenMD UWP 使用指南"
+    "guide.title": "ZenMD UWP 使用指南",
+    "popover.wikiAria": "Wiki 链接编辑器",
+    "popover.wikiTargetAria": "Wiki 链接目标",
+    "popover.wikiAliasAria": "Wiki 链接别名",
+    "popover.wikiApplyTitle": "应用 Wiki 链接",
+    "popover.wikiUnlinkTitle": "移除 Wiki 链接",
+    "popover.kbdAria": "按键编辑器",
+    "popover.kbdTextAria": "按键文本",
+    "popover.kbdApplyTitle": "应用按键",
+    "popover.toTextTitle": "转为纯文本",
+    "popover.refAria": "引用链接编辑器",
+    "popover.refTextAria": "引用链接文本",
+    "popover.refIdAria": "引用链接编号",
+    "popover.refUrlAria": "引用链接网址",
+    "popover.refTitleAria": "引用链接标题",
+    "popover.refApplyTitle": "应用引用",
+    "popover.refInlineTitle": "转为行内链接",
+    "popover.unlinkTitle": "移除链接",
+    "popover.fmAria": "Frontmatter 编辑器",
+    "popover.fmFenceAria": "Frontmatter 分隔符",
+    "popover.fmRawAria": "Frontmatter 原文内容",
+    "popover.fmApplyTitle": "应用 Frontmatter",
+    "popover.fmYamlTitle": "使用 YAML 分隔符",
+    "popover.fmTomlTitle": "使用 TOML 分隔符",
+    "popover.fmRemoveTitle": "移除 Frontmatter",
+    "popover.fnAria": "脚注编辑器",
+    "popover.fnLabelAria": "脚注标签",
+    "popover.fnDefAria": "脚注内容",
+    "popover.fnApplyTitle": "应用脚注",
+    "popover.fnGotoTitle": "跳转到脚注定义",
+    "popover.fnRemoveTitle": "移除脚注",
+    "popover.calloutAria": "提示框编辑器",
+    "popover.calloutKindAria": "提示框类型",
+    "popover.calloutTitleAria": "提示框标题",
+    "popover.calloutFoldAria": "提示框折叠状态",
+    "popover.calloutBodyAria": "提示框正文",
+    "popover.calloutApplyTitle": "应用提示框",
+    "popover.calloutQuoteTitle": "转为普通引用",
+    "popover.imageAria": "图片编辑器",
+    "popover.imageAltAria": "图片替代文本",
+    "popover.imageSrcAria": "图片地址",
+    "popover.imageTitleAria": "图片标题",
+    "popover.imageApplyTitle": "应用图片",
+    "popover.imageRemoveTitle": "移除图片",
+    "popover.codeToolbarAria": "代码块工具",
+    "popover.codeLangAria": "代码语言",
+    "popover.codeApplyTitle": "应用语言",
+    "popover.codeCopyTitle": "复制代码",
+    "popover.toParagraphTitle": "转为段落",
+    "popover.mathAria": "公式编辑器",
+    "popover.mathFormulaAria": "数学公式",
+    "popover.mathApplyTitle": "应用公式",
+    "popover.diagramAria": "图表编辑器",
+    "popover.diagramLangAria": "图表语言",
+    "popover.diagramSourceAria": "图表源码",
+    "popover.diagramApplyTitle": "应用图表",
+    "popover.diagramCodeTitle": "转为代码块",
+    "popover.target": "目标",
+    "popover.alias": "别名",
+    "popover.apply": "应用",
+    "popover.unlink": "取消链接",
+    "popover.key": "按键",
+    "popover.text": "文本",
+    "popover.id": "编号",
+    "popover.url": "网址",
+    "popover.title": "标题",
+    "popover.inline": "行内",
+    "popover.fence": "分隔符",
+    "popover.raw": "原文",
+    "popover.remove": "移除",
+    "popover.label": "标签",
+    "popover.definition": "定义",
+    "popover.goto": "跳转",
+    "popover.kind": "类型",
+    "popover.fold": "折叠",
+    "popover.foldNone": "无",
+    "popover.foldOpen": "展开",
+    "popover.foldCollapsed": "折叠",
+    "popover.body": "正文",
+    "popover.quote": "引用",
+    "popover.alt": "替代文本",
+    "popover.source": "来源",
+    "popover.lang": "语言",
+    "popover.formula": "公式",
+    "popover.code": "代码"
   };
 
   var COMMAND_ZH = {
@@ -1045,7 +1140,17 @@
       debugDisabledHint: "Debug mode is disabled (enable it in Preferences > General)",
       mathEnabledStatus: "Math enabled",
       draftResetStatus: "Local draft reset",
-      draftResetFailedStatus: "Reset failed: storage unavailable"
+      draftResetFailedStatus: "Reset failed: storage unavailable",
+      titleConfirm: "Confirm",
+      titleSaveChanges: "Unsaved changes",
+      titleResetWorkspace: "Reset local workspace",
+      titleResetDraft: "Reset local draft",
+      titleWordExport: "Word-compatible export",
+      titleLink: "Insert link",
+      titleImage: "Insert image",
+      titleGoToLine: "Go to line",
+      unsavedChangesTitle: "Unsaved file changes",
+      savedChangesTitle: "No unsaved file changes"
     },
     "zh-CN": {
       ok: "确定",
@@ -1093,9 +1198,97 @@
       debugDisabledHint: "调试模式未开启（可在偏好设置 → 通用中开启）",
       mathEnabledStatus: "公式已开启",
       draftResetStatus: "本地草稿已重置",
-      draftResetFailedStatus: "重置失败：存储不可用"
+      draftResetFailedStatus: "重置失败：存储不可用",
+      titleConfirm: "确认",
+      titleSaveChanges: "未保存的更改",
+      titleResetWorkspace: "重置本地工作区",
+      titleResetDraft: "重置本地草稿",
+      titleWordExport: "Word 兼容导出",
+      titleLink: "插入超链接",
+      titleImage: "插入图像",
+      titleGoToLine: "跳转到行",
+      unsavedChangesTitle: "未保存的文件更改",
+      savedChangesTitle: "没有未保存的更改"
     }
   };
+
+  var CONTEXT_I18N = {
+    en: {
+      cut: "Cut",
+      copy: "Copy",
+      paste: "Paste",
+      selectAll: "Select all",
+      turnInto: "Turn into",
+      table: "Table",
+      rowAbove: "Insert row above",
+      rowBelow: "Insert row below",
+      colLeft: "Insert column left",
+      colRight: "Insert column right",
+      alignLeft: "Align left",
+      alignCenter: "Align center",
+      alignRight: "Align right",
+      deleteRow: "Delete row",
+      deleteCol: "Delete column",
+      codeLanguage: "Code language…",
+      copyCode: "Copy code",
+      convertToText: "Convert to text",
+      insertBlockBelow: "Insert block below",
+      moveUp: "Move up",
+      moveDown: "Move down",
+      duplicate: "Duplicate",
+      deleteBlock: "Delete",
+      removeHeading: "Remove heading",
+      toggleList: "Toggle list",
+      removeQuote: "Remove quote",
+      headingN: "Convert to heading ",
+      paragraph: "Convert to paragraph",
+      quote: "Convert to quote",
+      bullet: "Convert to bullet list",
+      ordered: "Convert to ordered list",
+      codeblock: "Convert to code block",
+      callout: "Convert to callout"
+    },
+    "zh-CN": {
+      cut: "剪切",
+      copy: "复制",
+      paste: "粘贴",
+      selectAll: "全选",
+      turnInto: "转换为",
+      table: "表格",
+      rowAbove: "在上方插入行",
+      rowBelow: "在下方插入行",
+      colLeft: "在左侧插入列",
+      colRight: "在右侧插入列",
+      alignLeft: "左对齐",
+      alignCenter: "居中对齐",
+      alignRight: "右对齐",
+      deleteRow: "删除行",
+      deleteCol: "删除列",
+      codeLanguage: "代码语言…",
+      copyCode: "复制代码",
+      convertToText: "转为普通文本",
+      insertBlockBelow: "在下方插入块",
+      moveUp: "上移该块",
+      moveDown: "下移该块",
+      duplicate: "创建副本",
+      deleteBlock: "删除",
+      removeHeading: "取消标题",
+      toggleList: "切换列表",
+      removeQuote: "取消引用",
+      headingN: "标题 ",
+      paragraph: "段落",
+      quote: "引用",
+      bullet: "无序列表",
+      ordered: "有序列表",
+      codeblock: "代码块",
+      callout: "提示框"
+    }
+  };
+
+  function contextText(key) {
+    var lang = getUiLanguage();
+    return (CONTEXT_I18N[lang] && CONTEXT_I18N[lang][key]) || CONTEXT_I18N.en[key] || key;
+  }
 
   function getUiLanguage() {
     var setting = state.settings && state.settings.uiLang;
@@ -1162,6 +1355,26 @@
     buildMenuBar();
     if (shortcutsModal && !shortcutsModal.classList.contains("hidden")) renderShortcutsList();
     if (commandPalette && !commandPalette.classList.contains("hidden")) renderCommandList();
+    if (state.lastParse) {
+      renderOutline(state.lastParse.outline);
+      renderBlocks(state.lastParse.blocks);
+      renderMeta(state.lastParse.frontmatter);
+      renderReferences(state.lastParse);
+    }
+    if (state.recentDocuments) renderRecentDocuments();
+    if (typeof updateStats === "function" && input) updateStats();
+    if (typeof updateCursor === "function" && input) updateCursor();
+    if (matchStatus && searchInput) {
+      var matchPattern = createSearchPattern(searchInput.value);
+      if (matchPattern.error) matchStatus.textContent = matchPattern.error;
+      else if (state.matchIndex >= 0 && state.matches.length) {
+        matchStatus.textContent = (state.matchIndex + 1) + " / " + state.matches.length + (isZh ? " 个匹配" : " matches");
+      } else {
+        matchStatus.textContent = (state.matches ? state.matches.length : 0) + (isZh ? " 个匹配" : " matches");
+      }
+    }
+    if (typeof updateDirtyState === "function" && docTitle && saveState) updateDirtyState();
+    scheduleNativeShellSync();
   }
 
   function installWebViewCompatibility() {
@@ -1436,7 +1649,7 @@
   }
 
   function exportWord() {
-    return confirmDialog(uiDialogText("wordExportPrompt"), uiDialogText("exportCompatHtml")).then(function (accepted) {
+    return confirmDialog(uiDialogText("wordExportPrompt"), uiDialogText("exportCompatHtml"), uiDialogText("titleWordExport")).then(function (accepted) {
       if (!accepted) return;
       return preparePortableHtmlExport(false).then(function (html) {
         html = html.replace("<html ", "<html xmlns:w=\"urn:schemas-microsoft-com:office:word\" ");
@@ -2025,7 +2238,7 @@
       });
     }
     draftResetBtn.addEventListener("click", function () {
-      confirmDialog(uiDialogText("resetDraftPrompt"), uiDialogText("reset")).then(function (ok) {
+      confirmDialog(uiDialogText("resetDraftPrompt"), uiDialogText("reset"), uiDialogText("titleResetDraft")).then(function (ok) {
         if (!ok) return;
         try {
           localStorage.removeItem(STORAGE_KEY);
@@ -2170,6 +2383,11 @@
     document.addEventListener("keydown", handleModalKeydown, true);
     document.addEventListener("focusin", constrainModalFocus);
     window.addEventListener("beforeunload", handleBeforeUnload);
+    if (saveState && typeof MutationObserver === "function") {
+      new MutationObserver(function () {
+        scheduleNativeShellSync();
+      }).observe(saveState, { childList: true, characterData: true, subtree: true });
+    }
   }
 
   function handleGlobalKeydown(event) {
@@ -2742,6 +2960,8 @@
       var darkActive = theme === "night";
       themeBtn.classList.toggle("active", darkActive);
       themeBtn.setAttribute("aria-pressed", darkActive ? "true" : "false");
+      var themeIcon = themeBtn.querySelector(".mdl2");
+      if (themeIcon) themeIcon.textContent = darkActive ? "\uE706" : "\uE708";
     }
     if (state.settings) {
       app.style.setProperty("--editor-font-size", state.settings.fontSize + "px");
@@ -4008,7 +4228,7 @@
     app.setAttribute("data-dirty", state.dirty ? "true" : "false");
     docTitle.classList.toggle("is-dirty", state.dirty);
     saveState.classList.toggle("is-dirty", state.dirty);
-    saveState.setAttribute("title", state.dirty ? "Unsaved file changes" : "No unsaved file changes");
+    saveState.setAttribute("title", state.dirty ? uiDialogText("unsavedChangesTitle") : uiDialogText("savedChangesTitle"));
     syncWindowTitle();
   }
 
@@ -4051,12 +4271,114 @@
     });
   }
 
+  var NATIVE_THEME_FALLBACKS = {
+    "typora:github": {
+      panel: "#ffffff", panelAlt: "#fafafa", bg: "#ffffff", hover: "#f2f2f2",
+      ink: "#333333", muted: "#777777", line: "#e5e5e5", lineSoft: "#eeeeee",
+      accent: "#4183c4", accentInk: "#ffffff", gold: "#b08800"
+    },
+    "typora:night": {
+      panel: "#363b40", panelAlt: "#2e3338", bg: "#363b40", hover: "#43494f",
+      ink: "#c8ccd0", muted: "#8d949a", line: "#4a5055", lineSoft: "#43494f",
+      accent: "#4e9acf", accentInk: "#10231f", gold: "#c69026"
+    },
+    "typora:newsprint": {
+      panel: "#fdfcf9", panelAlt: "#ece9e2", bg: "#f3f2ee", hover: "#e3dfd5",
+      ink: "#1f0909", muted: "#6b5f52", line: "#d9d4c7", lineSoft: "#e2ddd2",
+      accent: "#7c5c31", accentInk: "#ffffff", gold: "#8a6d2f"
+    },
+    "typora:pixyll": {
+      panel: "#ffffff", panelAlt: "#f8f8f8", bg: "#ffffff", hover: "#efefef",
+      ink: "#333333", muted: "#8a8a8a", line: "#dddddd", lineSoft: "#ececec",
+      accent: "#4a90d9", accentInk: "#ffffff", gold: "#b07d2b"
+    },
+    "obsidian:github": {
+      panel: "#ffffff", panelAlt: "#f2f3f5", bg: "#ffffff", hover: "#ececee",
+      ink: "#222222", muted: "#5c5c5c", line: "#e3e3e3", lineSoft: "#e9e9ea",
+      accent: "#8b6cef", accentInk: "#ffffff", gold: "#b08800"
+    },
+    "obsidian:night": {
+      panel: "#1e1e1e", panelAlt: "#161616", bg: "#1e1e1e", hover: "#2a2a2a",
+      ink: "#dadada", muted: "#999999", line: "#2a2a2a", lineSoft: "#262626",
+      accent: "#8b6cef", accentInk: "#ffffff", gold: "#c69026"
+    },
+    "obsidian:newsprint": {
+      panel: "#fdfcf9", panelAlt: "#ece9e2", bg: "#f3f2ee", hover: "#e3dfd5",
+      ink: "#1f0909", muted: "#6b5f52", line: "#d9d4c7", lineSoft: "#e2ddd2",
+      accent: "#8b6cef", accentInk: "#ffffff", gold: "#8a6d2f"
+    },
+    "obsidian:pixyll": {
+      panel: "#ffffff", panelAlt: "#f8f8f8", bg: "#ffffff", hover: "#efefef",
+      ink: "#333333", muted: "#8a8a8a", line: "#dddddd", lineSoft: "#ececec",
+      accent: "#8b6cef", accentInk: "#ffffff", gold: "#b07d2b"
+    }
+  };
+
+  function normalizeHexColor(value, fallback) {
+    var text = String(value || "").trim();
+    if (!text) return fallback;
+    var shortHex = /^#([0-9a-f]{3})$/i.exec(text);
+    if (shortHex) {
+      var s = shortHex[1].toLowerCase();
+      return "#" + s.charAt(0) + s.charAt(0) + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2);
+    }
+    if (/^#[0-9a-f]{6}$/i.test(text)) return text.toLowerCase();
+    var rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(text);
+    if (rgb) {
+      var hexByte = function (num) {
+        var clamped = Math.max(0, Math.min(255, Number(num) || 0));
+        var str = clamped.toString(16);
+        return str.length < 2 ? "0" + str : str;
+      };
+      return "#" + hexByte(rgb[1]) + hexByte(rgb[2]) + hexByte(rgb[3]);
+    }
+    return fallback;
+  }
+
+  function readNativeThemePalette() {
+    var theme = effectiveTheme();
+    var uiStyle = state.uiStyle === "obsidian" ? "obsidian" : "typora";
+    var fallback = NATIVE_THEME_FALLBACKS[uiStyle + ":" + theme] || NATIVE_THEME_FALLBACKS["typora:github"];
+    var computed = null;
+    try {
+      if (typeof window.getComputedStyle === "function") {
+        computed = window.getComputedStyle(document.documentElement);
+      }
+    } catch (error) {
+      computed = null;
+    }
+    var readVar = function (cssName, key) {
+      var raw = computed && typeof computed.getPropertyValue === "function" ? computed.getPropertyValue(cssName) : "";
+      return normalizeHexColor(raw, fallback[key]);
+    };
+    return {
+      panel: readVar("--panel", "panel"),
+      panelAlt: readVar("--panel-alt", "panelAlt"),
+      bg: readVar("--bg", "bg"),
+      hover: readVar("--hover", "hover"),
+      ink: readVar("--ink", "ink"),
+      muted: readVar("--muted", "muted"),
+      line: readVar("--line", "line"),
+      lineSoft: readVar("--line-soft", "lineSoft"),
+      accent: readVar("--accent", "accent"),
+      accentInk: readVar("--accent-ink", "accentInk"),
+      gold: readVar("--gold", "gold"),
+    };
+  }
+
   function syncNativeTitleBarTheme() {
     if (!hasNativeBridge()) return;
     var theme = effectiveTheme();
-    if (state.lastNativeTitleBarTheme === theme) return;
-    state.lastNativeTitleBarTheme = theme;
-    callNativeBridge("setTitleBarTheme", { theme: theme }).catch(function () {
+    var uiStyle = state.uiStyle === "obsidian" ? "obsidian" : "typora";
+    var cacheKey = theme + ":" + uiStyle;
+    if (state.lastNativeTitleBarTheme === cacheKey) return;
+    state.lastNativeTitleBarTheme = cacheKey;
+    callNativeBridge("setTitleBarTheme", {
+      theme: theme,
+      dark: theme === "night",
+      uiStyle: uiStyle,
+      palette: readNativeThemePalette(),
+    }).catch(function () {
       state.lastNativeTitleBarTheme = "";
     });
   }
@@ -4080,6 +4402,7 @@
   // In-page dialogs replace window.confirm/prompt: the EdgeHTML WebView
   // suppresses native script dialogs, which silently broke 新建/打开/重置.
   var dialogModal = document.getElementById("dialogModal");
+  var dialogTitle = document.getElementById("dialogTitle");
   var dialogMessage = document.getElementById("dialogMessage");
   var dialogActions = document.getElementById("dialogActions");
   var dialogInputWrap = document.getElementById("dialogInputWrap");
@@ -4088,13 +4411,26 @@
   var dialogPrimaryValue = true;
   var dialogCancelValue = null;
 
-  function showDialog(options) {
+  function showWebDialog(options) {
     return new Promise(function (resolve) {
       if (dialogResolve) dialogResolve(null);
       dialogResolve = resolve;
       var buttons = options.buttons || [{ label: uiDialogText("ok"), value: true }];
       dialogPrimaryValue = buttons[0].value;
       dialogCancelValue = buttons[buttons.length - 1].value;
+      if (dialogTitle) {
+        if (options.title) {
+          dialogTitle.textContent = options.title;
+          dialogTitle.classList.remove("hidden");
+          dialogModal.setAttribute("aria-labelledby", "dialogTitle");
+          dialogModal.removeAttribute("aria-label");
+        } else {
+          dialogTitle.textContent = "";
+          dialogTitle.classList.add("hidden");
+          dialogModal.removeAttribute("aria-labelledby");
+          dialogModal.setAttribute("aria-label", "Dialog");
+        }
+      }
       dialogMessage.textContent = options.message || "";
       dialogActions.innerHTML = "";
       buttons.forEach(function (button) {
@@ -4119,6 +4455,71 @@
     });
   }
 
+  function showDialog(options) {
+    options = options || {};
+    var buttons = options.buttons || [{ label: uiDialogText("ok"), value: true }];
+    var cancelValue = buttons[buttons.length - 1].value;
+    if (nativeShell.enabled && hasNativeBridge()) {
+      flushEditorInput();
+      captureNativeShellSelection();
+      var snap = {
+        epoch: state.documentEpoch,
+        mode: state.mode,
+        selection: nativeShell.selection,
+        active: document.activeElement,
+      };
+      nativeShell.dialogDepth += 1;
+      scheduleNativeShellSync();
+      return callNativeBridge("showNativeDialog", {
+        title: options.title || PRODUCT_NAME,
+        message: options.message || "",
+        input: Boolean(options.input),
+        inputValue: options.inputValue || "",
+        inputLabel: options.inputLabel || options.message || "",
+        dark: effectiveTheme() === "night",
+        language: getUiLanguage(),
+        palette: readNativeThemePalette(),
+        buttons: buttons.map(function (button, index) {
+          return { index: index, label: button.label, primary: Boolean(button.primary) };
+        }),
+      }).then(function (result) {
+        nativeShell.dialogDepth = Math.max(0, nativeShell.dialogDepth - 1);
+        scheduleNativeShellSync();
+        if (!result || result.fallback === true) return showWebDialog(options);
+        if (!modalFrames.length && !nativeShell.dialogDepth && snap.epoch === state.documentEpoch && snap.mode === state.mode) {
+          if (state.mode === "write") {
+            preview.focus();
+            if (snap.selection && snap.selection.visual) {
+              window.EditorCore.selection.restore(preview, snap.selection.visual, true);
+            }
+          } else if (state.mode === "source") {
+            input.focus();
+            if (snap.selection) {
+              input.setSelectionRange(snap.selection.start, snap.selection.end, snap.selection.direction);
+            }
+          }
+        } else if (modalFrames.length && !nativeShell.dialogDepth) {
+          var topModal = modalFrames[modalFrames.length - 1].modal;
+          var restoreTarget = snap.active && topModal.contains(snap.active)
+            ? snap.active
+            : (modalFocusables(topModal)[0] || topModal);
+          if (restoreTarget && typeof restoreTarget.focus === "function") restoreTarget.focus();
+        }
+        if (result.canceled) return cancelValue;
+        if (typeof result.buttonIndex === "number" && result.buttonIndex >= 0 && result.buttonIndex < buttons.length) {
+          if (options.input) dialogInput.value = typeof result.inputValue === "string" ? result.inputValue : "";
+          return buttons[result.buttonIndex].value;
+        }
+        return cancelValue;
+      }).catch(function () {
+        nativeShell.dialogDepth = Math.max(0, nativeShell.dialogDepth - 1);
+        scheduleNativeShellSync();
+        return showWebDialog(options);
+      });
+    }
+    return showWebDialog(options);
+  }
+
   function finishDialog(value) {
     var resolve = dialogResolve;
     dialogResolve = null;
@@ -4126,8 +4527,9 @@
     if (resolve) resolve(value);
   }
 
-  function showPromptDialog(message, defaultValue) {
+  function showPromptDialog(message, defaultValue, title) {
     return showDialog({
+      title: title || "",
       message: message,
       input: true,
       inputValue: defaultValue,
@@ -4140,8 +4542,9 @@
     });
   }
 
-  function confirmDialog(message, okLabel) {
+  function confirmDialog(message, okLabel, title) {
     return showDialog({
+      title: title || uiDialogText("titleConfirm"),
       message: message,
       buttons: [
         { label: okLabel || uiDialogText("ok"), value: true, primary: true },
@@ -4157,6 +4560,7 @@
     var epoch = state.documentEpoch;
     var signature = documentSignature();
     return showDialog({
+      title: uiDialogText("titleSaveChanges"),
       message: uiDialogText("discardPrompt"),
       buttons: [
         { label: uiDialogText("save"), value: "save", primary: true },
@@ -4347,7 +4751,7 @@
     return true;
     };
     if (options.skipConfirm) return perform();
-    return confirmDialog(uiDialogText("resetWorkspacePrompt"), uiDialogText("reset")).then(function (ok) {
+    return confirmDialog(uiDialogText("resetWorkspacePrompt"), uiDialogText("reset"), uiDialogText("titleResetWorkspace")).then(function (ok) {
       return ok ? perform() : false;
     });
   }
@@ -6507,8 +6911,9 @@
   }
 
   function renderOutline(items) {
+    var isZh = getUiLanguage() === "zh-CN";
     if (!items.length) {
-      outlinePanel.innerHTML = "<div class=\"outline-empty\">No headings</div>";
+      outlinePanel.innerHTML = "<div class=\"outline-empty\">" + (isZh ? "暂无标题" : "No headings") + "</div>";
       return;
     }
     outlinePanel.innerHTML = items.map(function (item) {
@@ -6526,8 +6931,9 @@
   }
 
   function renderBlocks(blocks) {
+    var isZh = getUiLanguage() === "zh-CN";
     if (!blocks.length) {
-      blocksPanel.innerHTML = "<div class=\"block-empty\">No blocks</div>";
+      blocksPanel.innerHTML = "<div class=\"block-empty\">" + (isZh ? "暂无块" : "No blocks") + "</div>";
       return;
     }
     blocksPanel.innerHTML = blocks.map(function (block) {
@@ -6543,8 +6949,9 @@
   }
 
   function renderMeta(frontmatter) {
+    var isZh = getUiLanguage() === "zh-CN";
     if (!frontmatter || !Object.keys(frontmatter.entries).length) {
-      metaPanel.innerHTML = "<div class=\"muted-line\">No frontmatter</div>";
+      metaPanel.innerHTML = "<div class=\"muted-line\">" + (isZh ? "暂无 Frontmatter" : "No frontmatter") + "</div>";
       return;
     }
     metaPanel.innerHTML = Object.keys(frontmatter.entries).map(function (key) {
@@ -6554,6 +6961,7 @@
   }
 
   function renderReferences(parsed) {
+    var isZh = getUiLanguage() === "zh-CN";
     parsed = parsed || {};
     var referenceDefinitions = parsed.referenceDefinitions || [];
     var footnotes = parsed.footnotes || {};
@@ -6575,7 +6983,7 @@
       });
     });
     if (!rows.length) {
-      referencePanel.innerHTML = "<div class=\"muted-line\">No references</div>";
+      referencePanel.innerHTML = "<div class=\"muted-line\">" + (isZh ? "暂无引用" : "No references") + "</div>";
       return;
     }
     referencePanel.innerHTML = rows.map(function (row) {
@@ -6624,18 +7032,22 @@
 
   function renderRecentDocuments() {
     if (!recentPanel) return;
+    var isZh = getUiLanguage() === "zh-CN";
     if (recentClearBtn) recentClearBtn.disabled = !state.recentDocuments.length;
     if (!state.recentDocuments.length) {
-      recentPanel.innerHTML = "<div class=\"muted-line\">No recent files</div>";
+      recentPanel.innerHTML = "<div class=\"muted-line\">" + (isZh ? "暂无最近文件" : "No recent files") + "</div>";
       return;
     }
+    var removeLabelPrefix = isZh ? "从最近文件中移除 " : "Remove ";
+    var removeLabelSuffix = isZh ? "" : " from recent files";
+    var removeTitle = isZh ? "从最近文件中移除" : "Remove from recent files";
     recentPanel.innerHTML = state.recentDocuments.map(function (item, index) {
       return "<div class=\"recent-row\">" +
         "<button class=\"recent-open\" type=\"button\" data-recent-index=\"" + index + "\">" +
         "<span class=\"recent-name\">" + escapeHtml(item.fileName) + "</span>" +
         "<span class=\"recent-time\">" + escapeHtml(formatRecentTime(item.openedAt)) + "</span>" +
         "</button>" +
-        "<button class=\"recent-remove\" type=\"button\" data-recent-remove=\"" + index + "\" title=\"Remove from recent files\" aria-label=\"Remove " + escapeAttr(item.fileName) + " from recent files\">x</button>" +
+        "<button class=\"recent-remove\" type=\"button\" data-recent-remove=\"" + index + "\" title=\"" + escapeAttr(removeTitle) + "\" aria-label=\"" + escapeAttr(removeLabelPrefix + item.fileName + removeLabelSuffix) + "\">x</button>" +
         "</div>";
     }).join("");
     recentPanel.querySelectorAll("[data-recent-index]").forEach(function (button) {
@@ -6745,9 +7157,11 @@
 
   function updateStats() {
     var stats = countDocumentStats(input.value);
-    wordCount.textContent = stats.words + " words";
-    charCount.textContent = stats.characters + " chars";
-    readTime.textContent = stats.readMinutes + " min";
+    var isZh = getUiLanguage() === "zh-CN";
+    wordCount.textContent = stats.words + (isZh ? " 字" : " words");
+    charCount.textContent = stats.characters + (isZh ? " 字符" : " chars");
+    readTime.textContent = stats.readMinutes + (isZh ? " 分钟" : " min");
+    scheduleNativeShellSync();
   }
 
   function countDocumentStats(markdown) {
@@ -6765,59 +7179,77 @@
     };
   }
 
+  function formatSelectionCursor(stats) {
+    if (getUiLanguage() === "zh-CN") {
+      return "已选 " + stats.words + " 字，" + stats.characters + " 字符";
+    }
+    return "Sel " + stats.words + " words, " + stats.characters + " chars";
+  }
+
+  function formatLineColumnCursor(lineNum, colNum) {
+    if (getUiLanguage() === "zh-CN") {
+      return lineNum == null ? ("第 " + colNum + " 列") : ("第 " + lineNum + " 行，第 " + colNum + " 列");
+    }
+    return lineNum == null ? ("Col " + colNum) : ("Ln " + lineNum + ", Col " + colNum);
+  }
+
   function updateCursor(preferSource) {
-    if (!preferSource && (state.mode === "write" || state.mode === "read") && document.activeElement !== input) {
-      var selection = window.getSelection();
-      if (selection && selection.rangeCount) {
-        var range = selection.getRangeAt(0);
-        if (preview.contains(range.commonAncestorContainer) || preview.contains(range.startContainer)) {
-          if (!selection.isCollapsed) {
-            var visStats = countDocumentStats(selection.toString());
-            cursorState.textContent = "Sel " + visStats.words + " words, " + visStats.characters + " chars";
-            return;
-          }
-          var startEl = range.startContainer.nodeType === Node.ELEMENT_NODE
-            ? range.startContainer
-            : range.startContainer.parentElement;
-          var block = startEl && startEl.closest ? startEl.closest("[data-md-line]") : null;
-          if (block && preview.contains(block)) {
-            var lineIdx = Number(block.getAttribute("data-md-line") || 0);
-            var colNum = caretTextOffsetIn(block) + 1;
-            cursorState.textContent = "Ln " + (lineIdx + 1) + ", Col " + colNum;
-            markSourceLine(lineIdx);
-            return;
-          }
-          // Newly inserted paragraphs have no source line until they contain
-          // Markdown. Keep their visible activity independent of source maps.
-          var visualBlock = getVisualBlockFromSelection();
-          if (visualBlock) {
-            preview.querySelectorAll(".is-source-active").forEach(function (node) { node.classList.remove("is-source-active"); });
-            visualBlock.classList.add("is-source-active");
-            cursorState.textContent = "Col " + (caretTextOffsetIn(visualBlock) + 1);
-            return;
+    try {
+      if (!preferSource && (state.mode === "write" || state.mode === "read") && document.activeElement !== input) {
+        var selection = window.getSelection();
+        if (selection && selection.rangeCount) {
+          var range = selection.getRangeAt(0);
+          if (preview.contains(range.commonAncestorContainer) || preview.contains(range.startContainer)) {
+            if (!selection.isCollapsed) {
+              var visStats = countDocumentStats(selection.toString());
+              cursorState.textContent = formatSelectionCursor(visStats);
+              return;
+            }
+            var startEl = range.startContainer.nodeType === Node.ELEMENT_NODE
+              ? range.startContainer
+              : range.startContainer.parentElement;
+            var block = startEl && startEl.closest ? startEl.closest("[data-md-line]") : null;
+            if (block && preview.contains(block)) {
+              var lineIdx = Number(block.getAttribute("data-md-line") || 0);
+              var colNum = caretTextOffsetIn(block) + 1;
+              cursorState.textContent = formatLineColumnCursor(lineIdx + 1, colNum);
+              markSourceLine(lineIdx);
+              return;
+            }
+            // Newly inserted paragraphs have no source line until they contain
+            // Markdown. Keep their visible activity independent of source maps.
+            var visualBlock = getVisualBlockFromSelection();
+            if (visualBlock) {
+              preview.querySelectorAll(".is-source-active").forEach(function (node) { node.classList.remove("is-source-active"); });
+              visualBlock.classList.add("is-source-active");
+              cursorState.textContent = formatLineColumnCursor(null, caretTextOffsetIn(visualBlock) + 1);
+              return;
+            }
           }
         }
+        if (!input.selectionStart && input.selectionEnd === input.selectionStart) {
+          cursorState.textContent = formatLineColumnCursor(1, 1);
+          return;
+        }
       }
-      if (!input.selectionStart && input.selectionEnd === input.selectionStart) {
-        cursorState.textContent = "Ln 1, Col 1";
+      var start = input.selectionStart;
+      var end = input.selectionEnd;
+      var before = input.value.slice(0, start);
+      var lines = before.split("\n");
+      if (end > start) {
+        var selectedStats = countDocumentStats(input.value.slice(start, end));
+        cursorState.textContent = formatSelectionCursor(selectedStats);
+        if (state.mode !== "write" && sourceRefreshTimer === null) {
+          markSourceLine(lines.length - 1);
+        }
         return;
       }
-    }
-    var start = input.selectionStart;
-    var end = input.selectionEnd;
-    var before = input.value.slice(0, start);
-    var lines = before.split("\n");
-    if (end > start) {
-      var selectedStats = countDocumentStats(input.value.slice(start, end));
-      cursorState.textContent = "Sel " + selectedStats.words + " words, " + selectedStats.characters + " chars";
+      cursorState.textContent = formatLineColumnCursor(lines.length, lines[lines.length - 1].length);
       if (state.mode !== "write" && sourceRefreshTimer === null) {
         markSourceLine(lines.length - 1);
       }
-      return;
-    }
-    cursorState.textContent = "Ln " + lines.length + ", Col " + lines[lines.length - 1].length;
-    if (state.mode !== "write" && sourceRefreshTimer === null) {
-      markSourceLine(lines.length - 1);
+    } finally {
+      scheduleNativeShellSync();
     }
   }
 
@@ -6916,7 +7348,7 @@
       wrapVisualSelection("mark");
     } else if (action === "link") {
       var capturedLinkRange = state.visualSelectionRange ? state.visualSelectionRange.cloneRange() : null;
-      showPromptDialog(uiDialogText("linkPrompt"), "https://").then(function (href) {
+      showPromptDialog(uiDialogText("linkPrompt"), "https://", uiDialogText("titleLink")).then(function (href) {
         if (!href) return;
         preview.focus();
         if (capturedLinkRange && preview.contains(capturedLinkRange.commonAncestorContainer)) {
@@ -7268,7 +7700,7 @@
     if (id === "link") {
       var capturedRange = ensureVisualSelectionRange();
       var savedRange = capturedRange ? capturedRange.cloneRange() : null;
-      showPromptDialog(uiDialogText("linkPrompt"), "https://").then(function (url) {
+      showPromptDialog(uiDialogText("linkPrompt"), "https://", uiDialogText("titleLink")).then(function (url) {
         if (!url) return true;
         preview.focus();
         var selection = window.getSelection();
@@ -7316,9 +7748,9 @@
     }
     if (id === "image") {
       var imageAnchor = state.visualBlock || getVisualBlockFromSelection();
-      showPromptDialog(uiDialogText("imageAltPrompt"), "image").then(function (alt) {
+      showPromptDialog(uiDialogText("imageAltPrompt"), "image", uiDialogText("titleImage")).then(function (alt) {
         if (!alt) return true;
-        showPromptDialog(uiDialogText("imageUrlPrompt"), "https://").then(function (url) {
+        showPromptDialog(uiDialogText("imageUrlPrompt"), "https://", uiDialogText("titleImage")).then(function (url) {
           if (!url) return true;
           insertVisualBlockNode(markdownFragmentToVisual(createMarkdownImage(alt, url)), imageAnchor, "visual-image");
           return true;
@@ -7371,7 +7803,7 @@
     var start = input.selectionStart;
     var end = input.selectionEnd;
     var selected = normalizeMarkdownInlineText(input.value.slice(start, end) || "link") || "link";
-    showPromptDialog(uiDialogText("linkPrompt"), "https://").then(function (url) {
+    showPromptDialog(uiDialogText("linkPrompt"), "https://", uiDialogText("titleLink")).then(function (url) {
       if (!url) return;
       var value = createMarkdownLink(selected, url);
       setInputValue(input.value.slice(0, start) + value + input.value.slice(end), start + 1, start + 1 + selected.length);
@@ -7406,9 +7838,9 @@
   }
 
   function insertImage() {
-    showPromptDialog(uiDialogText("imageAltPrompt"), "image").then(function (alt) {
+    showPromptDialog(uiDialogText("imageAltPrompt"), "image", uiDialogText("titleImage")).then(function (alt) {
       if (!alt) return;
-      showPromptDialog(uiDialogText("imageUrlPrompt"), "https://").then(function (url) {
+      showPromptDialog(uiDialogText("imageUrlPrompt"), "https://", uiDialogText("titleImage")).then(function (url) {
         if (!url) return;
         insertBlock(createMarkdownImage(alt, url));
       });
@@ -7848,7 +8280,7 @@
       return jump(window.__MarkdownStudioGoToLinePrompt(currentLine, lineCount));
     }
     var suffix = getUiLanguage() === "zh-CN" ? "\uff09" : ")";
-    showPromptDialog(uiDialogText("goToLinePrompt") + lineCount + suffix, String(currentLine)).then(function (value) {
+    showPromptDialog(uiDialogText("goToLinePrompt") + lineCount + suffix, String(currentLine), uiDialogText("titleGoToLine")).then(function (value) {
       jump(value);
     });
     return true;
@@ -12342,7 +12774,8 @@
     var pattern = createSearchPattern(query);
     state.matches = findSearchMatches(input.value, query, pattern);
     state.matchIndex = -1;
-    matchStatus.textContent = pattern.error ? pattern.error : state.matches.length + " matches";
+    var isZh = getUiLanguage() === "zh-CN";
+    matchStatus.textContent = pattern.error ? pattern.error : state.matches.length + (isZh ? " 个匹配" : " matches");
     highlightPreview(pattern);
     if (allowJump !== false && state.matches.length) jumpMatch(1);
   }
@@ -12426,7 +12859,8 @@
     var match = state.matches[state.matchIndex];
     input.focus();
     input.setSelectionRange(match.start, match.end);
-    matchStatus.textContent = (state.matchIndex + 1) + " / " + state.matches.length + " matches";
+    var isZh = getUiLanguage() === "zh-CN";
+    matchStatus.textContent = (state.matchIndex + 1) + " / " + state.matches.length + (isZh ? " 个匹配" : " matches");
   }
 
   function replaceActiveMatch() {
@@ -13436,7 +13870,7 @@
   function describeMenuEntry(entry) {
     if (!entry) return { separator: true };
     var command = entry.command && commandById(entry.command);
-    var enabled = !modalFrames.length;
+    var enabled = !modalFrames.length && !nativeShell.dialogDepth;
     if (entry.command === "undo") enabled = enabled && Boolean(state.historyIndex > 0 || state.historyPending);
     if (entry.command === "redo") enabled = enabled && state.historyIndex >= 0 && state.historyIndex < state.history.length - 1;
     if (state.mode === "read" && READ_MODE_BLOCKED_COMMANDS[entry.command]) enabled = false;
@@ -13447,13 +13881,28 @@
     else if (entry.panels) item.checked = Boolean(state.settings && state.settings.showPanels);
     else if (entry.command === "focus") item.checked = Boolean(state.focus);
     else if (entry.command === "typewriter") item.checked = Boolean(state.settings && state.settings.typewriter);
+    else if (entry.command === "toggleTheme") item.checked = effectiveTheme() === "night";
     return item;
   }
 
   function buildNativeShellState() {
+    var shellEnabled = !modalFrames.length && !nativeShell.dialogDepth;
+    var goToLineCommand = commandById("goToLine");
+    var goToLineShortcut = commandShortcutText(goToLineCommand);
+    var findCommand = commandById("find");
+    var findShortcut = commandShortcutText(findCommand);
+    var settingsCommand = commandById("settings");
+    var settingsShortcut = commandShortcutText(settingsCommand);
+    var ribbonFilesEl = document.getElementById("ribbonFilesBtn");
+    var ribbonSearchEl = document.getElementById("ribbonSearchBtn");
+    var ribbonSettingsEl = document.getElementById("ribbonSettingsBtn");
+    var modeSwitchEl = document.querySelector(".statusbar .mode-switch");
     return {
-      version: 1, enabled: !modalFrames.length, language: getUiLanguage(),
+      version: 1, enabled: shellEnabled, language: getUiLanguage(),
       dark: effectiveTheme() === "night", title: docTitle.value,
+      dirty: Boolean(state.dirty),
+      dirtyLabel: uiDialogText("unsavedChangesTitle"),
+      palette: readNativeThemePalette(),
       titleLabel: docTitle.getAttribute("aria-label"), menuLabel: menubarRoot.getAttribute("aria-label"),
       shortcuts: commands.filter(function (command) {
         return /^(File|View|Themes|Help)$/.test(command.group) || /^(find|replace|goToLine)$/.test(command.id);
@@ -13465,7 +13914,57 @@
         var item = describeMenuEntry({ command: id });
         item.icon = document.getElementById(["paletteBtn", "focusBtn", "themeBtn"][index]).querySelector(".mdl2").textContent;
         return item;
-      })
+      }),
+      status: {
+        visible: Boolean(state.settings && state.settings.showStatus && !state.focus),
+        showWordCount: !(state.settings && state.settings.alwaysWordCount === false),
+        dirty: Boolean(state.dirty),
+        mode: state.mode,
+        modeLabel: modeSwitchEl ? (modeSwitchEl.getAttribute("aria-label") || "View mode") : "View mode",
+        modes: ["write", "source", "read"].map(function (modeName) {
+          var modeBtn = document.querySelector('.statusbar button[data-mode="' + modeName + '"]');
+          return {
+            id: "mode:" + modeName,
+            mode: modeName,
+            label: modeBtn ? modeBtn.textContent : modeName,
+            tooltip: modeBtn ? (modeBtn.getAttribute("title") || modeName) : modeName,
+            checked: state.mode === modeName,
+            enabled: shellEnabled,
+          };
+        }),
+        actions: [
+          {
+            id: "panels",
+            icon: ribbonFilesEl ? ribbonFilesEl.querySelector(".mdl2").textContent : "\uE8FD",
+            label: ribbonFilesEl ? (ribbonFilesEl.getAttribute("aria-label") || "Toggle side panels") : "Toggle side panels",
+            tooltip: ribbonFilesEl ? (ribbonFilesEl.getAttribute("title") || "Toggle side panels") : "Toggle side panels",
+            checked: Boolean(state.settings && state.settings.showPanels),
+            enabled: shellEnabled,
+          },
+          {
+            id: "command:find",
+            icon: ribbonSearchEl ? ribbonSearchEl.querySelector(".mdl2").textContent : "\uE721",
+            label: ribbonSearchEl ? (ribbonSearchEl.getAttribute("aria-label") || "Search") : "Search",
+            tooltip: commandLabel(findCommand) + (findShortcut ? " (" + findShortcut + ")" : ""),
+            enabled: shellEnabled,
+          },
+          {
+            id: "command:settings",
+            icon: ribbonSettingsEl ? ribbonSettingsEl.querySelector(".mdl2").textContent : "\uE713",
+            label: ribbonSettingsEl ? (ribbonSettingsEl.getAttribute("aria-label") || "Preferences") : "Preferences",
+            tooltip: commandLabel(settingsCommand) + (settingsShortcut ? " (" + settingsShortcut + ")" : ""),
+            enabled: shellEnabled,
+          },
+        ],
+        wordCount: wordCount.textContent,
+        charCount: charCount.textContent,
+        readTime: readTime.textContent,
+        cursorState: cursorState.textContent,
+        cursorTooltip: commandLabel(goToLineCommand) + (goToLineShortcut ? " (" + goToLineShortcut + ")" : ""),
+        cursorEnabled: Boolean(shellEnabled && state.mode !== "read"),
+        saveState: saveState.textContent,
+        saveTooltip: saveState.getAttribute("title") || "",
+      },
     };
   }
 
@@ -13484,7 +13983,7 @@
   }
 
   function captureNativeShellSelection() {
-    if (!nativeShell.enabled || modalFrames.length || state.rendering || state.sourceSwapping) return;
+    if (!nativeShell.enabled || modalFrames.length || nativeShell.dialogDepth || state.rendering || state.sourceSwapping) return;
     var visual = state.mode === "write" && window.EditorCore.selection.capture(preview);
     if (state.mode === "write" && !visual) return;
     nativeShell.selection = {
@@ -13494,7 +13993,7 @@
   }
 
   function executeNativeMenuItem(id) {
-    if (!nativeShell.enabled || modalFrames.length) return "false";
+    if (!nativeShell.enabled || modalFrames.length || nativeShell.dialogDepth) return "false";
     var entry = null;
     MENUBAR_DEFINITIONS.some(function (definition) {
       return definition.entries.some(function (candidate) {
@@ -13507,8 +14006,13 @@
     var saved = nativeShell.menuSelection || nativeShell.selection;
     nativeShell.menuSelection = null;
     if (saved && saved.epoch === state.documentEpoch && saved.mode === state.mode) {
-      if (state.mode === "write" && saved.visual) window.EditorCore.selection.restore(preview, saved.visual, true);
-      else if (state.mode === "source") { input.focus(); input.setSelectionRange(saved.start, saved.end, saved.direction); }
+      if (state.mode === "write" && saved.visual) {
+        preview.focus();
+        window.EditorCore.selection.restore(preview, saved.visual, true);
+      } else if (state.mode === "source") {
+        input.focus();
+        input.setSelectionRange(saved.start, saved.end, saved.direction);
+      }
     }
     if (entry.command) dispatchCommand(entry.command);
     else if (entry.mode) setMode(entry.mode);
@@ -13768,6 +14272,32 @@
       contextMenuEl.addEventListener("mousedown", function (event) {
         event.preventDefault();
       });
+      contextMenuEl.addEventListener("keydown", function (event) {
+        if (contextMenuEl.classList.contains("hidden")) return;
+        var items = Array.prototype.slice.call(contextMenuEl.querySelectorAll("button.menu-item:not(:disabled)"));
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          hideContextMenu();
+          (state.mode === "source" ? input : preview).focus();
+          return;
+        }
+        if (!items.length) return;
+        var currentIndex = items.indexOf(document.activeElement);
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          items[currentIndex < 0 ? 0 : (currentIndex + 1) % items.length].focus();
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          items[currentIndex <= 0 ? items.length - 1 : currentIndex - 1].focus();
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          items[0].focus();
+        } else if (event.key === "End") {
+          event.preventDefault();
+          items[items.length - 1].focus();
+        }
+      });
       document.addEventListener("click", function (event) {
         if (contextMenuEl && !contextMenuEl.contains(event.target)) hideContextMenu();
       });
@@ -13783,11 +14313,15 @@
     if (contextMenuEl) contextMenuEl.classList.add("hidden");
   }
 
-  function contextMenuItem(labelText, shortcutText, onClick) {
+  function contextMenuItem(labelText, shortcutText, onClick, disabled) {
     var item = document.createElement("button");
     item.type = "button";
     item.className = "menu-item";
     item.setAttribute("role", "menuitem");
+    if (disabled) {
+      item.disabled = true;
+      item.setAttribute("aria-disabled", "true");
+    }
     var label = document.createElement("span");
     label.className = "menu-item-label";
     label.textContent = labelText;
@@ -13797,6 +14331,7 @@
     item.appendChild(label);
     item.appendChild(shortcut);
     item.addEventListener("click", function () {
+      if (item.disabled) return;
       hideContextMenu();
       closeMenuBarMenus();
       onClick();
@@ -13810,27 +14345,217 @@
     return separator;
   }
 
-  function openContextMenuAt(x, y, items) {
+  function normalizeContextMenuItems(items) {
+    var result = [];
+    (items || []).forEach(function (entry) {
+      if (!entry) {
+        if (result.length && result[result.length - 1] !== null) result.push(null);
+        return;
+      }
+      if (Array.isArray(entry.children)) {
+        var children = normalizeContextMenuItems(entry.children);
+        if (!children.length) return;
+        result.push({ label: entry.label, enabled: entry.enabled !== false, children: children });
+        return;
+      }
+      result.push({
+        label: entry.label || "",
+        shortcut: entry.shortcut || "",
+        enabled: entry.enabled !== false,
+        action: entry.action,
+      });
+    });
+    while (result.length && result[0] === null) result.shift();
+    while (result.length && result[result.length - 1] === null) result.pop();
+    return result;
+  }
+
+  function commandContextItem(commandId, overrideAction) {
+    var cmd = commandById(commandId);
+    if (!cmd) return null;
+    var blocked = state.mode === "read" && Boolean(READ_MODE_BLOCKED_COMMANDS[commandId]);
+    return {
+      label: commandLabel(cmd),
+      shortcut: commandShortcutText(cmd),
+      enabled: !blocked,
+      action: overrideAction || function () { dispatchCommand(commandId); },
+    };
+  }
+
+  function openWebContextMenuAt(x, y, items) {
     var menu = ensureContextMenu();
     menu.innerHTML = "";
-    items.forEach(function (item) {
-      menu.appendChild(item || contextMenuSeparator());
+    items.forEach(function (entry) {
+      if (!entry) {
+        menu.appendChild(contextMenuSeparator());
+        return;
+      }
+      if (Array.isArray(entry.children)) {
+        var group = document.createElement("div");
+        group.className = "context-menu-group";
+        var sublabel = document.createElement("div");
+        sublabel.className = "context-menu-sublabel";
+        sublabel.textContent = entry.label;
+        group.appendChild(sublabel);
+        entry.children.forEach(function (child) {
+          if (!child) group.appendChild(contextMenuSeparator());
+          else group.appendChild(contextMenuItem(child.label, child.shortcut, child.action, child.enabled === false));
+        });
+        menu.appendChild(group);
+        return;
+      }
+      menu.appendChild(contextMenuItem(entry.label, entry.shortcut, entry.action, entry.enabled === false));
     });
     menu.classList.remove("hidden");
-    var pointX = Number(x) || 8;
-    var pointY = Number(y) || 8;
-    var width = menu.offsetWidth || 220;
+    var scale = clampNumber(state.settings && state.settings.zoom, 50, 300, 100) / 100;
+    var inset = 8;
+    var pointX = (Number(x) || inset) / scale;
+    var pointY = (Number(y) || inset) / scale;
+    var viewportW = window.innerWidth / scale;
+    var viewportH = window.innerHeight / scale;
+    menu.style.maxWidth = Math.max(160, viewportW - 2 * inset) + "px";
+    menu.style.maxHeight = Math.max(120, viewportH - 2 * inset) + "px";
+    var width = menu.offsetWidth || 250;
     var height = menu.offsetHeight || 200;
-    var left = Math.min(pointX, window.innerWidth - width - 8);
-    var top = Math.min(pointY, window.innerHeight - height - 8);
-    menu.style.left = Math.max(8, left) + "px";
-    menu.style.top = Math.max(8, top) + "px";
+    var left = Math.min(pointX, viewportW - width - inset);
+    var top = Math.min(pointY, viewportH - height - inset);
+    menu.style.left = Math.max(inset, left) + "px";
+    menu.style.top = Math.max(inset, top) + "px";
+    var firstItem = menu.querySelector("button.menu-item:not(:disabled)");
+    if (firstItem) firstItem.focus();
+  }
+
+  function clearNativeContextMenu() {
+    nativeShell.contextActions = {};
+    nativeShell.contextEpoch = -1;
+    nativeShell.menuSelection = null;
+    return "true";
+  }
+
+  function executeNativeContextMenuItem(id) {
+    if (!nativeShell.enabled || modalFrames.length || nativeShell.dialogDepth) return "false";
+    if (nativeShell.contextEpoch !== state.documentEpoch) {
+      clearNativeContextMenu();
+      return "false";
+    }
+    var fn = nativeShell.contextActions && nativeShell.contextActions[id];
+    if (typeof fn !== "function") {
+      clearNativeContextMenu();
+      return "false";
+    }
+    var saved = nativeShell.menuSelection || nativeShell.selection;
+    clearNativeContextMenu();
+    if (saved && saved.epoch === state.documentEpoch && saved.mode === state.mode) {
+      if (state.mode === "write" && saved.visual) {
+        preview.focus();
+        window.EditorCore.selection.restore(preview, saved.visual, true);
+      } else if (state.mode === "source") {
+        input.focus();
+        input.setSelectionRange(saved.start, saved.end, saved.direction);
+      }
+    }
+    fn();
+    scheduleNativeShellSync();
+    return "true";
+  }
+
+  function openContextMenuAt(x, y, items) {
+    var normalized = normalizeContextMenuItems(items);
+    if (!normalized.length) return;
+    if (nativeShell.enabled && hasNativeBridge()) {
+      flushEditorInput();
+      captureNativeShellSelection();
+      nativeShell.menuSelection = nativeShell.selection;
+      var actions = {};
+      var nextIndex = 0;
+      var serialize = function (list) {
+        return list.map(function (entry) {
+          if (!entry) return { separator: true };
+          if (Array.isArray(entry.children)) {
+            return {
+              label: entry.label,
+              enabled: entry.enabled !== false,
+              items: serialize(entry.children),
+            };
+          }
+          var id = "ctx-" + nextIndex;
+          nextIndex += 1;
+          if (typeof entry.action === "function") actions[id] = entry.action;
+          return {
+            id: id,
+            label: entry.label,
+            shortcut: entry.shortcut || "",
+            enabled: entry.enabled !== false,
+          };
+        });
+      };
+      nativeShell.contextActions = actions;
+      nativeShell.contextEpoch = state.documentEpoch;
+      var payload = {
+        x: Number(x) || 0,
+        y: Number(y) || 0,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        dark: effectiveTheme() === "night",
+        language: getUiLanguage(),
+        items: serialize(normalized),
+      };
+      callNativeBridge("showNativeContextMenu", payload).then(function (result) {
+        if (!result || result.shown !== true) {
+          clearNativeContextMenu();
+          openWebContextMenuAt(x, y, normalized);
+        }
+      }).catch(function () {
+        clearNativeContextMenu();
+        openWebContextMenuAt(x, y, normalized);
+      });
+      return;
+    }
+    openWebContextMenuAt(x, y, normalized);
+  }
+
+  function selectAllVisualContent() {
+    preview.focus();
+    if (state.mode === "write" && document.execCommand) {
+      try {
+        if (document.execCommand("selectAll", false, null)) return;
+      } catch (error) { /* fallback to range selection */ }
+    }
+    var selection = window.getSelection && window.getSelection();
+    if (!selection) return;
+    var range = document.createRange();
+    range.selectNodeContents(preview);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  function copyVisualSelection() {
+    preview.focus();
+    var selection = window.getSelection && window.getSelection();
+    if (!selection || !selection.rangeCount || selection.isCollapsed) return;
+    copyTextToClipboard(selection.toString(), "Copied");
+  }
+
+  function cutVisualSelection() {
+    preview.focus();
+    var selection = window.getSelection && window.getSelection();
+    if (!selection || !selection.rangeCount || selection.isCollapsed) return;
+    copyTextToClipboard(selection.toString(), "Copied");
+    if (!document.execCommand || !document.execCommand("delete", false, null)) {
+      selection.getRangeAt(0).deleteContents();
+    }
+    syncMarkdownFromPreview();
+    updateAll({ preservePreview: true });
+    saveState.textContent = "Edited";
+    flushHistory("visual-cut");
   }
 
   function handleVisualContextMenu(event) {
-    if (state.mode !== "write") return;
+    if (modalFrames.length || nativeShell.dialogDepth) return;
+    if (state.mode !== "write" && state.mode !== "read") return;
     event.preventDefault();
     closeMenuBarMenus();
+    hideContextMenu();
     hideVisualFrontmatterPopover();
     hideVisualFootnotePopover();
     hideVisualCalloutPopover();
@@ -13840,19 +14565,41 @@
     hideVisualKbdPopover();
     hideVisualMathPopover();
     hideVisualDiagramPopover();
+    var selectionObj = window.getSelection ? window.getSelection() : null;
+    var selectedRaw = selectionObj ? String(selectionObj) : "";
+    var selectionText = selectedRaw.trim();
+    if (state.mode === "read") {
+      var readItems = [];
+      if (selectedRaw) {
+        readItems.push({ label: contextText("copy"), shortcut: "Ctrl+C", enabled: true, action: copyVisualSelection });
+        readItems.push(null);
+      }
+      readItems.push({ label: contextText("selectAll"), shortcut: "Ctrl+A", enabled: true, action: selectAllVisualContent });
+      openContextMenuAt(event.clientX, event.clientY, readItems);
+      return;
+    }
     var items = [];
-    var selectionText = String(window.getSelection ? window.getSelection() : "").trim();
+    if (selectedRaw) {
+      items.push(
+        { label: contextText("cut"), shortcut: "Ctrl+X", enabled: true, action: cutVisualSelection },
+        { label: contextText("copy"), shortcut: "Ctrl+C", enabled: true, action: copyVisualSelection }
+      );
+    }
+    items.push(
+      { label: contextText("paste"), shortcut: "Ctrl+V", enabled: true, action: pasteAsPlainText },
+      null
+    );
     var target = event.target;
     var block = getVisualTopBlock(target);
     state.visualBlock = block || state.visualBlock;
     if (selectionText) {
       items.push(
-        contextMenuItem("Bold", "Ctrl+B", function () { dispatchCommand("bold"); }),
-        contextMenuItem("Italic", "Ctrl+I", function () { dispatchCommand("italic"); }),
-        contextMenuItem("Strikethrough", "Ctrl+Shift+X", function () { dispatchCommand("strike"); }),
-        contextMenuItem("Highlight", "Ctrl+Shift+H", function () { dispatchCommand("mark"); }),
-        contextMenuItem("Inline code", "Ctrl+E", function () { dispatchCommand("code"); }),
-        contextMenuItem("Link…", "Ctrl+L", function () { dispatchCommand("link"); }),
+        commandContextItem("bold"),
+        commandContextItem("italic"),
+        commandContextItem("strike"),
+        commandContextItem("mark"),
+        commandContextItem("code"),
+        commandContextItem("link"),
         null
       );
     }
@@ -13861,60 +14608,64 @@
     if (cell && table && preview.contains(table)) {
       state.visualTable = table;
       state.visualTableCell = cell;
-      items.push(
-        contextMenuItem("Insert row above", "", function () { dispatchTableContextAction("row-above"); }),
-        contextMenuItem("Insert row below", "", function () { dispatchTableContextAction("row-below"); }),
-        contextMenuItem("Insert column left", "", function () { dispatchTableContextAction("col-left"); }),
-        contextMenuItem("Insert column right", "", function () { dispatchTableContextAction("col-right"); }),
-        null,
-        contextMenuItem("Align left", "", function () { dispatchTableContextAction("align-left"); }),
-        contextMenuItem("Align center", "", function () { dispatchTableContextAction("align-center"); }),
-        contextMenuItem("Align right", "", function () { dispatchTableContextAction("align-right"); }),
-        null,
-        contextMenuItem("Delete row", "", function () { dispatchTableContextAction("delete-row"); }),
-        contextMenuItem("Delete column", "", function () { dispatchTableContextAction("delete-col"); }),
-        null
-      );
+      items.push({
+        label: contextText("table"),
+        children: [
+          { label: contextText("rowAbove"), action: function () { dispatchTableContextAction("row-above"); } },
+          { label: contextText("rowBelow"), action: function () { dispatchTableContextAction("row-below"); } },
+          { label: contextText("colLeft"), action: function () { dispatchTableContextAction("col-left"); } },
+          { label: contextText("colRight"), action: function () { dispatchTableContextAction("col-right"); } },
+          null,
+          { label: contextText("alignLeft"), action: function () { dispatchTableContextAction("align-left"); } },
+          { label: contextText("alignCenter"), action: function () { dispatchTableContextAction("align-center"); } },
+          { label: contextText("alignRight"), action: function () { dispatchTableContextAction("align-right"); } },
+          null,
+          { label: contextText("deleteRow"), action: function () { dispatchTableContextAction("delete-row"); } },
+          { label: contextText("deleteCol"), action: function () { dispatchTableContextAction("delete-col"); } },
+        ],
+      }, null);
     }
     var pre = target && target.closest ? target.closest("pre") : null;
     if (pre && preview.contains(pre) && !(pre.classList && pre.classList.contains("md-math")) && !(pre.classList && pre.classList.contains("md-diagram"))) {
       state.visualCodeBlock = pre;
       visualCodeLang.value = pre.getAttribute("data-lang") || "text";
       items.push(
-        contextMenuItem("Code language…", "", function () {
+        { label: contextText("codeLanguage"), action: function () {
           state.visualCodeBlock = pre;
           visualCodeLang.value = pre.getAttribute("data-lang") || "text";
           positionVisualCodeToolbar(pre);
           visualCodeToolbar.classList.remove("hidden");
           visualCodeLang.focus();
-        }),
-        contextMenuItem("Copy code", "", function () { copyVisualCodeBlock(); }),
-        contextMenuItem("Convert to text", "", function () { convertVisualCodeToParagraph(); }),
+        } },
+        { label: contextText("copyCode"), action: function () { copyVisualCodeBlock(); } },
+        { label: contextText("convertToText"), action: function () { convertVisualCodeToParagraph(); } },
         null
       );
     }
     if (block && !(block.classList && (block.classList.contains("md-math") || block.classList.contains("md-diagram")))) {
-      ["h1", "h2", "h3", "h4", "h5", "h6", "paragraph", "quote", "bullet", "ordered", "codeblock", "callout"].forEach(function (type) {
-        if (canTransformVisualBlock(block)) {
-          items.push(contextMenuItem(blockTransformLabel(type), "", function () {
-            runVisualBlockTransform(type, block);
-          }));
-        }
-      });
-      items.push(null);
+      if (canTransformVisualBlock(block)) {
+        var transformChildren = ["h1", "h2", "h3", "h4", "h5", "h6", "paragraph", "quote", "bullet", "ordered", "codeblock", "callout"].map(function (type) {
+          return {
+            label: blockTransformLabel(type),
+            action: function () { runVisualBlockTransform(type, block); },
+          };
+        });
+        items.push({ label: contextText("turnInto"), children: transformChildren }, null);
+      }
+      var moveUpCmd = commandById("moveUp");
+      var moveDownCmd = commandById("moveDown");
+      var dupCmd = commandById("duplicate");
+      var delCmd = commandById("deleteBlock");
       items.push(
-        contextMenuItem("Insert block below", "", function () { runVisualBlockAction("insert", block); }),
-        contextMenuItem("Move up", "Alt+↑", function () { runVisualBlockAction("up", block); }),
-        contextMenuItem("Move down", "Alt+↓", function () { runVisualBlockAction("down", block); }),
-        contextMenuItem("Duplicate", "Ctrl+Shift+D", function () { runVisualBlockAction("duplicate", block); }),
-        contextMenuItem("Delete", "Ctrl+Shift+⌫", function () { runVisualBlockAction("delete", block); })
+        { label: contextText("insertBlockBelow"), action: function () { runVisualBlockAction("insert", block); } },
+        { label: contextText("moveUp"), shortcut: moveUpCmd ? commandShortcutText(moveUpCmd) : "Alt+Up", action: function () { runVisualBlockAction("up", block); } },
+        { label: contextText("moveDown"), shortcut: moveDownCmd ? commandShortcutText(moveDownCmd) : "Alt+Down", action: function () { runVisualBlockAction("down", block); } },
+        { label: contextText("duplicate"), shortcut: dupCmd ? commandShortcutText(dupCmd) : "Ctrl+Shift+D", action: function () { runVisualBlockAction("duplicate", block); } },
+        { label: contextText("deleteBlock"), shortcut: delCmd ? commandShortcutText(delCmd) : "Ctrl+Shift+Backspace", action: function () { runVisualBlockAction("delete", block); } },
+        null
       );
     }
-    if (!items.length) {
-      items.push(contextMenuItem("Select all", "Ctrl+A", function () {
-        document.execCommand("selectAll", false, null);
-      }));
-    }
+    items.push({ label: contextText("selectAll"), shortcut: "Ctrl+A", action: selectAllVisualContent });
     openContextMenuAt(event.clientX, event.clientY, items);
   }
 
@@ -13926,48 +14677,88 @@
   }
 
   function blockTransformLabel(type) {
-    if (/^h[1-6]$/.test(type)) return "Convert to heading " + type.slice(1);
-    if (type === "paragraph") return "Convert to paragraph";
-    if (type === "quote") return "Convert to quote";
-    if (type === "bullet") return "Convert to bullet list";
-    if (type === "ordered") return "Convert to ordered list";
-    if (type === "codeblock") return "Convert to code block";
-    if (type === "callout") return "Convert to callout";
+    if (/^h[1-6]$/.test(type)) return contextText("headingN") + type.slice(1);
+    if (type === "paragraph") return contextText("paragraph");
+    if (type === "quote") return contextText("quote");
+    if (type === "bullet") return contextText("bullet");
+    if (type === "ordered") return contextText("ordered");
+    if (type === "codeblock") return contextText("codeblock");
+    if (type === "callout") return contextText("callout");
     return type;
   }
 
+  function cutSourceSelection() {
+    var start = input.selectionStart;
+    var end = input.selectionEnd;
+    if (end <= start) return;
+    copyTextToClipboard(input.value.slice(start, end), "Copied");
+    setInputValue(input.value.slice(0, start) + input.value.slice(end), start, start);
+  }
+
+  function copySourceSelection() {
+    var start = input.selectionStart;
+    var end = input.selectionEnd;
+    if (end <= start) return;
+    copyTextToClipboard(input.value.slice(start, end), "Copied");
+  }
+
   function handleSourceContextMenu(event) {
+    if (modalFrames.length || nativeShell.dialogDepth) return;
     var value = input.value;
     var start = input.selectionStart;
     var end = input.selectionEnd;
     var hasSelection = end > start;
     event.preventDefault();
     closeMenuBarMenus();
+    hideContextMenu();
     var items = [
-      contextMenuItem("Cut", "Ctrl+X", function () { document.execCommand("cut"); }),
-      contextMenuItem("Copy", "Ctrl+C", function () { document.execCommand("copy"); }),
-      contextMenuItem("Paste", "Ctrl+V", function () { pasteClipboardIntoInput(); }),
+      { label: contextText("cut"), shortcut: "Ctrl+X", enabled: hasSelection, action: cutSourceSelection },
+      { label: contextText("copy"), shortcut: "Ctrl+C", enabled: hasSelection, action: copySourceSelection },
+      { label: contextText("paste"), shortcut: "Ctrl+V", enabled: true, action: pasteClipboardIntoInput },
+      commandContextItem("pastePlainText"),
       null,
-      contextMenuItem("Select all", "Ctrl+A", function () { input.select(); })
+      { label: contextText("selectAll"), shortcut: "Ctrl+A", enabled: true, action: function () { input.focus(); input.select(); } }
     ];
     if (hasSelection) {
-      items.push(null);
       items.push(
-        contextMenuItem("Bold", "Ctrl+B", function () { dispatchCommand("bold"); }),
-        contextMenuItem("Italic", "Ctrl+I", function () { dispatchCommand("italic"); }),
-        contextMenuItem("Inline code", "Ctrl+E", function () { dispatchCommand("code"); })
+        null,
+        commandContextItem("bold"),
+        commandContextItem("italic"),
+        commandContextItem("strike"),
+        commandContextItem("code"),
+        commandContextItem("link")
       );
     }
     var before = value.slice(0, start);
     var lineStart = before.lastIndexOf("\n") + 1;
     var lineText = value.slice(lineStart).split("\n")[0] || "";
-    if (/^\s*#{1,6}\s/.test(lineText)) items.push(contextMenuItem("Remove heading", "Ctrl+0", function () { dispatchCommand("paragraph"); }));
-    if (/^([-+*]|\d+[.)])\s/.test(lineText.trim())) items.push(contextMenuItem("Toggle list", "", function () { dispatchCommand("bullet"); }));
-    if (/^>\s?/.test(lineText.trim())) items.push(contextMenuItem("Remove quote", "Ctrl+Shift+Q", function () { dispatchCommand("quote"); }));
+    var paragraphCmd = commandById("paragraph");
+    var quoteCmd = commandById("quote");
+    var lineItems = [];
+    if (/^\s*#{1,6}\s/.test(lineText)) {
+      lineItems.push({ label: contextText("removeHeading"), shortcut: paragraphCmd ? commandShortcutText(paragraphCmd) : "Ctrl+0", action: function () { dispatchCommand("paragraph"); } });
+    }
+    if (/^([-+*]|\d+[.)])\s/.test(lineText.trim())) {
+      lineItems.push({ label: contextText("toggleList"), action: function () { dispatchCommand("bullet"); } });
+    }
+    if (/^>\s?/.test(lineText.trim())) {
+      lineItems.push({ label: contextText("removeQuote"), shortcut: quoteCmd ? commandShortcutText(quoteCmd) : "Ctrl+Shift+Q", action: function () { dispatchCommand("quote"); } });
+    }
+    if (lineItems.length) {
+      items.push(null);
+      lineItems.forEach(function (entry) { items.push(entry); });
+    }
     openContextMenuAt(event.clientX, event.clientY, items);
   }
 
   function pasteClipboardIntoInput() {
+    if (hasNativeBridge()) {
+      callNativeBridge("getClipboardText").then(function (result) {
+        if (!result || !result.ok || !result.text) return;
+        insertTextAtCursor(result.text);
+      }).catch(function () {});
+      return;
+    }
     if (navigator.clipboard && navigator.clipboard.readText) {
       navigator.clipboard.readText().then(function (text) {
         if (!text) return;
@@ -13984,6 +14775,7 @@
     input.focus();
     updateAll();
     scheduleSave();
+    flushHistory("source-paste");
   }
 
   function closeMenusExcept(keep) {
