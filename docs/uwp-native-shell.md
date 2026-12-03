@@ -6,7 +6,7 @@ Investigation and implementation: 2026-11-23 through 2026-11-25, UTC+08:00.
 
 ZenMD UWP originally hosted the complete application header inside its EdgeHTML WebView. The C# host already owned file pickers, StorageFile access and file activation, clipboard access, sharing, external links, full screen and window captions. Restyling HTML menus had not made those menus native.
 
-The application chrome now uses UWP XAML controls across both the top header and the bottom status bar (`NativeStatusBar`), alongside native `ContentDialog` prompts/confirmations and native `MenuFlyout` context menus. Narrow windows use a compact header `MenuFlyout` with the same groups as submenus and wrap/adapt status bar details cleanly. The editor canvas, live Markdown preview, inspector panels, preferences, and command palette remain hosted in the EdgeHTML WebView between the native header and footer.
+The application chrome uses UWP XAML controls across the header, status bar (`NativeStatusBar`) and Preferences (`PreferencesPane`), alongside native `ContentDialog` prompts and `MenuFlyout` context menus. Narrow windows use a compact header menu, reflowed status bar and a category picker in Preferences. The editor canvas, live Markdown preview, inspector panels, and command palette run in the EdgeHTML WebView between the native header and footer.
 
 | Surface | Current owner | Assessment |
 | --- | --- | --- |
@@ -17,7 +17,8 @@ The application chrome now uses UWP XAML controls across both the top header and
 | Theme palette & startup overlay | UWP host & XAML | Active skin/theme palette (`Github`, `Night`, `Newsprint`, `Pixyll`, `Obsidian` light & dark `#1e1e1e`) synced across Windows `TitleBar`, `NativeShell`, `NativeStatusBar`, and theme-aware `StatusOverlay` |
 | File pickers, save/open, clipboard, share, window controls | UWP host | Already native; menu and context commands share the established file lifecycle and clipboard bridge |
 | Markdown editing, rendering, history, code/math/table/diagram/popover tools | WebView and shared editor | Preserve existing implementation, source/selection guarantees, and added bilingual (`en`/`zh-CN`) visual popovers and EdgeHTML-safe spacing |
-| Preferences, command palette, help and recent files | WebView | Remain functional inside WebView with localized panel empty states and modal/dialog focus isolation |
+| Preferences | UWP XAML (`PreferencesPane`) | Seven categories with bilingual search and immediate setting updates. Browser and unsupported hosts use the existing Preferences dialog. |
+| Keyboard shortcut editor, command palette, help and recent files | WebView | The shortcut editor opens from Preferences and returns to its previous category, search and focus. |
 
 Only ZenMD UWP files changed. The other product checkout and the shared editor core were not modified.
 
@@ -33,7 +34,15 @@ F10 moves from the editor into the native menu row. Arrow keys navigate menu but
 
 The title commits on Enter, focus loss, before a native command and before suspension. Escape cancels the uncommitted title. Width measurement uses translated button and status-bar sizes, so compact mode adapts dynamically without hardcoded language widths.
 
-## Verification
+Preferences uses a versioned bridge descriptor derived from the same controls, labels and values as browser Preferences. The host creates XAML controls from that descriptor and sends edits through the existing normalization, persistence, and editor update handlers. Settings labels, dependent controls and enabled states refresh in place. The editor's selection is restored when Preferences closes if the document and mode still match. The existing keyboard shortcut editor temporarily takes over the WebView, and native confirmations appear over the current settings surface.
+
+## Preferences verification for 0.2.10
+
+- The native-shell regression covers settings and translations across all categories, live updates, persistence after reload, dependent controls, browser fallback and selection restoration in Source and Write modes.
+- VS2015 MSBuild 14 built an unsigned Debug x64 AppX with SDK 10586. The deployed development layout matched the built host executables and `www/app.js` by SHA-256.
+- On Windows 10 22H2, the File menu, status-bar gear, command palette, and Ctrl+, opened Preferences. The pane reopened in the last category and changed its category list to a picker at a narrow width. Switching between English and Simplified Chinese refreshed the labels in place. Chinese search found an English-labeled setting, the smart quotes setting updated both dependent controls, and Esc returned from the keyboard shortcut editor with the search and action intact. The draft reset prompt opened as a native `ContentDialog` and was canceled.
+
+## Shell verification for 0.2.9
 
 | Check | Result |
 | --- | --- |

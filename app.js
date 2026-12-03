@@ -335,6 +335,7 @@
   };
   var nativeShell = {
     enabled: false,
+    preferencesEnabled: false,
     timer: null,
     lastState: "",
     selection: null,
@@ -343,6 +344,7 @@
     contextActions: {},
     contextEpoch: -1,
   };
+  var nativePreferences = null;
 
   var blockCommands = [
     { id: "paragraph", key: "P", label: "Paragraph", run: function () { replaceCurrentLine(""); } },
@@ -465,8 +467,9 @@
     bridgeReadyCheck: bridgeReadyCheck,
     saveForSuspension: saveForSuspension,
     getShellState: function () { return JSON.stringify(buildNativeShellState()); },
-    setShellEnabled: function (enabled) {
+    setShellEnabled: function (enabled, preferencesEnabled) {
       nativeShell.enabled = enabled === "true" && hasNativeBridge();
+      nativeShell.preferencesEnabled = nativeShell.enabled && preferencesEnabled === "true";
       app.setAttribute("data-native-shell", String(nativeShell.enabled));
       nativeShell.lastState = "";
       closeMenuBarMenus();
@@ -482,8 +485,17 @@
     executeMenuItem: executeNativeMenuItem,
     executeContextMenuItem: executeNativeContextMenuItem,
     clearContextMenu: clearNativeContextMenu,
+    getPreferencesState: function () { return nativePreferences ? JSON.stringify(buildNativePreferences()) : "false"; },
+    changePreference: changeNativePreference,
+    closePreferences: closeNativePreferences,
+    focusPreferencesCompanion: function () {
+      if (!nativePreferences || !modalFrames.length) return "false";
+      var modal = modalFrames[modalFrames.length - 1].modal;
+      if (!modal.contains(document.activeElement)) (modalFocusables(modal)[0] || modal).focus();
+      return "true";
+    },
     renameDocument: function (title) {
-      if (!nativeShell.enabled || modalFrames.length || nativeShell.dialogDepth) return "false";
+      if (!nativeShell.enabled || nativeEditorBlocked()) return "false";
       docTitle.value = title;
       scheduleSave();
       queueHistory("title");
@@ -710,6 +722,7 @@
     "prefs.nav.export": "导出",
     "prefs.nav.appearance": "外观",
     "prefs.nav.general": "通用",
+    "prefs.nav.label": "设置类别",
     "prefs.common.spaces2": "2 空格",
     "prefs.common.spaces4": "4 空格",
     "prefs.common.spaces8": "8 空格",
@@ -2401,7 +2414,7 @@
       }
       return;
     }
-    if (modalFrames.length) return;
+    if (modalFrames.length || nativePreferences) return;
     if (nativeShell.enabled && !event.defaultPrevented && event.key === "F10" && !event.shiftKey) {
       event.preventDefault();
       captureNativeShellSelection();
@@ -3877,7 +3890,34 @@
   }
 
   function openSettings() {
+    if (nativePreferences) return;
     updateSettingsControls();
+    if (!nativeShell.preferencesEnabled || modalFrames.length) {
+      openWebSettings();
+      return;
+    }
+    flushEditorInput();
+    var focus = captureManagedFocus();
+    var session = {
+      focus: focus,
+      epoch: state.documentEpoch,
+      mode: state.mode,
+      visual: focus.active && preview.contains(focus.active) ? window.EditorCore.selection.capture(preview) : null,
+      companionVisible: false,
+    };
+    nativePreferences = session;
+    updateModalAccessibility();
+    function fallback() {
+      if (nativePreferences !== session) return;
+      closeNativePreferences();
+      openWebSettings();
+    }
+    callNativeBridge("showNativePreferences", buildNativePreferences()).then(function (result) {
+      if (!result || result.shown !== true) fallback();
+    }, fallback);
+  }
+
+  function openWebSettings() {
     showManagedModal(settingsModal, prefsSearch);
     if (prefsSearch) {
       prefsSearch.value = "";
@@ -3888,6 +3928,129 @@
 
   function closeSettings() {
     hideManagedModal(settingsModal);
+  }
+
+  function preferenceControlKind(control) {
+    if (control.tagName === "BUTTON") return control.classList.contains("segmented") ? "choice" : "action";
+    if (control.tagName === "SELECT") return "select";
+    if (control.tagName !== "INPUT") return "";
+    if (control.type === "checkbox") return "toggle";
+    return /^(text|number|range)$/.test(control.type) ? control.type : "";
+  }
+
+  function describePreferenceControl(control, kind, row, label) {
+    var model = { id: control.id, kind: kind, enabled: !control.disabled };
+    model.label = control.getAttribute("aria-label") || (control.tagName === "BUTTON" ? control.textContent.trim() : label);
+    if (kind === "toggle") model.value = String(control.checked);
+    else if (kind === "choice") model.value = String(control.classList.contains("active"));
+    else model.value = kind === "action" ? "" : control.value;
+    if (kind === "select") {
+      model.options = Array.prototype.filter.call(control.options, function (option) { return !option.disabled; }).map(function (option) {
+        return { value: option.value, label: option.textContent.trim() };
+      });
+    }
+    if (kind === "range") {
+      model.minimum = Number(control.min);
+      model.maximum = Number(control.max);
+      model.step = Number(control.step);
+      var output = row.querySelector("output");
+      model.output = output ? output.textContent.trim() : "";
+    }
+    if (kind === "text") model.placeholder = control.getAttribute("placeholder") || "";
+    if (kind === "number") {
+      var suffix = control.nextElementSibling;
+      model.suffix = suffix && suffix.tagName === "SPAN" ? suffix.textContent.trim() : "";
+    }
+    return model;
+  }
+
+  function buildNativePreferences() {
+    var categoryList = settingsModal.querySelector(".prefs-sections");
+    var categories = Array.prototype.map.call(categoryList.querySelectorAll("[data-prefs]"), function (nav) {
+      var id = nav.getAttribute("data-prefs");
+      var page = settingsModal.querySelector('[data-prefs-page="' + id + '"]');
+      var rows = Array.prototype.map.call(page.children, function (node) {
+        var label = node.firstElementChild && node.firstElementChild.tagName === "SPAN"
+          ? node.firstElementChild.textContent.trim() : "";
+        if (node.classList.contains("settings-check")) label = node.textContent.trim();
+        var controls = [];
+        Array.prototype.forEach.call(node.querySelectorAll("input[id], select[id], button[id]"), function (control) {
+          var kind = preferenceControlKind(control);
+          if (kind) controls.push(describePreferenceControl(control, kind, node, label));
+        });
+        if (!controls.length) {
+          label = node.children.length ? Array.prototype.map.call(node.children, function (child) {
+            return child.textContent.trim();
+          }).join("\n") : node.textContent.trim();
+        }
+        return {
+          kind: controls.length ? "controls" : "text",
+          label: node.classList.contains("settings-check") ? "" : label,
+          heading: node.getAttribute("role") === "heading",
+          search: prefsNodeSearchText(node),
+          controls: controls,
+        };
+      });
+      return { id: id, label: nav.textContent.trim(), rows: rows };
+    });
+    var active = categoryList.querySelector(".active");
+    return {
+      version: 1,
+      title: settingsModal.getAttribute("aria-label"),
+      closeLabel: document.getElementById("settingsCloseBtn").textContent.trim(),
+      searchLabel: prefsSearch.getAttribute("aria-label"),
+      searchPlaceholder: prefsSearch.getAttribute("placeholder"),
+      noResults: prefsSearchEmpty.textContent.trim(),
+      categoryLabel: categoryList.getAttribute("aria-label"),
+      activeCategory: active ? active.getAttribute("data-prefs") : categories[0].id,
+      language: getUiLanguage(),
+      dark: effectiveTheme() === "night",
+      palette: readNativeThemePalette(),
+      categories: categories,
+    };
+  }
+
+  function changeNativePreference(id, value) {
+    if (!nativePreferences || modalFrames.length || nativeShell.dialogDepth) return "false";
+    var control = document.getElementById(id);
+    if (!control || control.disabled || !settingsModal.contains(control) || !control.closest(".prefs-page")) return "false";
+    var kind = preferenceControlKind(control);
+    if (!kind || typeof value !== "string") return "false";
+    if (kind === "action" || kind === "choice") {
+      if (value !== "") return "false";
+      control.click();
+    } else {
+      if (kind === "toggle") {
+        if (value !== "true" && value !== "false") return "false";
+        control.checked = value === "true";
+      } else {
+        if (kind === "select" && !Array.prototype.some.call(control.options, function (option) {
+          return !option.disabled && option.value === value;
+        })) return "false";
+        if ((kind === "number" || kind === "range") && (!value.trim() || !isFinite(Number(value)))) return "false";
+        var previous = control.value;
+        control.value = value;
+        if (kind === "number" && control.value === "") {
+          control.value = previous;
+          return "false";
+        }
+      }
+      control.dispatchEvent(new Event(kind === "range" ? "input" : "change", { bubbles: true }));
+    }
+    return JSON.stringify(buildNativePreferences());
+  }
+
+  function closeNativePreferences() {
+    if (!nativePreferences) return "false";
+    var session = nativePreferences;
+    nativePreferences = null;
+    updateModalAccessibility();
+    if (!modalFrames.length) {
+      var sameDocument = session.epoch === state.documentEpoch && session.mode === state.mode;
+      restoreManagedFocus(sameDocument ? session.focus : {}, null);
+      if (sameDocument && session.visual) window.EditorCore.selection.restore(preview, session.visual, true);
+    }
+    return "true";
   }
 
   function getAboutInfo() {
@@ -4085,22 +4248,34 @@
 
   function updateModalAccessibility() {
     var top = modalFrames.length ? modalFrames[modalFrames.length - 1].modal : null;
-    if (top) app.setAttribute("aria-hidden", "true");
+    if (top || nativePreferences) app.setAttribute("aria-hidden", "true");
     else app.removeAttribute("aria-hidden");
     modalFrames.forEach(function (frame, index) {
       frame.modal.setAttribute("aria-hidden", frame.modal === top ? "false" : "true");
       frame.modal.style.zIndex = String(1000 + index);
     });
+    if (nativePreferences && nativePreferences.companionVisible !== Boolean(top)) {
+      nativePreferences.companionVisible = Boolean(top);
+      callNativeBridge("setNativePreferencesCompanion", { visible: Boolean(top) }).catch(function () {});
+    }
     scheduleNativeShellSync();
+  }
+
+  function captureManagedFocus() {
+    var selection = window.getSelection();
+    var active = document.activeElement;
+    return {
+      active: active,
+      sourceSelection: active === input ? [input.selectionStart, input.selectionEnd, input.selectionDirection] : null,
+      range: active && preview.contains(active) && selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null,
+    };
   }
 
   function showManagedModal(modal, initial) {
     if (!modalFrames.some(function (frame) { return frame.modal === modal; })) {
-      var selection = window.getSelection();
-      var active = document.activeElement;
-      modalFrames.push({ modal: modal, active: active,
-        sourceSelection: active === input ? [input.selectionStart, input.selectionEnd, input.selectionDirection] : null,
-        range: active && preview.contains(active) && selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null });
+      var frame = captureManagedFocus();
+      frame.modal = modal;
+      modalFrames.push(frame);
     }
     modal.classList.remove("hidden");
     modal.setAttribute("tabindex", "-1");
@@ -4120,6 +4295,11 @@
     updateModalAccessibility();
     if (!wasTop) return;
     var top = modalFrames.length ? modalFrames[modalFrames.length - 1].modal : null;
+    if (!top && nativePreferences) return;
+    restoreManagedFocus(frame, top);
+  }
+
+  function restoreManagedFocus(frame, top) {
     var target = frame.active;
     if (!target || !document.documentElement.contains(target) || target.closest(".hidden") || (top && !top.contains(target))) {
       target = top ? (modalFocusables(top)[0] || top) : (state.mode === "write" ? preview : input);
@@ -4486,7 +4666,7 @@
         nativeShell.dialogDepth = Math.max(0, nativeShell.dialogDepth - 1);
         scheduleNativeShellSync();
         if (!result || result.fallback === true) return showWebDialog(options);
-        if (!modalFrames.length && !nativeShell.dialogDepth && snap.epoch === state.documentEpoch && snap.mode === state.mode) {
+        if (!nativeEditorBlocked() && snap.epoch === state.documentEpoch && snap.mode === state.mode) {
           if (state.mode === "write") {
             preview.focus();
             if (snap.selection && snap.selection.visual) {
@@ -7425,7 +7605,7 @@
     var command = commands.find(function (item) { return item.id === id; });
     if (command) {
       command.run();
-      if (modalFrames.length) return;
+      if (modalFrames.length || nativePreferences) return;
       if (state.mode === "write") {
         preview.focus();
       } else {
@@ -13870,7 +14050,7 @@
   function describeMenuEntry(entry) {
     if (!entry) return { separator: true };
     var command = entry.command && commandById(entry.command);
-    var enabled = !modalFrames.length && !nativeShell.dialogDepth;
+    var enabled = !nativeEditorBlocked();
     if (entry.command === "undo") enabled = enabled && Boolean(state.historyIndex > 0 || state.historyPending);
     if (entry.command === "redo") enabled = enabled && state.historyIndex >= 0 && state.historyIndex < state.history.length - 1;
     if (state.mode === "read" && READ_MODE_BLOCKED_COMMANDS[entry.command]) enabled = false;
@@ -13885,8 +14065,12 @@
     return item;
   }
 
+  function nativeEditorBlocked() {
+    return Boolean(nativePreferences || modalFrames.length || nativeShell.dialogDepth);
+  }
+
   function buildNativeShellState() {
-    var shellEnabled = !modalFrames.length && !nativeShell.dialogDepth;
+    var shellEnabled = !nativeEditorBlocked();
     var goToLineCommand = commandById("goToLine");
     var goToLineShortcut = commandShortcutText(goToLineCommand);
     var findCommand = commandById("find");
@@ -13983,7 +14167,7 @@
   }
 
   function captureNativeShellSelection() {
-    if (!nativeShell.enabled || modalFrames.length || nativeShell.dialogDepth || state.rendering || state.sourceSwapping) return;
+    if (!nativeShell.enabled || nativeEditorBlocked() || state.rendering || state.sourceSwapping) return;
     var visual = state.mode === "write" && window.EditorCore.selection.capture(preview);
     if (state.mode === "write" && !visual) return;
     nativeShell.selection = {
@@ -13993,7 +14177,7 @@
   }
 
   function executeNativeMenuItem(id) {
-    if (!nativeShell.enabled || modalFrames.length || nativeShell.dialogDepth) return "false";
+    if (!nativeShell.enabled || nativeEditorBlocked()) return "false";
     var entry = null;
     MENUBAR_DEFINITIONS.some(function (definition) {
       return definition.entries.some(function (candidate) {
@@ -14433,7 +14617,7 @@
   }
 
   function executeNativeContextMenuItem(id) {
-    if (!nativeShell.enabled || modalFrames.length || nativeShell.dialogDepth) return "false";
+    if (!nativeShell.enabled || nativeEditorBlocked()) return "false";
     if (nativeShell.contextEpoch !== state.documentEpoch) {
       clearNativeContextMenu();
       return "false";
@@ -14551,7 +14735,7 @@
   }
 
   function handleVisualContextMenu(event) {
-    if (modalFrames.length || nativeShell.dialogDepth) return;
+    if (nativeEditorBlocked()) return;
     if (state.mode !== "write" && state.mode !== "read") return;
     event.preventDefault();
     closeMenuBarMenus();
@@ -14703,7 +14887,7 @@
   }
 
   function handleSourceContextMenu(event) {
-    if (modalFrames.length || nativeShell.dialogDepth) return;
+    if (nativeEditorBlocked()) return;
     var value = input.value;
     var start = input.selectionStart;
     var end = input.selectionEnd;

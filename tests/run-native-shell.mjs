@@ -12,6 +12,9 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     window.hostThemes = [];
     window.hostDialogs = [];
     window.hostContextMenus = [];
+    window.hostPreferences = [];
+    window.preferenceCompanions = [];
+    window.__rejectNativePreferences = false;
     window.__hostClipboard = '';
     window.__nextNativeDialogResult = null;
     window.__deferNativeDialog = false;
@@ -65,9 +68,20 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
         queueMicrotask(function () { respond(ctxRes); });
         return;
       }
+      if (request.action === 'showNativePreferences') {
+        hostPreferences.push(request.payload);
+        var shown = !window.__rejectNativePreferences;
+        queueMicrotask(function () { respond(shown ? { shown: true } : { message: 'Preferences unavailable' }, shown); });
+        return;
+      }
+      if (request.action === 'setNativePreferencesCompanion') {
+        preferenceCompanions.push(request.payload.visible);
+        queueMicrotask(function () { respond({ ok: true }); });
+        return;
+      }
       queueMicrotask(function () { respond({ ready: true }); });
     }};
-    localStorage.setItem('typora-markdown-studio:v1', JSON.stringify({
+    if (!localStorage.getItem('typora-markdown-studio:v1')) localStorage.setItem('typora-markdown-studio:v1', JSON.stringify({
       markdown:'alpha beta gamma', title:'Native menu fixture', mode:'source', settingsVersion:2,
       settings:{uiLang:'en', shortcuts:{bold:'Ctrl+Alt+B'}}
     }));
@@ -127,6 +141,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(entry(await model(), 'command:focus').checked, true);
   await command('command:focus');
   await command('command:settings');
+  assert.equal(await evaluate('hostPreferences.length'), 0, 'The native shell must advertise Preferences support independently');
   assert.equal((await model()).enabled, false);
   assert.equal(await command('command:newDocument'), 'false', 'Native menus cannot bypass a managed modal');
   assert.equal(await evaluate('MarkdownStudioUwp.renameDocument("blocked")'), 'false');
@@ -416,6 +431,194 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(await evaluate('document.querySelector(".context-menu").classList.contains("hidden")'), true);
 
   assert.equal(await command('command:bold'), 'false');
+  await verifyNativePreferences({ send, evaluate, model, command });
   assert.equal(logs.filter(log => log.type === 'exception' || log.level === 'error').length, 0, JSON.stringify(logs));
-  console.log('PASS native shell contract: shared labels/shortcuts, themes/palette, statusbar, ContentDialog, MenuFlyout context menus, zh-CN, zoom fallback, F10 and state push');
+  console.log('PASS native shell contract: shared labels/shortcuts, themes/palette, statusbar, Preferences, ContentDialog, MenuFlyout context menus, zh-CN, zoom fallback, F10 and state push');
 });
+
+async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, command }) {
+  async function evaluate(expression) {
+    try { return await cdpEvaluate(expression); }
+    catch (error) { error.message += ` while evaluating ${expression}`; throw error; }
+  }
+
+  async function waitFor(expression, message) {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (await evaluate(expression)) return;
+      await sleep(30);
+    }
+    assert.fail(message);
+  }
+
+  async function key(key, code, modifiers = 0) {
+    for (const type of ['keyDown', 'keyUp']) {
+      await send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode: code, modifiers });
+    }
+  }
+
+  const latest = () => evaluate('hostPreferences[hostPreferences.length - 1]');
+  const control = (prefs, id) => prefs.categories.flatMap(category => category.rows.flatMap(row => row.controls || [])).find(item => item.id === id);
+  const submit = (id, value = '') => evaluate(`MarkdownStudioUwp.changePreference(${JSON.stringify(id)}, ${JSON.stringify(value)})`);
+  const change = async (id, value) => {
+    const result = await submit(id, value);
+    assert.notEqual(result, 'false', `Preferences rejected ${id}`);
+    return JSON.parse(result);
+  };
+  const focus = () => evaluate('[document.activeElement.id, markdownInput.selectionStart, markdownInput.selectionEnd, markdownInput.selectionDirection]');
+  const close = () => evaluate('MarkdownStudioUwp.closePreferences()');
+
+  assert.equal(await evaluate('MarkdownStudioUwp.setShellEnabled("true", "true")'), 'true');
+  await evaluate('markdownInput.focus(); markdownInput.setSelectionRange(0, 5, "backward")');
+  const selection = await focus();
+  assert.deepEqual(selection, ['markdownInput', 0, 5, 'backward']);
+  await key(',', 188, 2);
+  await waitFor('hostPreferences.length === 1', 'Ctrl+, did not request native Preferences');
+  const initial = await latest();
+  assert.equal(initial.version, 1);
+  assert.equal(initial.title, 'Preferences');
+  assert.equal(initial.language, 'en');
+  assert.ok(initial.categories.some(category => category.id === initial.activeCategory));
+  assert.ok(initial.categoryLabel && initial.closeLabel && initial.searchLabel && initial.searchPlaceholder && initial.noResults);
+  assert.equal(await evaluate('settingsModal.classList.contains("hidden")'), true, 'Native Preferences leaves the HTML dialog hidden');
+  assert.equal((await model()).enabled, false);
+  assert.equal(await command('command:settings'), 'false', 'Native Preferences cannot open a duplicate instance');
+  assert.equal(await command('command:newDocument'), 'false');
+  assert.equal(await evaluate('hostPreferences.length'), 1);
+
+  const webCategories = await evaluate(`Array.from(document.querySelectorAll('.prefs-nav-item'), nav => {
+    const id = nav.getAttribute('data-prefs');
+    const page = document.querySelector('.prefs-page[data-prefs-page="' + id + '"]');
+    return {
+      id, label: nav.textContent.trim(),
+      controls: Array.from(page.querySelectorAll('button[id], input[id], select[id]'), el => el.id),
+    };
+  })`);
+  assert.deepEqual(initial.categories.map(category => ({
+    id: category.id, label: category.label,
+    controls: category.rows.flatMap(row => (row.controls || []).map(item => item.id)),
+  })), webCategories, 'Every Preferences category and control appears in the native surface');
+  const zoomRow = initial.categories.flatMap(category => category.rows).find(row => row.controls?.some(item => item.id === 'settingsZoom'));
+  assert.equal(zoomRow.kind, 'controls');
+  assert.match(zoomRow.search, /zoom/i);
+  assert.match(zoomRow.search, /缩放/);
+  assert.ok(initial.categories.find(category => category.id === 'export').rows.some(row => row.kind === 'text' && row.label.includes('PDF')));
+  const webZoomOptions = await evaluate('Array.from(settingsZoom.options, opt => ({ value: opt.value, label: opt.textContent.trim() }))');
+  assert.deepEqual(control(initial, 'settingsZoom').options, webZoomOptions);
+  assert.equal(control(initial, 'settingsDropFolder').enabled, false);
+  assert.equal(control(initial, 'settingsFontSize').enabled, false);
+  assert.equal(await submit('settingsFontSize', '20'), 'false');
+  assert.equal(await submit('settingsDarkTheme', 'night'), 'false');
+  assert.equal(await submit('settingsZoom', 'invalid-zoom'), 'false');
+  assert.equal(await submit('settingsAlwaysWordCount', 'yes'), 'false');
+  assert.equal(await submit('commandCloseBtn'), 'false');
+
+  let prefs = await change('settingsFontCustom');
+  const fontSize = control(prefs, 'settingsFontSize');
+  assert.equal(fontSize.kind, 'range');
+  assert.equal(fontSize.enabled, true);
+  assert.equal(Number(fontSize.minimum), 14);
+  assert.equal(Number(fontSize.maximum), 22);
+  assert.equal(Number(fontSize.step), 1);
+  assert.equal(await submit('settingsFontSize', 'bad input'), 'false');
+  assert.equal(control(await change('settingsFontSize', '100'), 'settingsFontSize').value, '22');
+  prefs = await change('settingsFontSize', '20');
+  assert.equal(control(prefs, 'settingsFontSize').value, '20');
+  assert.equal(await evaluate('getComputedStyle(preview).fontSize'), '20px');
+
+  prefs = await change('settingsZoom', '125');
+  assert.equal(control(prefs, 'settingsZoom').value, '125');
+  assert.equal(await evaluate('getComputedStyle(document.body).zoom'), '1.25');
+  prefs = await change('settingsReadingWpm', '450');
+  assert.equal(control(prefs, 'settingsReadingWpm').value, '450');
+  prefs = await change('settingsDefaultCodeLang', 'javascript');
+  assert.equal(control(prefs, 'settingsDefaultCodeLang').value, 'javascript');
+  prefs = await change('settingsAlwaysWordCount', 'false');
+  assert.equal(control(prefs, 'settingsAlwaysWordCount').value, 'false');
+  assert.equal((await model()).status.showWordCount, false);
+
+  await change('settingsUiObsidian');
+  prefs = await change('settingsThemeDark');
+  assert.equal(prefs.dark, true);
+  assert.equal(prefs.palette.bg, '#1e1e1e');
+  assert.equal((await model()).palette.bg, prefs.palette.bg);
+  prefs = await change('settingsUiLang', 'zh-CN');
+  assert.equal(prefs.language, 'zh-CN');
+  assert.equal(prefs.title, '偏好设置');
+  assert.equal(prefs.categories.find(category => category.id === 'file').label, '文件');
+  assert.equal((await model()).menus[0].label, '文件');
+
+  await change('customShortcutsBtn');
+  await waitFor('preferenceCompanions[preferenceCompanions.length - 1] === true', 'Native Preferences did not yield to the keyboard shortcut editor');
+  assert.equal(await evaluate('shortcutsModal.classList.contains("hidden")'), false);
+  assert.equal(await evaluate('shortcutsModal.contains(document.activeElement)'), true);
+  await key('Escape', 27);
+  await waitFor('preferenceCompanions[preferenceCompanions.length - 1] === false', 'Native Preferences did not return after closing the shortcut editor');
+  assert.equal(await evaluate('shortcutsModal.classList.contains("hidden")'), true);
+  assert.equal((await model()).enabled, false);
+
+  const beforeConfirmation = await evaluate('localStorage.getItem("typora-markdown-studio:v1")');
+  await evaluate('window.__deferNativeDialog = true');
+  await change('draftResetBtn');
+  await waitFor('typeof window.__pendingNativeDialogResolve === "function"', 'Reset local draft did not request native confirmation');
+  assert.equal(await evaluate('hostDialogs[hostDialogs.length - 1].buttons.length'), 2);
+  await evaluate('window.__pendingNativeDialogResolve({ canceled: true }); window.__deferNativeDialog = false');
+  assert.equal(await evaluate('localStorage.getItem("typora-markdown-studio:v1")'), beforeConfirmation);
+  assert.equal(await close(), 'true');
+  assert.equal((await model()).enabled, true);
+  assert.deepEqual(await focus(), selection, 'Closing native Preferences restores the backward source selection and editor focus');
+  assert.equal(await close(), 'false');
+  assert.equal(await submit('settingsZoom', '100'), 'false');
+
+  await evaluate('window.__rejectNativePreferences = true');
+  assert.equal(await command('command:settings'), 'true');
+  await waitFor('!settingsModal.classList.contains("hidden")', 'Rejected native Preferences did not open the HTML fallback');
+  assert.equal(await evaluate('document.activeElement.id'), 'prefsSearch');
+  assert.equal(await evaluate('hostPreferences.length'), 2);
+  await key('Escape', 27);
+  assert.equal((await model()).enabled, true);
+
+  await evaluate('window.__rejectNativePreferences = false; markdownInput.focus()');
+  await key('k', 75, 2);
+  assert.equal(await evaluate('document.activeElement.id'), 'commandSearch');
+  await evaluate('document.querySelector(\'#commandList [data-id="settings"]\').click()');
+  await waitFor('hostPreferences.length === 3', 'The command palette did not request native Preferences');
+  assert.equal(await evaluate('settingsModal.classList.contains("hidden")'), true);
+  assert.equal(await close(), 'true');
+
+  assert.equal(await command('command:saveDocument'), 'true');
+  await waitFor('!__MarkdownStudioTest.isDirty()', 'The simulated save did not clear the fixture before reload');
+  await evaluate('window.__beforePreferencesReload = true');
+  await send('Page.reload');
+  await waitFor('!window.__beforePreferencesReload && !!window.__MarkdownStudioTest', 'Workspace did not reload');
+  assert.equal(await evaluate('MarkdownStudioUwp.setShellEnabled("true", "true")'), 'true');
+  assert.equal(await command('command:settings'), 'true');
+  await waitFor('hostPreferences.length === 1', 'Native Preferences did not reopen after reload');
+  prefs = await latest();
+  assert.equal(prefs.language, 'zh-CN');
+  assert.equal(prefs.palette.bg, '#1e1e1e');
+  assert.equal(control(prefs, 'settingsFontSize').value, '20');
+  assert.equal(control(prefs, 'settingsZoom').value, '125');
+  assert.equal(control(prefs, 'settingsReadingWpm').value, '450');
+  assert.equal(control(prefs, 'settingsDefaultCodeLang').value, 'javascript');
+  assert.equal(control(prefs, 'settingsAlwaysWordCount').value, 'false');
+  assert.equal(await close(), 'true');
+
+  assert.equal(await command('mode:source'), 'true');
+  await evaluate('markdownInput.value = "alpha beta gamma\\n\\nX^2^"; markdownInput.dispatchEvent(new Event("input", { bubbles: true }))');
+  assert.equal(await command('mode:write'), 'true');
+  await evaluate(`(() => {
+    preview.focus();
+    const text = preview.querySelector('p').firstChild;
+    getSelection().setBaseAndExtent(text, 10, text, 6);
+  })()`);
+  const visualFocus = () => evaluate('[document.activeElement.id, getSelection().toString(), getSelection().anchorOffset, getSelection().focusOffset]');
+  const backwardVisualSelection = ['preview', 'beta', 10, 6];
+  assert.deepEqual(await visualFocus(), backwardVisualSelection);
+  await key(',', 188, 2);
+  await waitFor('hostPreferences.length === 2', 'Write mode did not open native Preferences');
+  await evaluate('preview.blur(); getSelection().removeAllRanges()');
+  await change('settingsSyntaxSup', 'true');
+  assert.equal(await evaluate('preview.querySelector("sup").textContent'), '2');
+  assert.equal(await close(), 'true');
+  assert.deepEqual(await visualFocus(), backwardVisualSelection, 'Preferences restores the backward Write selection after rendering the changed syntax');
+}

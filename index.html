@@ -356,7 +356,7 @@
         <div class="prefs-nav">
           <div class="prefs-title" data-i18n="prefs.title">Preferences</div>
           <input id="prefsSearch" class="prefs-search" type="search" placeholder="Search settings…" aria-label="Search settings" data-i18n-placeholder="prefs.searchPlaceholder" data-i18n-aria="prefs.searchAria" />
-          <div class="prefs-sections">
+          <div class="prefs-sections" role="group" aria-label="Settings categories" data-i18n-aria="prefs.nav.label">
           <button class="prefs-nav-item" data-prefs="file" type="button" data-i18n="prefs.nav.file">File</button>
           <button class="prefs-nav-item" data-prefs="editor" type="button" data-i18n="prefs.nav.editor">Editor</button>
           <button class="prefs-nav-item" data-prefs="images" type="button" data-i18n="prefs.nav.images">Images</button>
@@ -370,7 +370,7 @@
         <div class="prefs-content">
           <div id="prefsSearchEmpty" class="prefs-search-empty hidden" data-i18n="prefs.searchEmpty">No matching settings</div>
           <div class="prefs-page hidden" data-prefs-page="file">
-            <div class="settings-hint" data-i18n="prefs.file.startupSection">Startup</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.file.startupSection">Startup</div>
             <label class="settings-row">
               <span data-i18n="prefs.file.startupOption">On launch</span>
               <select id="settingsLaunch" aria-label="On launch" data-i18n-aria="prefs.file.startupOption">
@@ -392,7 +392,7 @@
               </select>
               <output></output>
             </label>
-            <div class="settings-hint" data-i18n="prefs.file.saveRecoverySection">Save &amp; Recovery</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.file.saveRecoverySection">Save &amp; Recovery</div>
             <label class="settings-check">
               <input id="settingsAutosave" type="checkbox" checked />
               <span data-i18n="prefs.file.autosave">Auto save local draft</span>
@@ -409,7 +409,7 @@
               <button id="draftResetBtn" class="ghost-btn" type="button" data-i18n="prefs.file.resetDraft">Reset local draft</button>
               <button id="recentClearPrefsBtn" class="ghost-btn" type="button" data-i18n="prefs.file.clearRecent">Clear recent files</button>
             </div>
-            <div class="settings-hint" data-i18n="prefs.file.dropSection">When dropping files into the window</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.file.dropSection">When dropping files into the window</div>
             <label class="settings-row">
               <span data-i18n="prefs.file.dropMd">When dropping a Markdown file</span>
               <select id="settingsDropMd" aria-label="When dropping a Markdown file" data-i18n-aria="prefs.file.dropMd">
@@ -437,7 +437,7 @@
           </div>
 
           <div class="prefs-page hidden" data-prefs-page="editor">
-            <div class="settings-hint" data-i18n="prefs.editor.indentSection">Default indentation (applies to source list continuation and Tab indentation)</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.editor.indentSection">Default indentation (applies to source list continuation and Tab indentation)</div>
             <label class="settings-check">
               <input id="settingsAlignIndent" type="checkbox" checked />
               <span data-i18n="prefs.editor.alignIndent">Continue lists and quotes on Enter</span>
@@ -451,7 +451,7 @@
               </select>
               <output></output>
             </label>
-            <div class="settings-hint" data-i18n="prefs.editor.pairSection">Auto-pair symbols</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.editor.pairSection">Auto-pair symbols</div>
             <label class="settings-check">
               <input id="settingsAutoPairBrackets" type="checkbox" checked />
               <span data-i18n="prefs.editor.autoPairBrackets">Match brackets and quotes</span>
@@ -460,17 +460,17 @@
               <input id="settingsAutoPairMarkdown" type="checkbox" checked />
               <span data-i18n="prefs.editor.autoPairMarkdown">Match Markdown characters ($, *, _, ~, `)</span>
             </label>
-            <div class="settings-hint" data-i18n="prefs.editor.autocompleteSection">Autocomplete</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.editor.autocompleteSection">Autocomplete</div>
             <label class="settings-check">
               <input id="settingsEmoji" type="checkbox" checked />
               <span data-i18n="prefs.editor.emoji">Enable Emoji autocomplete (:smile: → 😄)</span>
             </label>
-            <div class="settings-hint" data-i18n="prefs.editor.liveRenderSection">Live rendering</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.editor.liveRenderSection">Live rendering</div>
             <label class="settings-check">
               <input id="settingsShowBlockSource" type="checkbox" checked />
               <span data-i18n="prefs.editor.showBlockSource">Show Markdown source for active inline syntax and math blocks</span>
             </label>
-            <div class="settings-hint" data-i18n="prefs.editor.copySection">Default copy behavior (Ctrl+C)</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.editor.copySection">Default copy behavior (Ctrl+C)</div>
             <label class="settings-check">
               <input id="settingsCopyMarkdown" type="checkbox" />
               <span data-i18n="prefs.editor.copyMarkdown">Copy Markdown source when copying rendered selection</span>
@@ -479,7 +479,7 @@
               <input id="settingsCopyLine" type="checkbox" />
               <span data-i18n="prefs.editor.copyLine">Copy or cut entire line when no text is selected in Source mode</span>
             </label>
-            <div class="settings-hint" data-i18n="prefs.editor.lineEndSection">Default line ending (for saved files)</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.editor.lineEndSection">Default line ending (for saved files)</div>
             <label class="settings-row">
               <span data-i18n="prefs.editor.lineEnding">Default line ending</span>
               <span class="mode-switch" role="radiogroup" aria-label="Default line ending" data-i18n-aria="prefs.editor.lineEnding">
@@ -488,7 +488,7 @@
               </span>
               <output></output>
             </label>
-            <div class="settings-hint" data-i18n="prefs.editor.spellSection">Spellcheck</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.editor.spellSection">Spellcheck</div>
             <label class="settings-check">
               <input id="settingsSpellcheck" type="checkbox" />
               <span data-i18n="prefs.editor.spellcheck">Enable spellcheck</span>
@@ -508,7 +508,7 @@
               </select>
               <output></output>
             </label>
-            <div class="settings-hint" data-i18n="prefs.editor.typewriterSection">Typewriter &amp; line numbers</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.editor.typewriterSection">Typewriter &amp; line numbers</div>
             <label class="settings-check">
               <input id="settingsTypewriter" type="checkbox" />
               <span data-i18n="prefs.editor.typewriter">Typewriter mode (keep active caret centered while writing)</span>
@@ -524,7 +524,7 @@
           </div>
 
           <div class="prefs-page hidden" data-prefs-page="images">
-            <div class="settings-hint" data-i18n="prefs.images.insertSection">When inserting images…</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.images.insertSection">When inserting images…</div>
             <label class="settings-check">
               <input id="settingsImgLocal" type="checkbox" checked />
               <span data-i18n="prefs.images.imgLocal">Apply URL formatting to local images</span>
@@ -533,7 +533,7 @@
               <input id="settingsImgNetwork" type="checkbox" checked />
               <span data-i18n="prefs.images.imgNetwork">Apply URL formatting to web images</span>
             </label>
-            <div class="settings-hint" data-i18n="prefs.images.syntaxSection">Image path preferences</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.images.syntaxSection">Image path preferences</div>
             <label class="settings-check">
               <input id="settingsImageRefs" type="checkbox" />
               <span data-i18n="prefs.images.imageRefs">Prefer relative asset folder paths (.assets)</span>
@@ -550,7 +550,7 @@
           </div>
 
           <div class="prefs-page" data-prefs-page="markdown">
-            <div class="settings-hint" data-i18n="prefs.md.syntaxSection">Markdown syntax preferences (for menu and shortcut commands)</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.md.syntaxSection">Markdown syntax preferences (for menu and shortcut commands)</div>
             <label class="settings-check">
               <input id="settingsStrict" type="checkbox" />
               <span data-i18n="prefs.md.strict">Strict mode (warn before nesting quotes and lists)</span>
@@ -580,7 +580,7 @@
               </select>
               <output></output>
             </label>
-            <div class="settings-hint" data-i18n="prefs.md.extSection">Markdown extensions</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.md.extSection">Markdown extensions</div>
             <label class="settings-check">
               <input id="settingsAutolink" type="checkbox" checked />
               <span data-i18n="prefs.md.autolink">Auto-link URLs (e.g. https://example.com)</span>
@@ -609,7 +609,7 @@
               <input id="settingsGfmAlerts" type="checkbox" checked />
               <span data-i18n="prefs.md.gfmAlerts">GitHub-style callout alerts ([!NOTE], etc.)</span>
             </label>
-            <div class="settings-hint" data-i18n="prefs.md.smartySection">Smart punctuation</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.md.smartySection">Smart punctuation</div>
             <label class="settings-row">
               <span data-i18n="prefs.md.smartyMode">Convert punctuation</span>
               <select id="settingsSmartyMode" aria-label="Convert punctuation" data-i18n-aria="prefs.md.smartyMode">
@@ -643,7 +643,7 @@
               <input id="settingsUnicodePunct" type="checkbox" />
               <span data-i18n="prefs.md.unicodePunct">Convert typographic punctuation when rendering paragraphs</span>
             </label>
-            <div class="settings-hint" data-i18n="prefs.md.codeSection">Code blocks</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.md.codeSection">Code blocks</div>
             <label class="settings-check">
               <input id="settingsCodeWrap" type="checkbox" />
               <span data-i18n="prefs.md.codeWrap">Wrap long lines in code blocks</span>
@@ -674,7 +674,7 @@
               </select>
               <output></output>
             </label>
-            <div class="settings-hint" data-i18n="prefs.md.mathSection">Math</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.md.mathSection">Math</div>
             <label class="settings-check">
               <input id="settingsMathInline" type="checkbox" checked />
               <span data-i18n="prefs.md.inlineMath">Inline math (e.g. $\LaTeX$)</span>
@@ -702,7 +702,7 @@
             <div class="settings-actions">
               <button id="enableMathBtn" class="ghost-btn" type="button" data-i18n="prefs.md.enableMathBtn">Enable inline &amp; block math</button>
             </div>
-            <div class="settings-hint" data-i18n="prefs.md.whitespaceSection">Whitespace &amp; line breaks</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.md.whitespaceSection">Whitespace &amp; line breaks</div>
             <label class="settings-row">
               <span data-i18n="prefs.md.spaces">Spaces</span>
               <select id="settingsSpaces" aria-label="Spaces" data-i18n-aria="prefs.md.spaces">
@@ -719,7 +719,7 @@
               <input id="settingsFirstLineIndent" type="checkbox" />
               <span data-i18n="prefs.md.firstLineIndent">First-line paragraph indent (2em)</span>
             </label>
-            <div class="settings-hint" data-i18n="prefs.md.exportBreaksSection">Export line breaks</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.md.exportBreaksSection">Export line breaks</div>
             <label class="settings-row">
               <span data-i18n="prefs.md.breakExport">Line breaks when exporting</span>
               <select id="settingsBreakExport" aria-label="Line breaks when exporting" data-i18n-aria="prefs.md.breakExport">
@@ -731,14 +731,14 @@
           </div>
 
           <div class="prefs-page hidden" data-prefs-page="export">
-            <div class="settings-hint" data-i18n="prefs.export.formatsSection">Supported export formats (File menu → Export)</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.export.formatsSection">Supported export formats (File menu → Export)</div>
             <div class="export-format-list">
               <div class="export-format-item" data-i18n="prefs.export.fmtPdf">PDF (Print / Save as PDF, Ctrl+P)</div>
               <div class="export-format-item" data-i18n="prefs.export.fmtHtml">HTML (Styled standalone document)</div>
               <div class="export-format-item" data-i18n="prefs.export.fmtHtmlBare">HTML (without Styles)</div>
               <div class="export-format-item">Word-compatible HTML (.doc)</div>
             </div>
-            <div class="settings-hint" data-i18n="prefs.export.locationSection">Export location</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.export.locationSection">Export location</div>
             <label class="settings-row">
               <span data-i18n="prefs.export.startingFolder">Starting folder</span>
               <select id="settingsExportDirMode" aria-label="Starting folder" data-i18n-aria="prefs.export.startingFolder">
@@ -747,7 +747,7 @@
               </select>
               <output></output>
             </label>
-            <div class="settings-hint" data-i18n="prefs.export.afterSection">After export</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.export.afterSection">After export</div>
             <label class="settings-check">
               <input id="settingsExportReveal" type="checkbox" />
               <span data-i18n="prefs.export.reveal">Open exported file folder</span>
@@ -756,7 +756,7 @@
           </div>
 
           <div class="prefs-page hidden" data-prefs-page="appearance">
-            <div class="settings-hint" data-i18n="prefs.appearance.typographySection">Typography</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.appearance.typographySection">Typography</div>
             <label class="settings-row">
               <span data-i18n="prefs.appearance.fontSizeMode">Font size</span>
               <span class="mode-switch" role="radiogroup" aria-label="Font size mode" data-i18n-aria="prefs.appearance.fontSizeMode">
@@ -775,7 +775,7 @@
               <input id="settingsLineWidth" type="range" min="620" max="980" step="20" />
               <output id="settingsLineWidthValue"></output>
             </label>
-            <div class="settings-hint" data-i18n="prefs.appearance.zoomSection">Zoom</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.appearance.zoomSection">Zoom</div>
             <label class="settings-row">
               <span data-i18n="prefs.appearance.zoom">Zoom level</span>
               <select id="settingsZoom" aria-label="Zoom level" data-i18n-aria="prefs.appearance.zoom">
@@ -797,7 +797,7 @@
               <input id="settingsCtrlWheelZoom" type="checkbox" checked />
               <span data-i18n="prefs.appearance.ctrlWheelZoom">Use Ctrl + mouse wheel to zoom</span>
             </label>
-            <div class="settings-hint" data-i18n="prefs.appearance.statusSection">Status bar</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.appearance.statusSection">Status bar</div>
             <label class="settings-check">
               <input id="settingsShowStatus" type="checkbox" />
               <span data-i18n="prefs.appearance.showStatus">Show status bar</span>
@@ -813,12 +813,12 @@
               <button id="wpmResetBtn" class="ghost-btn" type="button" data-i18n="common.reset">Reset</button>
               <output></output>
             </label>
-            <div class="settings-hint" data-i18n="prefs.appearance.toolbarSection">Toolbar</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.appearance.toolbarSection">Toolbar</div>
             <label class="settings-check">
               <input id="settingsShowToolbar" type="checkbox" />
               <span data-i18n="prefs.appearance.showToolbar">Show formatting toolbar</span>
             </label>
-            <div class="settings-hint" data-i18n="prefs.appearance.themeSection">Theme &amp; Skin</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.appearance.themeSection">Theme &amp; Skin</div>
             <label class="settings-row">
               <span data-i18n="prefs.appearance.theme">Theme</span>
               <div class="mode-switch" role="group" aria-label="Theme" data-i18n-aria="prefs.appearance.theme">
@@ -858,7 +858,7 @@
           </div>
 
           <div class="prefs-page hidden" data-prefs-page="general">
-            <div class="settings-hint" data-i18n="prefs.general.langSection">Language</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.general.langSection">Language</div>
             <label class="settings-row">
               <span data-i18n="prefs.general.uiLang">Interface language</span>
               <select id="settingsUiLang" aria-label="Interface language" data-i18n-aria="prefs.general.uiLang">
@@ -868,11 +868,11 @@
               </select>
               <output></output>
             </label>
-            <div class="settings-hint" data-i18n="prefs.general.shortcutsSection">Keyboard shortcuts</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.general.shortcutsSection">Keyboard shortcuts</div>
             <div class="settings-actions">
               <button id="customShortcutsBtn" class="ghost-btn" type="button" data-i18n="prefs.general.customShortcuts">Customize keyboard shortcuts…</button>
             </div>
-            <div class="settings-hint" data-i18n="prefs.general.advancedSection">Advanced</div>
+            <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.general.advancedSection">Advanced</div>
             <label class="settings-check">
               <input id="settingsDebug" type="checkbox" />
               <span data-i18n="prefs.general.debug">Enable debug mode (Ctrl+Alt+Shift+T runs file self-test)</span>
@@ -1040,8 +1040,8 @@
     <script src="./vendor/katex/katex.min.js"></script>
     <script src="./shared/editor-core/code-language-catalog.js?v=ea8f236786f01c7355549cac"></script>
     <script src="./shared/editor-core/editor-core.js?v=7f0f00d4c897369b20dca7b3"></script>
-    <script src="./release-metadata.js?v=2b4ff1103c2552ad9b327059"></script>
+    <script src="./release-metadata.js?v=1c6b790bdec0f7b81d401bfe"></script>
     <script src="./third-party-notices.js?v=d13839ebc051ca4e9f762e74"></script>
-    <script src="./app.js?v=18112d4ce5620539a1682988"></script>
+    <script src="./app.js?v=122d4a90f0a61fac13bc5bbe"></script>
   </body>
 </html>

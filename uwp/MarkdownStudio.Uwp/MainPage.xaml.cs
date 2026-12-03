@@ -137,6 +137,10 @@ namespace MarkdownStudio.Uwp
         private ElementTheme? lastMenuFlyoutTheme;
         private Style cachedMenuFlyoutPresenterStyle;
         private readonly SemaphoreSlim nativeDialogGate = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim preferenceChanges = new SemaphoreSlim(1, 1);
+        private int preferencesSession;
+        private bool preferencesOpen;
+        private bool preferencesClosing;
         private bool lastStatusShowWordCount = true;
         private Color activeAccentColor = ColorFromRgb(0x41, 0x83, 0xc4);
         private Color activeAccentInkColor = ColorFromRgb(0xff, 0xff, 0xff);
@@ -363,6 +367,13 @@ namespace MarkdownStudio.Uwp
                         }
                         responsePayload = CreateReadyResponse();
                         break;
+                    case "showNativePreferences":
+                        responsePayload = new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(ShowNativePreferences(payload)) };
+                        break;
+                    case "setNativePreferencesCompanion":
+                        await SetNativePreferencesCompanionAsync(GetBoolean(payload, "visible"));
+                        responsePayload = CreateReadyResponse();
+                        break;
                     case "openMarkdown":
                         responsePayload = await OpenMarkdownAsync();
                         break;
@@ -569,6 +580,7 @@ namespace MarkdownStudio.Uwp
         private void ResetNativeShell()
         {
             nativeShellReady = false;
+            ResetNativePreferences();
             if (activeNativeMenu != null) activeNativeMenu.Hide();
             activeNativeMenu = null;
             NativeShell.Visibility = Visibility.Collapsed;
@@ -603,7 +615,7 @@ namespace MarkdownStudio.Uwp
             try
             {
                 ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
-                if (await InvokeEditorShellAsync("setShellEnabled", "true") != "true") return;
+                if (await InvokeEditorShellAsync("setShellEnabled", "true", "true") != "true") return;
                 nativeShellReady = true;
                 NativeShell.Visibility = Visibility.Visible;
                 UpdateNativeShellLayout();
@@ -617,6 +629,86 @@ namespace MarkdownStudio.Uwp
                 try { await InvokeEditorShellAsync("setShellEnabled", "false"); }
                 catch (Exception) { }
             }
+        }
+
+        private bool ShowNativePreferences(JsonObject model)
+        {
+            if (!nativeShellReady || preferencesOpen || model.GetNamedNumber("version", 0) != 1) return false;
+            NativePreferences.Open(model);
+            if (activeNativeMenu != null) activeNativeMenu.Hide();
+            preferencesSession++;
+            preferencesOpen = true;
+            NativePreferences.Visibility = Visibility.Visible;
+            EditorWorkspace.Visibility = Visibility.Collapsed;
+            NativePreferences.FocusSearch();
+            return true;
+        }
+
+        private void ResetNativePreferences()
+        {
+            preferencesSession++;
+            preferencesOpen = false;
+            preferencesClosing = false;
+            EditorWorkspace.Visibility = Visibility.Visible;
+            NativePreferences.Visibility = Visibility.Collapsed;
+        }
+
+        private async Task SetNativePreferencesCompanionAsync(bool visible)
+        {
+            if (!preferencesOpen || preferencesClosing) return;
+            if (visible)
+            {
+                EditorWorkspace.Visibility = Visibility.Visible;
+                NativePreferences.Visibility = Visibility.Collapsed;
+                EditorWebView.Focus(FocusState.Programmatic);
+                await InvokeEditorShellAsync("focusPreferencesCompanion");
+                return;
+            }
+            var session = preferencesSession;
+            NativePreferences.Visibility = Visibility.Visible;
+            EditorWorkspace.Visibility = Visibility.Collapsed;
+            NativePreferences.FocusLastControl();
+            var model = await InvokeEditorShellAsync("getPreferencesState");
+            if (session == preferencesSession) ApplyPreferencesModel(model);
+        }
+
+        private void ApplyPreferencesModel(string value)
+        {
+            JsonObject model;
+            if (JsonObject.TryParse(value, out model)) NativePreferences.ApplyModel(model);
+        }
+
+        private async void OnNativePreferenceChanged(object sender, PreferenceChangeEventArgs e)
+        {
+            if (!preferencesOpen || preferencesClosing) return;
+            var session = preferencesSession;
+            await preferenceChanges.WaitAsync();
+            try
+            {
+                if (session != preferencesSession) return;
+                var model = await InvokeEditorShellAsync("changePreference", e.Id, e.Value);
+                if (model == "false") model = await InvokeEditorShellAsync("getPreferencesState");
+                if (session == preferencesSession) ApplyPreferencesModel(model);
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native preference: " + ex.Message); }
+            finally { preferenceChanges.Release(); }
+        }
+
+        private async void OnNativePreferencesClose(object sender, EventArgs e)
+        {
+            if (!preferencesOpen || preferencesClosing) return;
+            var session = preferencesSession;
+            preferencesClosing = true;
+            await preferenceChanges.WaitAsync();
+            try
+            {
+                if (session != preferencesSession) return;
+                ResetNativePreferences();
+                EditorWebView.Focus(FocusState.Programmatic);
+                await InvokeEditorShellAsync("closePreferences");
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Close native preferences: " + ex.Message); }
+            finally { preferenceChanges.Release(); }
         }
 
         private Style GetMenuFlyoutPresenterStyle(ElementTheme theme)
@@ -1105,7 +1197,8 @@ namespace MarkdownStudio.Uwp
             }
             finally
             {
-                EditorWebView.Focus(FocusState.Programmatic);
+                if (NativePreferences.Visibility == Visibility.Visible) NativePreferences.FocusLastControl();
+                else EditorWebView.Focus(FocusState.Programmatic);
                 nativeDialogGate.Release();
             }
         }
