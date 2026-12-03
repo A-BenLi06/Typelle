@@ -6,7 +6,8 @@
   "main": "editor-core.js",
   "exports": {
     ".": "./editor-core.js",
-    "./languages": "./code-language-catalog.js"
+    "./languages": "./code-language-catalog.js",
+    "./editor-content.css": "./editor-content.css"
   },
-  "files": ["editor-core.js", "code-language-catalog.js", "manifest.json", "README.md", "example.cjs"]
+  "files": ["editor-core.js", "editor-content.css", "code-language-catalog.js", "manifest.json", "README.md", "example.cjs"]
 }

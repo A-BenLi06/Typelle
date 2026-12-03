@@ -19,6 +19,8 @@ Run `node shared/editor-core/example.cjs` for a complete example. Language looku
 
 For a browser or EdgeHTML host, include `code-language-catalog.js` followed by `editor-core.js`. This exposes `window.EditorCodeLanguages` and `window.EditorCore` only. No product globals, network requests or storage initialization are required. Both scripts use syntax compatible with the existing EdgeHTML host.
 
+Load `editor-content.css` for shared Markdown presentation. Its rules apply inside `.markdown-body`. Load the host stylesheet afterward to provide the editor layout, font preferences and theme palette.
+
 ## Adapter contract
 
 ```js

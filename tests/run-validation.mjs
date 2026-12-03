@@ -903,6 +903,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   if (sha256Buffer(coreBytes) !== sha256(path.join(workspaceRoot, "shared/editor-core/editor-core.js"))) throw new Error(`${configuration}|${platform} packaged editor core is stale`);
   assertText(indexHtml, /shared\/editor-core\/editor-core\.js\?v=/, `${configuration}|${platform} packaged shared editor entry`);
   const appJs = appx.readEntryText("www/app.js");
+  assertText(indexHtml, /shared\/editor-core\/editor-content\.css\?v=/, `${configuration}|${platform} packaged shared editor stylesheet link`);
+  const editorStyles = appx.readEntryText("www/shared/editor-core/editor-content.css");
   const styles = appx.readEntryText("www/styles.css");
   assertText(indexHtml, new RegExp(`<title>${escapeRegExp(product.name)}</title>`, "i"), `${configuration}|${platform} packaged index title`);
   assertText(indexHtml, /value="Welcome"/i, `${configuration}|${platform} packaged default document title`);
@@ -1143,16 +1145,16 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(styles, /Segoe MDL2 Assets/i, `${configuration}|${platform} packaged icon font styles`);
   assertText(styles, /\.table-icon/i, `${configuration}|${platform} packaged compact icon styles`);
   assertText(styles, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel styles`);
-  assertText(styles, /\.markdown-body h5/i, `${configuration}|${platform} packaged lower heading styles`);
+  assertText(editorStyles, /\.markdown-body h5/i, `${configuration}|${platform} packaged lower heading styles`);
   assertText(styles, /\.wiki-embed/i, `${configuration}|${platform} packaged wiki embed styles`);
-  assertText(styles, /\.code-row\.is-highlighted/i, `${configuration}|${platform} packaged code line highlight styles`);
+  assertText(editorStyles, /\.code-row\.is-highlighted/i, `${configuration}|${platform} packaged code line highlight styles`);
   assertText(styles, /\.callout-fold/i, `${configuration}|${platform} packaged collapsible callout marker styles`);
   assertText(styles, /\.md-callout\.is-collapsed \.callout-body/i, `${configuration}|${platform} packaged collapsed callout body styles`);
   assertText(styles, /\.md-callout\.question/i, `${configuration}|${platform} packaged aliased callout tone styles`);
   assertText(styles, /\.md-list-block/i, `${configuration}|${platform} packaged semantic nested list wrapper styles`);
   assertText(styles, /\.md-list-continuation/i, `${configuration}|${platform} packaged list continuation block styles`);
-  assertText(styles, /\.footnote-body/i, `${configuration}|${platform} packaged structured footnote body styles`);
-  assertText(styles, /\.footnote-backrefs/i, `${configuration}|${platform} packaged footnote backlink styles`);
+  assertText(editorStyles, /\.footnote-body/i, `${configuration}|${platform} packaged structured footnote body styles`);
+  assertText(editorStyles, /\.footnote-backrefs/i, `${configuration}|${platform} packaged footnote backlink styles`);
 }
 
 function assertText(text, pattern, label) {

@@ -19,10 +19,13 @@ await withBrowser(root, async ({send, evaluate, baseUrl}) => {
     for (let i = 0; i < count; i++) {
       const text = 'Paragraph ' + i + ': ' + 'unchanged words '.repeat(12);
       const paragraph = document.createElement('p'); paragraph.textContent = text; root.appendChild(paragraph);
-      blocks.push({sourceStart:position,sourceEnd:position + text.length,rendered:text});
-      source.push(text); position += text.length + 2;
+      const raw = i === 0 ? text.replace('Paragraph', '__Paragraph__') : text;
+      let separator = i + 1 < count ? '\\n\\n' : '\\n';
+      if (i === 0) separator += '[ref]: /reference\\n\\n';
+      blocks.push({sourceStart:position,sourceEnd:position + raw.length,rendered:text});
+      source.push(raw + separator); position += raw.length + separator.length;
     }
-    const markdown = source.join('\\n\\n');
+    const markdown = source.join('');
     const projection = EditorCore.source.createProjection(root,markdown,blocks,node => {
       calls++;
       // Exercise a DOM-backed block serializer; timing a textContent getter
@@ -36,12 +39,23 @@ await withBrowser(root, async ({send, evaluate, baseUrl}) => {
     const same = projection.patch(edited), unchangedCalls = calls; calls = 0;
     root.firstChild.setAttribute('data-editor-node','selection-only');
     const decoration = projection.patch(edited), decorationCalls = calls;
+    const middleIndex = Math.floor(count / 2), splitOffset = ('Paragraph ' + middleIndex + ': unchanged').length;
+    const left = root.children[middleIndex], right = document.createElement('p');
+    right.appendChild(left.firstChild.splitText(splitOffset));
+    root.insertBefore(right, left.nextSibling);
+    calls = 0;
+    const splitStarted = performance.now(), split = projection.patch(edited), splitMs = performance.now() - splitStarted;
+    const splitCalls = calls;
+    const sourceOffset = blocks[middleIndex].sourceStart + splitOffset;
+    const splitExact = split === edited.slice(0, sourceOffset) + '\\n\\n' + edited.slice(sourceOffset);
+    const splitDisposed = projection.isDisposed?.();
     if (projection.dispose) projection.dispose();
     root.remove();
     return {paragraphs:count,characters:markdown.length,elapsedMs,editCalls,unchangedCalls,decorationCalls,
-      exact:edited === markdown + 'X',unchanged:same === edited,decorationUnchanged:decoration === edited};
+      exact:edited === markdown.slice(0, -1) + 'X\\n',unchanged:same === edited,decorationUnchanged:decoration === edited,
+      splitCalls,splitMs,splitExact,splitDisposed};
   })()`);
-  if (!baseline) result.invalidationChecks = await evaluate(`(() => {
+  if (!baseline) result.invalidationChecks = await evaluate(`(async () => {
     const root = document.createElement('div'); document.body.appendChild(root);
     const source = 'before\\n\\n- [ ] task\\n\\n__after__';
     const checkedSource = 'before\\n\\n- [x] task\\n\\n__after__';
@@ -91,14 +105,31 @@ await withBrowser(root, async ({send, evaluate, baseUrl}) => {
     check(replacement.patch(source) === source, 'An empty insertion boundary preserves exact source');
     root.lastChild.textContent = 'inserted';
     check(replacement.patch(source) === source + '\\n\\ninserted', 'Append content while preserving untouched source spelling and separators');
-    replacement.dispose(); reset(); projection = create();
+    replacement.dispose();
+    reset(); projection = create();
+    root.querySelector('input').checked = true;
+    const inserted = document.createElement('p'); inserted.textContent = 'new block'; root.insertBefore(inserted, root.lastChild);
+    const insertedSource = checkedSource.replace('__after__', 'new block\\n\\n__after__');
+    check(projection.patch(source) === insertedSource, 'A structural insertion observes checkbox property changes in surviving nodes');
+    reset(); projection = create();
+    const reattached = root.lastChild;
+    reattached.remove();
+    await Promise.resolve(); // Deliver the removal before changing the detached node.
+    reattached.firstChild.data = 'changed while detached';
+    root.appendChild(reattached);
+    root.appendChild(inserted);
+    check(projection.patch(source) === 'before\\n\\n- [ ] task\\n\\nchanged while detached\\n\\nnew block', 'A structural splice rereads a reattached node edited outside the observed tree');
+    reset(); projection = create();
     check(EditorCore.source.createProjection(root,source,[],serialize) === null, 'Reject an invalid replacement projection');
     check(projection.patch(source) === null, 'An invalid replacement cannot leave a stale active projection');
     const nativeObserver = window.MutationObserver;
     try {
       window.MutationObserver = undefined; projection = create();
       root.lastChild.textContent = 'fallback';
-      check(projection.patch(source) === 'before\\n\\n- [ ] task\\n\\nfallback', 'Retain exact behavior without MutationObserver');
+      const observerlessSource = 'before\\n\\n- [ ] task\\n\\nfallback';
+      check(projection.patch(source) === observerlessSource, 'Retain exact behavior without MutationObserver');
+      root.lastChild.textContent = 'split fallback'; root.appendChild(inserted);
+      check(projection.patch(observerlessSource) === 'before\\n\\n- [ ] task\\n\\nsplit fallback\\n\\nnew block', 'A structural splice rereads surviving nodes without MutationObserver');
     } finally { window.MutationObserver = nativeObserver; if (projection) projection.dispose(); }
     reset();
     const editor = EditorCore.create({root,sourceAdapter:{read:() => source}});
@@ -142,6 +173,8 @@ assert.ok(result.exact && result.unchanged && result.decorationUnchanged,'Source
 assert.equal(result.editCalls,1,'An isolated edit must serialize only the affected paragraph');
 assert.equal(result.unchangedCalls,0,'An unchanged projection must not serialize the document again');
 assert.equal(result.decorationCalls,0,'Selection metadata must not invalidate source');
+assert.ok(result.splitExact && result.splitDisposed, 'Splitting a paragraph preserves untouched source and releases the old projection');
+assert.equal(result.splitCalls,2,'A paragraph split serializes only the edited and inserted paragraphs, once each');
 console.log('PASS source projection work scales with edited blocks (timings are diagnostic, not a host speed threshold)');
 console.log('PASS ' + result.invalidationChecks.length + ' source invalidation and lifecycle checks');
 }

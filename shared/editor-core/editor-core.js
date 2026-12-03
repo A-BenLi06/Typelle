@@ -1318,15 +1318,18 @@
       return root.childNodes && Array.prototype.some.call(root.childNodes, function (node) { return node.nodeType === 3 && !!node.data.trim(); });
     }
     if (hasUnmappedText()) return null;
-    function nodes(auxiliary) {
-      return Array.prototype.filter.call(root.children, function (node) {
+    function collectNodes() {
+      var mapped = [], auxiliary = [];
+      Array.prototype.forEach.call(root.children, function (node) {
         // Only bare editing lineboxes are source-neutral. An empty link or
         // authored inline element still owns Markdown even without text.
-        if (node.tagName === "P" && !textLength(node) && !node.querySelector(":not(br)")) return false;
-        return !!(options && options.isAuxiliary && options.isAuxiliary(node)) === !!auxiliary;
+        if (node.tagName === "P" && !textLength(node) && !node.querySelector(":not(br)")) return;
+        if (options && options.isAuxiliary && options.isAuxiliary(node)) auxiliary.push(node);
+        else mapped.push(node);
       });
+      return { mapped: mapped, auxiliary: auxiliary };
     }
-    var elements = nodes(), entries = [], previousEnd = 0;
+    var initialNodes = collectNodes(), elements = initialNodes.mapped, entries = [], entryIndices = new WeakMap(), previousEnd = 0;
     if (elements.length !== blocks.length) return null;
     for (var i = 0; i < blocks.length; i++) {
       var block = blocks[i];
@@ -1334,6 +1337,7 @@
       var rendered = serialize(elements[i]), expected = serialize(block.rendered);
       if (rendered !== expected) return null;
       entries.push({ node: elements[i], start: block.sourceStart, end: block.sourceEnd, rendered: rendered, checks: checkboxes(elements[i]) });
+      entryIndices.set(elements[i], i);
       previousEnd = block.sourceEnd;
     }
     function checkboxes(node) {
@@ -1341,13 +1345,21 @@
     }
     // Generated sections may combine source definitions from several intervals.
     // They can coexist with mapped blocks only while their content is unchanged.
-    var auxiliaryEntries = nodes(true).map(function (node) { return { node: node, rendered: serialize(node), checks: checkboxes(node) }; });
+    var auxiliaryEntries = initialNodes.auxiliary.map(function (node) { return { node: node, rendered: serialize(node), checks: checkboxes(node) }; });
     function controlsChanged(entry) { return entry.checks.some(function (check) { return check.node.checked !== check.checked; }); }
     var dirty = new WeakMap(), observer = null, disposed = false;
+    function needsRead(entry) { return !observer || dirty.has(entry.node) || controlsChanged(entry); }
     function mutations(records) {
       records.forEach(function (record) {
         if (record.type === "attributes" && /^(data-editor-node|data-hl-state|data-hljs-src|contenteditable|aria-hidden|data-placeholder)$/.test(record.attributeName)) return;
         var node = record.target;
+        if (node === root && record.type === "childList") {
+          // A reattached block may have changed while it was outside the observed tree.
+          Array.prototype.forEach.call(record.addedNodes, function (added) {
+            if (added.nodeType === 1) dirty.set(added, true);
+          });
+          return;
+        }
         if (ignored(node)) return;
         while (node && node !== root && node.parentNode !== root) node = node.parentNode;
         if (node && node !== root) dirty.set(node, true);
@@ -1369,13 +1381,13 @@
       patch: function (source) {
         if (disposed || source !== markdown || hasUnmappedText()) return null;
         if (observer) mutations(observer.takeRecords());
-        var current = nodes(), replacements = [], delta = 0, changed = false;
-        var auxiliary = nodes(true);
+        var collected = collectNodes(), current = collected.mapped, auxiliary = collected.auxiliary;
+        var replacements = [], delta = 0, changed = false;
         if (auxiliary.length !== auxiliaryEntries.length) return null;
         for (var a = 0; a < auxiliary.length; a++) {
           var generated = auxiliaryEntries[a];
           if (generated.node !== auxiliary[a]) return null;
-          if (!observer || dirty.has(generated.node) || controlsChanged(generated)) {
+          if (needsRead(generated)) {
             if (serialize(generated.node) !== generated.rendered) return null;
             generated.checks = checkboxes(generated.node);
           }
@@ -1386,15 +1398,23 @@
         if (current.length !== entries.length || entries.some(function (entry, index) { return entry.node !== current[index]; })) {
           var previousIndex = -1;
           for (var c = 0; c < current.length; c++) {
-            var known = -1;
-            for (var k = 0; k < entries.length; k++) if (entries[k].node === current[c]) { known = k; break; }
-            if (known !== -1) { if (known <= previousIndex) return null; previousIndex = known; }
+            var known = entryIndices.get(current[c]);
+            if (known !== undefined) { if (known <= previousIndex) return null; previousIndex = known; }
           }
+          // Reuse clean block text and serialize dirty blocks at most once
+          // across boundary detection and replacement assembly.
+          var reads = new WeakMap();
+          var readCurrent = function (node) {
+            var index = entryIndices.get(node), entry = entries[index];
+            if (entry && !needsRead(entry)) return entry.rendered;
+            if (!reads.has(node)) reads.set(node, serialize(node));
+            return reads.get(node);
+          };
           var prefix = 0, suffix = 0;
-          while (prefix < entries.length && prefix < current.length && entries[prefix].node === current[prefix] && serialize(current[prefix]) === entries[prefix].rendered) prefix++;
+          while (prefix < entries.length && prefix < current.length && entries[prefix].node === current[prefix] && readCurrent(current[prefix]) === entries[prefix].rendered) prefix++;
           while (suffix < entries.length - prefix && suffix < current.length - prefix) {
             var oldIndex = entries.length - suffix - 1, newIndex = current.length - suffix - 1;
-            if (entries[oldIndex].node !== current[newIndex] || serialize(current[newIndex]) !== entries[oldIndex].rendered) break;
+            if (entries[oldIndex].node !== current[newIndex] || readCurrent(current[newIndex]) !== entries[oldIndex].rendered) break;
             suffix++;
           }
           var removed = entries.length - prefix - suffix;
@@ -1405,7 +1425,7 @@
           }
           var start = removed ? entries[prefix].start : prefix ? entries[prefix - 1].end : 0;
           var end = removed ? entries[entries.length - suffix - 1].end : start;
-          var replacementText = current.slice(prefix, current.length - suffix).map(serialize).filter(function (text) { return text !== ""; }).join("\n\n");
+          var replacementText = current.slice(prefix, current.length - suffix).map(readCurrent).filter(function (text) { return text !== ""; }).join("\n\n");
           if (!removed && replacementText) replacementText = (prefix ? "\n\n" : "") + replacementText + (!prefix && suffix ? "\n\n" : "");
           var result = source.slice(0, start) + replacementText + source.slice(end);
           projection.dispose();
@@ -1413,9 +1433,8 @@
         }
         for (var n = 0; n < entries.length; n++) {
           var entry = entries[n];
-          var needsRead = !observer || dirty.has(entry.node) || controlsChanged(entry);
-          var value = needsRead ? serialize(current[n]) : entry.rendered;
-          if (needsRead) entry.checks = checkboxes(entry.node);
+          var read = needsRead(entry), value = read ? serialize(entry.node) : entry.rendered;
+          if (read) entry.checks = checkboxes(entry.node);
           var rendered = value, isChanged = rendered !== entry.rendered;
           if (isChanged && current[n].tagName === "TABLE") {
             var beforeLines = entry.rendered.split("\n"), afterLines = value.split("\n"), rawLines = source.slice(entry.start, entry.end).split("\n");

@@ -118,7 +118,25 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     await key('Escape',27); await key('Escape',27);
   }
   await evaluate(`settingsZoom.value='100';settingsZoom.dispatchEvent(new Event('change'))`);
+  await viewport(400, 600);
+  const longValue = 'UnbrokenTableValue'.repeat(12);
+  const markdown = '# Preview layout\n\n| Name | Value |\n| --- | --- |\n| ID | ' + longValue + '\n\n```text\n' + longValue + '\n```';
+  const rendered = await evaluate(`(() => {
+    const source = document.getElementById('markdownInput');
+    source.value = ${JSON.stringify(markdown)};
+    source.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('.statusbar [data-mode="read"]').click();
+    const preview = document.getElementById('preview');
+    const cell = preview.querySelector('tbody td:last-child');
+    const code = preview.querySelector('pre');
+    const label = document.createRange();
+    label.selectNodeContents(preview.querySelector('thead th'));
+    return { cellText: cell.textContent, tableFits: preview.scrollWidth <= preview.clientWidth + 1,
+      labelFits: label.getClientRects().length === 1, codeScrolls: code.scrollWidth > code.clientWidth };
+  })()`);
+  assert.deepEqual(rendered, { cellText: longValue, tableFits: true, labelFits: true, codeScrolls: true });
+  await screenshot('markdown-narrow');
   assert.deepEqual(logs.filter(log=>log.type==='exception'||log.level==='error'),[]);
-  console.log('PASS responsive shell, reachable menus, palette keyboard/empty results, all preference pages, narrow outline and bilingual dark UI');
+  console.log('PASS responsive shell, reachable menus, palette keyboard/empty results, all preference pages, narrow outline, bilingual dark UI and narrow Markdown layout');
   console.log('Evidence '+evidence);
 });

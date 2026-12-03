@@ -1,10 +1,11 @@
 {
   "schemaVersion": 1,
   "files": {
-    "README.md": "7b6630a9910f9cf4832496f90f4af7bc619698487851c69c2a143501575554ab",
+    "README.md": "7308d8c245aa0c58c13d21b4fa07db28833136325b59ddee42667508ad1dda17",
     "code-language-catalog.js": "ea8f236786f01c7355549cac8c47936a2eb853b5145de916e617ffae43ba47b9",
-    "editor-core.js": "7f0f00d4c897369b20dca7b3465af63d79a949099334ec20bb6a858b0bc1d055",
+    "editor-content.css": "605125e7393b010503b06b0514076d75718cacc337c80b3ade82358724e679b4",
+    "editor-core.js": "239bd4e629f488ffd1652897d607fe1f3f5df504da4e79bfadff0943570ad23b",
     "example.cjs": "ddf8f017f5107ba03853ad1129b97ade4ecdfa2dc6b2d47bccbaf8695adeab2c",
-    "package.json": "4969a17feee8db51cfadef8e2a00d582f43d3a88216fea7ebace532406f3421e"
+    "package.json": "0fcead57cb73c9cced8fd275acbbb1077d06da4fcf3a12be56001804474363db"
   }
 }
