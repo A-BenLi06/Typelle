@@ -376,16 +376,17 @@ namespace MarkdownStudio.Uwp
                 label.Text = Read(row, "label");
                 AutomationProperties.SetName(combo, label.Text);
                 var choices = row.GetNamedArray("controls");
+                RefreshChoiceItems(combo, choices, "id");
                 var activeIndex = -1;
                 for (var index = 0; index < choices.Count; index++)
                 {
                     var choice = choices[index].GetObject();
-                    var item = UpdateOption(combo, index, Read(choice, "id"), Read(choice, "label"));
+                    var item = (ComboBoxItem)combo.Items[index];
                     AutomationProperties.SetAutomationId(item, "NativePreference-" + item.Tag);
                     item.IsEnabled = choice.GetNamedBoolean("enabled", true);
                     if (Read(choice, "value") == "true") activeIndex = index;
                 }
-                UpdateSelection(combo, choices.Count, activeIndex);
+                UpdateSelection(combo, activeIndex);
                 combo.IsEnabled = combo.Items.OfType<ComboBoxItem>().Any(item => item.IsEnabled);
             };
         }
@@ -461,14 +462,13 @@ namespace MarkdownStudio.Uwp
                         var selected = Read(control, "value");
                         var activeIndex = -1;
                         var options = control.GetNamedArray("options");
+                        RefreshChoiceItems(combo, options, "value");
                         for (var index = 0; index < options.Count; index++)
                         {
-                            var option = options[index].GetObject();
-                            var value = Read(option, "value");
-                            UpdateOption(combo, index, value, Read(option, "label"));
-                            if (value == selected) activeIndex = index;
+                            var item = (ComboBoxItem)combo.Items[index];
+                            if ((string)item.Tag == selected) activeIndex = index;
                         }
-                        UpdateSelection(combo, options.Count, activeIndex);
+                        UpdateSelection(combo, activeIndex);
                     };
                 }
                 else if (kind == "range")
@@ -568,22 +568,29 @@ namespace MarkdownStudio.Uwp
             };
         }
 
-        private static ComboBoxItem UpdateOption(ComboBox combo, int index, string value, string label)
+        private static void RefreshChoiceItems(ComboBox combo, JsonArray options, string valueKey)
         {
-            var item = index < combo.Items.Count ? (ComboBoxItem)combo.Items[index] : null;
-            if (item == null)
+            var changed = combo.Items.Count != options.Count;
+            for (var index = 0; !changed && index < options.Count; index++)
             {
-                item = new ComboBoxItem();
-                combo.Items.Add(item);
+                var item = (ComboBoxItem)combo.Items[index];
+                var option = options[index].GetObject();
+                changed = (string)item.Tag != Read(option, valueKey) || (string)item.Content != Read(option, "label");
             }
-            item.Tag = value;
-            item.Content = label;
-            return item;
+            if (!changed) return;
+
+            // Older WinRT ComboBox controls cache the collapsed item's content.
+            // A changed projection needs new items before restoring selection.
+            combo.Items.Clear();
+            foreach (var value in options)
+            {
+                var option = value.GetObject();
+                combo.Items.Add(new ComboBoxItem { Tag = Read(option, valueKey), Content = Read(option, "label") });
+            }
         }
 
-        private static void UpdateSelection(ComboBox combo, int count, int activeIndex)
+        private static void UpdateSelection(ComboBox combo, int activeIndex)
         {
-            while (combo.Items.Count > count) combo.Items.RemoveAt(combo.Items.Count - 1);
             if (combo.SelectedIndex != activeIndex) combo.SelectedIndex = activeIndex;
         }
 
