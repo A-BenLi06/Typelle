@@ -656,10 +656,8 @@ select {
   flex: 0 0 300px;
 }
 
-[data-focus="on"] .left-panel,
-[data-focus="on"] .right-panel,
-[data-panels="off"] .left-panel,
-[data-panels="off"] .right-panel {
+[data-outline="off"] .left-panel,
+[data-inspector="off"] .right-panel {
   display: none;
 }
 
@@ -3262,18 +3260,6 @@ input[type="range"] {
   .left-panel {
     flex-basis: 220px;
   }
-
-  [data-panels="on"] .right-panel {
-    display: none;
-  }
-
-  [data-panels="on"][data-search-panel="on"] .right-panel {
-    display: flex;
-  }
-
-  [data-panels="on"][data-search-panel="on"] .left-panel {
-    display: none;
-  }
 }
 
 /* Narrow layouts follow usable width, including application zoom. */
@@ -3287,16 +3273,11 @@ input[type="range"] {
   min-width: 50px;
 }
 
-:root[data-narrow="true"] .left-panel {
-  display: none;
-}
-
 :root[data-narrow="true"] .workspace {
   position: relative;
 }
 
-:root[data-narrow="true"] [data-panels="on"][data-search-panel="off"] .left-panel {
-  display: flex;
+:root[data-narrow="true"] .left-panel {
   position: absolute;
   z-index: 20;
   top: 0;
@@ -3307,17 +3288,12 @@ input[type="range"] {
   box-shadow: var(--shadow);
 }
 
-:root[data-narrow="true"] [data-panels="on"][data-search-panel="on"] .workspace {
-  position: relative;
-}
-
-:root[data-narrow="true"] [data-panels="on"][data-search-panel="on"] .right-panel {
+:root[data-narrow="true"] .right-panel {
   position: absolute;
   z-index: 20;
   top: 0;
   left: 0;
   right: 0;
-  display: flex;
   max-height: 70vh;
   box-shadow: var(--shadow);
 }

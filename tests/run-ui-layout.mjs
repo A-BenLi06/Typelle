@@ -29,6 +29,45 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
       return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:innerWidth,height:innerHeight};})()`);
     assert.ok(rect.left >= -1 && rect.top >= -1 && rect.right <= rect.width + 1 && rect.bottom <= rect.height + 1, selector + ' within window ' + JSON.stringify(rect));
   }
+  async function visibleSidebars() {
+    return evaluate(`['.left-panel', '.right-panel'].map(selector => {
+      const rect = document.querySelector(selector).getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    })`);
+  }
+
+  await viewport(1280, 800);
+  assert.deepEqual(await visibleSidebars(), [false, false], 'The default editor opens without sidebars');
+  await evaluate('ribbonFilesBtn.click()');
+  assert.deepEqual(await visibleSidebars(), [true, false], 'The outline button does not open the inspector');
+  await evaluate('ribbonSearchBtn.click()');
+  assert.deepEqual(await visibleSidebars(), [true, true], 'A wide window can show both sidebars');
+  await viewport(1120, 800);
+  assert.deepEqual(await visibleSidebars(), [false, true], 'At the width limit only the last activated sidebar is shown');
+  await evaluate('ribbonFilesBtn.click()');
+  assert.deepEqual(await visibleSidebars(), [true, false], 'An explicit outline activation takes priority when narrow');
+  await key('h', 72, 2);
+  for (let i = 0; i < 20 && await evaluate('document.activeElement.id') !== 'replaceInput'; i++) await sleep(25);
+  assert.deepEqual(await visibleSidebars(), [false, true], 'Replace brings the inspector to the front when narrow');
+  assert.equal(await evaluate('document.activeElement.id'), 'replaceInput');
+  await fits('.right-panel');
+  await viewport(1121, 800);
+  assert.deepEqual(await visibleSidebars(), [true, true], 'Widening restores both enabled preferences');
+  await key('F', 70, 10);
+  assert.deepEqual(await visibleSidebars(), [false, false], 'Focus mode hides both sidebars');
+  await key('F', 70, 10);
+  assert.deepEqual(await visibleSidebars(), [true, true], 'Exiting focus mode restores the sidebars');
+
+  await viewport(1280, 800);
+  await evaluate('settingsZoom.value = "125"; settingsZoom.dispatchEvent(new Event("change", { bubbles: true }))');
+  assert.deepEqual(await visibleSidebars(), [false, true], 'The sidebar breakpoint uses the effective width after zoom');
+  await evaluate('settingsZoom.value = "100"; settingsZoom.dispatchEvent(new Event("change", { bubbles: true }))');
+  assert.deepEqual(await visibleSidebars(), [true, true], 'Resetting zoom restores the wide layout');
+  await evaluate('ribbonFilesBtn.click()');
+  assert.deepEqual(await visibleSidebars(), [false, true], 'Toggling the outline leaves an open inspector in place');
+  await evaluate(`document.querySelector('[data-side-panel="inspector"]').click()`);
+  assert.deepEqual(await visibleSidebars(), [false, false], 'The View menu can hide the inspector independently');
+
   for (const [width, height] of [[1280,800],[800,640],[640,480],[400,600]]) {
     await viewport(width,height);
     await fits('.menubar'); await fits('.statusbar'); await fits('#docTitle'); await fits('.menubar-actions');
@@ -137,6 +176,6 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.deepEqual(rendered, { cellText: longValue, tableFits: true, labelFits: true, codeScrolls: true });
   await screenshot('markdown-narrow');
   assert.deepEqual(logs.filter(log=>log.type==='exception'||log.level==='error'),[]);
-  console.log('PASS responsive shell, reachable menus, palette keyboard/empty results, all preference pages, narrow outline, bilingual dark UI and narrow Markdown layout');
+  console.log('PASS responsive shell, reachable menus, palette keyboard/empty results, all preference pages, independent sidebars, bilingual dark UI and narrow Markdown layout');
   console.log('Evidence '+evidence);
 });

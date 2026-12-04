@@ -162,7 +162,9 @@
   var settingsLineWidth = document.getElementById("settingsLineWidth");
   var settingsLineWidthValue = document.getElementById("settingsLineWidthValue");
   var settingsSpellcheck = document.getElementById("settingsSpellcheck");
-  var settingsShowPanels = document.getElementById("settingsShowPanels");
+  var SIDE_PANEL_SETTINGS = { outline: "showOutline", inspector: "showInspector" };
+  var settingsShowOutline = document.getElementById("settingsShowOutline");
+  var settingsShowInspector = document.getElementById("settingsShowInspector");
   var settingsShowStatus = document.getElementById("settingsShowStatus");
   var settingsTypewriter = document.getElementById("settingsTypewriter");
   var settingsSourceLineNumbers = document.getElementById("settingsSourceLineNumbers");
@@ -277,7 +279,8 @@
     settings: null,
     slashIndex: 0,
     commandIndex: 0,
-    searchPanelActive: false,
+    activeSidePanel: "outline",
+    singleSidePanel: false,
     matches: [],
     matchIndex: -1,
     lastParse: null,
@@ -521,7 +524,8 @@
         fontSize: state.settings.fontSize,
         lineWidth: state.settings.lineWidth,
         spellcheck: state.settings.spellcheck,
-        showPanels: state.settings.showPanels,
+        showOutline: state.settings.showOutline,
+        showInspector: state.settings.showInspector,
         showStatus: state.settings.showStatus,
         uiStyle: state.uiStyle,
         typewriter: state.settings.typewriter,
@@ -603,7 +607,8 @@
       { mode: "write" }, { mode: "source" }, { mode: "read" }, null,
       { command: "focus" }, { command: "typewriter" }, { command: "fullScreen" }, null,
       { command: "fontLarger" }, { command: "fontSmaller" }, { command: "fontReset" }, null,
-      { panels: true }, { command: "toggleUiStyle" }, { command: "palette" } ] },
+      { panel: "outline", label: "Outline sidebar" }, { panel: "inspector", label: "Inspector sidebar" },
+      { command: "toggleUiStyle" }, { command: "palette" } ] },
     { name: "themes", label: "Themes", entries: [
       { theme: "github", label: "GitHub (Light)" }, { theme: "night", label: "Night (Dark)" }, { theme: "newsprint", label: "Newsprint (Paper)" }, { theme: "pixyll", label: "Pixyll (Editorial)" }, null,
       { uiStyle: "typora", label: "Typora style" }, { uiStyle: "obsidian", label: "Obsidian style" }, null,
@@ -626,7 +631,9 @@
     "quick.focusTitle": "专注模式 (Ctrl+Shift+F)",
     "quick.theme": "切换主题",
     "quick.themeTitle": "切换深浅主题 (Ctrl+Shift+T)",
-    "quick.panels": "切换侧边栏",
+    "quick.outline": "切换左侧导航栏",
+    "sidebar.outline": "左侧导航栏",
+    "sidebar.inspector": "右侧检查栏",
     "quick.search": "查找",
     "quick.settings": "偏好设置",
     "toolbar.aria": "编辑器工具栏",
@@ -730,7 +737,7 @@
     "prefs.file.startupOption": "启动时",
     "prefs.file.launchNew": "打开新文档",
     "prefs.file.launchReopen": "重新打开上次的文件",
-    "prefs.file.outlineCollapse": "允许折叠和展开侧边栏导航",
+    "prefs.file.outlineCollapse": "再次点击当前标签时折叠左侧导航栏",
     "prefs.file.defaultExt": "默认文件扩展名",
     "prefs.file.extTxt": "纯文本 (.txt)",
     "prefs.file.saveRecoverySection": "保存与恢复",
@@ -875,7 +882,8 @@
     "prefs.appearance.darkThemeToggle": "当 Windows 处于深色模式时自动切换主题",
     "prefs.appearance.darkTheme": "深色主题",
     "prefs.appearance.themeHint": "在上方选择内置主题，切换主题不会修改您的文档内容。",
-    "prefs.appearance.showPanels": "默认显示侧边栏",
+    "prefs.appearance.showOutline": "显示左侧导航栏",
+    "prefs.appearance.showInspector": "显示右侧检查栏",
     "prefs.general.langSection": "语言",
     "prefs.general.uiLang": "界面语言",
     "prefs.general.shortcutsSection": "快捷键",
@@ -1101,7 +1109,7 @@
   var MENU_ZH = {
     file: "文件", edit: "编辑", paragraph: "段落", format: "格式", view: "视图", themes: "主题", help: "帮助",
     "mode.write": "编辑模式", "mode.source": "源代码模式", "mode.read": "只读模式",
-    "panels.show": "显示侧边栏", "panels.hide": "隐藏侧边栏",
+    "panel.outline": "左侧导航栏", "panel.inspector": "右侧检查栏",
     "theme.github": "GitHub（日间）", "theme.night": "Night（夜间）", "theme.newsprint": "Newsprint（报纸）", "theme.pixyll": "Pixyll（杂志）",
     "ui.typora": "Typora 风格", "ui.obsidian": "Obsidian 风格"
   };
@@ -1990,8 +1998,8 @@
       button.addEventListener("click", function () {
         var panel = button.getAttribute("data-panel");
         if (state.settings && state.settings.outlineCollapse !== false &&
-          button.classList.contains("active") && !state.searchPanelActive) {
-          updateSetting("showPanels", false);
+          button.classList.contains("active")) {
+          setSidePanelOpen("outline", false);
           return;
         }
         setPanel(panel);
@@ -2002,12 +2010,9 @@
     document.getElementById("focusBtn").addEventListener("click", toggleFocus);
     document.getElementById("themeBtn").addEventListener("click", toggleTheme);
     document.getElementById("ribbonFilesBtn").addEventListener("click", function () {
-      updateSetting("showPanels", !(state.settings && state.settings.showPanels));
+      toggleSidePanel("outline");
     });
-    document.getElementById("ribbonSearchBtn").addEventListener("click", function () {
-      if (state.settings && !state.settings.showPanels) updateSetting("showPanels", true);
-      focusSearch();
-    });
+    document.getElementById("ribbonSearchBtn").addEventListener("click", focusSearch);
     document.getElementById("ribbonSettingsBtn").addEventListener("click", openSettings);
     recentClearBtn.addEventListener("click", clearRecentDocuments);
     fileInput.addEventListener("change", handleImport);
@@ -2024,8 +2029,11 @@
     settingsSpellcheck.addEventListener("change", function () {
       updateSetting("spellcheck", settingsSpellcheck.checked);
     });
-    settingsShowPanels.addEventListener("change", function () {
-      updateSetting("showPanels", settingsShowPanels.checked);
+    settingsShowOutline.addEventListener("change", function () {
+      updateSetting(SIDE_PANEL_SETTINGS.outline, settingsShowOutline.checked);
+    });
+    settingsShowInspector.addEventListener("change", function () {
+      updateSetting(SIDE_PANEL_SETTINGS.inspector, settingsShowInspector.checked);
     });
     settingsShowStatus.addEventListener("change", function () {
       updateSetting("showStatus", settingsShowStatus.checked);
@@ -2967,14 +2975,8 @@
     app.setAttribute("data-mode", state.mode);
     app.setAttribute("data-focus", state.focus ? "on" : "off");
     app.setAttribute("data-dirty", state.dirty ? "true" : "false");
-    app.setAttribute("data-panels", state.settings && state.settings.showPanels ? "on" : "off");
-    app.setAttribute("data-search-panel", state.searchPanelActive ? "on" : "off");
     app.setAttribute("data-status", state.settings && state.settings.showStatus ? "on" : "off");
     app.setAttribute("data-typewriter", state.settings && state.settings.typewriter ? "on" : "off");
-    var ribbonFilesButton = document.getElementById("ribbonFilesBtn");
-    if (ribbonFilesButton) {
-      ribbonFilesButton.classList.toggle("active", Boolean(state.settings && state.settings.showPanels));
-    }
     if (focusBtn) {
       focusBtn.classList.toggle("active", Boolean(state.focus));
       focusBtn.setAttribute("aria-pressed", state.focus ? "true" : "false");
@@ -3064,13 +3066,14 @@
   // size). Pinning the shell to the reported inner size on every resize event
   // forces the layout back in sync.
   function handleHostResize() {
-    var shell = document.querySelector(".app-shell");
-    if (!shell) return;
     var scale = clampNumber(state.settings && state.settings.zoom, 50, 300, 100) / 100;
-    shell.style.width = (innerWidth / scale) + "px";
-    shell.style.height = (innerHeight / scale) + "px";
-    document.documentElement.setAttribute("data-compact", innerWidth / scale <= 700 ? "true" : "false");
-    document.documentElement.setAttribute("data-narrow", innerWidth / scale <= 820 ? "true" : "false");
+    var width = innerWidth / scale;
+    app.style.width = width + "px";
+    app.style.height = (innerHeight / scale) + "px";
+    document.documentElement.setAttribute("data-compact", String(width <= 700));
+    document.documentElement.setAttribute("data-narrow", String(width <= 820));
+    state.singleSidePanel = width <= 1120;
+    applySidePanelVisibility();
     positionMenuBarPanel();
     queueTypewriterScroll();
   }
@@ -3609,11 +3612,13 @@
 
   function normalizeSettings(settings) {
     settings = settings || {};
+    var legacyPanelsOpen = settings.showPanels === true;
     return {
       fontSize: clampNumber(settings.fontSize, 14, 22, 17),
       lineWidth: clampNumber(settings.lineWidth, 620, 980, 780),
       spellcheck: settings.spellcheck !== false,
-      showPanels: settings.showPanels === true,
+      showOutline: typeof settings.showOutline === "boolean" ? settings.showOutline : legacyPanelsOpen,
+      showInspector: typeof settings.showInspector === "boolean" ? settings.showInspector : legacyPanelsOpen,
       showStatus: settings.showStatus !== false,
       typewriter: settings.typewriter === true,
       syntaxSuperscript: settings.syntaxSuperscript === true,
@@ -3694,10 +3699,46 @@
     return Math.max(min, Math.min(max, number));
   }
 
-  function openRecentPanel() {
-    if (!(state.settings && state.settings.showPanels)) {
-      updateSetting("showPanels", true);
+  function sidePanelOpen(panel) {
+    return Boolean(state.settings && state.settings[SIDE_PANEL_SETTINGS[panel]]);
+  }
+
+  function sidePanelVisible(panel) {
+    return !state.focus && sidePanelOpen(panel) &&
+      (!state.singleSidePanel || panel === state.activeSidePanel || !sidePanelOpen(state.activeSidePanel));
+  }
+
+  function applySidePanelVisibility() {
+    var outlineVisible = sidePanelVisible("outline");
+    app.setAttribute("data-outline", outlineVisible ? "on" : "off");
+    app.setAttribute("data-inspector", sidePanelVisible("inspector") ? "on" : "off");
+    var outlineButton = document.getElementById("ribbonFilesBtn");
+    outlineButton.classList.toggle("active", outlineVisible);
+    outlineButton.setAttribute("aria-pressed", String(outlineVisible));
+    refreshSidePanelMenuChecks();
+    scheduleNativeShellSync();
+  }
+
+  function setSidePanelOpen(panel, open) {
+    var exitFocus = open && state.focus;
+    if (open) state.activeSidePanel = panel;
+    if (exitFocus) state.focus = false;
+    if (open !== sidePanelOpen(panel)) {
+      updateSetting(SIDE_PANEL_SETTINGS[panel], open);
+    } else if (exitFocus) {
+      applyShellState();
+      scheduleSave();
+    } else {
+      applySidePanelVisibility();
     }
+  }
+
+  function toggleSidePanel(panel) {
+    setSidePanelOpen(panel, !sidePanelVisible(panel));
+  }
+
+  function openRecentPanel() {
+    setSidePanelOpen("inspector", true);
   }
 
   function updateSetting(key, value) {
@@ -3721,7 +3762,8 @@
     settingsLineWidth.value = String(state.settings.lineWidth);
     settingsLineWidthValue.textContent = state.settings.lineWidth + " px";
     settingsSpellcheck.checked = Boolean(state.settings.spellcheck);
-    settingsShowPanels.checked = Boolean(state.settings.showPanels);
+    settingsShowOutline.checked = sidePanelOpen("outline");
+    settingsShowInspector.checked = sidePanelOpen("inspector");
     settingsShowStatus.checked = Boolean(state.settings.showStatus);
     settingsTypewriter.checked = Boolean(state.settings.typewriter);
     settingsSourceLineNumbers.checked = Boolean(state.settings.sourceLineNumbers);
@@ -4909,6 +4951,7 @@
     state.uiStyle = "typora";
     state.mode = "write";
     state.focus = false;
+    state.activeSidePanel = "outline";
     state.settings = normalizeSettings();
     state.currentFileName = "";
     state.lastPersistedSignature = documentSignature();
@@ -12910,26 +12953,14 @@
     setInputValue(input.value.slice(0, start) + text + input.value.slice(input.selectionEnd), start, start + text.length);
   }
 
-  function revealSearchPanel() {
-    state.searchPanelActive = true;
-    if (state.settings && !state.settings.showPanels) {
-      state.settings.showPanels = true;
-      applyShellState();
-      updateSettingsControls();
-      scheduleSave();
-    } else {
-      applyShellState();
-    }
-  }
-
   function focusSearch() {
-    revealSearchPanel();
+    setSidePanelOpen("inspector", true);
     focusFieldAfterPanelReveal(searchInput);
     updateSearch(false);
   }
 
   function focusReplace() {
-    revealSearchPanel();
+    setSidePanelOpen("inspector", true);
     focusFieldAfterPanelReveal(replaceInput);
     updateSearch(false);
   }
@@ -13171,8 +13202,8 @@
   }
 
   function setPanel(panel) {
-    state.searchPanelActive = false;
-    applyShellState();
+    state.activeSidePanel = "outline";
+    applySidePanelVisibility();
     document.querySelectorAll("[data-panel]").forEach(function (button) {
       button.classList.toggle("active", button.getAttribute("data-panel") === panel);
     });
@@ -14055,7 +14086,7 @@
   // The host renders these descriptors with XAML. Commands, translations and
   // user shortcut overrides remain owned by this product adapter.
   function menuEntryId(entry) {
-    if (entry.panels) return "panels";
+    if (entry.panel) return "panel:" + entry.panel;
     var kind = entry.command ? "command" : entry.mode ? "mode" : entry.theme ? "theme" : "uiStyle";
     return kind + ":" + entry[kind];
   }
@@ -14064,10 +14095,7 @@
     var isZh = getUiLanguage() === "zh-CN";
     if (entry.command) return commandLabel(commandById(entry.command));
     if (entry.mode) return isZh ? MENU_ZH["mode." + entry.mode] : ({ write: "Write mode", source: "Source mode", read: "Read mode" })[entry.mode];
-    if (entry.panels) {
-      var shown = Boolean(state.settings && state.settings.showPanels);
-      return isZh ? MENU_ZH[shown ? "panels.hide" : "panels.show"] : (shown ? "Hide side panels" : "Show side panels");
-    }
+    if (entry.panel) return isZh ? MENU_ZH["panel." + entry.panel] : entry.label;
     var key = entry.theme ? "theme." + entry.theme : "ui." + entry.uiStyle;
     return isZh && MENU_ZH[key] ? MENU_ZH[key] : (entry.label || entry.theme || entry.uiStyle);
   }
@@ -14083,7 +14111,7 @@
     if (entry.mode) item.checked = entry.mode === state.mode;
     else if (entry.theme) item.checked = entry.theme === effectiveTheme();
     else if (entry.uiStyle) item.checked = entry.uiStyle === state.uiStyle;
-    else if (entry.panels) item.checked = Boolean(state.settings && state.settings.showPanels);
+    else if (entry.panel) item.checked = sidePanelVisible(entry.panel);
     else if (entry.command === "focus") item.checked = Boolean(state.focus);
     else if (entry.command === "typewriter") item.checked = Boolean(state.settings && state.settings.typewriter);
     else if (entry.command === "toggleTheme") item.checked = effectiveTheme() === "night";
@@ -14143,11 +14171,11 @@
         }),
         actions: [
           {
-            id: "panels",
-            icon: ribbonFilesEl ? ribbonFilesEl.querySelector(".mdl2").textContent : "\uE8FD",
-            label: ribbonFilesEl ? (ribbonFilesEl.getAttribute("aria-label") || "Toggle side panels") : "Toggle side panels",
-            tooltip: ribbonFilesEl ? (ribbonFilesEl.getAttribute("title") || "Toggle side panels") : "Toggle side panels",
-            checked: Boolean(state.settings && state.settings.showPanels),
+            id: "panel:outline",
+            icon: ribbonFilesEl.querySelector(".mdl2").textContent,
+            label: ribbonFilesEl.getAttribute("aria-label"),
+            tooltip: ribbonFilesEl.getAttribute("title"),
+            checked: sidePanelVisible("outline"),
             enabled: shellEnabled,
           },
           {
@@ -14227,7 +14255,7 @@
     else if (entry.mode) setMode(entry.mode);
     else if (entry.theme) setTheme(entry.theme);
     else if (entry.uiStyle) setUiStyle(entry.uiStyle);
-    else if (entry.panels) updateSetting("showPanels", !state.settings.showPanels);
+    else if (entry.panel) toggleSidePanel(entry.panel);
     scheduleNativeShellSync();
     return "true";
   }
@@ -14357,12 +14385,13 @@
             closeMenuBarMenus();
             setMode(entry.mode);
           });
-        } else if (entry.panels) {
-          item.setAttribute("data-panels-toggle", "true");
+        } else if (entry.panel) {
+          item.setAttribute("data-side-panel", entry.panel);
+          item.setAttribute("role", "menuitemcheckbox");
           item.addEventListener("click", function (event) {
             event.stopPropagation();
             closeMenuBarMenus();
-            updateSetting("showPanels", !(state.settings && state.settings.showPanels));
+            toggleSidePanel(entry.panel);
           });
         } else if (entry.theme) {
           item.setAttribute("data-theme-entry", entry.theme);
@@ -14394,20 +14423,22 @@
         if (menubarRoot && !menubarRoot.contains(event.target)) closeMenuBarMenus();
       });
     }
+    refreshSidePanelMenuChecks();
     refreshMenuBarChecks();
+  }
+
+  function refreshSidePanelMenuChecks() {
+    if (!menubarRoot) return;
+    menubarRoot.querySelectorAll("[data-side-panel]").forEach(function (item) {
+      var visible = sidePanelVisible(item.getAttribute("data-side-panel"));
+      item.classList.toggle("checked", visible);
+      item.setAttribute("aria-checked", String(visible));
+    });
   }
 
   function refreshMenuBarChecks() {
     scheduleNativeShellSync();
     if (!menubarRoot) return;
-    var isZh = getUiLanguage() === "zh-CN";
-    var panelsOn = Boolean(state.settings && state.settings.showPanels);
-    menubarRoot.querySelectorAll("[data-panels-toggle]").forEach(function (item) {
-      var label = item.querySelector(".menu-item-label");
-      label.textContent = isZh ? MENU_ZH[panelsOn ? "panels.hide" : "panels.show"] : (panelsOn ? "Hide side panels" : "Show side panels");
-      item.classList.toggle("checked", panelsOn);
-      item.setAttribute("aria-checked", panelsOn ? "true" : "false");
-    });
     menubarRoot.querySelectorAll("[data-mode]").forEach(function (item) {
       var active = item.getAttribute("data-mode") === state.mode;
       item.classList.toggle("checked", active);

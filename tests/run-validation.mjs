@@ -912,7 +912,10 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(indexHtml, /id="searchCaseToggle"/i, `${configuration}|${platform} packaged search case option`);
   assertText(indexHtml, /id="searchWholeWordToggle"/i, `${configuration}|${platform} packaged whole-word search option`);
   assertText(indexHtml, /id="searchRegexToggle"/i, `${configuration}|${platform} packaged regex search option`);
-  assertText(indexHtml, /id="ribbonFilesBtn"/i, `${configuration}|${platform} packaged status panel shortcut`);
+  assertText(indexHtml, /id="ribbonFilesBtn"/i, `${configuration}|${platform} packaged outline shortcut`);
+  assertText(indexHtml, /id="ribbonSearchBtn"/i, `${configuration}|${platform} packaged search shortcut`);
+  assertText(indexHtml, /id="settingsShowOutline"/i, `${configuration}|${platform} packaged outline visibility preference`);
+  assertText(indexHtml, /id="settingsShowInspector"/i, `${configuration}|${platform} packaged inspector visibility preference`);
   assertText(indexHtml, /id="settingsThemeLight"/i, `${configuration}|${platform} packaged light theme switch`);
   assertText(indexHtml, /id="settingsThemeDark"/i, `${configuration}|${platform} packaged dark theme switch`);
   assertText(indexHtml, /id="settingsSyntaxSup"/i, `${configuration}|${platform} packaged superscript syntax preference`);
@@ -1063,7 +1066,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(appJs, /copyHtml/i, `${configuration}|${platform} packaged native rich HTML clipboard bridge request`);
   assertText(appJs, /focusSearch/i, `${configuration}|${platform} packaged standard find shortcut`);
   assertText(appJs, /focusReplace/i, `${configuration}|${platform} packaged standard replace shortcut`);
-  assertText(appJs, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel state`);
+  assertText(appJs, /data-outline/i, `${configuration}|${platform} packaged outline visibility state`);
+  assertText(appJs, /data-inspector/i, `${configuration}|${platform} packaged inspector visibility state`);
   assertText(appJs, /findSearchMatches/i, `${configuration}|${platform} packaged search option matcher`);
   assertText(appJs, /createSearchPattern/i, `${configuration}|${platform} packaged regex search compiler`);
   assertText(appJs, /getSearchReplacementText/i, `${configuration}|${platform} packaged regex replacement formatter`);
@@ -1144,7 +1148,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   assertText(styles, /accent-color/i, `${configuration}|${platform} packaged accent caret styles`);
   assertText(styles, /Segoe MDL2 Assets/i, `${configuration}|${platform} packaged icon font styles`);
   assertText(styles, /\.table-icon/i, `${configuration}|${platform} packaged compact icon styles`);
-  assertText(styles, /data-search-panel/i, `${configuration}|${platform} packaged responsive search panel styles`);
+  assertText(styles, /\[data-outline="off"\]\s+\.left-panel/i, `${configuration}|${platform} packaged outline visibility styles`);
+  assertText(styles, /\[data-inspector="off"\]\s+\.right-panel/i, `${configuration}|${platform} packaged inspector visibility styles`);
   assertText(editorStyles, /\.markdown-body h5/i, `${configuration}|${platform} packaged lower heading styles`);
   assertText(styles, /\.wiki-embed/i, `${configuration}|${platform} packaged wiki embed styles`);
   assertText(editorStyles, /\.code-row\.is-highlighted/i, `${configuration}|${platform} packaged code line highlight styles`);

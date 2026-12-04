@@ -1,6 +1,6 @@
 {
   "name": "ZenMD UWP",
-  "version": "0.2.14",
+  "version": "0.2.15",
   "channel": "preview",
   "packageIdentity": "MarkdownStudio.Uwp",
   "packagePublisher": "CN=MarkdownStudio",

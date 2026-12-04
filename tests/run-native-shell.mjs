@@ -92,6 +92,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   const command = id => evaluate(`MarkdownStudioUwp.executeMenuItem(${JSON.stringify(id)})`);
   const text = () => evaluate('markdownInput.value');
   const entry = (state, id) => state.menus.flatMap(menu => menu.items).find(item => item.id === id);
+  const sidebars = () => evaluate(`['data-outline', 'data-inspector'].map(name => document.querySelector('.app-shell').getAttribute(name))`);
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".menubar")).display'), 'flex');
   const initial = await model();
   assert.equal(initial.version, 1);
@@ -215,7 +216,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(stateSnap.status.showWordCount, true);
   assert.equal(stateSnap.status.mode, 'source');
   assert.equal(stateSnap.status.modes.length, 3);
-  assert.deepEqual(stateSnap.status.actions.map(a => a.id), ['panels', 'command:find', 'command:settings']);
+  assert.deepEqual(stateSnap.status.actions.map(a => a.id), ['panel:outline', 'command:find', 'command:settings']);
   assert.equal(stateSnap.status.wordCount, '3 words');
   assert.equal(stateSnap.status.charCount, '16 chars');
   assert.ok(stateSnap.status.cursorState.startsWith('Ln '));
@@ -235,13 +236,32 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await evaluate('document.getElementById("settingsCloseBtn").click()');
   assert.equal((await model()).status.actions.every(a => a.enabled === true), true);
 
-  await command('panels');
-  assert.equal((await model()).status.actions.find(a => a.id === 'panels').checked, true);
-  await command('panels');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await sleep(175);
+  assert.deepEqual(await sidebars(), ['off', 'off']);
+  assert.equal(await command('panel:outline'), 'true');
+  assert.deepEqual(await sidebars(), ['on', 'off']);
+  stateSnap = await model();
+  assert.equal(stateSnap.status.actions.find(a => a.id === 'panel:outline').checked, true);
+  assert.equal(entry(stateSnap, 'panel:outline').checked, true);
+  assert.equal(entry(stateSnap, 'panel:inspector').checked, false);
   await command('command:find');
   for (let n = 0; n < 40 && await evaluate('document.activeElement.id') !== 'searchInput'; n++) await sleep(20);
   assert.equal(await evaluate('document.activeElement.id'), 'searchInput');
-  await command('panels');
+  assert.deepEqual(await sidebars(), ['on', 'on']);
+  assert.equal(entry(await model(), 'panel:inspector').checked, true);
+  await command('command:focus');
+  assert.deepEqual(await sidebars(), ['off', 'off']);
+  await command('command:focus');
+  assert.deepEqual(await sidebars(), ['on', 'on']);
+  await command('panel:outline');
+  assert.deepEqual(await sidebars(), ['off', 'on']);
+  await command('panel:inspector');
+  assert.deepEqual(await sidebars(), ['off', 'off']);
+  assert.equal(await command('command:recentFiles'), 'true');
+  assert.deepEqual(await sidebars(), ['off', 'on']);
+  await command('panel:inspector');
+  await send('Emulation.clearDeviceMetricsOverride');
 
   await evaluate('hostCalls.length = 0; saveState.textContent = "Observer status check";');
   await sleep(50);
@@ -395,7 +415,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
 
   // zh-CN localized context menu, status bar counts, cursor, and empty panels
   await command('mode:source');
-  await command('panels');
+  await command('panel:outline');
   await command('command:settings');
   await evaluate('settingsUiLang.value = "zh-CN"; settingsUiLang.dispatchEvent(new Event("change", {bubbles:true})); document.getElementById("settingsCloseBtn").click();');
   await evaluate('markdownInput.focus(); markdownInput.setSelectionRange(0, 0); markdownInput.dispatchEvent(new Event("keyup", {bubbles:true}));');
@@ -411,7 +431,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   const zhCtx = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
   assert.ok(zhCtx.items.some(i => i.label === '剪切') && zhCtx.items.some(i => i.label === '复制') && zhCtx.items.some(i => i.label === '粘贴') && zhCtx.items.some(i => i.label === '全选'));
   await evaluate('MarkdownStudioUwp.clearContextMenu()');
-  await command('panels');
+  await command('panel:outline');
 
   // Restore English and verify browser fallback (.statusbar restored + .context-menu at 150% zoom)
   await command('command:settings');
@@ -535,6 +555,9 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   prefs = await change('settingsAlwaysWordCount', 'false');
   assert.equal(control(prefs, 'settingsAlwaysWordCount').value, 'false');
   assert.equal((await model()).status.showWordCount, false);
+  prefs = await change('settingsShowOutline', 'true');
+  assert.equal(control(prefs, 'settingsShowOutline').value, 'true');
+  assert.equal(control(prefs, 'settingsShowInspector').value, 'false');
 
   await change('settingsUiObsidian');
   prefs = await change('settingsThemeDark');
@@ -601,6 +624,8 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   assert.equal(control(prefs, 'settingsReadingWpm').value, '450');
   assert.equal(control(prefs, 'settingsDefaultCodeLang').value, 'javascript');
   assert.equal(control(prefs, 'settingsAlwaysWordCount').value, 'false');
+  assert.equal(control(prefs, 'settingsShowOutline').value, 'true');
+  assert.equal(control(prefs, 'settingsShowInspector').value, 'false');
   assert.equal(await close(), 'true');
 
   assert.equal(await command('mode:source'), 'true');

@@ -6,10 +6,10 @@
     <title>ZenMD UWP</title>
     <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
     <link rel="stylesheet" href="./shared/editor-core/editor-content.css?v=8eb4c80d1b1fad6a69650807" />
-    <link rel="stylesheet" href="./styles.css?v=b66aa8c9bcd5128638519279" />
+    <link rel="stylesheet" href="./styles.css?v=b8d5955f22aa72a857eb1f33" />
   </head>
   <body>
-    <div class="app-shell" data-theme="github" data-mode="write" data-focus="off" data-ui="typora">
+    <div class="app-shell" data-theme="github" data-mode="write" data-focus="off" data-ui="typora" data-outline="off" data-inspector="off">
       <header class="menubar">
         <div id="menuBar" class="menu-items" role="menubar" aria-label="Application menu" data-i18n-aria="menu.aria"></div>
         <input id="docTitle" class="title-input" value="Welcome" aria-label="Document title" data-i18n-aria="title.aria" />
@@ -50,7 +50,7 @@
       </div>
 
       <div class="workspace">
-        <aside class="side-panel left-panel" aria-label="Navigation">
+        <aside id="outlineSidebar" class="side-panel left-panel" aria-label="Navigation" data-i18n-aria="sidebar.outline">
           <div class="panel-tabs">
             <button class="active" data-panel="outline" data-i18n="panel.outline">Outline</button>
             <button data-panel="blocks" data-i18n="panel.blocks">Blocks</button>
@@ -273,7 +273,7 @@
           </section>
         </main>
 
-        <aside class="side-panel right-panel" aria-label="Inspector">
+        <aside id="inspectorSidebar" class="side-panel right-panel" aria-label="Inspector" data-i18n-aria="sidebar.inspector">
           <section class="inspector-section">
             <div class="section-title" data-i18n="panel.search">Search</div>
             <div class="search-grid">
@@ -322,8 +322,8 @@
 
       <footer class="statusbar">
         <div class="status-actions" aria-label="Panel shortcuts">
-          <button id="ribbonFilesBtn" class="status-icon" title="Toggle side panels" aria-label="Toggle side panels" data-i18n-title="quick.panels" data-i18n-aria="quick.panels"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
-          <button id="ribbonSearchBtn" class="status-icon" title="Search" aria-label="Search" data-i18n-title="quick.search" data-i18n-aria="quick.search"><span class="mdl2" aria-hidden="true">&#xE721;</span></button>
+          <button id="ribbonFilesBtn" class="status-icon" title="Toggle outline sidebar" aria-label="Toggle outline sidebar" aria-controls="outlineSidebar" aria-pressed="false" data-i18n-title="quick.outline" data-i18n-aria="quick.outline"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
+          <button id="ribbonSearchBtn" class="status-icon" title="Search" aria-label="Search" aria-controls="inspectorSidebar" data-i18n-title="quick.search" data-i18n-aria="quick.search"><span class="mdl2" aria-hidden="true">&#xE721;</span></button>
           <button id="ribbonSettingsBtn" class="status-icon" title="Settings" aria-label="Settings" data-i18n-title="quick.settings" data-i18n-aria="quick.settings"><span class="mdl2" aria-hidden="true">&#xE713;</span></button>
         </div>
         <div class="mode-switch" role="group" aria-label="View mode">
@@ -382,7 +382,7 @@
             </label>
             <label class="settings-check">
               <input id="settingsOutlineCollapse" type="checkbox" checked />
-              <span data-i18n="prefs.file.outlineCollapse">Allow collapsing side navigation panels</span>
+              <span data-i18n="prefs.file.outlineCollapse">Allow collapsing the outline sidebar by clicking its active tab</span>
             </label>
             <label class="settings-row">
               <span data-i18n="prefs.file.defaultExt">Default file extension</span>
@@ -853,8 +853,12 @@
             </label>
             <div class="settings-hint" data-i18n="prefs.appearance.themeHint">Choose a built-in theme above. Your document content remains the same across themes.</div>
             <label class="settings-check">
-              <input id="settingsShowPanels" type="checkbox" />
-              <span data-i18n="prefs.appearance.showPanels">Show side panels by default</span>
+              <input id="settingsShowOutline" type="checkbox" />
+              <span data-i18n="prefs.appearance.showOutline">Show the outline sidebar</span>
+            </label>
+            <label class="settings-check">
+              <input id="settingsShowInspector" type="checkbox" />
+              <span data-i18n="prefs.appearance.showInspector">Show the inspector sidebar</span>
             </label>
           </div>
 
@@ -1055,8 +1059,8 @@
     <script src="./vendor/katex/katex.min.js"></script>
     <script src="./shared/editor-core/code-language-catalog.js?v=ea8f236786f01c7355549cac"></script>
     <script src="./shared/editor-core/editor-core.js?v=f9727b88b78f5b88728a60ca"></script>
-    <script src="./release-metadata.js?v=0fcc5fd1f54645b4711ccf50"></script>
+    <script src="./release-metadata.js?v=9f50cd731c65ec65959392dc"></script>
     <script src="./third-party-notices.js?v=d13839ebc051ca4e9f762e74"></script>
-    <script src="./app.js?v=9375fa68ba955654c757046a"></script>
+    <script src="./app.js?v=46a69b65ba2c7aa20dc452d4"></script>
   </body>
 </html>
