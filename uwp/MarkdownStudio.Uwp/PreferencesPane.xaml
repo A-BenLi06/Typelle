@@ -10,28 +10,29 @@
     AutomationProperties.AutomationId="NativePreferences">
     <UserControl.Resources>
         <Style x:Key="PreferencesCategoryTitleStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="24" />
+            <Setter Property="FontSize" Value="20" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,0,0,12" />
+            <Setter Property="Margin" Value="0,0,0,14" />
         </Style>
         <Style x:Key="PreferencesSectionStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,12,0,6" />
+            <Setter Property="Margin" Value="0,0,0,6" />
         </Style>
         <Style x:Key="PreferencesCaptionStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{ThemeResource SystemControlForegroundBaseMediumBrush}" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </UserControl.Resources>
-    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Grid x:Name="RootGrid" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Border Padding="24,16,24,16" BorderThickness="0,0,0,1"
+        <Border x:Name="HeaderBorder" Padding="24,12,24,12" BorderThickness="0,0,0,1"
                 BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -42,17 +43,18 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="PreferencesTitle" FontSize="26" FontWeight="SemiBold"
+                <TextBlock x:Name="PreferencesTitle" FontSize="20" FontWeight="SemiBold"
                            TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <Button x:Name="CloseButton" Grid.Column="1" VerticalAlignment="Center"
-                        Click="OnCloseClick" AutomationProperties.AutomationId="NativePreferencesClose" />
-                <TextBox x:Name="SearchBox" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0"
-                         MaxWidth="520" HorizontalAlignment="Left" MinWidth="240"
+                <TextBox x:Name="SearchBox" Grid.Row="0" Grid.Column="1" Width="260"
+                         VerticalAlignment="Center" Margin="0,0,12,0"
                          IsSpellCheckEnabled="False" TextChanged="OnSearchChanged"
                          AutomationProperties.AutomationId="NativePreferencesSearch" />
-                <ComboBox x:Name="CompactCategories" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,12,0,0"
-                          MaxWidth="520" HorizontalAlignment="Left" MinWidth="240" Visibility="Collapsed"
+                <Button x:Name="CloseButton" Grid.Column="2" VerticalAlignment="Center"
+                        Click="OnCloseClick" AutomationProperties.AutomationId="NativePreferencesClose" />
+                <ComboBox x:Name="CompactCategories" Grid.Row="2" Grid.ColumnSpan="3" Margin="0,10,0,0"
+                          HorizontalAlignment="Stretch" Visibility="Collapsed"
                           SelectionChanged="OnCategoryChanged" AutomationProperties.AutomationId="NativePreferencesCompactCategories" />
             </Grid>
         </Border>
@@ -61,7 +63,7 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Border x:Name="CategoryRail" Width="196" Padding="12" BorderThickness="0,0,1,0"
+            <Border x:Name="CategoryRail" Width="204" Padding="10,12" BorderThickness="0,0,1,0"
                     BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}">
                 <ListBox x:Name="CategoriesList" Background="Transparent" BorderThickness="0"
                          SelectionChanged="OnCategoryChanged" AutomationProperties.AutomationId="NativePreferencesCategories" />
@@ -69,7 +71,7 @@
             <ScrollViewer x:Name="ContentScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto"
                           HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
                           AutomationProperties.AutomationId="NativePreferencesContent">
-                <StackPanel Margin="24,16,24,24" MaxWidth="760" HorizontalAlignment="Left"
+                <StackPanel Margin="28,18,32,32" MaxWidth="760" HorizontalAlignment="Left"
                             x:Name="CategoryContent">
                     <TextBlock x:Name="NoResults" Style="{StaticResource PreferencesCaptionStyle}" Visibility="Collapsed" />
                 </StackPanel>

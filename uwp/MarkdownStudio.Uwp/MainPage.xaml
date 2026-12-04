@@ -15,7 +15,7 @@
                 Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
                 BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1" Padding="6,0" SizeChanged="OnNativeShellSizeChanged" KeyDown="OnNativeShellKeyDown">
-            <Grid MinHeight="42">
+            <Grid MinHeight="38">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -36,7 +36,7 @@
                     <TextBox x:Name="NativeDocumentTitle" Grid.Column="1" Margin="2,4"
                              FontSize="13" TextAlignment="Center" IsSpellCheckEnabled="False"
                              VerticalAlignment="Center" Background="Transparent" BorderThickness="0"
-                             LostFocus="OnNativeTitleLostFocus" KeyDown="OnNativeTitleKeyDown" />
+                             GotFocus="OnNativeTitleGotFocus" LostFocus="OnNativeTitleLostFocus" KeyDown="OnNativeTitleKeyDown" />
                 </Grid>
                 <StackPanel x:Name="NativeQuickActions" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" />
             </Grid>
@@ -59,7 +59,9 @@
                 <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <StackPanel x:Name="NativeStatusActions" Orientation="Horizontal" VerticalAlignment="Center" />
                     <Border x:Name="NativeStatusDivider" Width="1" Height="16" Margin="8,0" VerticalAlignment="Center" />
-                    <StackPanel x:Name="NativeModeSwitch" Orientation="Horizontal" VerticalAlignment="Center" />
+                    <Border x:Name="NativeModeTrack" CornerRadius="4" Padding="2" BorderThickness="1" VerticalAlignment="Center">
+                        <StackPanel x:Name="NativeModeSwitch" Orientation="Horizontal" VerticalAlignment="Center" />
+                    </Border>
                 </StackPanel>
                 <StackPanel x:Name="NativeStatusDetails" Grid.Row="0" Grid.Column="1" Orientation="Horizontal"
                             HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0">
@@ -82,18 +84,24 @@
         <local:PreferencesPane x:Name="NativePreferences" Visibility="Collapsed"
                                CloseRequested="OnNativePreferencesClose" PreferenceChanged="OnNativePreferenceChanged" />
         <Border x:Name="StatusOverlay"
-                Background="#FFF4F6F8">
+                Background="#FFFFFFFF">
             <StackPanel HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Width="460">
+                <ProgressRing x:Name="StatusSpinner"
+                              IsActive="True"
+                              Width="24"
+                              Height="24"
+                              Margin="0,0,0,14"
+                              HorizontalAlignment="Center" />
                 <TextBlock x:Name="StatusTitle"
                            Text="Loading ZenMD UWP"
-                           FontSize="20"
+                           FontSize="16"
                            FontWeight="SemiBold"
                            Foreground="#232827"
                            TextAlignment="Center" />
                 <TextBlock x:Name="StatusText"
-                           Margin="0,12,0,0"
+                           Margin="0,8,0,0"
                            Text="Opening your writing workspace…"
                            FontSize="13"
                            Foreground="#68736F"

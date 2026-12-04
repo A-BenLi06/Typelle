@@ -3278,7 +3278,7 @@
       if (mermaidThemeRendered !== activeTheme) {
         mermaidThemeRendered = activeTheme;
         try {
-          window.mermaid.initialize({ startOnLoad: false, theme: activeTheme === "night" ? "dark" : "default" });
+          window.mermaid.initialize({ startOnLoad: false, theme: activeTheme === "night" ? "dark" : "neutral" });
         } catch (error) { /* keep defaults */ }
       }
       done();
@@ -5663,8 +5663,10 @@
 
   function getCalloutTone(kind) {
     var value = String(kind || "").toUpperCase();
+    if (/^(NOTE)$/.test(value)) return "note";
+    if (/^(IMPORTANT)$/.test(value)) return "important";
     if (/^(INFO|TODO|ABSTRACT|SUMMARY|TLDR)$/.test(value)) return "info";
-    if (/^(TIP|HINT|IMPORTANT|SUCCESS|CHECK|DONE)$/.test(value)) return "tip";
+    if (/^(TIP|HINT|SUCCESS|CHECK|DONE)$/.test(value)) return "tip";
     if (/^(QUESTION|HELP|FAQ)$/.test(value)) return "question";
     if (/^(WARN|WARNING|CAUTION|ATTENTION)$/.test(value)) return "warn";
     if (/^(DANGER|ERROR|FAIL|FAILURE|MISSING|BUG)$/.test(value)) return "danger";
@@ -7239,7 +7241,7 @@
         "<span class=\"recent-name\">" + escapeHtml(item.fileName) + "</span>" +
         "<span class=\"recent-time\">" + escapeHtml(formatRecentTime(item.openedAt)) + "</span>" +
         "</button>" +
-        "<button class=\"recent-remove\" type=\"button\" data-recent-remove=\"" + index + "\" title=\"" + escapeAttr(removeTitle) + "\" aria-label=\"" + escapeAttr(removeLabelPrefix + item.fileName + removeLabelSuffix) + "\">x</button>" +
+        "<button class=\"recent-remove\" type=\"button\" data-recent-remove=\"" + index + "\" title=\"" + escapeAttr(removeTitle) + "\" aria-label=\"" + escapeAttr(removeLabelPrefix + item.fileName + removeLabelSuffix) + "\"><span class=\"mdl2\" aria-hidden=\"true\">&#xE711;</span></button>" +
         "</div>";
     }).join("");
     recentPanel.querySelectorAll("[data-recent-index]").forEach(function (button) {

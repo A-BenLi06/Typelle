@@ -144,6 +144,8 @@ namespace MarkdownStudio.Uwp
         private bool lastStatusShowWordCount = true;
         private Color activeAccentColor = ColorFromRgb(0x41, 0x83, 0xc4);
         private Color activeAccentInkColor = ColorFromRgb(0xff, 0xff, 0xff);
+        private SolidColorBrush activeInkBrush = new SolidColorBrush(ColorFromRgb(0x33, 0x33, 0x33));
+        private SolidColorBrush activeMutedBrush = new SolidColorBrush(ColorFromRgb(0x77, 0x77, 0x77));
 #if DEBUG
         private bool runDebugFileSelfTestOnReady;
         private bool runDebugImageSelfTestOnReady;
@@ -266,17 +268,18 @@ namespace MarkdownStudio.Uwp
             currentMarkdownToken = string.Empty;
             editorReady = false;
             ResetNativeShell();
-            StatusOverlay.Visibility = Visibility.Visible;
+            SetStatusOverlay(true, true);
             StatusText.Text = "Opening " + (args.Uri == null ? "editor" : args.Uri.ToString());
         }
 
         private async void OnEditorNavigationCompleted(WebView sender, WebViewNavigationCompletedEventArgs args)
         {
             editorReady = false;
-            StatusOverlay.Visibility = Visibility.Visible;
+            SetStatusOverlay(true, true);
 
             if (!args.IsSuccess)
             {
+                SetStatusOverlay(true, false);
                 StatusText.Text = "WebView navigation failed: " + args.WebErrorStatus;
                 return;
             }
@@ -284,13 +287,14 @@ namespace MarkdownStudio.Uwp
             var readinessError = await WaitForEditorReadyAsync();
             if (!string.IsNullOrEmpty(readinessError))
             {
+                SetStatusOverlay(true, false);
                 StatusText.Text = "WebView content did not initialize: " + readinessError;
                 return;
             }
 
             editorReady = true;
             await InitializeNativeShellAsync();
-            StatusOverlay.Visibility = Visibility.Collapsed;
+            SetStatusOverlay(false, false);
             var activationError = await LoadActivatedFileAsync();
             if (!string.IsNullOrEmpty(activationError))
             {
@@ -339,7 +343,7 @@ namespace MarkdownStudio.Uwp
 
                 if (!JsonObject.TryParse(e.Value, out request))
                 {
-                    StatusOverlay.Visibility = Visibility.Visible;
+                    SetStatusOverlay(true, false);
                     StatusText.Text = "Native bridge received invalid JSON from WebView.";
                     return;
                 }
@@ -540,7 +544,7 @@ namespace MarkdownStudio.Uwp
             {
                 if (string.IsNullOrEmpty(id))
                 {
-                    StatusOverlay.Visibility = Visibility.Visible;
+                    SetStatusOverlay(true, false);
                     StatusText.Text = "Native bridge failed before a response id was available: " + ex.Message;
                     return;
                 }
@@ -551,7 +555,7 @@ namespace MarkdownStudio.Uwp
                 }
                 catch (Exception responseEx)
                 {
-                    StatusOverlay.Visibility = Visibility.Visible;
+                    SetStatusOverlay(true, false);
                     StatusText.Text = "Native bridge response failed: " + responseEx.Message;
                 }
             }
@@ -571,9 +575,10 @@ namespace MarkdownStudio.Uwp
                 // Fall back to Application.RequestedTheme when UISettings is unavailable.
             }
 
-            StatusOverlay.Background = new SolidColorBrush(dark ? ColorFromRgb(0x1e, 0x1e, 0x1e) : ColorFromRgb(0xf6, 0xf7, 0xf3));
+            StatusOverlay.Background = new SolidColorBrush(dark ? ColorFromRgb(0x1e, 0x1e, 0x1e) : ColorFromRgb(0xff, 0xff, 0xff));
             StatusTitle.Foreground = new SolidColorBrush(dark ? ColorFromRgb(0xda, 0xda, 0xda) : ColorFromRgb(0x23, 0x28, 0x27));
             StatusText.Foreground = new SolidColorBrush(dark ? ColorFromRgb(0x99, 0x99, 0x99) : ColorFromRgb(0x68, 0x73, 0x6f));
+            StatusSpinner.Foreground = new SolidColorBrush(dark ? ColorFromRgb(0x4e, 0x9a, 0xcf) : ColorFromRgb(0x41, 0x83, 0xc4));
             ApplyTitleBarPalette(dark, null);
         }
 
@@ -771,12 +776,13 @@ namespace MarkdownStudio.Uwp
                 {
                     var item = value.GetObject();
                     var id = GetString(item, "id");
-                    ButtonBase button = item.ContainsKey("checked") ? (ButtonBase)new ToggleButton() : new Button();
+                    ButtonBase button = (item.ContainsKey("checked") && id != "command:toggleTheme")
+                        ? (ButtonBase)new ToggleButton() : new Button();
                     button.Tag = id;
-                    button.Padding = new Thickness(10, 6, 10, 6);
+                    button.Padding = new Thickness(8, 6, 8, 6);
                     button.BorderThickness = new Thickness(0);
                     button.Background = new SolidColorBrush(Colors.Transparent);
-                    button.Content = new FontIcon { Glyph = GetString(item, "icon"), FontSize = 15 };
+                    button.Content = new FontIcon { Glyph = GetString(item, "icon"), FontSize = 14 };
                     AutomationProperties.SetAutomationId(button, "NativeAction-" + id);
                     button.Click += OnNativeCommandClick;
                     NativeQuickActions.Children.Add(button);
@@ -875,19 +881,19 @@ namespace MarkdownStudio.Uwp
             }
             if (nativeModeButtons.Count == 0 && statusModes.Count > 0)
             {
-                foreach (var value in statusModes)
+                for (var modeIdx = 0; modeIdx < statusModes.Count; modeIdx++)
                 {
-                    var item = value.GetObject();
+                    var item = statusModes[modeIdx].GetObject();
                     var id = GetString(item, "id");
                     var mode = GetString(item, "mode");
                     var button = new Button
                     {
                         Tag = id,
-                        MinWidth = 48,
-                        Padding = new Thickness(8, 4, 8, 4),
-                        Margin = new Thickness(0, 0, 2, 0),
+                        MinWidth = 44,
+                        Padding = new Thickness(9, 3, 9, 3),
+                        Margin = modeIdx < statusModes.Count - 1 ? new Thickness(0, 0, 2, 0) : new Thickness(0),
                         FontSize = 12,
-                        BorderThickness = new Thickness(0, 0, 0, 2),
+                        BorderThickness = new Thickness(0),
                         BorderBrush = new SolidColorBrush(Colors.Transparent),
                         Background = new SolidColorBrush(Colors.Transparent)
                     };
@@ -967,6 +973,7 @@ namespace MarkdownStudio.Uwp
         private void ApplyNativePalette(bool dark, JsonObject palette)
         {
             var panelColor = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x36, 0x3b, 0x40) : ColorFromRgb(0xff, 0xff, 0xff));
+            var panelAltColor = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
             var inkColor = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xc8, 0xcc, 0xd0) : ColorFromRgb(0x33, 0x33, 0x33));
             var mutedColor = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x8d, 0x94, 0x9a) : ColorFromRgb(0x77, 0x77, 0x77));
             var lineColor = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4a, 0x50, 0x55) : ColorFromRgb(0xe5, 0xe5, 0xe5));
@@ -979,11 +986,13 @@ namespace MarkdownStudio.Uwp
             activeAccentInkColor = accentInkColor;
 
             var panelBrush = new SolidColorBrush(panelColor);
+            var panelAltBrush = new SolidColorBrush(panelAltColor);
             var inkBrush = new SolidColorBrush(inkColor);
             var mutedBrush = new SolidColorBrush(mutedColor);
+            activeInkBrush = inkBrush;
+            activeMutedBrush = mutedBrush;
             var lineSoftBrush = new SolidColorBrush(lineSoftColor);
             var lineBrush = new SolidColorBrush(lineColor);
-            var accentBrush = new SolidColorBrush(accentColor);
             var goldBrush = new SolidColorBrush(goldColor);
             var transparentBrush = new SolidColorBrush(Colors.Transparent);
 
@@ -993,9 +1002,11 @@ namespace MarkdownStudio.Uwp
             NativeStatusBar.Background = panelBrush;
             NativeStatusBar.BorderBrush = lineSoftBrush;
             NativeStatusDivider.Background = lineBrush;
+            NativeModeTrack.Background = panelAltBrush;
+            NativeModeTrack.BorderBrush = lineSoftBrush;
             NativeDirtyBadge.Foreground = goldBrush;
             NativeStatusDirtyMark.Foreground = goldBrush;
-            NativeDocumentTitle.Foreground = inkBrush;
+            NativeDocumentTitle.Foreground = NativeDocumentTitle.FocusState != FocusState.Unfocused ? inkBrush : mutedBrush;
             CompactMenuButton.Foreground = inkBrush;
 
             foreach (var button in nativeMenuButtons.Values)
@@ -1014,7 +1025,8 @@ namespace MarkdownStudio.Uwp
             {
                 var isActive = button.FontWeight.Weight == FontWeights.SemiBold.Weight;
                 button.Foreground = isActive ? inkBrush : mutedBrush;
-                button.BorderBrush = isActive ? accentBrush : transparentBrush;
+                button.Background = isActive ? panelBrush : transparentBrush;
+                button.BorderBrush = transparentBrush;
             }
 
             NativeWordCount.Foreground = mutedBrush;
@@ -1438,8 +1450,14 @@ namespace MarkdownStudio.Uwp
             if (await InvokeEditorShellAsync("renameDocument", title) == "true") nativeDocumentTitle = title;
         }
 
+        private void OnNativeTitleGotFocus(object sender, RoutedEventArgs e)
+        {
+            NativeDocumentTitle.Foreground = activeInkBrush;
+        }
+
         private async void OnNativeTitleLostFocus(object sender, RoutedEventArgs e)
         {
+            NativeDocumentTitle.Foreground = activeMutedBrush;
             try { await CommitNativeTitleAsync(); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native title: " + ex.Message); }
         }
@@ -2602,9 +2620,16 @@ namespace MarkdownStudio.Uwp
             return name;
         }
 
+        private void SetStatusOverlay(bool visible, bool loading)
+        {
+            StatusOverlay.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            StatusSpinner.IsActive = visible && loading;
+            StatusSpinner.Visibility = visible && loading ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         private void ShowStatus(string message)
         {
-            StatusOverlay.Visibility = Visibility.Visible;
+            SetStatusOverlay(true, false);
             StatusText.Text = message;
         }
 

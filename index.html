@@ -6,7 +6,7 @@
     <title>ZenMD UWP</title>
     <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
     <link rel="stylesheet" href="./shared/editor-core/editor-content.css?v=8eb4c80d1b1fad6a69650807" />
-    <link rel="stylesheet" href="./styles.css?v=8ac8e63a11b06593aabd99e1" />
+    <link rel="stylesheet" href="./styles.css?v=9153a1842b937501ee4dcf26" />
   </head>
   <body>
     <div class="app-shell" data-theme="github" data-mode="write" data-focus="off" data-ui="typora">
@@ -14,7 +14,7 @@
         <div id="menuBar" class="menu-items" role="menubar" aria-label="Application menu" data-i18n-aria="menu.aria"></div>
         <input id="docTitle" class="title-input" value="Welcome" aria-label="Document title" data-i18n-aria="title.aria" />
         <nav class="menubar-actions" aria-label="Quick actions">
-          <button id="paletteBtn" class="icon-button ghost" title="Command palette (Ctrl+K)" aria-label="Command palette" data-i18n-title="quick.paletteTitle" data-i18n-aria="quick.palette"><span class="mdl2" aria-hidden="true">&#xE8B0;</span></button>
+          <button id="paletteBtn" class="icon-button ghost" title="Command palette (Ctrl+K)" aria-label="Command palette" data-i18n-title="quick.paletteTitle" data-i18n-aria="quick.palette"><span class="mdl2" aria-hidden="true">&#xE756;</span></button>
           <button id="focusBtn" class="icon-button ghost" title="Focus mode (Ctrl+Shift+F)" aria-label="Focus mode" data-i18n-title="quick.focusTitle" data-i18n-aria="quick.focus"><span class="mdl2" aria-hidden="true">&#xE740;</span></button>
           <button id="themeBtn" class="icon-button ghost" title="Toggle theme (Ctrl+Shift+T)" aria-label="Toggle theme" data-i18n-title="quick.themeTitle" data-i18n-aria="quick.theme"><span class="mdl2" aria-hidden="true">&#xE706;</span></button>
         </nav>
@@ -26,7 +26,7 @@
         <button type="button" data-cmd="h3" title="Heading 3 (Ctrl+3)" aria-label="Heading 3" data-i18n-title="toolbar.h3" data-i18n-aria="toolbar.h3Aria">H3</button>
         <span class="toolbar-sep"></span>
         <button type="button" data-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold" data-i18n-title="toolbar.bold" data-i18n-aria="toolbar.boldAria"><strong>B</strong></button>
-        <button type="button" data-cmd="italic" title="Italic (Ctrl+I)" aria-label="Italic" data-i18n-title="toolbar.italic" data-i18n-aria="toolbar.italicAria"><em>I</em></button>
+        <button type="button" data-cmd="italic" title="Italic (Ctrl+I)" aria-label="Italic" data-i18n-title="toolbar.italic" data-i18n-aria="toolbar.italicAria"><em class="italic-icon">I</em></button>
         <button type="button" data-cmd="underline" title="Underline (Ctrl+U)" aria-label="Underline" data-i18n-title="toolbar.underline" data-i18n-aria="toolbar.underlineAria"><u>U</u></button>
         <button type="button" data-cmd="strike" title="Strikethrough (Ctrl+Shift+X)" aria-label="Strikethrough" data-i18n-title="toolbar.strike" data-i18n-aria="toolbar.strikeAria"><span class="strike-icon" aria-hidden="true">S</span></button>
         <button type="button" data-cmd="mark" title="Highlight (Ctrl+Shift+H)" aria-label="Highlight" data-i18n-title="toolbar.mark" data-i18n-aria="toolbar.markAria"><span class="tool-glyph" aria-hidden="true">==</span></button>
@@ -46,7 +46,7 @@
         <button type="button" data-cmd="inlineMath" title="Inline math" aria-label="Inline math" data-i18n-title="toolbar.inlineMath" data-i18n-aria="toolbar.inlineMathAria"><span class="tool-glyph" aria-hidden="true">$x$</span></button>
         <button type="button" data-cmd="mathblock" title="Math block" aria-label="Math block" data-i18n-title="toolbar.mathblock" data-i18n-aria="toolbar.mathblockAria"><span class="tool-glyph" aria-hidden="true">&Sigma;</span></button>
         <button type="button" data-cmd="hr" title="Horizontal rule" aria-label="Horizontal rule" data-i18n-title="toolbar.hr" data-i18n-aria="toolbar.hrAria"><span class="tool-glyph" aria-hidden="true">&mdash;</span></button>
-        <button type="button" data-cmd="clearFormat" title="Clear formatting" aria-label="Clear formatting" data-i18n-title="toolbar.clearFormat" data-i18n-aria="toolbar.clearFormatAria"><span class="mdl2" aria-hidden="true">&#xE894;</span></button>
+        <button type="button" data-cmd="clearFormat" title="Clear formatting" aria-label="Clear formatting" data-i18n-title="toolbar.clearFormat" data-i18n-aria="toolbar.clearFormatAria"><span class="mdl2" aria-hidden="true">&#xE75C;</span></button>
       </div>
 
       <div class="workspace">
@@ -78,7 +78,7 @@
           <section class="editor-pane preview-pane" aria-label="Rendered preview">
             <div id="visualInlineToolbar" class="visual-inline-toolbar hidden" role="toolbar" aria-label="Inline selection tools">
               <button data-visual-inline="bold" title="Bold" aria-label="Bold"><strong>B</strong></button>
-              <button data-visual-inline="italic" title="Italic" aria-label="Italic"><em>I</em></button>
+              <button data-visual-inline="italic" title="Italic" aria-label="Italic"><em class="italic-icon">I</em></button>
               <button data-visual-inline="strike" title="Strikethrough" aria-label="Strikethrough"><span class="strike-icon" aria-hidden="true">S</span></button>
               <button data-visual-inline="code" title="Inline code" aria-label="Inline code"><span class="tool-glyph" aria-hidden="true">&lt;/&gt;</span></button>
               <button data-visual-inline="mark" title="Highlight" aria-label="Highlight"><span class="tool-glyph" aria-hidden="true">==</span></button>
@@ -904,7 +904,21 @@
           <button id="aboutCloseBtn" type="button" title="Close about" data-i18n="common.close" data-i18n-title="about.closeTitle">Close</button>
         </div>
         <div class="about-hero">
-          <div class="brand-mark about-mark" aria-hidden="true">Z</div>
+          <div class="brand-mark about-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+              <defs>
+                <clipPath id="aboutMarkClip">
+                  <rect x="0" y="0" width="40" height="40" rx="7" />
+                </clipPath>
+              </defs>
+              <g clip-path="url(#aboutMarkClip)">
+                <rect x="0" y="0" width="40" height="40" fill="#252726" />
+                <rect x="0" y="34" width="40" height="6" fill="#2b8a6d" />
+                <rect x="9" y="8" width="22" height="2.6" rx="1" fill="#d6a33a" />
+                <path d="M13.5 14h13v2.6l-9.2 11.4H26.5v2.6h-13v-2.6l9.2-11.4H13.5z" fill="#ffffff" />
+              </g>
+            </svg>
+          </div>
           <div>
             <h2 id="aboutProductName">ZenMD UWP</h2>
             <p data-i18n="about.subtitle">Independent offline Markdown writing for Windows.</p>
@@ -1041,8 +1055,8 @@
     <script src="./vendor/katex/katex.min.js"></script>
     <script src="./shared/editor-core/code-language-catalog.js?v=ea8f236786f01c7355549cac"></script>
     <script src="./shared/editor-core/editor-core.js?v=f9727b88b78f5b88728a60ca"></script>
-    <script src="./release-metadata.js?v=0bde15c3bc959bf5502d519f"></script>
+    <script src="./release-metadata.js?v=962e9ad96d61224e1671f17a"></script>
     <script src="./third-party-notices.js?v=d13839ebc051ca4e9f762e74"></script>
-    <script src="./app.js?v=ebef0a13e1893fbdc3ffa938"></script>
+    <script src="./app.js?v=9375fa68ba955654c757046a"></script>
   </body>
 </html>
