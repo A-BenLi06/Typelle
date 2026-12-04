@@ -42,6 +42,8 @@ Alternatively set `UWP_SIGNING_CERTIFICATE_KEY_FILE` to an absolute PFX path and
 
 The preflight verifies that signing was configured and that a configured key file exists. The actual signed build verifies certificate availability, private-key access, publisher match and validity. No preflight claim substitutes for that result. Use minimal MSBuild verbosity when handling a signing password; do not collect diagnostic logs or binary logs containing build properties.
 
+For Release ARM, the distribution check selects the framework packages declared in the compiled application manifest and checks their publisher, architecture and minimum version. The runner searches the installed SDK for the ARM Visual C++ redistributable. If the SDK omits it, set `UWP_ARM_VCLIBS_PACKAGE` to the absolute path of the official Microsoft ARM framework `.appx`. Verify its Microsoft signature with the SDK's `signtool verify /pa`. The release archive fails verification if a declared ARM framework is missing.
+
 ## Choose a verifiable package scope
 
 ```powershell

@@ -59,6 +59,18 @@ function archiveUwpPackage(configuration, platform, buildOutputRoot) {
     throw new Error(`No UWP ${configuration} package artifacts found for ${platform}`);
   }
 
+  const dependencySource = path.join(packageRoot, "Dependencies", platform);
+  let selectedArmDependencies;
+  if (configuration === "Release" && platform === "ARM") {
+    const bundle = packageFiles.find((name) => /\.appxbundle$/i.test(name));
+    if (!bundle) throw new Error("Missing Release|ARM app bundle.");
+    const appx = readBundledApplication(configuration, platform, path.join(packageRoot, bundle));
+    const dependencies = listFilesRecursive(dependencySource).filter((name) => /\.appx$/i.test(name));
+    selectedArmDependencies = selectReleaseArmFrameworks(
+      appx.readEntryText("AppxManifest.xml"), dependencies, armVisualCppCandidates,
+    );
+  }
+
   const staleToken = configuration === "Debug" ? `_${normalized}_debug.` : `_${normalized}.`;
   for (const name of fs.readdirSync(artifactRoot)) {
     if (name.toLowerCase().includes(staleToken)) {
@@ -71,12 +83,17 @@ function archiveUwpPackage(configuration, platform, buildOutputRoot) {
     console.log(`Archived ${name} to ${path.relative(workspaceRoot, artifactRoot)}`);
   }
 
-  const dependencySource = path.join(packageRoot, "Dependencies", platform);
-  if (fs.existsSync(dependencySource)) {
-    const dependencyTarget = path.join(artifactRoot, "Dependencies", platform);
+  const dependencyTarget = path.join(artifactRoot, "Dependencies", platform);
+  if (selectedArmDependencies || fs.existsSync(dependencySource)) {
     fs.rmSync(dependencyTarget, { recursive: true, force: true });
-    fs.mkdirSync(path.dirname(dependencyTarget), { recursive: true });
-    fs.cpSync(dependencySource, dependencyTarget, { recursive: true });
+    fs.mkdirSync(dependencyTarget, { recursive: true });
+    if (selectedArmDependencies) {
+      for (const frameworkPath of selectedArmDependencies) {
+        fs.copyFileSync(frameworkPath, path.join(dependencyTarget, path.basename(frameworkPath)));
+      }
+    } else {
+      fs.cpSync(dependencySource, dependencyTarget, { recursive: true });
+    }
     console.log(`Archived ${configuration}|${platform} dependencies to ${path.relative(workspaceRoot, dependencyTarget)}`);
   }
 }
@@ -816,7 +833,80 @@ function findEndOfCentralDirectory(buffer, label) {
   throw new Error(`Could not find ZIP end of central directory in ${label}`);
 }
 
-function verifyAppxBundleContents(configuration, platform, bundlePath) {
+function appxManifestAttributes(manifest, elementName) {
+  return Array.from(manifest.matchAll(new RegExp(`<${elementName}\\b[^>]*>`, "g")), ([element]) =>
+    Object.fromEntries(Array.from(element.matchAll(/\b(\w+)\s*=\s*(["'])([\s\S]*?)\2/g), ([, key, , value]) => [key, value])));
+}
+
+function frameworkIdentity(packagePath) {
+  const archive = readZip(packagePath, path.basename(packagePath));
+  const manifest = archive.readEntryText("AppxManifest.xml");
+  if (!archive.hasEntry("AppxSignature.p7x") || !/<Framework>\s*true\s*<\/Framework>/i.test(manifest)) return null;
+  return appxManifestAttributes(manifest, "Identity")[0];
+}
+
+function packageVersionAtLeast(actual, required) {
+  const valid = /^\d+(?:\.\d+){3}$/;
+  if (!valid.test(actual) || !valid.test(required)) return false;
+  const actualParts = actual.split(".").map(Number);
+  const requiredParts = required.split(".").map(Number);
+  for (let index = 0; index < requiredParts.length; index += 1) {
+    if (actualParts[index] !== requiredParts[index]) return actualParts[index] > requiredParts[index];
+  }
+  return true;
+}
+
+function armVisualCppCandidates() {
+  const configuredPackage = process.env.UWP_ARM_VCLIBS_PACKAGE;
+  if (configuredPackage) {
+    const candidate = path.resolve(configuredPackage);
+    if (!/\.appx$/i.test(candidate) || !fs.statSync(candidate, { throwIfNoEntry: false })?.isFile()) {
+      throw new Error("UWP_ARM_VCLIBS_PACKAGE must reference an existing Microsoft ARM Visual C++ framework .appx.");
+    }
+    return [candidate];
+  }
+
+  const programDirs = new Set([process.env["ProgramFiles(x86)"], process.env.ProgramW6432, process.env.ProgramFiles].filter(Boolean));
+  const windowsKits = [...programDirs].flatMap((directory) => [
+    path.join(directory, "Microsoft SDKs", "Windows Kits", "10"),
+    path.join(directory, "Windows Kits", "10"),
+  ]);
+  return windowsKits.flatMap((directory) => listFilesRecursive(
+    path.join(directory, "ExtensionSDKs", "Microsoft.VCLibs", "14.0", "Appx", "Retail", "ARM"),
+  )).filter((name) => /\.appx$/i.test(name));
+}
+
+function selectReleaseArmFrameworks(manifest, packagedPaths, findRedists = () => []) {
+  const packaged = packagedPaths.map((filePath) => ({ filePath, identity: frameworkIdentity(filePath) }));
+  const selected = [];
+  for (const dependency of appxManifestAttributes(manifest, "PackageDependency")) {
+    const minimum = dependency.MinVersion || "0.0.0.0";
+    const visualCpp = dependency.Name === "Microsoft.VCLibs.140.00";
+    const matches = (candidate) => {
+      if (!candidate) return false;
+      const architecture = (candidate.ProcessorArchitecture || "neutral").toLowerCase();
+      return candidate.Name === dependency.Name &&
+        (!dependency.Publisher || candidate.Publisher === dependency.Publisher) &&
+        (architecture === "arm" || (!visualCpp && architecture === "neutral")) &&
+        packageVersionAtLeast(candidate.Version, minimum);
+    };
+    const packagedMatch = packaged.find((candidate) => matches(candidate.identity));
+    const candidatePath = packagedMatch?.filePath ||
+      (visualCpp && findRedists().find((name) => matches(frameworkIdentity(name))));
+    if (candidatePath) {
+      selected.push(candidatePath);
+      continue;
+    }
+
+    const remedy = visualCpp
+      ? "Install the official ARM Visual C++ UWP SDK redistributable or set UWP_ARM_VCLIBS_PACKAGE to a compatible Microsoft ARM framework .appx, then rebuild."
+      : "Restore the corresponding ARM UWP framework packages and rebuild.";
+    throw new Error(`Release|ARM is missing signed framework ${dependency.Name} ${minimum} or later for ARM. ${remedy}`);
+  }
+  return selected;
+}
+
+function readBundledApplication(configuration, platform, bundlePath) {
   const bundle = readZip(bundlePath, path.basename(bundlePath));
   const bundleManifest = bundle.readEntryText("AppxMetadata/AppxBundleManifest.xml");
   assertText(bundleManifest, /MarkdownStudio\.Uwp/i, `${configuration}|${platform} bundle manifest identity`);
@@ -829,7 +919,11 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
     || appxEntries.find((name) => name.toLowerCase().includes(`_${platform.toLowerCase()}_debug.`));
   if (!appxName) throw new Error(`Missing inner ${configuration}|${platform} appx package in ${path.basename(bundlePath)}`);
 
-  const appx = readZip(bundle.readEntryBuffer(appxName), appxName);
+  return readZip(bundle.readEntryBuffer(appxName), appxName);
+}
+
+function verifyAppxBundleContents(configuration, platform, bundlePath, dependencyPaths) {
+  const appx = readBundledApplication(configuration, platform, bundlePath);
   [
     "AppxManifest.xml",
     "www/index.html",
@@ -843,6 +937,9 @@ function verifyAppxBundleContents(configuration, platform, bundlePath) {
   });
 
   const manifest = appx.readEntryText("AppxManifest.xml");
+  if (configuration === "Release" && platform === "ARM") {
+    selectReleaseArmFrameworks(manifest, dependencyPaths);
+  }
   const architecture = { x86: "x86", x64: "x64", ARM: "arm", ARM64: "arm64" }[platform] || platform.toLowerCase();
   assertText(manifest, /Name="MarkdownStudio\.Uwp"/i, `${configuration}|${platform} package identity`);
   assertText(manifest, new RegExp(`Version="${escapeRegExp(packageVersion)}"`, "i"), `${configuration}|${platform} package version`);
@@ -1270,10 +1367,10 @@ function verifyArtifactMetadata(configuration, expectedPlatforms) {
     if (!bundle) throw new Error(`Missing ${configuration}|${platform} appxbundle in manifest`);
     if (!symbols) throw new Error(`Missing ${configuration}|${platform} appxsym in manifest`);
     if (!certificate) throw new Error(`Missing ${configuration}|${platform} certificate in manifest`);
-    verifyAppxBundleContents(configuration, platform, path.join(artifactRoot, bundle.path));
-
     const dependencyPrefix = `Dependencies/${platform}/`;
     const dependencies = entries.filter((entry) => entry.path.startsWith(dependencyPrefix) && /\.appx$/i.test(entry.path));
+    verifyAppxBundleContents(configuration, platform, path.join(artifactRoot, bundle.path),
+      dependencies.map((entry) => path.join(artifactRoot, entry.path)));
     if (!dependencies.length) throw new Error(`Missing ${configuration}|${platform} dependency appx files in manifest`);
   }
 

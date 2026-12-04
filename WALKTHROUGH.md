@@ -970,3 +970,8 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - local: 2026-12-05 01:53:31 +0800
 - done: Limited the narrow inspector to the editor workspace so it cannot cover the status bar or Preferences entry point. Wrapped native startup and recovery messages within narrow device widths, refreshed the parser archive fingerprint and documented the mobile runtime limits. Reproduced the overlap on the baseline at 640 by 360. The responsive regression passed at 640 by 360 and 320 by 260, along with ESLint and the VS2015 SDK 10586 Debug x64 build. Desktop CDP checks establish the layout behavior on that renderer; mobile hardware checks remain separate.
 
+### WT-135 · 2026-12-04T17:55:44Z · Require all declared ARM Release frameworks in the distribution archive
+- agent: ZCode
+- local: 2026-12-05 01:55:44 +0800
+- done: The VS2015 and SDK 10586 signed ARM Release package declares VCLibs 140.00 but the local SDK lacks its ARM Retail redist. Select dependencies from the compiled app manifest, check architecture, publisher and minimum version, and allow the official Microsoft ARM redist from the SDK or the configured path. The signed ARM 0.2.15 baseline demonstrated failure for missing, wrong-architecture and below-minimum redists. With official ARM VCLibs 14.0.24123.0, the staged archive included all three declared frameworks and passed the installer VerifyOnly, hash and ZIP checks. Distribution version checks, UWP build-plan assertions and ESLint passed in the integrated tree.
+
