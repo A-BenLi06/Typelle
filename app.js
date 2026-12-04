@@ -1956,8 +1956,11 @@
     state.currentFileName = stored.fileName || "";
     state.nativeFileBound = false;
     state.reloadFileToken = state.currentFileName && typeof stored.reloadFileToken === "string" ? stored.reloadFileToken : "";
-    state.lastPersistedSignature = migratedLegacyDefault ? documentSignature() : (stored.lastPersistedSignature || documentSignature());
-    state.requiresFileSave = Boolean(stored.requiresFileSave);
+    var currentSignature = documentSignature();
+    var persistedSignature = migratedLegacyDefault
+      ? currentSignature : restorePersistedSignature(stored.lastPersistedSignature, currentSignature);
+    state.lastPersistedSignature = persistedSignature === null ? currentSignature : persistedSignature;
+    state.requiresFileSave = Boolean(stored.requiresFileSave || persistedSignature === null);
     state.recentDocuments = normalizeRecentDocuments(stored.recentDocuments);
     applyShellState();
     applyUiLanguage();
@@ -4701,6 +4704,75 @@
     return (docTitle.value || "") + "\u0000" + input.value.replace(/\r\n?/g, "\n");
   }
 
+  function restorePersistedSignature(stored, current) {
+    if (stored == null || stored === "") return current;
+    if (typeof stored === "string") return stored;
+    if (!Array.isArray(stored)) return null;
+    var parts = [];
+    for (var i = 0; i < stored.length; i += 1) {
+      var part = stored[i];
+      if (typeof part === "string") {
+        parts.push(part);
+        continue;
+      }
+      if (!Array.isArray(part) || part.length !== 2 || !Number.isInteger(part[0]) ||
+          !Number.isInteger(part[1]) || part[0] < 0 || part[1] <= 0 || part[1] > current.length - part[0]) {
+        return null;
+      }
+      parts.push(current.slice(part[0], part[0] + part[1]));
+    }
+    try {
+      var restored = parts.join("");
+      return restored.indexOf("\u0000") < 0 ? null : restored;
+    } catch (error) {
+      // A damaged record can describe a string larger than the host can allocate.
+      return null;
+    }
+  }
+
+  function compactPersistedSignature(persisted, current) {
+    if (!persisted || persisted === current) return undefined;
+    var sharedLimit = Math.min(persisted.length, current.length);
+    var prefixLength = 0;
+    while (prefixLength < sharedLimit && persisted.charCodeAt(prefixLength) === current.charCodeAt(prefixLength)) {
+      prefixLength += 1;
+    }
+    var suffixLength = 0;
+    while (suffixLength < sharedLimit - prefixLength &&
+        persisted.charCodeAt(persisted.length - suffixLength - 1) === current.charCodeAt(current.length - suffixLength - 1)) {
+      suffixLength += 1;
+    }
+    // The draft already stores its complete text. Reuse its unchanged
+    // ranges, including large embedded images between independent edits.
+    var parts = [];
+    function appendRange(start, length) {
+      var previous = parts[parts.length - 1];
+      if (Array.isArray(previous) && previous[0] + previous[1] === start) {
+        previous[1] += length;
+      } else {
+        parts.push([start, length]);
+      }
+    }
+    if (prefixLength) appendRange(0, prefixLength);
+    var chunkLength = 64 * 1024;
+    var position = prefixLength;
+    var end = persisted.length - suffixLength;
+    var nextMatch = prefixLength;
+    for (; position + chunkLength <= end; position += chunkLength) {
+      var chunk = persisted.slice(position, position + chunkLength);
+      var match = current.startsWith(chunk, nextMatch) ? nextMatch : current.indexOf(chunk);
+      if (match < 0) {
+        parts.push(chunk);
+      } else {
+        appendRange(match, chunkLength);
+        nextMatch = match + chunkLength;
+      }
+    }
+    if (position < end) parts.push(persisted.slice(position, end));
+    if (suffixLength) appendRange(current.length - suffixLength, suffixLength);
+    return parts.some(Array.isArray) ? parts : persisted;
+  }
+
   function updateDirtyState() {
     state.dirty = state.requiresFileSave || Boolean(state.lastPersistedSignature && documentSignature() !== state.lastPersistedSignature);
     app.setAttribute("data-dirty", state.dirty ? "true" : "false");
@@ -5530,7 +5602,7 @@
         settingsVersion: 2,
         fileName: state.currentFileName,
         reloadFileToken: state.reloadFileToken,
-        lastPersistedSignature: state.lastPersistedSignature,
+        lastPersistedSignature: compactPersistedSignature(state.lastPersistedSignature, documentSignature()),
         requiresFileSave: state.requiresFileSave,
         recentDocuments: state.recentDocuments,
         imageResources: documentImageResources,

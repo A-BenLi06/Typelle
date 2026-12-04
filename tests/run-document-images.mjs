@@ -274,6 +274,81 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(await content(), `![Logo](${imageAddress})`);
   assert.equal(await evaluate(`hostCalls.some(r=>r.action==='pickDocumentImage')`), false);
 
+  // One encoded image fits Web Storage, but duplicating it as the saved baseline does not.
+  const largeFileName = 'Large image.md';
+  const draft = `JSON.parse(localStorage.getItem('typora-markdown-studio:v1'))`;
+  const currentDigest = () => evaluate(`(async () => {
+    const bytes = new TextEncoder().encode(markdownInput.value);
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    return Array.from(digest).join(',');
+  })()`);
+  await open('Before image\n\nSaved ending', '');
+  const largePngBytes = await evaluate(`(() => {
+    settingsImageRefs.checked = false;
+    settingsImageRefs.dispatchEvent(new Event('change'));
+    markdownInput.focus();
+    markdownInput.setSelectionRange(14, 14);
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 896;
+    const context = canvas.getContext('2d', { alpha: false });
+    const image = context.createImageData(canvas.width, canvas.height);
+    let random = 1;
+    for (let i = 0; i < image.data.length; i += 4) {
+      random ^= random << 13;
+      random ^= random >>> 17;
+      random ^= random << 5;
+      image.data[i] = random & 255;
+      image.data[i + 1] = (random >>> 8) & 255;
+      image.data[i + 2] = (random >>> 16) & 255;
+      image.data[i + 3] = 255;
+    }
+    context.putImageData(image, 0, 0);
+    window.largePng = canvas.toDataURL('image/png');
+    return atob(largePng.split(',')[1]).length;
+  })()`);
+  assert.ok(largePngBytes > 2_500_000 && largePngBytes < 3_850_000, `Use a 3 MB valid PNG in the browser quota regression, got ${largePngBytes} bytes`);
+  await toolbarImageChoice(0);
+  await waitForImagePick();
+  await evaluate('replyImagePick({ fileName: "large.png", dataUrl: largePng })');
+  await waitFor(`markdownInput.value.includes(largePng) && ${draft}?.markdown === markdownInput.value`,
+    'A single large PNG is saved to local draft storage');
+  const savedDigest = await currentDigest();
+  await evaluate('hostCalls.length = 0; saveBtn.click()');
+  await waitFor("hostCalls.some(r => r.action === 'saveMarkdownAs')");
+  assert.equal(await evaluate("hostCalls.find(r => r.action === 'saveMarkdownAs').payload.markdown === markdownInput.value"), true);
+  await evaluate(`replySave({complete:true,fileName:${JSON.stringify(largeFileName)},token:'large-image-file'})`);
+  await waitFor('!__MarkdownStudioTest.isDirty() && saveState.textContent === "Saved to file"');
+  assert.equal(await evaluate(`${draft}.fileName`), largeFileName, 'A successful disk save persists the large draft and file binding within quota');
+  assert.equal(await evaluate('docTitle.value'), 'Large image');
+  assert.equal(await evaluate(`${draft}.markdown === markdownInput.value`), true);
+
+  // Edits on both sides of the image must share its unchanged bytes with the disk baseline.
+  await evaluate(`markdownInput.value = markdownInput.value
+      .replace('Before image', 'Edited opening').replace('Saved ending', 'Edited ending');
+    markdownInput.dispatchEvent(new Event('input', { bubbles: true }));
+    docTitle.value = 'Retitled draft'; docTitle.dispatchEvent(new Event('input', { bubbles: true }))`);
+  await waitFor(`__MarkdownStudioTest.isDirty() && ${draft}.markdown === markdownInput.value && ${draft}.title === docTitle.value`,
+    'Edits before and after the image plus a title change still fit the local draft');
+  const dirtyDigest = await currentDigest();
+  assert.notEqual(dirtyDigest, savedDigest);
+  await evaluate('window.beforeLargeImageReload = true');
+  await send('Page.reload');
+  await waitFor('!window.beforeLargeImageReload && !!window.__MarkdownStudioTest');
+  assert.equal(await currentDigest(), dirtyDigest, 'Reload preserves the exact edited Markdown and image bytes');
+  assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), true, 'Reload retains the true dirty state against the saved file');
+  assert.equal(await evaluate('docTitle.value'), 'Retitled draft');
+  assert.equal(await evaluate(`${draft}.fileName`), largeFileName);
+  assert.equal(await evaluate(`${draft}.reloadFileToken`), 'large-image-file');
+  await evaluate(`markdownInput.value = markdownInput.value
+      .replace('Edited opening', 'Before image').replace('Edited ending', 'Saved ending');
+    markdownInput.dispatchEvent(new Event('input', { bubbles: true }))`);
+  assert.equal(await currentDigest(), savedDigest);
+  assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), true, 'Restoring only the disk body leaves the changed title dirty');
+  await evaluate("docTitle.value = 'Large image'; docTitle.dispatchEvent(new Event('input', { bubbles: true }))");
+  await waitFor('!__MarkdownStudioTest.isDirty()', 'Returning to the exact disk baseline marks the reopened draft clean');
+  assert.equal(await currentDigest(), savedDigest, 'The earlier file baseline still matches exact disk bytes');
+
   // Exercise the actual browser input and FileReader without a native bridge.
   await open('Browser image slot', '');
   await evaluate(`delete window.MarkdownStudioNativeHost;
@@ -300,5 +375,5 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   }
 
   assert.ok(!logs.some(log => log.type === 'exception' || log.type === 'console' && log.level === 'error'), JSON.stringify(logs));
-  console.log('PASS document images: toolbar picker, address, cancellation, stale callbacks, native and browser insertion, relative links, managed assets, portable exports and concurrent edits');
+  console.log('PASS document images: toolbar picker, address, cancellation, stale callbacks, native and browser insertion, relative links, managed assets, large draft recovery, portable exports and concurrent edits');
 });
