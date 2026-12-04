@@ -960,3 +960,8 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - local: 2026-12-05 01:35:41 +0800
 - done: Unified browser and native status messages behind language keys so save, recovery, export, and editing messages refresh when the language changes. Retained platform error details with localized status context and synchronized full native and browser tooltips. Localized formerly English control labels and kept distinct accessibility strings for similar preferences. Automatic language considers the supported Windows WebView preference list and refreshes on language changes or foregrounding. The native Preferences pane reloads its current model through the existing session and change gate. Kept the separately verified first-save and editor refresh fixes during integration. Passed native-shell, productization, document-image, file lifecycle, lint, and release-resource checks. VS2015 SDK 10586 Debug x64 compiled and packaged. Operating-system language switching on an installed package was verified through the bridge model, with physical device interaction still pending.
 
+### WT-133 · 2026-12-04T17:49:18Z · Separate native document image storage from the host page (0.2.20)
+- agent: Codex
+- local: 2026-12-05 01:49:18 +0800
+- done: Moved image folder authorization, resolution, persistence, and the native image roundtrip test into MainPage.DocumentImages.cs. The page retains ScriptNotify routing and navigation. Method bodies match the original host implementation. Registered the partial in the project and included it in the release fingerprint with a regression assertion. VS2015 SDK 10586 Debug x64 packaging, the release fingerprint check, the document image suite including first save, and lint passed.
+

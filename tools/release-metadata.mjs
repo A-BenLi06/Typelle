@@ -69,7 +69,7 @@ function walk(directory, base = root) {
 export function collectResourceHashes(base = root, overrides = {}) {
   const files = ['product.json', 'index.html', 'app.js', 'styles.css', nativeManifest, assemblyInfo,
     'uwp/MarkdownStudio.Uwp/MainPage.xaml', 'uwp/MarkdownStudio.Uwp/MainPage.xaml.cs',
-    'uwp/MarkdownStudio.Uwp/App.xaml.cs', ...walk('shared/editor-core', base), ...walk('vendor', base),
+    'uwp/MarkdownStudio.Uwp/MainPage.DocumentImages.cs', 'uwp/MarkdownStudio.Uwp/App.xaml.cs', ...walk('shared/editor-core', base), ...walk('vendor', base),
     ...walk('uwp/MarkdownStudio.Uwp/Assets', base)];
   for (const file of ['uwp/MarkdownStudio.Uwp/App.xaml', 'uwp/MarkdownStudio.Uwp/MarkdownStudio.Uwp.csproj',
     'uwp/MarkdownStudio.Uwp/PreferencesPane.xaml', 'uwp/MarkdownStudio.Uwp/PreferencesPane.xaml.cs',
