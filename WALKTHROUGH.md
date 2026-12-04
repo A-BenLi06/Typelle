@@ -975,3 +975,8 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - local: 2026-12-05 01:55:44 +0800
 - done: The VS2015 and SDK 10586 signed ARM Release package declares VCLibs 140.00 but the local SDK lacks its ARM Retail redist. Select dependencies from the compiled app manifest, check architecture, publisher and minimum version, and allow the official Microsoft ARM redist from the SDK or the configured path. The signed ARM 0.2.15 baseline demonstrated failure for missing, wrong-architecture and below-minimum redists. With official ARM VCLibs 14.0.24123.0, the staged archive included all three declared frameworks and passed the installer VerifyOnly, hash and ZIP checks. Distribution version checks, UWP build-plan assertions and ESLint passed in the integrated tree.
 
+### WT-136 · 2026-12-04T18:01:27Z · Read offered Markdown after outstanding saves
+- agent: ZCode
+- local: 2026-12-05 02:01:27 +0800
+- done: Reproduced a native Open response installing old bytes after a direct Save had already completed. Picker, Recent, Reload and file activation now offer the exact StorageFile and read it once after confirmation and queued writes. Reject the result if the document or save queue changes during the read. A recovered draft stores its exact reload token locally. Older drafts without a token can use Open or Recent to choose the file explicitly. The regression failed on the old picker path and passed with the fix. File lifecycle, document images, 762 smoke assertions, ESLint and VS2015 SDK 10586 Debug x64 package build passed.
+

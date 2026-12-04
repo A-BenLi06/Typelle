@@ -10,14 +10,18 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.hostCalls = []; window.hostTarget = 'token-A';
     window.hostFiles = {'token-A':'initial', 'token-B':'content B'};
-    window.offerTokens = {'open-B':'token-B', 'reopen-A':'token-A'};
+    window.offerTokens = {'open-B':'token-B', 'reopen-A':'token-A', 'picker-A':'token-A', 'slow-A':'token-A'};
+    window.delayOfferedRead = false;
     window.MarkdownStudioNativeHost = { notify(raw) {
       const request = JSON.parse(raw); hostCalls.push(request);
       if (/^saveMarkdown/.test(request.action) || request.action === 'openMarkdown') return;
+      if (request.action === 'readDocumentOpen' && delayOfferedRead) return;
       if (request.action === 'bindMarkdownFile' && request.payload.accepted) hostTarget = request.payload.token;
       if (request.action === 'completeDocumentOpen' && request.payload.accepted) hostTarget = offerTokens[request.payload.requestId];
       if (request.action === 'clearCurrentFile') hostTarget = '';
-      const payload = request.action === 'readDocumentOpen' ? {markdown:hostFiles[offerTokens[request.payload.requestId]]} : {ready:true};
+      let payload = {ready:true};
+      if (request.action === 'readDocumentOpen') payload = {markdown:hostFiles[offerTokens[request.payload.requestId]]};
+      if (request.action === 'openRecentMarkdown') payload = {requestId:'reopen-A',fileName:'A.md',token:request.payload.token};
       queueMicrotask(() => MarkdownStudioUwp.receive({id:request.id,ok:true,payload}));
     }};
     window.reply = (request, payload, ok = true) => {
@@ -93,6 +97,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(await evaluate('hostTarget'), 'token-A', 'Offering B does not rebind A');
   await choose(2); assert.equal(await evaluate('opening'), false);
   assert.equal(await evaluate('hostTarget'), 'token-A', 'Cancel preserves the native target');
+  assert.equal(await evaluate(`hostCalls.some(r => r.action === 'readDocumentOpen')`), false, 'Cancel does not read the selected file');
   assert.equal(await content(), 'unsaved A');
   await evaluate(`document.getElementById('saveBtn').click()`); await waitSave();
   assert.equal(await evaluate(`hostCalls.find(r => r.action === 'saveMarkdown').payload.token`), 'token-A', 'Save is addressed to the exact file token');
@@ -133,6 +138,28 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(await evaluate(`document.getElementById('undoBtn').disabled`), true, 'Open starts an independent history');
   assert.ok(await evaluate(`hostCalls.some(r => r.action === 'readDocumentOpen')`), 'Accepted same-file open refreshes after Save');
 
+  // The native response can arrive after an unrelated Save command completed.
+  await clear(); await evaluate(`document.getElementById('importBtn').click()`);
+  const staleMarkdown = await evaluate(`hostFiles['token-A']`);
+  await type('saved while the picker result was in transit');
+  await evaluate(`document.getElementById('saveBtn').click()`); await waitSave();
+  await reply({complete:true,fileName:'A.md',token:'token-A'});
+  assert.equal(await dirty(), false);
+  await evaluate(`reply(hostCalls.find(r => r.action === 'openMarkdown'), {fileName:'A.md',markdown:${JSON.stringify(staleMarkdown)},token:'token-A',requestId:'picker-A'})`);
+  for (let n = 0; n < 50 && !await evaluate(`hostCalls.some(r => r.action === 'completeDocumentOpen' && r.payload.requestId === 'picker-A')`); n++) await sleep(10);
+  assert.equal(await content(), 'saved while the picker result was in transit', 'A late picker response cannot replace the saved document with stale bytes');
+  assert.ok(await evaluate(`hostCalls.some(r => r.action === 'completeDocumentOpen' && r.payload.requestId === 'picker-A' && r.payload.accepted)`));
+
+  await clear(); await evaluate(`delayOfferedRead = true; void (window.opening = MarkdownStudioUwp.openFromNative('A.md', '', 'token-A', 'slow-A'))`);
+  for (let n = 0; n < 50 && !await evaluate(`hostCalls.some(r => r.action === 'readDocumentOpen')`); n++) await sleep(10);
+  assert.ok(await evaluate(`hostCalls.some(r => r.action === 'readDocumentOpen')`));
+  await evaluate(`document.getElementById('saveBtn').click()`); await waitSave();
+  await evaluate(`reply(hostCalls.find(r => r.action === 'readDocumentOpen'), {markdown:'earlier disk bytes'})`);
+  assert.equal(await evaluate('opening'), false, 'A write queued while a read is outstanding prevents a stale binding, even without a text edit');
+  await reply({complete:true,fileName:'A.md',token:'token-A'});
+  await evaluate(`delayOfferedRead = false`);
+  assert.equal(await content(), 'saved while the picker result was in transit');
+
   await type('body snapshot'); await clear();
   await evaluate(`document.getElementById('saveBtn').click()`); await waitSave();
   await evaluate(`const title = document.getElementById('docTitle'); title.value = 'Renamed while saving'; title.dispatchEvent(new Event('input',{bubbles:true}))`);
@@ -166,6 +193,22 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     return {blocked:event.defaultPrevented,markdown:markdownInput.value,dirty:__MarkdownStudioTest.isDirty()};
   })()`);
   assert.deepEqual(unload, {blocked:true,markdown:'last visible edit',dirty:true}, 'Close checks the pending visible edit before deciding whether to prompt');
+
+  await evaluate(`void (window.opening = MarkdownStudioUwp.openFromNative('A.md', 'draft from exact file', 'token-A'))`);
+  await choose(1); assert.equal(await evaluate('opening'), true);
+  await evaluate(`(() => {
+    const key = 'typora-markdown-studio:v1';
+    const saved = JSON.parse(localStorage.getItem(key));
+    saved.recentDocuments = [{fileName:'A.md',token:'wrong-same-name-token'}];
+    localStorage.setItem(key, JSON.stringify(saved));
+  })()`);
+  await send('Page.navigate', { url: baseUrl + '/index.html?file-recovery=' + Date.now() });
+  for (let n = 0; n < 100 && !await evaluate('!!window.__MarkdownStudioTest'); n++) await sleep(50);
+  assert.equal(await content(), 'draft from exact file');
+  assert.equal(await evaluate(`MarkdownStudioUwp.setShellEnabled('true'); MarkdownStudioUwp.executeMenuItem('command:reloadFromDisk')`), 'true');
+  for (let n = 0; n < 50 && !await evaluate(`hostCalls.some(r => r.action === 'completeDocumentOpen')`); n++) await sleep(10);
+  assert.equal(await evaluate(`hostCalls.find(r => r.action === 'openRecentMarkdown').payload.token`), 'token-A', 'Recovered draft reload uses its persisted file identity rather than a recent file of the same name');
+  assert.equal(await content(), 'initial');
   assert.ok(!logs.some(log => log.type === 'exception' || log.type === 'console' && log.level === 'error'), JSON.stringify(logs));
-  console.log('PASS file lifecycle: save/cancel/failure/incomplete, concurrent edits, stale callbacks, native open acceptance, picker latency and backup confirmation');
+  console.log('PASS file lifecycle: save/cancel/failure/incomplete, concurrent edits, stale callbacks, native open acceptance, picker latency, fresh disk reads and backup confirmation');
 });

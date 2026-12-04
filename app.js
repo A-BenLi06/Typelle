@@ -317,6 +317,7 @@
     currentFileName: "",
     nativeFileBound: false,
     nativeFileToken: "",
+    reloadFileToken: "",
     documentEpoch: 0,
     saveQueue: Promise.resolve(),
     lastPersistedSignature: "",
@@ -1899,10 +1900,12 @@
     var first = state.recentDocuments[0];
     callNativeBridge("openRecentMarkdown", { token: first.token }).then(function (result) {
       if (!result || result.canceled) return;
-      applyImportedMarkdown(result.markdown || "", result.fileName || first.fileName, {
+      return applyImportedMarkdown(result.markdown || "", result.fileName || first.fileName, {
         token: result.token || first.token,
+        requestId: result.requestId || "",
+      }).then(function (opened) {
+        if (opened) setSaveStatus("lastDocumentReopened");
       });
-      setSaveStatus("lastDocumentReopened");
     }).catch(function () { /* host may refuse */ });
   }
 
@@ -1941,6 +1944,7 @@
     state.settings = normalizeSettings(stored.settings);
     state.currentFileName = stored.fileName || "";
     state.nativeFileBound = false;
+    state.reloadFileToken = state.currentFileName && typeof stored.reloadFileToken === "string" ? stored.reloadFileToken : "";
     state.lastPersistedSignature = migratedLegacyDefault ? documentSignature() : (stored.lastPersistedSignature || documentSignature());
     state.requiresFileSave = Boolean(stored.requiresFileSave);
     state.recentDocuments = normalizeRecentDocuments(stored.recentDocuments);
@@ -4812,6 +4816,7 @@
     if (fileName && token) addRecentDocument(fileName, token);
     state.nativeFileBound = Boolean(fileName && token);
     state.nativeFileToken = token || "";
+    state.reloadFileToken = state.nativeFileToken;
     state.lastPersistedSignature = snapshot
       ? (fileName ? fileName.replace(/\.(md|markdown|txt)$/i, "") : snapshot.title) + "\u0000" + snapshot.markdown.replace(/\r\n?/g, "\n")
       : documentSignature();
@@ -5068,6 +5073,7 @@
   function clearNativeCurrentFile() {
     state.nativeFileBound = false;
     state.nativeFileToken = "";
+    state.reloadFileToken = "";
     if (!hasNativeBridge()) return;
     callNativeBridge("clearCurrentFile").catch(function () {
       setSaveStatus("fileBindingClearFailed");
@@ -5206,16 +5212,25 @@
     }
     return confirmation.then(function (ok) {
       if (!ok) return acknowledge(false);
-      // Saving in the confirmation can change the very file offered by Open
-      // or Reload. Do not install bytes read before that successful write.
-      var refresh = options.token && hasNativeBridge() && persistedBeforeConfirmation !== state.lastPersistedSignature;
+      // Read the offered file after the confirmation and any queued saves.
+      // A picker result or file activation can arrive after a write to that file.
+      var refresh = options.token && hasNativeBridge() &&
+        (options.requestId || persistedBeforeConfirmation !== state.lastPersistedSignature);
       var epoch = state.documentEpoch;
       var signature = documentSignature();
-      var request = refresh ? callNativeBridge(options.requestId ? "readDocumentOpen" : "openRecentMarkdown", {
-        requestId: options.requestId || "", token: options.token
+      var saves = state.saveQueue;
+      function documentChanged() {
+        flushEditorInput();
+        return epoch !== state.documentEpoch || signature !== documentSignature() || saves !== state.saveQueue;
+      }
+      var request = refresh ? saves.then(function () {
+        if (documentChanged()) return null;
+        return callNativeBridge(options.requestId ? "readDocumentOpen" : "openRecentMarkdown", {
+          requestId: options.requestId || "", token: options.token
+        });
       }) : Promise.resolve(null);
       return request.then(function (result) {
-        if (epoch !== state.documentEpoch || signature !== documentSignature()) return acknowledge(false);
+        if (documentChanged()) return acknowledge(false);
         if (refresh) {
           if (!result || result.canceled || typeof result.markdown !== "string") return acknowledge(false);
           text = result.markdown;
@@ -5236,7 +5251,9 @@
       }
       return callNativeBridge("openMarkdown").then(function (result) {
         if (!result || result.canceled) return;
-        return applyImportedMarkdown(result.markdown || "", result.fileName || "", { token: result.token || "" });
+        return applyImportedMarkdown(result.markdown || "", result.fileName || "", {
+          token: result.token || "", requestId: result.requestId || ""
+        });
       }).catch(function (error) {
         setSaveStatus("importFailed", error.message);
       });
@@ -5388,6 +5405,7 @@
         settings: state.settings,
         settingsVersion: 2,
         fileName: state.currentFileName,
+        reloadFileToken: state.reloadFileToken,
         lastPersistedSignature: state.lastPersistedSignature,
         requiresFileSave: state.requiresFileSave,
         recentDocuments: state.recentDocuments,
@@ -7553,6 +7571,7 @@
         if (!result || result.canceled) return;
         return applyImportedMarkdown(result.markdown || "", result.fileName || item.fileName, {
           token: result.token || item.token,
+          requestId: result.requestId || "",
         });
       }).catch(function (error) {
         setSaveStatus("recentOpenFailed", error.message);
@@ -7561,8 +7580,8 @@
 
   // Discard the in-memory buffer and re-read the bound file: recovery for
   // drafts saved by older renderers (e.g. pre-bracket-math corruption). When
-  // the host has no live binding (fresh launch), fall back to the recent-files
-  // token for the same document.
+  // the host has no live binding (fresh launch), use the token recorded with
+  // the recovered draft. File names alone cannot identify a disk document.
   function reloadFromDisk() {
     if (!hasNativeBridge()) {
       setSaveStatus("reloadRequiresUwp");
@@ -7572,12 +7591,9 @@
       setSaveStatus("reloadNoFile");
       return;
     }
-    var recent = null;
-    Array.prototype.forEach.call(state.recentDocuments || [], function (item) {
-      if (!recent && item.fileName === state.currentFileName) recent = item;
-    });
-      var request = recent
-        ? callNativeBridge("openRecentMarkdown", { token: recent.token })
+    var token = state.nativeFileToken || state.reloadFileToken;
+    var request = token
+        ? callNativeBridge("openRecentMarkdown", { token: token })
         : callNativeBridge("reloadCurrentMarkdown", {});
       return request.then(function (result) {
         if (!result || result.canceled || result.available === false) {
@@ -7585,7 +7601,8 @@
           return;
         }
         return applyImportedMarkdown(result.markdown || "", result.fileName || state.currentFileName, {
-          token: result.token || (recent ? recent.token : ""),
+          token: result.token || token || "",
+          requestId: result.requestId || "",
         });
       }).catch(function (error) {
         setSaveStatus("reloadFailed", error.message);

@@ -388,7 +388,7 @@ namespace MarkdownStudio.Uwp
                         responsePayload = await OpenRecentMarkdownAsync(GetString(payload, "token"));
                         break;
                     case "reloadCurrentMarkdown":
-                        responsePayload = await ReloadCurrentMarkdownAsync();
+                        responsePayload = ReloadCurrentMarkdown();
                         break;
                     case "removeRecentMarkdown":
                         responsePayload = RemoveRecentMarkdown(GetString(payload, "token"));
@@ -1831,11 +1831,7 @@ namespace MarkdownStudio.Uwp
                 return result;
             }
 
-            result["canceled"] = JsonValue.CreateBooleanValue(false);
-            result["fileName"] = JsonValue.CreateStringValue(file.Name);
-            result["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(file));
-            result["token"] = JsonValue.CreateStringValue(AddToRecentFiles(file));
-            return result;
+            return CreateDocumentOpenOffer(file, AddToRecentFiles(file));
         }
 
         private async Task<JsonObject> OpenRecentMarkdownAsync(string token)
@@ -1850,30 +1846,15 @@ namespace MarkdownStudio.Uwp
 
             var file = token == currentMarkdownToken && currentMarkdownFile != null ? currentMarkdownFile :
                 await StorageApplicationPermissions.MostRecentlyUsedList.GetFileAsync(token);
-            result["canceled"] = JsonValue.CreateBooleanValue(false);
-            result["fileName"] = JsonValue.CreateStringValue(file.Name);
-            result["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(file));
-            result["token"] = JsonValue.CreateStringValue(AddToRecentFiles(file));
-            return result;
+            return CreateDocumentOpenOffer(file, AddToRecentFiles(file));
         }
 
-        private async Task<JsonObject> ReloadCurrentMarkdownAsync()
+        private JsonObject ReloadCurrentMarkdown()
         {
-            var result = new JsonObject();
             var file = currentMarkdownFile;
-            var token = currentMarkdownToken;
-
             if (file == null)
-            {
-                result["available"] = JsonValue.CreateBooleanValue(false);
-                return result;
-            }
-
-            result["available"] = JsonValue.CreateBooleanValue(true);
-            result["fileName"] = JsonValue.CreateStringValue(file.Name);
-            result["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(file));
-            result["token"] = JsonValue.CreateStringValue(token);
-            return result;
+                return new JsonObject { ["available"] = JsonValue.CreateBooleanValue(false) };
+            return CreateDocumentOpenOffer(file, currentMarkdownToken);
         }
 
         private JsonObject RemoveRecentMarkdown(string token)
@@ -2100,6 +2081,18 @@ namespace MarkdownStudio.Uwp
             return new JsonObject { ["markdown"] = JsonValue.CreateStringValue(await FileIO.ReadTextAsync(request.File)) };
         }
 
+        private JsonObject CreateDocumentOpenOffer(StorageFile file, string token)
+        {
+            var requestId = Guid.NewGuid().ToString("N");
+            documentOpenRequests.Add(requestId, new DocumentOpenRequest { File = file, Token = token });
+            return new JsonObject
+            {
+                ["requestId"] = JsonValue.CreateStringValue(requestId),
+                ["fileName"] = JsonValue.CreateStringValue(file.Name),
+                ["token"] = JsonValue.CreateStringValue(token)
+            };
+        }
+
         private JsonObject CompleteDocumentOpen(string requestId, bool accepted)
         {
             DocumentOpenRequest request;
@@ -2159,9 +2152,8 @@ namespace MarkdownStudio.Uwp
 
             try
             {
-                var markdown = await FileIO.ReadTextAsync(file);
                 var recentToken = AddToRecentFiles(file);
-                if (!await OfferDocumentAsync(file, file.Name, markdown, recentToken))
+                if (!await OfferDocumentAsync(file, file.Name, string.Empty, recentToken))
                 {
                     if (pendingActivatedFile == file) pendingActivatedFile = null;
                     return "File activation was canceled because the current document has unsaved changes.";
