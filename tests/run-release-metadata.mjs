@@ -14,6 +14,10 @@ const source = { sourceRevision: 'a'.repeat(40), sourceDirty: false };
 const resources = { 'app.js': 'fixture-app-hash', 'index.html': 'fixture-index-hash' };
 const builtAt = '2026-11-17T00:00:00.000Z';
 const metadata = buildMetadata(product, resources, source, builtAt);
+const runGit = (directory, ...args) => {
+  const result = childProcess.spawnSync('git', args, { cwd: directory, encoding: 'utf8', windowsHide: true });
+  assert.equal(result.status, 0, result.stderr);
+};
 assert.deepEqual(buildMetadata(product, resources, source, builtAt), metadata, 'Same inputs and timestamp produce the same release identity');
 assert.equal(metadata.version, product.version);
 assert.equal(metadata.packageVersion, toPackageVersion(product.version));
@@ -38,16 +42,11 @@ try {
     fs.writeFileSync(path.join(fixtureRoot, 'product.json'), JSON.stringify(bad));
     assert.throws(() => readProduct(fixtureRoot));
   }
-  const runGit = (...args) => {
-    const result = childProcess.spawnSync('git', args, { cwd: fixtureRoot, encoding: 'utf8', windowsHide: true });
-    assert.equal(result.status, 0, result.stderr);
-    return result.stdout.trim();
-  };
   fs.writeFileSync(path.join(fixtureRoot, 'index.html'), '<script src="./app.js?v=old-token"></script>\n');
   fs.writeFileSync(path.join(fixtureRoot, 'app.js'), 'var source = 1;\n');
-  runGit('init', '--quiet');
-  runGit('add', '.');
-  runGit('-c', 'user.name=A-BenLi06', '-c', 'user.email=ben_li06@outlook.com', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Release source fixture');
+  runGit(fixtureRoot, 'init', '--quiet');
+  runGit(fixtureRoot, 'add', '.');
+  runGit(fixtureRoot, '-c', 'user.name=A-BenLi06', '-c', 'user.email=ben_li06@outlook.com', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Release source fixture');
   const original = sourceIdentity(fixtureRoot);
   assert.equal(original.sourceDirty, false);
   fs.writeFileSync(path.join(fixtureRoot, 'release-metadata.js'), 'generated output\n');
@@ -94,7 +93,20 @@ try {
     assert.match(baseline.resources['uwp/MarkdownStudio.Uwp/' + file], /^[a-f0-9]{64}$/,
       file + ' is included in the native resource fingerprint');
   }
-  assert.equal(generate('2026-11-18T00:00:00.000Z').version, '0.2.0', 'A later build time is not another iteration');
+  const identityPaths = ['Package.appxmanifest', 'Properties/AssemblyInfo.cs'].map(file => path.join(versionFixture, 'uwp/MarkdownStudio.Uwp', file));
+  const checkoutBytes = identityPaths.map(file => {
+    const crlf = fs.readFileSync(file, 'utf8').replace(/\r?\n/g, '\r\n');
+    fs.writeFileSync(file, crlf);
+    return crlf;
+  });
+  runGit(versionFixture, 'init', '--quiet');
+  runGit(versionFixture, 'config', 'core.autocrlf', 'false');
+  runGit(versionFixture, 'add', '.');
+  runGit(versionFixture, '-c', 'user.name=A-BenLi06', '-c', 'user.email=ben_li06@outlook.com', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'CRLF release fixture');
+  const restamped = writeReleaseMetadata(versionFixture, { builtAt: '2026-11-18T00:00:00.000Z' });
+  assert.equal(restamped.version, '0.2.0', 'A later build time is not another iteration');
+  assert.ok(identityPaths.every((file, index) => fs.readFileSync(file, 'utf8') === checkoutBytes[index]), 'Restamping preserves the checkout bytes of unchanged native identity files');
+  verifyReleaseSource(restamped, sourceIdentity(versionFixture));
   fs.writeFileSync(path.join(versionFixture, 'index.html'), '<script src="./app.js?v=only-cache-token-changed"></script>\n');
   assert.equal(generate().version, '0.2.0', 'Generated asset tokens do not bump');
   fs.writeFileSync(path.join(versionFixture, 'README.md'), 'Unshipped documentation\n');
@@ -107,6 +119,7 @@ try {
   assert.equal(readProduct(versionFixture).version, '0.2.1');
   assert.match(fs.readFileSync(path.join(versionFixture, 'uwp/MarkdownStudio.Uwp/Package.appxmanifest'), 'utf8'), /Version="0\.2\.1\.0"/);
   assert.match(fs.readFileSync(path.join(versionFixture, 'uwp/MarkdownStudio.Uwp/Properties/AssemblyInfo.cs'), 'utf8'), /AssemblyVersion\("0\.2\.1\.0"\)/);
+  assert.ok(identityPaths.every(file => !/(?<!\r)\n/.test(fs.readFileSync(file, 'utf8'))), 'A native version change preserves CRLF');
   assert.equal(generate().version, '0.2.1', 'Repeated generation after bump is idempotent');
   fs.appendFileSync(path.join(versionFixture, 'styles.css'), '\nbody { background: white; }\n');
   assert.equal(generate().version, '0.2.2', 'The next distinct payload is the next patch');
