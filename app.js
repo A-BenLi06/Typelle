@@ -3190,6 +3190,7 @@
     if (editorToolbar) {
       editorToolbar.classList.toggle("hidden", !(state.settings && state.settings.showToolbar));
     }
+    syncLegacyWebTheme();
     syncNativeTitleBarTheme();
     document.querySelectorAll("button[data-mode]").forEach(function (button) {
       button.classList.toggle("active", button.getAttribute("data-mode") === state.mode);
@@ -4828,6 +4829,71 @@
       accentInk: readVar("--accent-ink", "accentInk"),
       gold: readVar("--gold", "gold"),
     };
+  }
+
+  var legacyWebThemeAvailable;
+  var legacyWebContrastQueries = [];
+  var legacyWebThemeKey = "";
+  var legacyWebThemeStyle = null;
+
+  function syncLegacyWebTheme() {
+    if (legacyWebThemeAvailable === undefined) {
+      legacyWebThemeAvailable = typeof window.matchMedia === "function" &&
+        !(window.CSS && typeof window.CSS.supports === "function" && window.CSS.supports("--ink", "black"));
+      if (legacyWebThemeAvailable) {
+        legacyWebContrastQueries = ["(-ms-high-contrast: active)", "(forced-colors: active)"].map(function (query) {
+          var media = window.matchMedia(query);
+          if (typeof media.addListener === "function") media.addListener(syncLegacyWebTheme);
+          return media;
+        });
+      }
+    }
+    if (!legacyWebThemeAvailable) return;
+
+    var highContrast = legacyWebContrastQueries.some(function (media) { return media.matches; });
+    var theme = effectiveTheme();
+    var key = highContrast ? "" : state.uiStyle + ":" + theme;
+    if (key === legacyWebThemeKey) return;
+    legacyWebThemeKey = key;
+    if (highContrast) {
+      legacyWebThemeStyle.textContent = "";
+      return;
+    }
+
+    if (!legacyWebThemeStyle) {
+      legacyWebThemeStyle = document.createElement("style");
+      legacyWebThemeStyle.id = "legacy-web-theme";
+      legacyWebThemeStyle.media = "screen";
+      document.head.appendChild(legacyWebThemeStyle);
+    }
+
+    // EdgeHTML 14 drops var() declarations. Limit the palette to screen surfaces
+    // and their controls, using the same validated colors as the native shell.
+    var palette = readNativeThemePalette();
+    var popovers = ".preview-pane > [role='dialog']";
+    var popupSurfaces = ".modal-panel, .menu-panel, .context-menu, .floating-menu, .table-picker, " +
+      ".editor-pane > [role='toolbar'], " + popovers;
+    var fields = ".search-grid > input, .search-grid > button, .modal-panel input[type='text'], " +
+      ".modal-panel input[type='search'], .modal-panel input[type='number'], .modal-panel select, " +
+      ".dialog-actions button, .settings-header button, " +
+      popovers + " input, " + popovers + " textarea, " + popovers + " select";
+    function surface(selectors, background) {
+      return selectors + " { background-color: " + background + "; color: " + palette.ink + "; }";
+    }
+
+    legacyWebThemeStyle.textContent = [
+      surface("body, #markdownInput", palette.bg),
+      surface(".side-panel, .line-gutter, .editor-toolbar, .prefs-nav", palette.panelAlt),
+      surface(".menubar, .statusbar, " + popupSurfaces, palette.panel),
+      surface(fields, palette.panel),
+      popupSurfaces + ", " + fields + " { border-color: " + palette.line + "; }",
+      ".side-panel { border-color: " + palette.lineSoft + "; }",
+      surface(".outline-item:hover, .outline-item.active, .command-item.active, .slash-item.active, " +
+        ".menu-item:hover, .menu-item:focus, .dialog-actions button.dialog-primary", palette.hover),
+      ".panel-tabs button.active, .dialog-actions button.dialog-primary { border-color: " + palette.accent + "; }",
+      ".menu-item:hover, .menu-item:focus { outline-color: " + palette.accent + "; }",
+      theme === "night" ? ".markdown-body a, .modal-panel a { color: inherit; text-decoration: underline; }" : ""
+    ].join("\n");
   }
 
   function syncNativeTitleBarTheme() {

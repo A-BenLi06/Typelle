@@ -124,11 +124,9 @@ namespace MarkdownStudio.Uwp
                         Title = title,
                         ListItem = listItem,
                         NavIcon = navIcon,
-                        NavLabel = navLabel,
-                        CompactItem = new ComboBoxItem { Tag = id }
+                        NavLabel = navLabel
                     };
                     AutomationProperties.SetAutomationId(view.ListItem, "NativePreferenceCategory-" + id);
-                    AutomationProperties.SetAutomationId(view.CompactItem, "NativePreferenceCompactCategory-" + id);
                     view.Panel.Children.Add(view.Title);
                     var headingCount = 0;
                     foreach (var rowValue in category.GetNamedArray("rows"))
@@ -142,7 +140,7 @@ namespace MarkdownStudio.Uwp
                     }
                     categories.Add(view);
                     CategoriesList.Items.Add(view.ListItem);
-                    CompactCategories.Items.Add(view.CompactItem);
+                    AddCompactCategory(view, Read(category, "label"));
                     CategoryContent.Children.Add(view.Panel);
                 }
                 if (!categories.Any(category => category.Id == activeCategory))
@@ -154,6 +152,15 @@ namespace MarkdownStudio.Uwp
             ApplyModel(model);
             UpdateResponsiveLayout(ActualWidth);
             ContentScroll.ChangeView(null, 0, null, true);
+        }
+
+        private void AddCompactCategory(CategoryView view, string label)
+        {
+            var item = new ComboBoxItem { Tag = view.Id, Content = label };
+            AutomationProperties.SetAutomationId(item, "NativePreferenceCompactCategory-" + view.Id);
+            AutomationProperties.SetName(item, label);
+            view.CompactItem = item;
+            CompactCategories.Items.Add(item);
         }
 
         public void ApplyModel(JsonObject model)
@@ -174,6 +181,7 @@ namespace MarkdownStudio.Uwp
                 AutomationProperties.SetName(CompactCategories, Read(model, "categoryLabel"));
                 NoResults.Text = Read(model, "noResults");
 
+                var compactLabelsChanged = false;
                 foreach (var categoryValue in model.GetNamedArray("categories"))
                 {
                     var category = categoryValue.GetObject();
@@ -182,13 +190,22 @@ namespace MarkdownStudio.Uwp
                     view.Title.Text = label;
                     view.NavLabel.Text = label;
                     AutomationProperties.SetName(view.ListItem, label);
-                    view.CompactItem.Content = label;
+                    compactLabelsChanged |= (view.CompactItem.Content as string) != label;
                     var rows = category.GetNamedArray("rows");
                     for (var index = 0; index < rows.Count; index++)
                     {
                         var row = rows[index].GetObject();
                         view.Rows[index].Search = Read(row, "search");
                         view.Rows[index].Update(row);
+                    }
+                }
+                if (compactLabelsChanged)
+                {
+                    // The collapsed selector caches the selected item's content.
+                    CompactCategories.Items.Clear();
+                    foreach (var view in categories)
+                    {
+                        AddCompactCategory(view, view.Title.Text);
                     }
                 }
                 ApplyPalette(dark, model.ContainsKey("palette") && model.GetNamedValue("palette").ValueType == JsonValueType.Object
