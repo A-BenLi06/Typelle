@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { withBrowser, sleep } from './lib/browser-session.mjs';
@@ -13,9 +15,10 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     window.needFolderAccess = false; window.authorizeCanceled = false;
     window.MarkdownStudioNativeHost = { notify(raw) {
       const request = JSON.parse(raw); hostCalls.push(request);
-      if (/^saveMarkdown/.test(request.action)) return;
+      if (/^saveMarkdown/.test(request.action) || request.action === 'pickDocumentImage') return;
       if (request.action === 'storeDocumentImage' && window.deferImageStore) return;
       let payload = {ready:true};
+      if (request.action === 'showNativeDialog') payload = {buttonIndex:0};
       if (request.action === 'resolveDocumentImages') {
         payload = {resources:{},errors:{},needsFolderAccess:needFolderAccess};
         for (const src of request.payload.sources) {
@@ -27,10 +30,14 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
         payload = authorizeCanceled ? {canceled:true} : {authorized:true};
         if (!authorizeCanceled) needFolderAccess = false;
       }
-      if (request.action === 'storeDocumentImage') payload = needFolderAccess ? {needsFolderAccess:true} : {complete:true,source:'Docs.assets/paste.png'};
+      if (request.action === 'storeDocumentImage') payload = needFolderAccess ? {needsFolderAccess:true} : {complete:true,source:'Docs.assets/'+request.payload.fileName};
       if (/^save(?:Backup|Html|Export)$/.test(request.action)) payload = {complete:true};
       queueMicrotask(() => MarkdownStudioUwp.receive({id:request.id,ok:true,payload}));
     }};
+    window.replyImagePick = payload => {
+      const request = hostCalls.findLast(r => r.action === 'pickDocumentImage');
+      MarkdownStudioUwp.receive({id:request.id,ok:true,payload});
+    };
     window.replySave = (payload, ok = true) => {
       const request = hostCalls.filter(r => /^saveMarkdown/.test(r.action)).pop();
       MarkdownStudioUwp.receive({id:request.id,ok,payload,error:'Write failed'});
@@ -176,6 +183,122 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(await content(), '![image](photo.png)\n\nEdit just before native completion', 'Portable save cannot replace pending visual edits');
   assert.equal(await evaluate(`hostCalls.some(r=>r.action==='bindMarkdownFile' && r.payload.token==='fast-copy-token')`), false);
   assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), true);
+  async function toolbarImageChoice(index) {
+    await evaluate('hostCalls.length = 0; document.querySelector("#editorToolbar [data-cmd=image]").click()');
+    await waitFor('!dialogModal.classList.contains("hidden")');
+    assert.equal(await evaluate('dialogActions.querySelectorAll("button").length'), 3, 'The toolbar offers local file, image address, and Cancel');
+    assert.equal(await evaluate('dialogInputWrap.classList.contains("hidden")'), true);
+    await evaluate(`dialogActions.querySelectorAll('button')[${index}].click()`);
+  }
+  async function waitForImagePick() {
+    await waitFor(`hostCalls.some(r=>r.action==='pickDocumentImage')`, 'Image file picker was requested');
+  }
+  async function finishImagePick(result) {
+    await evaluate(`new Promise(resolve => {
+      replyImagePick(${JSON.stringify(result)});
+      setTimeout(resolve, 0);
+    })`);
+  }
+
+  // The normal toolbar inserts a file in the original Source selection.
+  const picked = { fileName: 'picked.png', dataUrl: png };
+  await open('Before\nReplace me\nAfter');
+  await evaluate(`document.querySelector('.statusbar [data-mode=source]').click();
+    settingsShowToolbar.checked = true; settingsShowToolbar.dispatchEvent(new Event('change'));
+    settingsImageRefs.checked = true; settingsImageRefs.dispatchEvent(new Event('change'));
+    markdownInput.focus(); markdownInput.setSelectionRange(7, 17, 'backward')`);
+  assert.equal(await evaluate('getComputedStyle(editorToolbar).display === "none"'), false);
+  await toolbarImageChoice(0);
+  await waitForImagePick();
+  await evaluate('markdownInput.blur(); markdownInput.setSelectionRange(0,0)');
+  await finishImagePick(picked);
+  await waitFor(`markdownInput.value.includes('Docs.assets/picked.png')`);
+  assert.match(await content(), /^Before\n!\[[^\]]+\]\(Docs\.assets\/picked\.png\)\nAfter$/);
+  assert.deepEqual(await evaluate(`hostCalls.find(r=>r.action==='storeDocumentImage').payload`),
+    { token: 'token-A', ...picked }, 'The selected file uses the existing relative asset path');
+
+  // The native menu command inserts after the selected Write block.
+  await open('Before\n\nAnchor text\n\nAfter');
+  await evaluate(`document.querySelector('.statusbar [data-mode=write]').click();
+    settingsImageRefs.checked = false; settingsImageRefs.dispatchEvent(new Event('change'));
+    preview.focus(); const selected = preview.querySelectorAll('p')[1].firstChild;
+    getSelection().setBaseAndExtent(selected, 10, selected, 0);
+    hostCalls.length = 0; MarkdownStudioUwp.setShellEnabled('true')`);
+  assert.equal(await evaluate(`MarkdownStudioUwp.executeMenuItem('command:image')`), 'true');
+  await waitForImagePick();
+  const nativeChoice = await evaluate(`hostCalls.find(r=>r.action==='showNativeDialog').payload`);
+  assert.deepEqual(nativeChoice.buttons.map(button => button.index), [0, 1, 2]);
+  await evaluate('preview.blur(); getSelection().removeAllRanges()');
+  await finishImagePick(picked);
+  await waitFor(`markdownInput.value.includes(imageBytes) && !!preview.querySelector('img')`);
+  assert.match((await content()).replace(png, 'IMAGE_BYTES'), /^Before\s+Anchor text\s+!\[[^\]]+\]\(IMAGE_BYTES\)\s+After\s*$/);
+  assert.equal(await evaluate('preview.querySelector("img").getAttribute("src")'), png);
+  assert.equal(await evaluate(`hostCalls.some(r=>r.action==='storeDocumentImage')`), false, 'Embedded insertion does not write an asset');
+  await evaluate(`MarkdownStudioUwp.setShellEnabled('false'); document.querySelector('.statusbar [data-mode=source]').click()`);
+
+  await open('Keep this document');
+  await evaluate("settingsImageRefs.checked = true; settingsImageRefs.dispatchEvent(new Event('change'))");
+  await toolbarImageChoice(2);
+  assert.equal(await content(), 'Keep this document');
+  assert.equal(await evaluate(`hostCalls.some(r=>r.action==='pickDocumentImage')`), false, 'Cancel does not open the picker');
+  await toolbarImageChoice(0);
+  await waitForImagePick();
+  await finishImagePick({ canceled: true });
+  assert.equal(await content(), 'Keep this document');
+  assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), false, 'Canceling the file picker preserves the clean document');
+
+  await toolbarImageChoice(0);
+  await waitForImagePick();
+  await open('Replacement document', 'token-B');
+  await finishImagePick(picked);
+  assert.equal(await content(), 'Replacement document', 'A late picker result cannot edit another document');
+  assert.equal(await evaluate("hostCalls.some(r => r.action === 'storeDocumentImage')"), false, 'A stale result cannot save an asset for another document');
+
+  await toolbarImageChoice(0);
+  await waitForImagePick();
+  await type('Newer edit while choosing a file');
+  await finishImagePick(picked);
+  assert.equal(await content(), 'Newer edit while choosing a file', 'A late picker result preserves newer edits');
+  assert.equal(await evaluate("hostCalls.some(r => r.action === 'storeDocumentImage')"), false, 'A stale result cannot save an asset after a newer edit');
+
+  // Selecting address keeps the existing image text and address prompts.
+  await open('URL image slot');
+  await evaluate('markdownInput.focus(); markdownInput.select()');
+  await toolbarImageChoice(1);
+  await waitFor('!dialogInputWrap.classList.contains("hidden") && dialogInput.value === "image"');
+  await evaluate('dialogInput.value = "Logo"; dialogActions.firstElementChild.click()');
+  await waitFor('!dialogInputWrap.classList.contains("hidden") && dialogInput.value === "https://"');
+  const imageAddress = baseUrl + '/uwp/MarkdownStudio.Uwp/Assets/Square44x44Logo.png';
+  await evaluate(`dialogInput.value = ${JSON.stringify(imageAddress)}; dialogActions.firstElementChild.click()`);
+  await waitFor('markdownInput.value.includes("![Logo](")');
+  assert.equal(await content(), `![Logo](${imageAddress})`);
+  assert.equal(await evaluate(`hostCalls.some(r=>r.action==='pickDocumentImage')`), false);
+
+  // Exercise the actual browser input and FileReader without a native bridge.
+  await open('Browser image slot', '');
+  await evaluate(`delete window.MarkdownStudioNativeHost;
+    markdownInput.focus(); markdownInput.select();
+    const clickImageInput = imageInput.click.bind(imageInput);
+    imageInput.click = function() {
+      window.browserImageChooserRequested = true;
+      clickImageInput();
+    }`);
+  await send('Page.setInterceptFileChooserDialog', { enabled: true });
+  const fixtureDir = await fs.mkdtemp(path.join(os.tmpdir(), 'zenmd-image-picker-'));
+  const fixturePath = path.join(fixtureDir, 'browser.png');
+  try {
+    await fs.writeFile(fixturePath, Buffer.from(png.split(',')[1], 'base64'));
+    await toolbarImageChoice(0);
+    await waitFor('window.browserImageChooserRequested', 'The toolbar opens its browser image input');
+    const { result: { objectId } } = await send('Runtime.evaluate', { expression: 'document.getElementById("imageInput")' });
+    await send('DOM.setFileInputFiles', { objectId, files: [fixturePath] });
+    await waitFor('markdownInput.value.includes(imageBytes)');
+    assert.match((await content()).replace(png, 'IMAGE_BYTES'), /^!\[[^\]]+\]\(IMAGE_BYTES\)$/);
+  } finally {
+    await fs.rm(fixturePath, { force: true });
+    await fs.rmdir(fixtureDir);
+  }
+
   assert.ok(!logs.some(log => log.type === 'exception' || log.type === 'console' && log.level === 'error'), JSON.stringify(logs));
-  console.log('PASS document images: first save with relative links, managed insertion, authorization/fallback, source-preserving hydration, recovery bytes, portable Save As/HTML/backup, unavailable assets, concurrent edits');
+  console.log('PASS document images: toolbar picker, address, cancellation, stale callbacks, native and browser insertion, relative links, managed assets, portable exports and concurrent edits');
 });

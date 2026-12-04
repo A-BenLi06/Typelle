@@ -484,6 +484,9 @@ namespace MarkdownStudio.Uwp
                     case "getCurrentFilePath":
                         responsePayload = GetCurrentFilePath();
                         break;
+                    case "pickDocumentImage":
+                        responsePayload = await PickDocumentImageAsync();
+                        break;
                     case "authorizeDocumentImages":
                         responsePayload = await AuthorizeDocumentImagesAsync(GetString(payload, "token"));
                         break;

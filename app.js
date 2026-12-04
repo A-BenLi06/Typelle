@@ -270,6 +270,7 @@
   var aboutRecovery = document.getElementById("aboutRecovery");
   var aboutBridge = document.getElementById("aboutBridge");
   var fileInput = document.getElementById("fileInput");
+  var imageInput = document.getElementById("imageInput");
   var backupInput = document.getElementById("backupInput");
 
   var state = {
@@ -1294,6 +1295,9 @@
       wordExportPrompt: "This export contains HTML in a .doc file, not a native Word document. Layout and equations can change in Word. Check the exported file in the receiving app before sharing.",
       exportCompatHtml: "Export compatible HTML",
       linkPrompt: "Link URL",
+      imageSourcePrompt: "Choose an image file or enter its address.",
+      imageFileChoice: "Choose file…",
+      imageAddressChoice: "Enter address…",
       imageAltPrompt: "Image alt text",
       imageUrlPrompt: "Image URL",
       goToLinePrompt: "Go to line (1-",
@@ -1352,6 +1356,9 @@
       wordExportPrompt: "该导出生成的是包含 HTML 的 .doc 文件，并非原生 Word 文档。在 Word 中打开时排版和公式可能发生变化，分享前请先在目标应用中检查。",
       exportCompatHtml: "导出兼容 HTML",
       linkPrompt: "链接地址",
+      imageSourcePrompt: "选择本地图片，或输入图片地址。",
+      imageFileChoice: "选择文件…",
+      imageAddressChoice: "输入地址…",
       imageAltPrompt: "图片替代文字",
       imageUrlPrompt: "图片地址",
       goToLinePrompt: "跳转到行（1-",
@@ -5024,7 +5031,8 @@
         nativeShell.dialogDepth = Math.max(0, nativeShell.dialogDepth - 1);
         scheduleNativeShellSync();
         if (!result || result.fallback === true) return showWebDialog(options);
-        if (!nativeEditorBlocked() && snap.epoch === state.documentEpoch && snap.mode === state.mode) {
+        if (options.restoreEditorFocus !== false && !nativeEditorBlocked() &&
+            snap.epoch === state.documentEpoch && snap.mode === state.mode) {
           if (state.mode === "write") {
             preview.focus();
             if (snap.selection && snap.selection.visual) {
@@ -7991,6 +7999,7 @@
     if (state.mode === "read" && READ_MODE_BLOCKED_COMMANDS[id]) {
       return;
     }
+    if (id === "image") return insertImage();
     if (id === "undo" || id === "redo") {
       var historyCommand = commands.find(function (item) { return item.id === id; });
       if (historyCommand) historyCommand.run();
@@ -8321,19 +8330,6 @@
     if (id === "hr") {
       return insertVisualBlockNode(createVisualBlock("hr"), null, "visual-hr");
     }
-    if (id === "image") {
-      var imageAnchor = state.visualBlock || getVisualBlockFromSelection();
-      showPromptDialog(uiDialogText("imageAltPrompt"), "image", uiDialogText("titleImage")).then(function (alt) {
-        if (!alt) return true;
-        showPromptDialog(uiDialogText("imageUrlPrompt"), "https://", uiDialogText("titleImage")).then(function (url) {
-          if (!url) return true;
-          insertVisualBlockNode(markdownFragmentToVisual(createMarkdownImage(alt, url)), imageAnchor, "visual-image");
-          return true;
-        });
-        return true;
-      });
-      return true;
-    }
     if (id === "frontmatter" || id === "footnote" || id === "comment" || id === "task" || id === "toggleTaskStatus" || id === "headingLevelUp" || id === "headingLevelDown" || id === "insertToc" || id === "copyToc") {
       return runSourceCommandFromVisual(id, id === "footnote");
     }
@@ -8413,13 +8409,70 @@
   }
 
   function insertImage() {
-    showPromptDialog(uiDialogText("imageAltPrompt"), "image", uiDialogText("titleImage")).then(function (alt) {
-      if (!alt) return;
-      showPromptDialog(uiDialogText("imageUrlPrompt"), "https://", uiDialogText("titleImage")).then(function (url) {
-        if (!url) return;
-        insertBlock(createMarkdownImage(alt, url));
+    flushEditorInput();
+    var epoch = state.documentEpoch;
+    var mode = state.mode;
+    var original = input.value;
+    var start = input.selectionStart;
+    var end = input.selectionEnd;
+    var anchor = mode === "write" ? topLevelPreviewBlock(state.visualBlock || getVisualBlockFromSelection()) : null;
+    var blockIndex = anchor ? Array.prototype.indexOf.call(preview.children, anchor) : -1;
+    var target = {
+      isCurrent: function () {
+        if (state.documentEpoch !== epoch || state.mode !== mode) return false;
+        flushEditorInput();
+        return input.value === original;
+      },
+      insert: function (markdown) {
+        if (mode === "write") {
+          var block = anchor && preview.contains(anchor) ? anchor : preview.children[blockIndex];
+          insertVisualBlockNode(markdownFragmentToVisual(markdown), block, "visual-image");
+        } else {
+          input.setSelectionRange(start, end);
+          insertBlock(markdown);
+        }
+      },
+    };
+    var title = uiDialogText("titleImage");
+    return showDialog({
+      title: title,
+      message: uiDialogText("imageSourcePrompt"),
+      restoreEditorFocus: false,
+      buttons: [
+        { label: uiDialogText("imageFileChoice"), value: "file", primary: true },
+        { label: uiDialogText("imageAddressChoice"), value: "address" },
+        { label: uiDialogText("cancel"), value: null }
+      ],
+    }).then(function (choice) {
+      if (!choice || !target.isCurrent()) return;
+      if (choice === "file") return pickImageFile(target);
+      return showPromptDialog(uiDialogText("imageAltPrompt"), "image", title).then(function (alt) {
+        if (!alt || !target.isCurrent()) return;
+        return showPromptDialog(uiDialogText("imageUrlPrompt"), "https://", title).then(function (url) {
+          if (url && target.isCurrent()) target.insert(createMarkdownImage(alt, url));
+        });
       });
     });
+  }
+
+  function pickImageFile(target) {
+    if (hasNativeBridge()) {
+      return callNativeBridge("pickDocumentImage").then(function (result) {
+        if (!result || result.canceled || !target.isCurrent()) return;
+        return insertImageData(result.fileName, result.dataUrl, state.documentEpoch, state.nativeFileToken, target);
+      }).catch(function (error) {
+        if (target.isCurrent()) setSaveStatus("imageReadFailed", error.message);
+      });
+    }
+    imageInput.value = "";
+    imageInput.oncancel = function () { imageInput.onchange = null; };
+    imageInput.onchange = function () {
+      var file = imageInput.files[0];
+      imageInput.onchange = null;
+      imageInput.value = "";
+      if (file && target.isCurrent()) insertImageFile(file, target);
+    };
+    imageInput.click();
   }
 
   function applyHeading(level) {
@@ -12661,32 +12714,54 @@
     reader.readAsText(file);
   }
 
-  function insertImageFile(file) {
+  function insertImageFile(file, target) {
     var epoch = state.documentEpoch;
     var token = state.nativeFileToken;
     readImageFileDataUrl(file, function (url) {
-      if (epoch !== state.documentEpoch || !url) return;
-      function insert(source) {
-        if (epoch !== state.documentEpoch) return;
-        // A Save As can finish while FileReader or the native image write is
-        // pending. The document is still ours, but the old relative path is
-        // no longer its asset base; preserve the image as embedded bytes.
-        if (token !== state.nativeFileToken) source = url;
-        if (isLocalDocumentImage(source)) documentImageResources[source] = url;
-        insertBlock(createMarkdownImage(file.name || "image", applyImageSrcRules(source)));
+      insertImageData(file.name, url, epoch, token, target);
+    });
+  }
+
+  function insertImageData(fileName, url, epoch, token, target) {
+    function isCurrent() {
+      return epoch === state.documentEpoch && (!target || target.isCurrent());
+    }
+    if (!isCurrent()) return;
+    if (!/^data:image\//i.test(url || "")) {
+      setSaveStatus("imageReadFailed");
+      return;
+    }
+
+    function insert(source) {
+      if (!isCurrent()) return;
+      // A Save As can move the document while FileReader or the native
+      // image write is pending. Embed the bytes when the asset base changed.
+      if (token !== state.nativeFileToken) source = url;
+      var destination = applyImageSrcRules(source);
+      if (isLocalDocumentImage(destination)) documentImageResources[destination] = url;
+      var markdown = createMarkdownImage(fileName, destination);
+      if (target) target.insert(markdown);
+      else insertBlock(markdown);
+      return true;
+    }
+
+    if (!(state.settings && state.settings.imageRefs) || !token || !hasNativeBridge()) { insert(url); return; }
+    function store() { return callNativeBridge("storeDocumentImage", { token: token, fileName: fileName || "image.png", dataUrl: url }); }
+    return store().then(function (result) {
+      if (!isCurrent() || !result || !result.needsFolderAccess) return result;
+      if (token !== state.nativeFileToken) return null;
+      return authorizeDocumentImages().then(function (authorized) {
+        return authorized && isCurrent() && token === state.nativeFileToken ? store() : null;
+      });
+    }).then(function (result) {
+      if (result && result.complete === true && result.source) insert(result.source);
+      else if (!result || result.canceled || result.needsFolderAccess) {
+        if (insert(url)) setSaveStatus("imageEmbeddedWithoutFolder");
+      } else {
+        throw new Error("The image was not saved. Try embedding it instead.");
       }
-      if (!(state.settings && state.settings.imageRefs) || !token || !hasNativeBridge()) { insert(url); return; }
-      function store() { return callNativeBridge("storeDocumentImage", { token: token, fileName: file.name || "image.png", dataUrl: url }); }
-      store().then(function (result) {
-        if (!result || !result.needsFolderAccess) return result;
-        return authorizeDocumentImages().then(function (authorized) { return authorized ? store() : null; });
-      }).then(function (result) {
-        if (result && result.complete === true && result.source) insert(result.source);
-        else if (!result || result.canceled || result.needsFolderAccess) {
-          insert(url);
-          setSaveStatus("imageEmbeddedWithoutFolder");
-        } else throw new Error("The image was not saved. Try embedding it instead.");
-      }).catch(function (error) { setSaveStatus("imageInsertFailed", error.message); });
+    }).catch(function (error) {
+      if (isCurrent()) setSaveStatus("imageInsertFailed", error.message);
     });
   }
 

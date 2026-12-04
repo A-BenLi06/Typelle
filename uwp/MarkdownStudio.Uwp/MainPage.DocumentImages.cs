@@ -14,6 +14,15 @@ namespace MarkdownStudio.Uwp
 {
     public sealed partial class MainPage
     {
+        private static readonly Dictionary<string, string> DocumentImageExtensions =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["image/png"] = ".png", ["image/jpeg"] = ".jpg", ["image/gif"] = ".gif",
+                ["image/bmp"] = ".bmp", ["image/svg+xml"] = ".svg", ["image/webp"] = ".webp",
+                ["image/x-icon"] = ".ico", ["image/vnd.microsoft.icon"] = ".ico",
+                ["image/tiff"] = ".tiff", ["image/avif"] = ".avif"
+            };
+
         // Folder access is granted by the user, kept independently of a file
         // binding, and checked against the exact document on every request.
         private const string LegacyImageFolderAccessToken = "zenmd-document-image-folder";
@@ -91,6 +100,36 @@ namespace MarkdownStudio.Uwp
             return new JsonObject { ["authorized"] = JsonValue.CreateBooleanValue(true) };
         }
 
+        private static async Task<JsonObject> PickDocumentImageAsync()
+        {
+            var picker = new FileOpenPicker
+            {
+                SuggestedStartLocation = PickerLocationId.PicturesLibrary,
+                ViewMode = PickerViewMode.Thumbnail
+            };
+            foreach (var extension in DocumentImageExtensions.Values.Distinct(StringComparer.OrdinalIgnoreCase))
+                picker.FileTypeFilter.Add(extension);
+            picker.FileTypeFilter.Add(".jpeg");
+            picker.FileTypeFilter.Add(".tif");
+
+            var image = await picker.PickSingleFileAsync();
+            if (image == null) return new JsonObject { ["canceled"] = JsonValue.CreateBooleanValue(true) };
+            return new JsonObject
+            {
+                ["fileName"] = JsonValue.CreateStringValue(image.Name),
+                ["dataUrl"] = JsonValue.CreateStringValue(await ReadDocumentImageDataUrlAsync(image))
+            };
+        }
+
+        private static async Task<string> ReadDocumentImageDataUrlAsync(StorageFile image)
+        {
+            var mime = image.ContentType;
+            if (string.IsNullOrEmpty(mime) || !mime.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The file is not an image.");
+            var bytes = await FileIO.ReadBufferAsync(image);
+            return "data:" + mime + ";base64," + CryptographicBuffer.EncodeToBase64String(bytes);
+        }
+
         private async Task<JsonObject> ResolveDocumentImagesAsync(string token, JsonArray sources)
         {
             var file = await GetDocumentImageFileAsync(token);
@@ -112,10 +151,7 @@ namespace MarkdownStudio.Uwp
                     var imageFolder = folder;
                     for (var index = 0; index < parts.Length - 1; index++) imageFolder = await imageFolder.GetFolderAsync(parts[index]);
                     var image = await imageFolder.GetFileAsync(parts[parts.Length - 1]);
-                    if (!image.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException("The linked file is not an image.");
-                    var bytes = await FileIO.ReadBufferAsync(image);
-                    resources[source] = JsonValue.CreateStringValue("data:" + image.ContentType + ";base64," + CryptographicBuffer.EncodeToBase64String(bytes));
+                    resources[source] = JsonValue.CreateStringValue(await ReadDocumentImageDataUrlAsync(image));
                 }
                 catch (Exception ex) { errors[source] = JsonValue.CreateStringValue(ex.Message); }
             }
@@ -138,15 +174,8 @@ namespace MarkdownStudio.Uwp
                 throw new InvalidOperationException("The image could not be read as image data.");
             var bytes = CryptographicBuffer.DecodeFromBase64String(dataUrl.Substring(separator + 1));
             var mime = dataUrl.Substring(5, separator - 5).Split(';')[0].ToLowerInvariant();
-            var extensions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["image/png"] = ".png", ["image/jpeg"] = ".jpg", ["image/gif"] = ".gif",
-                ["image/bmp"] = ".bmp", ["image/svg+xml"] = ".svg", ["image/webp"] = ".webp",
-                ["image/x-icon"] = ".ico", ["image/vnd.microsoft.icon"] = ".ico",
-                ["image/tiff"] = ".tiff", ["image/avif"] = ".avif"
-            };
             string extension;
-            if (!extensions.TryGetValue(mime, out extension)) throw new InvalidOperationException("This image type cannot be stored as a local attachment. Turn off relative image paths to embed it instead.");
+            if (!DocumentImageExtensions.TryGetValue(mime, out extension)) throw new InvalidOperationException("This image type cannot be stored as a local attachment. Turn off relative image paths to embed it instead.");
             var assetsName = Path.GetFileNameWithoutExtension(document.Name) + ".assets";
             var assets = await folder.CreateFolderAsync(assetsName, CreationCollisionOption.OpenIfExists);
             var safeName = Path.GetFileName(fileName ?? string.Empty);
