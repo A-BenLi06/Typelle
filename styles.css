@@ -1184,13 +1184,6 @@ select {
   border-radius: 2.5px;
 }
 
-/* Line-highlight + source-active mapping */
-
-.markdown-body .is-source-active {
-  box-shadow: inset 3px 0 0 var(--accent);
-  background: rgba(65, 131, 196, 0.08);
-}
-
 /* Frontmatter: quiet gray metadata block (Typora md-meta paradigm) */
 
 .md-frontmatter {
