@@ -24,6 +24,15 @@ await withBrowser(root, async ({ send, evaluate: cdpEvaluate, logs, baseUrl }) =
   assert.equal(await evaluate('document.documentElement.lang'), 'en');
   assert.equal(await evaluate('document.querySelector("#menuBar .menu-btn").textContent'), 'File');
   assert.equal(await evaluate('document.querySelector(".mode-switch button.segmented.active").textContent'), 'Write');
+  const localeLabels = () => evaluate(`[
+    settingsReadingWpm.getAttribute('aria-label'),
+    settingsFontAuto.closest('[role=radiogroup]').getAttribute('aria-label'),
+    document.querySelector('.statusbar .mode-switch').getAttribute('aria-label'),
+    document.querySelector('#visualBlockToolbar button').title,
+    document.querySelector('.search-options').getAttribute('aria-label')
+  ]`);
+  const englishLabels = ['Reading speed (words per minute)', 'Font size mode', 'View mode', 'Convert to paragraph', 'Search options'];
+  assert.deepEqual(await localeLabels(), englishLabels);
   async function key(key, code, modifiers = 0) {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key, windowsVirtualKeyCode: code, modifiers, ...(key === 'Enter' ? {text:'\r'} : {}) });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code, modifiers });
@@ -148,9 +157,40 @@ await withBrowser(root, async ({ send, evaluate: cdpEvaluate, logs, baseUrl }) =
   assert.equal(await evaluate('document.querySelector(".prefs-title").textContent'), '偏好设置');
   assert.equal(await evaluate('document.querySelector("#menuBar .menu-btn").textContent'), '文件');
   assert.equal(await evaluate('document.querySelector(".mode-switch button[data-mode=write]").textContent'), '编辑');
+  assert.deepEqual(await localeLabels(), ['阅读速度（词/分钟）', '字体大小模式', '视图模式', '转换为段落', '搜索选项']);
+  assert.equal(await evaluate('prefsSearch.placeholder'), '查找设置…');
+  assert.match(await evaluate('saveState.textContent'), /草稿/);
   await evaluate(`settingsUiLang.value='en'; settingsUiLang.dispatchEvent(new Event('change',{bubbles:true}));`);
   assert.equal(await evaluate('document.documentElement.lang'), 'en');
   assert.equal(await evaluate('document.querySelector("#menuBar .menu-btn").textContent'), 'File');
+  assert.deepEqual(await localeLabels(), englishLabels);
+
+  // Auto follows the first supported interface locale, independently of the spelling locale.
+  await evaluate(`
+    Object.defineProperty(navigator, 'languages', { configurable: true, value: ['fr-FR', 'zh-Hans', 'en-US'] });
+    settingsUiLang.value = 'auto';
+    settingsUiLang.dispatchEvent(new Event('change', { bubbles: true }));
+  `);
+  assert.equal(await evaluate('document.documentElement.lang'), 'zh-CN');
+  await evaluate(`
+    Object.defineProperty(navigator, 'languages', { configurable: true, value: ['en-GB', 'zh-CN'] });
+    window.dispatchEvent(new Event('languagechange'));
+  `);
+  assert.equal(await evaluate('document.documentElement.lang'), 'en');
+  assert.deepEqual(await localeLabels(), englishLabels);
+  assert.match(await evaluate('saveState.textContent'), /^(Local draft up to date|Draft stored locally; file not saved)$/);
+  await evaluate(`
+    Object.defineProperty(navigator, 'languages', { configurable: true, value: ['zh-CN', 'en-GB'] });
+    document.dispatchEvent(new Event('visibilitychange'));
+  `);
+  assert.equal(await evaluate('document.documentElement.lang'), 'zh-CN');
+  await evaluate(`
+    settingsUiLang.value = 'en';
+    settingsUiLang.dispatchEvent(new Event('change', { bubbles: true }));
+    window.dispatchEvent(new Event('languagechange'));
+    delete navigator.languages;
+  `);
+  assert.equal(await evaluate('document.documentElement.lang'), 'en');
 
   // Obsidian Night skin, fontAuto reset, and codeLineNumbers toggle
   await evaluate(`settingsFontSize.disabled = false; settingsFontSize.value='20'; settingsFontSize.dispatchEvent(new Event('input',{bubbles:true}));`);

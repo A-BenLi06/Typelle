@@ -157,12 +157,15 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal((await model()).menus[0].label, '文件');
   assert.equal((await model()).titleLabel, '文档标题');
   assert.equal(entry(await model(), 'command:bold').label, '加粗');
+  assert.equal((await model()).status.modeLabel, '视图模式');
+  assert.match((await model()).status.saveState, /草稿/);
   await evaluate('document.getElementById("settingsCloseBtn").click()');
   assert.equal((await model()).enabled, true);
   const title = 'Menu "quoted" 标题';
   await evaluate(`MarkdownStudioUwp.renameDocument(${JSON.stringify(title)})`);
   assert.equal((await model()).title, title);
   assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), true);
+  assert.equal((await model()).status.saveState, '文件有未保存的修改');
 
   await evaluate('markdownInput.focus()');
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'F10', windowsVirtualKeyCode: 121 });
@@ -170,6 +173,16 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.ok(await evaluate('hostCalls.some(call => call.action === "focusNativeMenu")'));
   await sleep(40);
   assert.ok(await evaluate('hostCalls.some(call => call.action === "updateNativeShell" && call.payload.title === docTitle.value)'));
+
+  await evaluate('window.__nativeSaveResult = { complete: false }');
+  assert.equal(await command('command:saveDocument'), 'true');
+  for (let n = 0; n < 50 && (await model()).status.saveState !== '文件保存未完成'; n++) await sleep(10);
+  assert.equal((await model()).status.saveState, '文件保存未完成');
+  assert.match((await model()).status.saveTooltip, /^文件保存未完成/);
+  await evaluate('window.__nativeSaveResult = { canceled: false, complete: true, fileName: "saved.md", token: "tok-native" }');
+  assert.equal(await command('command:copyMarkdown'), 'true');
+  for (let n = 0; n < 50 && (await model()).status.saveState !== '已复制 Markdown'; n++) await sleep(10);
+  assert.equal((await model()).status.saveState, '已复制 Markdown');
 
   // 1. Unified theme palette, Sun/Moon icon, Obsidian Night (#1e1e1e), and setTitleBarTheme cache key fix
   await evaluate('settingsUiLang.value = "en"; settingsUiLang.dispatchEvent(new Event("change", {bubbles:true}))');
@@ -608,6 +621,24 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   assert.equal(prefs.title, '偏好设置');
   assert.equal(prefs.categories.find(category => category.id === 'file').label, '文件');
   assert.equal((await model()).menus[0].label, '文件');
+
+  assert.equal(control(prefs, 'settingsReadingWpm').label, '阅读速度（词/分钟）');
+  await evaluate(`
+    Object.defineProperty(navigator, 'languages', { configurable: true, value: ['en-US'] });
+    hostCalls.length = 0;
+  `);
+  prefs = await change('settingsUiLang', 'auto');
+  assert.equal(prefs.language, 'en');
+  assert.equal(control(prefs, 'settingsReadingWpm').label, 'Reading speed (words per minute)');
+  await evaluate(`
+    Object.defineProperty(navigator, 'languages', { configurable: true, value: ['zh-CN'] });
+    window.dispatchEvent(new Event('languagechange'));
+  `);
+  assert.ok(await evaluate('hostCalls.some(r => r.action === "refreshNativePreferences")'));
+  prefs = await evaluate('JSON.parse(MarkdownStudioUwp.getPreferencesState())');
+  assert.equal(prefs.language, 'zh-CN');
+  await change('settingsUiLang', 'zh-CN');
+  await evaluate('delete navigator.languages');
 
   await change('customShortcutsBtn');
   await waitFor('preferenceCompanions[preferenceCompanions.length - 1] === true', 'Native Preferences did not yield to the keyboard shortcut editor');

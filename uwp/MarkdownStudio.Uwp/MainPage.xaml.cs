@@ -375,6 +375,10 @@ namespace MarkdownStudio.Uwp
                     case "showNativePreferences":
                         responsePayload = new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(ShowNativePreferences(payload)) };
                         break;
+                    case "refreshNativePreferences":
+                        await RefreshNativePreferencesAsync();
+                        responsePayload = CreateReadyResponse();
+                        break;
                     case "setNativePreferencesCompanion":
                         await SetNativePreferencesCompanionAsync(GetBoolean(payload, "visible"));
                         responsePayload = CreateReadyResponse();
@@ -677,6 +681,20 @@ namespace MarkdownStudio.Uwp
             NativePreferences.FocusLastControl();
             var model = await InvokeEditorShellAsync("getPreferencesState");
             if (session == preferencesSession) ApplyPreferencesModel(model);
+        }
+
+        private async Task RefreshNativePreferencesAsync()
+        {
+            if (!preferencesOpen || preferencesClosing) return;
+            var session = preferencesSession;
+            await preferenceChanges.WaitAsync();
+            try
+            {
+                if (session != preferencesSession || preferencesClosing) return;
+                var model = await InvokeEditorShellAsync("getPreferencesState");
+                if (session == preferencesSession && !preferencesClosing) ApplyPreferencesModel(model);
+            }
+            finally { preferenceChanges.Release(); }
         }
 
         private void ApplyPreferencesModel(string value)

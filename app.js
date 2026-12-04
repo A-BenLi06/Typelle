@@ -272,6 +272,7 @@
   var backupInput = document.getElementById("backupInput");
 
   var state = {
+    saveStatus: { key: "ready" },
     theme: "github",
     osDark: false,
     uiStyle: "typora",
@@ -464,7 +465,7 @@
     receive: receiveNativeBridgeMessage,
     openFromNative: function (fileName, markdown, token, requestId) {
       return applyImportedMarkdown(markdown || "", fileName || "", { token: token || "", requestId: requestId || "" }).catch(function (error) {
-        saveState.textContent = error.message || "Import failed";
+        setSaveStatus("importFailed", error.message);
         if (!requestId) return false;
         return callNativeBridge("completeDocumentOpen", { requestId: requestId, accepted: false }).then(function () { return false; }, function () { return false; });
       });
@@ -624,8 +625,142 @@
   var menubarRoot = null;
   var contextMenuEl = null;
 
+  var SAVE_STATUS_I18N = {
+    autosaveRecovered: { en: "Recovered autosave", "zh-CN": "已恢复自动保存的草稿" },
+    backupExportFailed: { en: "Backup export failed", "zh-CN": "备份导出失败" },
+    backupExported: { en: "Exported backup", "zh-CN": "已导出备份" },
+    backupImportFailed: { en: "Backup import failed", "zh-CN": "备份导入失败" },
+    backupImported: { en: "Imported backup", "zh-CN": "已导入备份" },
+    backupIncomplete: { en: "Backup incomplete", "zh-CN": "备份未完成" },
+    clipboardUnavailable: { en: "Clipboard unavailable", "zh-CN": "剪贴板不可用" },
+    copied: { en: "Copied", "zh-CN": "已复制" },
+    downloadFailed: { en: "Download failed", "zh-CN": "下载失败" },
+    downloadStarted: { en: "Download started", "zh-CN": "已开始下载" },
+    draftCurrent: { en: "Local draft up to date", "zh-CN": "本地草稿已是最新版本" },
+    draftSaved: { en: "Draft stored locally; file not saved", "zh-CN": "草稿已保存在本地，文件尚未保存" },
+    droppedFilesMerged: { en: "Merged dropped files", "zh-CN": "已合并拖入的文件" },
+    edited: { en: "Edited", "zh-CN": "已编辑" },
+    exportFailed: { en: "Export failed", "zh-CN": "导出失败" },
+    exportIncomplete: { en: "Export incomplete", "zh-CN": "导出未完成" },
+    exported: { en: "Exported", "zh-CN": "已导出" },
+    fileBindingClearFailed: { en: "Native file binding could not be cleared", "zh-CN": "无法解除文件关联" },
+    fileLocationOpened: { en: "Opened file location", "zh-CN": "已打开文件位置" },
+    fileLocationRequiresUwp: { en: "File location requires UWP", "zh-CN": "打开文件位置需使用 UWP 应用" },
+    fileLocationUnavailable: { en: "File location unavailable", "zh-CN": "无法访问文件位置" },
+    filePathCopied: { en: "Copied file path", "zh-CN": "已复制文件路径" },
+    filePathRequiresUwp: { en: "File path requires UWP", "zh-CN": "获取文件路径需使用 UWP 应用" },
+    filePathUnavailable: { en: "File path unavailable", "zh-CN": "无法获取文件路径" },
+    htmlCopied: { en: "Copied HTML", "zh-CN": "已复制 HTML" },
+    htmlCopyFailed: { en: "HTML copy failed", "zh-CN": "复制 HTML 失败" },
+    htmlExportFailed: { en: "HTML export failed", "zh-CN": "HTML 导出失败" },
+    htmlExportIncomplete: { en: "HTML export incomplete", "zh-CN": "HTML 导出未完成" },
+    htmlExported: { en: "Exported HTML", "zh-CN": "已导出 HTML" },
+    imageEmbeddedWithoutFolder: { en: "Image embedded; document folder access was not granted", "zh-CN": "文档文件夹未获授权，已改为嵌入图片" },
+    imageFolderAccessFailed: { en: "Image folder access failed", "zh-CN": "无法访问图片文件夹" },
+    imageFolderAccessRequired: { en: "Allow document image folder access to load local images", "zh-CN": "请授权访问文档的图片文件夹，以加载本地图片" },
+    imageInsertFailed: { en: "Image insertion failed", "zh-CN": "插入图片失败" },
+    imageReadFailed: { en: "The image could not be read. No image was inserted.", "zh-CN": "无法读取图片" },
+    importFailed: { en: "Import failed", "zh-CN": "导入失败" },
+    invalidBackup: { en: "Invalid backup", "zh-CN": "备份文件无效" },
+    invalidRegex: { en: "Invalid regex", "zh-CN": "正则表达式无效" },
+    lastDocumentReopened: { en: "Reopened last document", "zh-CN": "已重新打开上次的文档" },
+    linkOpened: { en: "Opened link", "zh-CN": "已打开链接" },
+    linkUnavailable: { en: "Link unavailable", "zh-CN": "无法打开链接" },
+    localImagesUnavailable: { en: "Local images unavailable", "zh-CN": "无法加载本地图片" },
+    markdownCopied: { en: "Copied Markdown", "zh-CN": "已复制 Markdown" },
+    noHeadings: { en: "No headings", "zh-CN": "文档没有标题" },
+    noUnsaved: { en: "No unsaved file changes", "zh-CN": "文件没有未保存的修改" },
+    openFileRequired: { en: "Save or open a file first", "zh-CN": "请先保存或打开文件" },
+    printFailed: { en: "Print failed", "zh-CN": "打印失败" },
+    printRequested: { en: "Print requested", "zh-CN": "已请求打印" },
+    printUnavailable: { en: "Print unavailable", "zh-CN": "无法打印" },
+    ready: { en: "Ready", "zh-CN": "就绪" },
+    recentCleared: { en: "Cleared recent files", "zh-CN": "已清除最近文件记录" },
+    recentOpenFailed: { en: "Recent file failed", "zh-CN": "无法打开最近文件" },
+    recentRemoved: { en: "Removed recent", "zh-CN": "已移除最近文件记录" },
+    recentRequiresUwp: { en: "Recent files require UWP", "zh-CN": "最近文件需在 UWP 应用中打开" },
+    recentTokenRemoveFailed: { en: "Recent token could not be removed", "zh-CN": "无法移除最近文件的访问记录" },
+    recentTokensClearFailed: { en: "Recent tokens could not be cleared", "zh-CN": "无法清除最近文件的访问记录" },
+    reloadFailed: { en: "Reload failed", "zh-CN": "重新加载失败" },
+    reloadNoFile: { en: "No file bound to reload", "zh-CN": "没有可以重新加载的关联文件" },
+    reloadRequiresUwp: { en: "Reload requires UWP", "zh-CN": "重新加载文件需使用 UWP 应用" },
+    saveBeforeImageFolderAccess: { en: "Save the document in the Windows app before allowing its image folder", "zh-CN": "请在 Windows 应用中保存文档，再授权访问图片文件夹" },
+    saveFailed: { en: "Save failed", "zh-CN": "文件保存失败" },
+    saveIncomplete: { en: "Save incomplete", "zh-CN": "文件保存未完成" },
+    savedCopyWithLaterEdits: { en: "Portable copy saved; newer edits remain in the original document", "zh-CN": "已保存便携副本，原文档保留了之后的修改" },
+    savedFile: { en: "Saved to file", "zh-CN": "已保存到文件" },
+    savedPortableCopy: { en: "Portable copy saved; undo history starts in this copy", "zh-CN": "已保存便携副本，撤销历史将从此副本开始" },
+    savedSnapshotWithLaterEdits: { en: "Saved snapshot; newer changes remain", "zh-CN": "已保存文档快照，还有后续修改" },
+    selfTestFailed: { en: "UWP self-test failed", "zh-CN": "UWP 自检失败" },
+    selfTestPassed: { en: "UWP self-test passed", "zh-CN": "UWP 自检通过" },
+    shareCanceled: { en: "Share canceled", "zh-CN": "已取消分享" },
+    shareFailed: { en: "Share failed", "zh-CN": "分享失败" },
+    shareOpened: { en: "Share opened", "zh-CN": "已打开分享界面" },
+    shareUnavailable: { en: "Share unavailable", "zh-CN": "无法分享" },
+    shareUnavailableMarkdownCopied: { en: "Share unavailable; copied Markdown", "zh-CN": "无法分享，已复制 Markdown" },
+    someLocalImagesUnavailable: { en: "Some local images are unavailable. Check their paths and document folder access.", "zh-CN": "部分本地图片无法加载。请检查图片路径和文档文件夹的访问权限。" },
+    storageUnavailable: { en: "Storage unavailable", "zh-CN": "存储不可用" },
+    syncing: { en: "Syncing", "zh-CN": "正在同步" },
+    textCopied: { en: "Copied text", "zh-CN": "已复制文本" },
+    textExportIncomplete: { en: "Text export incomplete", "zh-CN": "文本导出未完成" },
+    textExported: { en: "Exported text", "zh-CN": "已导出文本" },
+    tocCopied: { en: "Copied TOC", "zh-CN": "已复制目录" },
+    tocInserted: { en: "Inserted TOC", "zh-CN": "已插入目录" },
+    unsaved: { en: "Unsaved file changes", "zh-CN": "文件有未保存的修改" },
+    wentToLine: { en: "Line {line}", "zh-CN": "第 {line} 行" },
+    workspaceReset: { en: "Workspace reset", "zh-CN": "已重置工作区" },
+  };
+
   var UI_I18N_EN = {};
   var UI_I18N_ZH = {
+    "dialog.input": "输入内容",
+    "dialog.label": "对话框",
+    "editor.alignColumnCenter": "列居中对齐",
+    "editor.alignColumnLeft": "列左对齐",
+    "editor.alignColumnRight": "列右对齐",
+    "editor.blockTools": "块操作工具",
+    "editor.bold": "加粗",
+    "editor.code": "代码",
+    "editor.deleteBlock": "删除块",
+    "editor.deleteColumn": "删除列",
+    "editor.deleteRow": "删除行",
+    "editor.duplicateBlock": "复制块",
+    "editor.highlight": "高亮",
+    "editor.inlineCode": "行内代码",
+    "editor.inlineTools": "行内选区工具",
+    "editor.insertBlockBelow": "在下方插入块",
+    "editor.insertColumnLeft": "在左侧插入列",
+    "editor.insertColumnRight": "在右侧插入列",
+    "editor.insertRowAbove": "在上方插入行",
+    "editor.insertRowBelow": "在下方插入行",
+    "editor.italic": "斜体",
+    "editor.link": "链接",
+    "editor.moveBlockDown": "下移块",
+    "editor.moveBlockUp": "上移块",
+    "editor.preview": "渲染预览",
+    "editor.region": "Markdown 编辑器",
+    "editor.selectionToolbar": "选区工具栏",
+    "editor.source": "Markdown 源码",
+    "editor.strike": "删除线",
+    "editor.tablePicker": "表格尺寸选择",
+    "editor.tableTools": "表格工具",
+    "editor.toBullet": "转换为无序列表",
+    "editor.toCallout": "转换为提示框",
+    "editor.toCode": "转换为代码块",
+    "editor.toHeading1": "转换为 1 级标题",
+    "editor.toHeading2": "转换为 2 级标题",
+    "editor.toHeading3": "转换为 3 级标题",
+    "editor.toHeading4": "转换为 4 级标题",
+    "editor.toHeading5": "转换为 5 级标题",
+    "editor.toHeading6": "转换为 6 级标题",
+    "editor.toParagraph": "转换为段落",
+    "editor.toQuote": "转换为引用",
+    "prefs.appearance.fontSizeModeAria": "字体大小模式",
+    "prefs.appearance.readingSpeedAria": "阅读速度（词/分钟）",
+    "search.options": "搜索选项",
+    "shell.panelShortcuts": "侧栏快捷操作",
+    "shell.quickActions": "快捷操作",
+    "shell.viewMode": "视图模式",
     "menu.aria": "应用菜单",
     "title.aria": "文档标题",
     "quick.palette": "命令面板",
@@ -1318,16 +1453,60 @@
     var setting = state.settings && state.settings.uiLang;
     if (setting === "zh-CN") return "zh-CN";
     if (setting === "auto") {
-      var languages = window.navigator.languages;
-      var sys = (languages && languages[0]) || window.navigator.language || "";
-      return /^zh\b/i.test(sys) ? "zh-CN" : "en";
+      var languages = window.navigator.languages || [];
+      for (var index = 0; index < languages.length; index += 1) {
+        var preferred = supportedUiLanguage(languages[index]);
+        if (preferred) return preferred;
+      }
+      return supportedUiLanguage(window.navigator.language) || "en";
     }
     return "en";
+  }
+
+  function supportedUiLanguage(language) {
+    if (/^zh(?:-|$)/i.test(language || "")) return "zh-CN";
+    return /^en(?:-|$)/i.test(language || "") ? "en" : "";
+  }
+
+  function uiMarkupText(key) {
+    return (getUiLanguage() === "zh-CN" && UI_I18N_ZH[key]) || UI_I18N_EN[key] || "";
   }
 
   function uiDialogText(key) {
     var lang = getUiLanguage();
     return (DIALOG_I18N[lang] && DIALOG_I18N[lang][key]) || DIALOG_I18N.en[key] || key;
+  }
+
+
+  function saveStatusText(key, values) {
+    var translations = SAVE_STATUS_I18N[key];
+    var template = translations ? (translations[getUiLanguage()] || translations.en) : uiDialogText(key);
+    return values ? template.replace(/\{([a-z]+)\}/g, function (match, name) {
+      return Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match;
+    }) : template;
+  }
+
+  function setSaveStatus(key, detail, values) {
+    state.saveStatus = { key: key, detail: detail, values: values };
+    renderSaveStatus();
+  }
+
+  function renderSaveStatus() {
+    var status = state.saveStatus;
+    var text = saveStatusText(status.key, status.values);
+    if (status.detail) text += (getUiLanguage() === "zh-CN" ? "：" : ": ") + status.detail;
+    var changed = saveState.textContent !== text;
+    if (changed) saveState.textContent = text;
+    if (refreshSaveStatusTooltip() || changed) scheduleNativeShellSync();
+  }
+
+  function refreshSaveStatusTooltip() {
+    var dirtyHint = uiDialogText(state.dirty ? "unsavedChangesTitle" : "savedChangesTitle");
+    var text = saveState.textContent;
+    var tooltip = text && text !== dirtyHint ? text + "\n" + dirtyHint : dirtyHint;
+    if (saveState.getAttribute("title") === tooltip) return false;
+    saveState.setAttribute("title", tooltip);
+    return true;
   }
 
   function commandLabel(command) {
@@ -1350,8 +1529,7 @@
   }
 
   function applyUiLanguage() {
-    var lang = getUiLanguage();
-    var isZh = lang === "zh-CN";
+    var isZh = getUiLanguage() === "zh-CN";
     document.documentElement.lang = isZh ? "zh-CN" : "en";
     var nodes = document.querySelectorAll("[data-i18n], [data-i18n-title], [data-i18n-placeholder], [data-i18n-aria]");
     Array.prototype.forEach.call(nodes, function (node) {
@@ -1393,6 +1571,7 @@
       }
     }
     if (typeof updateDirtyState === "function" && docTitle && saveState) updateDirtyState();
+    renderSaveStatus();
     scheduleNativeShellSync();
   }
 
@@ -1671,7 +1850,7 @@
   function exportHtmlBare() {
     return preparePortableHtmlExport(true).then(function (html) {
       return saveExportText(docTitle.value || "document", html, ".html", "HTML without styles");
-    }).catch(function (error) { saveState.textContent = error.message || "Export failed"; });
+    }).catch(function (error) { setSaveStatus("exportFailed", error.message); });
   }
 
   function exportWord() {
@@ -1681,7 +1860,7 @@
         html = html.replace("<html ", "<html xmlns:w=\"urn:schemas-microsoft-com:office:word\" ");
         return saveExportText(docTitle.value || "document", html, ".doc", "Word-compatible HTML");
       });
-    }).catch(function (error) { saveState.textContent = error.message || "Export failed"; });
+    }).catch(function (error) { setSaveStatus("exportFailed", error.message); });
   }
 
   function saveExportText(title, text, ext, label) {
@@ -1689,21 +1868,21 @@
       return callNativeBridge("saveExport", { title: title, text: text, ext: ext, label: label, inDocs: state.settings && state.settings.exportDirMode === "docs" }).then(function (result) {
         if (!result || result.canceled) return false;
         if (result.complete !== true) {
-          saveState.textContent = "Export incomplete";
+          setSaveStatus("exportIncomplete");
           return false;
         }
-        saveState.textContent = "Exported";
+        setSaveStatus("exported");
         if (state.settings && state.settings.exportReveal) {
           callNativeBridge("revealLastExport").catch(function () { /* host may refuse */ });
         }
         return true;
       }).catch(function (error) {
-        saveState.textContent = error.message || "Export failed";
+        setSaveStatus("exportFailed", error.message);
         return false;
       });
     }
     download(title, ext.replace(".", ""), text, ext === ".doc" ? "application/msword" : "text/html");
-    saveState.textContent = "Download started";
+    setSaveStatus("downloadStarted");
     return Promise.resolve(false);
   }
 
@@ -1723,7 +1902,7 @@
       applyImportedMarkdown(result.markdown || "", result.fileName || first.fileName, {
         token: result.token || first.token,
       });
-      saveState.textContent = "Reopened last document";
+      setSaveStatus("lastDocumentReopened");
     }).catch(function () { /* host may refuse */ });
   }
 
@@ -1777,9 +1956,9 @@
     updateDirtyState();
     pushHistory("init", true);
     if (state.storageDiagnostic.status === "recovered") {
-      saveState.textContent = "Recovered autosave";
+      setSaveStatus("autosaveRecovered");
     } else if (state.storageDiagnostic.status === "unavailable") {
-      saveState.textContent = "Storage unavailable";
+      setSaveStatus("storageUnavailable");
     }
     refreshOsTheme();
     applyLaunchOption();
@@ -2186,7 +2365,7 @@
       updateSetting("codeBlockMath", true);
       updateSettingsControls();
       updateAll();
-      saveState.textContent = uiDialogText("mathEnabledStatus");
+      setSaveStatus("mathEnabledStatus");
     });
     settingsSpaces.addEventListener("change", function () {
       updateSetting("spaces", settingsSpaces.value);
@@ -2271,9 +2450,9 @@
         if (!ok) return;
         try {
           localStorage.removeItem(STORAGE_KEY);
-          saveState.textContent = uiDialogText("draftResetStatus");
+          setSaveStatus("draftResetStatus");
         } catch (error) {
-          saveState.textContent = uiDialogText("draftResetFailedStatus");
+          setSaveStatus("draftResetFailedStatus");
         }
       });
     });
@@ -2412,6 +2591,10 @@
     document.addEventListener("keydown", handleModalKeydown, true);
     document.addEventListener("focusin", constrainModalFocus);
     window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("languagechange", refreshPreferredLanguages);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) refreshPreferredLanguages();
+    });
     if (saveState && typeof MutationObserver === "function") {
       new MutationObserver(function () {
         scheduleNativeShellSync();
@@ -2989,9 +3172,7 @@
       applyInlineContentMetrics();
       input.spellcheck = Boolean(state.settings.spellcheck);
       preview.setAttribute("spellcheck", state.settings.spellcheck ? "true" : "false");
-      var documentLanguage = getDocumentLanguage();
-      input.setAttribute("lang", documentLanguage);
-      preview.setAttribute("lang", documentLanguage);
+      applyDocumentLanguage();
       var zoom = clampNumber(state.settings.zoom, 50, 300, 100);
       document.body.style.zoom = String(zoom / 100);
       handleHostResize();
@@ -3010,6 +3191,19 @@
     refreshMenuBarChecks();
     syncPreviewEditable();
     updateLineGutter();
+  }
+
+  function refreshPreferredLanguages() {
+    applyDocumentLanguage();
+    if (document.documentElement.lang === getUiLanguage()) return;
+    applyUiLanguage();
+    if (nativePreferences) callNativeBridge("refreshNativePreferences").catch(function () {});
+  }
+
+  function applyDocumentLanguage() {
+    var language = getDocumentLanguage();
+    if (input.getAttribute("lang") !== language) input.setAttribute("lang", language);
+    if (preview.getAttribute("lang") !== language) preview.setAttribute("lang", language);
   }
 
   function getDocumentLanguage() {
@@ -3117,7 +3311,7 @@
     if (state.sourceInlineCooldown && !preview.contains(state.sourceInlineCooldown.el)) {
       state.sourceInlineCooldown = null;
     }
-    hydrateDocumentImages().catch(function (error) { saveState.textContent = error.message || "Local images unavailable"; });
+    hydrateDocumentImages().catch(function (error) { setSaveStatus("localImagesUnavailable", error.message); });
   }
 
   // KaTeX's stylesheet is cached at startup so self-contained HTML exports can
@@ -4160,7 +4354,7 @@
     var info = getAboutInfo();
     var text = [PRODUCT_NAME + " " + info.version + " (" + info.channel + ")", info.runtime,
       "Build " + info.build, "Source " + info.revision, "Resources " + info.resources].join("\n");
-    return copyTextToClipboard(text, uiDialogText("versionCopied")).then(function (copied) {
+    return copyTextToClipboard(text, "versionCopied").then(function (copied) {
       document.getElementById("aboutStatus").textContent = uiDialogText(copied ? "versionCopied" : "clipboardUnavailable");
       return copied;
     });
@@ -4267,8 +4461,8 @@
       recovery: formatStorageDiagnostic(state.storageDiagnostic), documentLanguage: getDocumentLanguage(),
       generatedAt: new Date().toISOString() }, null, 2);
     // Deliberately omit document text, title, paths and recent-file access tokens.
-    function status(key) {
-      saveState.textContent = uiDialogText(key);
+    function status(key, detail) {
+      setSaveStatus(key, detail);
       document.getElementById("aboutStatus").textContent = saveState.textContent;
     }
     if (hasNativeBridge()) {
@@ -4277,11 +4471,7 @@
         status(result && result.canceled ? "reportCanceled" : result && result.complete === true ? "reportSaved" : "reportIncomplete");
         return Boolean(result && result.complete === true && !result.canceled);
       }).catch(function (error) {
-        status("reportFailed");
-        if (error.message) {
-          saveState.textContent += ". " + error.message;
-          document.getElementById("aboutStatus").textContent = saveState.textContent;
-        }
+        status("reportFailed", error.message);
         return false;
       });
     }
@@ -4458,7 +4648,7 @@
     app.setAttribute("data-dirty", state.dirty ? "true" : "false");
     docTitle.classList.toggle("is-dirty", state.dirty);
     saveState.classList.toggle("is-dirty", state.dirty);
-    saveState.setAttribute("title", state.dirty ? uiDialogText("unsavedChangesTitle") : uiDialogText("savedChangesTitle"));
+    refreshSaveStatusTooltip();
     syncWindowTitle();
   }
 
@@ -4658,7 +4848,7 @@
           dialogTitle.textContent = "";
           dialogTitle.classList.add("hidden");
           dialogModal.removeAttribute("aria-labelledby");
-          dialogModal.setAttribute("aria-label", "Dialog");
+          dialogModal.setAttribute("aria-label", uiMarkupText("dialog.label"));
         }
       }
       dialogMessage.textContent = options.message || "";
@@ -4676,6 +4866,7 @@
       if (options.input) {
         dialogInputWrap.classList.remove("hidden");
         dialogInput.value = options.inputValue || "";
+        dialogInput.setAttribute("aria-label", options.inputLabel || options.message || uiMarkupText("dialog.input"));
         window.setTimeout(function () { if (dialogResolve && modalFrames.length && modalFrames[modalFrames.length - 1].modal === dialogModal) dialogInput.focus(); }, 30);
       } else {
         dialogInputWrap.classList.add("hidden");
@@ -4879,14 +5070,14 @@
     state.nativeFileToken = "";
     if (!hasNativeBridge()) return;
     callNativeBridge("clearCurrentFile").catch(function () {
-      saveState.textContent = "Native file binding could not be cleared";
+      setSaveStatus("fileBindingClearFailed");
     });
   }
 
   function clearNativeRecentDocuments() {
     if (!hasNativeBridge()) return;
     callNativeBridge("clearRecentMarkdown").catch(function () {
-      saveState.textContent = "Recent tokens could not be cleared";
+      setSaveStatus("recentTokensClearFailed");
     });
   }
 
@@ -4976,7 +5167,7 @@
     adoptCurrentDocument();
     pushHistory("workspace-reset", true);
     updateDirtyState();
-    saveState.textContent = "Workspace reset";
+    setSaveStatus("workspaceReset");
     input.setSelectionRange(0, 0);
     (state.mode === "write" ? preview : input).focus();
     return true;
@@ -5001,7 +5192,7 @@
       if (name) docTitle.value = name.replace(/\.(md|markdown|txt)$/i, "");
       updateAll();
       markDocumentPersisted(name || "", options.token || "");
-      hydrateDocumentImages().catch(function (error) { saveState.textContent = error.message || "Local images unavailable"; });
+      hydrateDocumentImages().catch(function (error) { setSaveStatus("localImagesUnavailable", error.message); });
       adoptCurrentDocument();
       flushHistory("import");
       return true;
@@ -5032,7 +5223,7 @@
         apply();
         return acknowledge(true);
       }, function (error) {
-        saveState.textContent = error.message || "Import failed";
+        setSaveStatus("importFailed", error.message);
         return acknowledge(false);
       });
     });
@@ -5047,7 +5238,7 @@
         if (!result || result.canceled) return;
         return applyImportedMarkdown(result.markdown || "", result.fileName || "", { token: result.token || "" });
       }).catch(function (error) {
-        saveState.textContent = error.message || "Import failed";
+        setSaveStatus("importFailed", error.message);
       });
   }
 
@@ -5064,9 +5255,9 @@
       return preparePortableMarkdown(snapshot.markdown).then(function (portable) {
         if (snapshot.epoch !== state.documentEpoch) return false;
         download(snapshot.title || "document", "md", portable, "text/markdown");
-        saveState.textContent = "Download started";
+        setSaveStatus("downloadStarted");
         return false;
-      }).catch(function (error) { saveState.textContent = error.message || "Download failed"; return false; });
+      }).catch(function (error) { setSaveStatus("downloadFailed", error.message); return false; });
     }
     var operation = state.saveQueue.then(function () {
       if (snapshot.epoch !== state.documentEpoch) return false;
@@ -5089,7 +5280,7 @@
         if (snapshot.epoch !== state.documentEpoch) return false;
         if (!result || result.canceled) return false;
         if (result.complete !== true) {
-          saveState.textContent = "Save incomplete";
+          setSaveStatus("saveIncomplete");
           return false;
         }
         // A picker can finish before the visual input debounce. Compare the
@@ -5098,7 +5289,7 @@
         if (snapshot.markdown !== snapshot.originalMarkdown) {
           if (markdownForSave() !== snapshot.originalMarkdown && markdownForSave() !== snapshot.markdown) {
             addRecentDocument(result.fileName || "document", result.token || "");
-            saveState.textContent = "Portable copy saved; newer edits remain in the original document";
+            setSaveStatus("savedCopyWithLaterEdits");
             return false;
           }
           input.value = snapshot.markdown.replace(/\r\n?/g, "\n");
@@ -5117,12 +5308,12 @@
         markDocumentPersisted(result.fileName || state.currentFileName, result.token || targetToken, snapshot);
         return callNativeBridge("bindMarkdownFile", { accepted: true, token: state.nativeFileToken }).then(function () {
           if (snapshot.epoch !== state.documentEpoch) return false;
-          saveState.textContent = state.dirty ? "Saved snapshot; newer changes remain" : snapshot.markdown !== snapshot.originalMarkdown ? "Portable copy saved; undo history starts in this copy" : "Saved to file";
+          setSaveStatus(state.dirty ? "savedSnapshotWithLaterEdits" : snapshot.markdown !== snapshot.originalMarkdown ? "savedPortableCopy" : "savedFile");
           if (firstSave) {
             var savedToken = state.nativeFileToken;
             hydrateDocumentImages().catch(function (error) {
               if (snapshot.epoch === state.documentEpoch && savedToken === state.nativeFileToken) {
-                saveState.textContent = error.message || "Local images unavailable";
+                setSaveStatus("localImagesUnavailable", error.message);
               }
             });
           }
@@ -5130,7 +5321,7 @@
         });
       });
     }).catch(function (error) {
-      if (snapshot.epoch === state.documentEpoch) saveState.textContent = error.message || "Save failed";
+      if (snapshot.epoch === state.documentEpoch) setSaveStatus("saveFailed", error.message);
       return false;
     });
     state.saveQueue = operation.then(function () {});
@@ -5155,10 +5346,10 @@
         adoptCurrentDocument();
         flushHistory("uwp-self-test");
       }
-      saveState.textContent = result.ok ? "UWP self-test passed" : "UWP self-test failed";
+      setSaveStatus(result.ok ? "selfTestPassed" : "selfTestFailed");
       return result;
     }).catch(function (error) {
-      saveState.textContent = error.message || "UWP self-test failed";
+      setSaveStatus("selfTestFailed", error.message);
       throw error;
     });
   }
@@ -5168,7 +5359,7 @@
       return;
     }
     if (!(state.settings && state.settings.debugMode)) {
-      saveState.textContent = uiDialogText("debugDisabledHint");
+      setSaveStatus("debugDisabledHint");
       return;
     }
     if (!hasNativeBridge()) return;
@@ -5206,11 +5397,11 @@
         state.storageDiagnostic = storageDiagnostic("ready", "Autosave ready");
       }
       updateDirtyState();
-      saveState.textContent = state.dirty ? "Draft stored locally; file not saved" : "Local draft up to date";
+      setSaveStatus(state.dirty ? "draftSaved" : "draftCurrent");
       return true;
     } catch (error) {
       state.storageDiagnostic = storageDiagnostic("save-error", "Autosave write failed");
-      saveState.textContent = "Storage unavailable";
+      setSaveStatus("storageUnavailable");
       return false;
     }
   }
@@ -5229,7 +5420,7 @@
     updateDirtyState();
     window.clearTimeout(state.saveTimer);
     state.saveTimer = null;
-    saveState.textContent = state.dirty ? "Unsaved file changes" : "No unsaved file changes";
+    setSaveStatus(state.dirty ? "unsaved" : "noUnsaved");
     if (state.settings && state.settings.autosave === false) return;
     state.saveTimer = window.setTimeout(saveNow, AUTO_SAVE_DELAY);
   }
@@ -7331,10 +7522,10 @@
     state.recentDocuments.splice(index, 1);
     renderRecentDocuments();
     saveNow();
-    saveState.textContent = "Removed recent";
+    setSaveStatus("recentRemoved");
     if (hasNativeBridge() && item && item.token) {
       callNativeBridge("removeRecentMarkdown", { token: item.token }).catch(function () {
-        saveState.textContent = "Recent token could not be removed";
+        setSaveStatus("recentTokenRemoveFailed");
       });
     }
   }
@@ -7344,7 +7535,7 @@
     state.recentDocuments = [];
     renderRecentDocuments();
     saveNow();
-    saveState.textContent = "Cleared recent files";
+    setSaveStatus("recentCleared");
     clearNativeRecentDocuments();
     return true;
   }
@@ -7353,7 +7544,7 @@
     var item = state.recentDocuments[index];
     if (!item) return;
       if (!hasNativeBridge()) {
-        saveState.textContent = "Recent files require UWP";
+        setSaveStatus("recentRequiresUwp");
         return;
       }
       return callNativeBridge("openRecentMarkdown", {
@@ -7364,7 +7555,7 @@
           token: result.token || item.token,
         });
       }).catch(function (error) {
-        saveState.textContent = error.message || "Recent file failed";
+        setSaveStatus("recentOpenFailed", error.message);
       });
   }
 
@@ -7374,11 +7565,11 @@
   // token for the same document.
   function reloadFromDisk() {
     if (!hasNativeBridge()) {
-      saveState.textContent = "Reload requires UWP";
+      setSaveStatus("reloadRequiresUwp");
       return;
     }
     if (!state.currentFileName) {
-      saveState.textContent = "No file bound to reload";
+      setSaveStatus("reloadNoFile");
       return;
     }
     var recent = null;
@@ -7390,14 +7581,14 @@
         : callNativeBridge("reloadCurrentMarkdown", {});
       return request.then(function (result) {
         if (!result || result.canceled || result.available === false) {
-          saveState.textContent = "No file bound to reload";
+          setSaveStatus("reloadNoFile");
           return;
         }
         return applyImportedMarkdown(result.markdown || "", result.fileName || state.currentFileName, {
           token: result.token || (recent ? recent.token : ""),
         });
       }).catch(function (error) {
-        saveState.textContent = error.message || "Reload failed";
+        setSaveStatus("reloadFailed", error.message);
       });
   }
 
@@ -7617,14 +7808,14 @@
         }
         document.execCommand("createLink", false, href);
         syncAndRefreshPreview();
-        saveState.textContent = "Edited";
+        setSaveStatus("edited");
         flushHistory("visual-inline");
         hideVisualInlineToolbar();
       });
       return;
     }
     syncAndRefreshPreview();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-inline");
     hideVisualInlineToolbar();
   }
@@ -7777,7 +7968,7 @@
       }
     }
     syncAndRefreshPreview({ forceSerialize: true });
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-command");
     return true;
   }
@@ -7802,7 +7993,7 @@
       selection.addRange(after);
     }
     syncAndRefreshPreview({ forceSerialize: true, replacePreview: true });
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-command");
     return true;
   }
@@ -7835,7 +8026,7 @@
       }
     }
     syncAndRefreshPreview({ forceSerialize: true });
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-command");
     return true;
   }
@@ -7861,7 +8052,7 @@
     syncAndRefreshPreview({ forceSerialize: true, replacePreview: true });
     var landed = preview.children[childIndex] || preview.lastElementChild;
     if (landed) focusVisualBlock(landed);
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory(reason || "visual-block");
     return true;
   }
@@ -7974,7 +8165,7 @@
           document.execCommand("createLink", false, url);
         }
         syncAndRefreshPreview({ forceSerialize: true });
-        saveState.textContent = "Edited";
+        setSaveStatus("edited");
         flushHistory("visual-link");
         return true;
       });
@@ -8127,7 +8318,7 @@
 
   function toggleQuote() {
     if (state.settings && state.settings.strict && blockConflictForStrict("quote")) {
-      saveState.textContent = uiDialogText("strictQuoteHint");
+      setSaveStatus("strictQuoteHint");
       return;
     }
     transformSelectedLines(function (line) {
@@ -8137,7 +8328,7 @@
 
   function toggleLinePrefix(prefix) {
     if (state.settings && state.settings.strict && blockConflictForStrict("list")) {
-      saveState.textContent = uiDialogText("strictListHint");
+      setSaveStatus("strictListHint");
       return;
     }
     transformSelectedLines(function (line) {
@@ -8184,7 +8375,7 @@
       if (state.mode === "write") {
         document.execCommand("insertText", false, text);
         syncAndRefreshPreview();
-        saveState.textContent = "Edited";
+        setSaveStatus("edited");
       } else {
         insertTextAtCursor(text);
       }
@@ -8522,7 +8713,7 @@
       if (!/^\d+$/.test(normalized)) return false;
       var target = Math.min(lineCount, Math.max(1, parseInt(normalized, 10)));
       focusLine(target - 1);
-      saveState.textContent = "Line " + target;
+      setSaveStatus("wentToLine", null, { line: target });
       return true;
     };
     if (arguments.length) return jump(requestedLine);
@@ -9439,11 +9630,11 @@
       window.clearTimeout(state.visualTimer);
       state.visualTimer = window.setTimeout(function () {
         if (!state.sourceBlock) return;
-        if (spliceSourceBlockText()) saveState.textContent = "Edited";
+        if (spliceSourceBlockText()) setSaveStatus("edited");
       }, 260);
       return;
     }
-    saveState.textContent = "Syncing";
+    setSaveStatus("syncing");
     window.clearTimeout(state.visualTimer);
     state.visualTimer = window.setTimeout(function () {
       syncMarkdownFromPreview();
@@ -9506,7 +9697,7 @@
     window.setTimeout(function () {
       state.sourceViewHoldUntil = Date.now() + 450;
       syncAndRefreshPreview();
-      saveState.textContent = "Edited";
+      setSaveStatus("edited");
     }, 0);
     return true;
   }
@@ -9528,24 +9719,24 @@
   function openExternalLink(href) {
     var safe = sanitizeExternalUrl(href);
     if (!safe) {
-      saveState.textContent = "Link unavailable";
+      setSaveStatus("linkUnavailable");
       return Promise.resolve(false);
     }
     if (hasNativeBridge()) {
       return callNativeBridge("openExternalLink", { uri: safe }).then(function (result) {
         if (result && result.launched === false) {
-          saveState.textContent = result.error || "Link unavailable";
+          setSaveStatus("linkUnavailable", result.error);
           return false;
         }
-        saveState.textContent = "Opened link";
+        setSaveStatus("linkOpened");
         return true;
       }).catch(function (error) {
-        saveState.textContent = error.message || "Link unavailable";
+        setSaveStatus("linkUnavailable", error.message);
         return false;
       });
     }
     window.open(safe, "_blank", "noopener,noreferrer");
-    saveState.textContent = "Opened link";
+    setSaveStatus("linkOpened");
     return Promise.resolve(true);
   }
 
@@ -9631,7 +9822,7 @@
       state.visualWikiLink = embed;
       syncAndRefreshPreview();
       positionVisualWikiPopover(embed);
-      saveState.textContent = "Edited";
+      setSaveStatus("edited");
       flushHistory("visual-wiki-embed");
       return;
     }
@@ -9645,7 +9836,7 @@
     }
     syncAndRefreshPreview();
     positionVisualWikiPopover(link);
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-wiki");
   }
 
@@ -9656,7 +9847,7 @@
     link.replaceWith(text);
     hideVisualWikiPopover();
     syncAndRefreshPreview();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-wiki-unlink");
   }
 
@@ -9735,7 +9926,7 @@
     kbd.textContent = normalizeKbdText(visualKbdText.value || kbd.textContent || "Key");
     syncAndRefreshPreview();
     positionVisualKbdPopover(kbd);
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-kbd");
   }
 
@@ -9745,7 +9936,7 @@
     kbd.replaceWith(document.createTextNode(cleanVisualText(kbd.textContent)));
     hideVisualKbdPopover();
     syncAndRefreshPreview();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-kbd-text");
   }
 
@@ -9843,7 +10034,7 @@
     syncAndRefreshPreview();
     state.visualReferenceLink = link;
     positionVisualReferencePopover(link);
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-reference");
   }
 
@@ -9861,7 +10052,7 @@
     forgetReferenceDefinition(oldId);
     hideVisualReferencePopover();
     syncAndRefreshPreview();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-reference-inline");
   }
 
@@ -9873,7 +10064,7 @@
     forgetReferenceDefinition(oldId);
     hideVisualReferencePopover();
     syncAndRefreshPreview();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-reference-unlink");
   }
 
@@ -9983,7 +10174,7 @@
     frontmatter = updateVisualFrontmatter(frontmatter, fence, raw);
     syncAndRefreshPreview();
     positionVisualFrontmatterPopover(frontmatter);
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-frontmatter");
   }
 
@@ -9995,7 +10186,7 @@
     hideVisualFrontmatterPopover();
     if (nextFocus) focusVisualBlock(nextFocus);
     syncAndRefreshPreview();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-frontmatter-remove");
   }
 
@@ -10103,7 +10294,7 @@
     updateVisualCallout(callout, kind, title, fold, body);
     syncAndRefreshPreview();
     positionVisualCalloutPopover(callout);
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-callout");
   }
 
@@ -10121,7 +10312,7 @@
     hideVisualCalloutPopover();
     focusVisualBlock(quote);
     syncAndRefreshPreview();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-callout-quote");
   }
 
@@ -10238,7 +10429,7 @@
       syncAndRefreshPreview({ replacePreview: true });
       var updatedInline = preview.querySelector('[data-md-footnote-ref="' + cssEscape(oldId) + '"]');
       if (updatedInline) showVisualFootnotePopover(updatedInline); else hideVisualFootnotePopover();
-      saveState.textContent = "Edited";
+      setSaveStatus("edited");
       flushHistory("visual-footnote");
       return;
     }
@@ -10274,7 +10465,7 @@
     var updated = preview.querySelectorAll('[data-md-footnote-ref="' + cssEscape(nextId) + '"]')[referenceIndex];
     if (updated) showVisualFootnotePopover(updated);
     scheduleSave();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-footnote");
   }
 
@@ -10305,7 +10496,7 @@
     ref.replaceWith(text);
     hideVisualFootnotePopover();
     syncAndRefreshPreview({ replacePreview: inline });
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-footnote-remove");
   }
 
@@ -10445,14 +10636,14 @@
       math.setAttribute("data-md-inline-math", formula);
       syncAndRefreshPreview();
       positionVisualMathPopover(math);
-      saveState.textContent = "Edited";
+      setSaveStatus("edited");
       flushHistory("visual-inline-math");
       return;
     }
     math.innerHTML = "<div class=\"math-title\">Math</div><pre><code>" + escapeHtml(formula) + "</code></pre>";
     syncAndRefreshPreview();
     positionVisualMathPopover(math);
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-math");
   }
 
@@ -10464,7 +10655,7 @@
       math.replaceWith(text);
       hideVisualMathPopover();
       syncAndRefreshPreview();
-      saveState.textContent = "Edited";
+      setSaveStatus("edited");
       flushHistory("visual-inline-math-text");
       return;
     }
@@ -10474,7 +10665,7 @@
     hideVisualMathPopover();
     focusVisualBlock(paragraph);
     syncAndRefreshPreview();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-math-paragraph");
   }
 
@@ -10570,7 +10761,7 @@
     diagram.innerHTML = "<div class=\"diagram-title\">" + escapeHtml(lang) + "</div><pre><code>" + escapeHtml(source) + "</code></pre>";
     syncAndRefreshPreview();
     positionVisualDiagramPopover(diagram);
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-diagram");
   }
 
@@ -10602,7 +10793,7 @@
     hideVisualDiagramPopover();
     focusVisualBlock(pre);
     syncAndRefreshPreview();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-diagram-code");
   }
 
@@ -10670,7 +10861,7 @@
     }
     syncAndRefreshPreview();
     positionVisualImagePopover(image);
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-image");
   }
 
@@ -10684,7 +10875,7 @@
     }
     hideVisualImagePopover();
     syncAndRefreshPreview();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-image-remove");
   }
 
@@ -10812,7 +11003,7 @@
     var pre = state.visualCodeBlock;
     if (!pre || !preview.contains(pre)) return Promise.resolve(false);
     rememberEditorSelection();
-    return copyTextToClipboard(collectVisualCode(pre), "Copied");
+    return copyTextToClipboard(collectVisualCode(pre), "copied");
   }
 
   function convertVisualCodeToParagraph() {
@@ -11100,7 +11291,7 @@
     focusVisualBlock(next);
     positionVisualBlockToolbar(next);
     syncAndRefreshPreview();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-block-transform");
   }
 
@@ -11523,7 +11714,7 @@
       });
       if (!changed) return false;
       syncAndRefreshPreview();
-      saveState.textContent = "Edited"; flushHistory("visual-inline-convert");
+      setSaveStatus("edited"); flushHistory("visual-inline-convert");
       return true;
     });
   }
@@ -11581,7 +11772,7 @@
     hideVisualInlineToolbar();
     syncAndRefreshPreview();
     if (editableLeaf) window.EditorCore.selection.place(preview, editableLeaf, 0);
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-shortcut");
     return true;
   }
@@ -11756,7 +11947,7 @@
   function finishVisualStructure(reason, target, offset) {
     syncAndRefreshPreview();
     if (target && preview.contains(target)) window.EditorCore.selection.place(preview, target, offset || 0);
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory(reason);
   }
 
@@ -11871,7 +12062,7 @@
     if (result.bookmark) window.EditorCore.selection.restore(preview, result.bookmark);
     if (result.target) window.EditorCore.selection.place(preview, result.target, result.offset || 0);
     if (result.changed) {
-      saveState.textContent = "Edited";
+      setSaveStatus("edited");
       flushHistory(reason);
     }
     // Navigation and empty insertion boundaries may change only the caret.
@@ -11932,7 +12123,7 @@
           selection.addRange(wrapRange);
         }
         syncAndRefreshPreview();
-        saveState.textContent = "Edited";
+        setSaveStatus("edited");
         flushHistory("visual-paste-link");
         return;
       }
@@ -12293,7 +12484,7 @@
     clearNativeCurrentFile();
     adoptCurrentDocument();
     flushHistory("drop");
-    saveState.textContent = "Merged dropped files";
+    setSaveStatus("droppedFilesMerged");
     return true;
   }
 
@@ -12360,9 +12551,9 @@
         if (result && result.complete === true && result.source) insert(result.source);
         else if (!result || result.canceled || result.needsFolderAccess) {
           insert(url);
-          saveState.textContent = "Image embedded; document folder access was not granted";
+          setSaveStatus("imageEmbeddedWithoutFolder");
         } else throw new Error("The image was not saved. Try embedding it instead.");
-      }).catch(function (error) { saveState.textContent = error.message || "Image insertion failed"; });
+      }).catch(function (error) { setSaveStatus("imageInsertFailed", error.message); });
     });
   }
 
@@ -12371,7 +12562,7 @@
     reader.onload = function () {
       done(typeof reader.result === "string" ? reader.result : "");
     };
-    reader.onerror = function () { saveState.textContent = "The image could not be read. No image was inserted."; };
+    reader.onerror = function () { setSaveStatus("imageReadFailed"); };
     reader.readAsDataURL(file);
   }
 
@@ -12398,8 +12589,8 @@
         if (/^data:image\//i.test(data)) documentImageResources[source] = data;
       });
       if (result && Object.keys(result.resources || {}).length) saveNow();
-      if (result && result.needsFolderAccess) saveState.textContent = "Allow document image folder access to load local images";
-      else if (result && Object.keys(result.errors || {}).length) saveState.textContent = "Some local images are unavailable. Check their paths and document folder access.";
+      if (result && result.needsFolderAccess) setSaveStatus("imageFolderAccessRequired");
+      else if (result && Object.keys(result.errors || {}).length) setSaveStatus("someLocalImagesUnavailable");
       return documentImageResources;
     });
     requests[key] = request.then(function (resources) {
@@ -12431,7 +12622,7 @@
 
   function authorizeDocumentImages() {
     if (!hasNativeBridge() || !state.nativeFileToken) {
-      saveState.textContent = "Save the document in the Windows app before allowing its image folder";
+      setSaveStatus("saveBeforeImageFolderAccess");
       return Promise.resolve(false);
     }
     var epoch = state.documentEpoch, token = state.nativeFileToken;
@@ -12440,7 +12631,7 @@
       documentImageRequests = Object.create(null);
       documentImageResources = Object.create(null);
       return hydrateDocumentImages().then(function () { return true; });
-    }).catch(function (error) { saveState.textContent = error.message || "Image folder access failed"; return false; });
+    }).catch(function (error) { setSaveStatus("imageFolderAccessFailed", error.message); return false; });
   }
 
   function preparePortableHtmlExport(bare) {
@@ -13023,7 +13214,7 @@
         singleRegex: new RegExp(query, (searchOptions.caseSensitive ? "" : "i") + "m"),
       };
     } catch (error) {
-      return { options: searchOptions, error: "Invalid regex" };
+      return { options: searchOptions, error: saveStatusText("invalidRegex") };
     }
   }
 
@@ -13318,16 +13509,16 @@
         inDocs: Boolean(state.settings && state.settings.exportDirMode === "docs"),
       }).then(function (result) {
         if (!result || result.canceled) return;
-        saveState.textContent = result.complete !== true ? "HTML export incomplete" : "Exported HTML";
+        setSaveStatus(result.complete !== true ? "htmlExportIncomplete" : "htmlExported");
         if (result.complete === true && state.settings && state.settings.exportReveal) {
           callNativeBridge("revealLastExport").catch(function () { /* host may refuse */ });
         }
       }).catch(function (error) {
-        saveState.textContent = error.message || "Export failed";
+        setSaveStatus("exportFailed", error.message);
       });
     }
     download(docTitle.value || "document", "html", html, "text/html");
-    }).catch(function (error) { saveState.textContent = error.message || "HTML export failed"; return false; });
+    }).catch(function (error) { setSaveStatus("htmlExportFailed", error.message); return false; });
   }
 
   function exportPlainText() {
@@ -13339,49 +13530,49 @@
         inDocs: Boolean(state.settings && state.settings.exportDirMode === "docs"),
       }).then(function (result) {
         if (!result || result.canceled) return;
-        saveState.textContent = result.complete !== true ? "Text export incomplete" : "Exported text";
+        setSaveStatus(result.complete !== true ? "textExportIncomplete" : "textExported");
         if (result.complete === true && state.settings && state.settings.exportReveal) {
           callNativeBridge("revealLastExport").catch(function () { /* host may refuse */ });
         }
       }).catch(function (error) {
-        saveState.textContent = error.message || "Export failed";
+        setSaveStatus("exportFailed", error.message);
       });
       return;
     }
     download(docTitle.value || "document", "txt", text, "text/plain");
-    saveState.textContent = "Exported text";
+    setSaveStatus("textExported");
   }
 
   function copyMarkdown(options) {
-    return copyTextToClipboard(input.value, "Copied Markdown", options && options.writeText);
+    return copyTextToClipboard(input.value, "markdownCopied", options && options.writeText);
   }
 
   function copyHtml(options) {
     return preparePortableHtmlExport().then(function (html) { return copyPreparedHtml(html, options); })
-      .catch(function (error) { saveState.textContent = error.message || "HTML copy failed"; return false; });
+      .catch(function (error) { setSaveStatus("htmlCopyFailed", error.message); return false; });
   }
 
   function copyPreparedHtml(html, options) {
     if (options && options.writeText) {
-      return copyTextToClipboard(html, "Copied HTML", options.writeText);
+      return copyTextToClipboard(html, "htmlCopied", options.writeText);
     }
     if (hasNativeBridge()) {
       return callNativeBridge("copyHtml", {
         html: html,
         text: buildPlainTextExport(),
       }).then(function (result) {
-        if (result && result.copied === false) return copyTextWithSelectionFallback(html, "Copied HTML");
-        saveState.textContent = "Copied HTML";
+        if (result && result.copied === false) return copyTextWithSelectionFallback(html, "htmlCopied");
+        setSaveStatus("htmlCopied");
         return true;
       }).catch(function () {
-        return copyTextWithSelectionFallback(html, "Copied HTML");
+        return copyTextWithSelectionFallback(html, "htmlCopied");
       });
     }
-    return copyTextToClipboard(html, "Copied HTML");
+    return copyTextToClipboard(html, "htmlCopied");
   }
 
   function copyPlainText(options) {
-    return copyTextToClipboard(buildPlainTextExport(), "Copied text", options && options.writeText);
+    return copyTextToClipboard(buildPlainTextExport(), "textCopied", options && options.writeText);
   }
 
   function shareDocument(options) {
@@ -13400,13 +13591,13 @@
         html: html,
       }).then(function (result) {
         if (result && result.shared === false) {
-          saveState.textContent = result.error || "Share unavailable";
+          setSaveStatus("shareUnavailable", result.error);
           return false;
         }
-        saveState.textContent = "Share opened";
+        setSaveStatus("shareOpened");
         return true;
       }).catch(function (error) {
-        saveState.textContent = error.message || "Share failed";
+        setSaveStatus("shareFailed", error.message);
         return false;
       });
     }
@@ -13416,15 +13607,15 @@
         title: title,
         text: markdown || plainText,
       })).then(function () {
-        saveState.textContent = "Share opened";
+        setSaveStatus("shareOpened");
         return true;
       }).catch(function () {
-        saveState.textContent = "Share canceled";
+        setSaveStatus("shareCanceled");
         return false;
       });
     }
-    return copyTextToClipboard(markdown, "Share unavailable; copied Markdown");
-    }).catch(function (error) { saveState.textContent = error.message || "Share failed"; return false; });
+    return copyTextToClipboard(markdown, "shareUnavailableMarkdownCopied");
+    }).catch(function (error) { setSaveStatus("shareFailed", error.message); return false; });
   }
 
   function buildMarkdownToc() {
@@ -13449,11 +13640,11 @@
     if (state.mode === "write") syncMarkdownFromPreview();
     var toc = buildMarkdownToc();
     if (!toc) {
-      saveState.textContent = "No headings";
+      setSaveStatus("noHeadings");
       return false;
     }
     insertBlock(toc);
-    saveState.textContent = "Inserted TOC";
+    setSaveStatus("tocInserted");
     return true;
   }
 
@@ -13461,20 +13652,20 @@
     if (state.mode === "write") syncMarkdownFromPreview();
     var toc = buildMarkdownToc();
     if (!toc) {
-      saveState.textContent = "No headings";
+      setSaveStatus("noHeadings");
       return Promise.resolve(false);
     }
-    return copyTextToClipboard(toc, "Copied TOC", options && options.writeText);
+    return copyTextToClipboard(toc, "tocCopied", options && options.writeText);
   }
 
-  function copyTextToClipboard(text, statusText, writeText) {
+  function copyTextToClipboard(text, statusKey, writeText) {
     var value = String(text || "");
     if (typeof writeText === "function") {
       return Promise.resolve(writeText(value)).then(function () {
-        saveState.textContent = statusText;
+        setSaveStatus(statusKey);
         return true;
       }).catch(function () {
-        saveState.textContent = "Clipboard unavailable";
+        setSaveStatus("clipboardUnavailable");
         return false;
       });
     }
@@ -13482,25 +13673,25 @@
       return callNativeBridge("copyText", {
         text: value,
       }).then(function (result) {
-        if (result && result.copied === false) return copyTextWithSelectionFallback(value, statusText);
-        saveState.textContent = statusText;
+        if (result && result.copied === false) return copyTextWithSelectionFallback(value, statusKey);
+        setSaveStatus(statusKey);
         return true;
       }).catch(function () {
-        return copyTextWithSelectionFallback(value, statusText);
+        return copyTextWithSelectionFallback(value, statusKey);
       });
     }
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       return navigator.clipboard.writeText(value).then(function () {
-        saveState.textContent = statusText;
+        setSaveStatus(statusKey);
         return true;
       }).catch(function () {
-        return copyTextWithSelectionFallback(value, statusText);
+        return copyTextWithSelectionFallback(value, statusKey);
       });
     }
-    return Promise.resolve(copyTextWithSelectionFallback(value, statusText));
+    return Promise.resolve(copyTextWithSelectionFallback(value, statusKey));
   }
 
-  function copyTextWithSelectionFallback(text, statusText) {
+  function copyTextWithSelectionFallback(text, statusKey) {
     var active = document.activeElement;
     var bookmark = active === preview || preview.contains(active) ? window.EditorCore.selection.capture(preview) : null;
     var activeSelection = null;
@@ -13540,7 +13731,7 @@
     }
 
     if (bookmark) window.EditorCore.selection.restore(preview, bookmark);
-    saveState.textContent = copied ? statusText : "Clipboard unavailable";
+    setSaveStatus(copied ? statusKey : "clipboardUnavailable");
     return copied;
   }
 
@@ -13550,60 +13741,60 @@
         title: docTitle.value || "document",
       }).then(function (result) {
         if (result && result.started === false) {
-          saveState.textContent = result.error || "Print unavailable";
+          setSaveStatus("printUnavailable", result.error);
           return false;
         }
-        saveState.textContent = "Print requested";
+        setSaveStatus("printRequested");
         return true;
       }).catch(function (error) {
-        saveState.textContent = error.message || "Print failed";
+        setSaveStatus("printFailed", error.message);
         return false;
       });
     }
     window.print();
-    saveState.textContent = "Print requested";
+    setSaveStatus("printRequested");
     return Promise.resolve(true);
   }
 
   function revealCurrentFileLocation() {
     if (!hasNativeBridge()) {
-      saveState.textContent = "File location requires UWP";
+      setSaveStatus("fileLocationRequiresUwp");
       return Promise.resolve(false);
     }
     if (!state.nativeFileBound) {
-      saveState.textContent = "Save or open a file first";
+      setSaveStatus("openFileRequired");
       return Promise.resolve(false);
     }
     return callNativeBridge("revealCurrentFile").then(function (result) {
       if (result && result.launched === false) {
-        saveState.textContent = result.error || "File location unavailable";
+        setSaveStatus("fileLocationUnavailable", result.error);
         return false;
       }
-      saveState.textContent = "Opened file location";
+      setSaveStatus("fileLocationOpened");
       return true;
     }).catch(function (error) {
-      saveState.textContent = error.message || "File location unavailable";
+      setSaveStatus("fileLocationUnavailable", error.message);
       return false;
     });
   }
 
   function copyCurrentFilePath() {
     if (!hasNativeBridge()) {
-      saveState.textContent = "File path requires UWP";
+      setSaveStatus("filePathRequiresUwp");
       return Promise.resolve(false);
     }
     if (!state.nativeFileBound) {
-      saveState.textContent = "Save or open a file first";
+      setSaveStatus("openFileRequired");
       return Promise.resolve(false);
     }
     return callNativeBridge("getCurrentFilePath", {}).then(function (result) {
       if (!result || !result.path) {
-        saveState.textContent = result && result.error ? result.error : "File path unavailable";
+        setSaveStatus("filePathUnavailable", result && result.error);
         return false;
       }
-      return copyTextToClipboard(result.path, "Copied file path");
+      return copyTextToClipboard(result.path, "filePathCopied");
     }).catch(function (error) {
-      saveState.textContent = error.message || "File path unavailable";
+      setSaveStatus("filePathUnavailable", error.message);
       return false;
     });
   }
@@ -13621,17 +13812,17 @@
         backup: backup,
       }).then(function (result) {
         if (!result || result.canceled) return false;
-        saveState.textContent = result.complete === false ? "Backup incomplete" : "Exported backup";
+        setSaveStatus(result.complete === false ? "backupIncomplete" : "backupExported");
         return true;
       }).catch(function (error) {
-        saveState.textContent = error.message || "Backup export failed";
+        setSaveStatus("backupExportFailed", error.message);
         return false;
       });
     }
     download(name, "json", backup, "application/json");
-    saveState.textContent = "Exported backup";
+    setSaveStatus("backupExported");
     return Promise.resolve(true);
-    }).catch(function (error) { saveState.textContent = error.message || "Backup export failed"; return false; });
+    }).catch(function (error) { setSaveStatus("backupExportFailed", error.message); return false; });
   }
 
   function importWorkspaceBackup(options) {
@@ -13642,7 +13833,7 @@
           if (!result || result.canceled) return false;
           return applyWorkspaceBackup(result.backup || result.text || "", result.fileName || "", options);
         }).catch(function (error) {
-          saveState.textContent = error.message || "Backup import failed";
+          setSaveStatus("backupImportFailed", error.message);
           return false;
         });
       }
@@ -13683,7 +13874,7 @@
     options = options || {};
     var backup = parseWorkspaceBackup(text);
     if (!backup) {
-      saveState.textContent = "Invalid backup";
+      setSaveStatus("invalidBackup");
       return false;
     }
     if (!options.skipConfirm) return confirmDiscardChanges().then(function (ok) {
@@ -13713,7 +13904,7 @@
     pushHistory("backup-import", true);
     updateDirtyState();
     saveNow();
-    saveState.textContent = "Imported backup" + (fileName ? ": " + fileName : "");
+    setSaveStatus("backupImported", fileName);
     return true;
   }
 
@@ -14770,19 +14961,19 @@
     preview.focus();
     var selection = window.getSelection && window.getSelection();
     if (!selection || !selection.rangeCount || selection.isCollapsed) return;
-    copyTextToClipboard(selection.toString(), "Copied");
+    copyTextToClipboard(selection.toString(), "copied");
   }
 
   function cutVisualSelection() {
     preview.focus();
     var selection = window.getSelection && window.getSelection();
     if (!selection || !selection.rangeCount || selection.isCollapsed) return;
-    copyTextToClipboard(selection.toString(), "Copied");
+    copyTextToClipboard(selection.toString(), "copied");
     if (!document.execCommand || !document.execCommand("delete", false, null)) {
       selection.getRangeAt(0).deleteContents();
     }
     syncAndRefreshPreview();
-    saveState.textContent = "Edited";
+    setSaveStatus("edited");
     flushHistory("visual-cut");
   }
 
@@ -14927,7 +15118,7 @@
     var start = input.selectionStart;
     var end = input.selectionEnd;
     if (end <= start) return;
-    copyTextToClipboard(input.value.slice(start, end), "Copied");
+    copyTextToClipboard(input.value.slice(start, end), "copied");
     setInputValue(input.value.slice(0, start) + input.value.slice(end), start, start);
   }
 
@@ -14935,7 +15126,7 @@
     var start = input.selectionStart;
     var end = input.selectionEnd;
     if (end <= start) return;
-    copyTextToClipboard(input.value.slice(start, end), "Copied");
+    copyTextToClipboard(input.value.slice(start, end), "copied");
   }
 
   function handleSourceContextMenu(event) {

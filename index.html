@@ -13,7 +13,7 @@
       <header class="menubar">
         <div id="menuBar" class="menu-items" role="menubar" aria-label="Application menu" data-i18n-aria="menu.aria"></div>
         <input id="docTitle" class="title-input" value="Welcome" aria-label="Document title" data-i18n-aria="title.aria" />
-        <nav class="menubar-actions" aria-label="Quick actions">
+        <nav class="menubar-actions" aria-label="Quick actions" data-i18n-aria="shell.quickActions">
           <button id="paletteBtn" class="icon-button ghost" title="Command palette (Ctrl+K)" aria-label="Command palette" data-i18n-title="quick.paletteTitle" data-i18n-aria="quick.palette"><span class="mdl2" aria-hidden="true">&#xE756;</span></button>
           <button id="focusBtn" class="icon-button ghost" title="Focus mode (Ctrl+Shift+F)" aria-label="Focus mode" data-i18n-title="quick.focusTitle" data-i18n-aria="quick.focus"><span class="mdl2" aria-hidden="true">&#xE740;</span></button>
           <button id="themeBtn" class="icon-button ghost" title="Toggle theme (Ctrl+Shift+T)" aria-label="Toggle theme" data-i18n-title="quick.themeTitle" data-i18n-aria="quick.theme"><span class="mdl2" aria-hidden="true">&#xE706;</span></button>
@@ -60,59 +60,59 @@
         </aside>
 
         <main class="editor-stage">
-          <section class="editor-pane source-pane" aria-label="Markdown editor">
+          <section class="editor-pane source-pane" aria-label="Markdown editor" data-i18n-aria="editor.region">
             <div id="lineGutter" class="line-gutter hidden" aria-hidden="true"></div>
-            <textarea id="markdownInput" spellcheck="true" aria-label="Markdown source"></textarea>
-            <div id="inlineToolbar" class="inline-toolbar hidden" role="toolbar" aria-label="Selection toolbar">
-              <button data-command="bold" title="Bold" aria-label="Bold">B</button>
-              <button data-command="italic" title="Italic" aria-label="Italic">I</button>
-              <button data-command="strike" title="Strikethrough" aria-label="Strikethrough"><span class="strike-icon" aria-hidden="true">S</span></button>
-              <button data-command="mark" title="Highlight" aria-label="Highlight"><span class="tool-glyph" aria-hidden="true">==</span></button>
-              <button data-command="link" title="Link" aria-label="Link"><span class="mdl2" aria-hidden="true">&#xE71B;</span></button>
-              <button data-command="code" title="Code" aria-label="Code"><span class="tool-glyph" aria-hidden="true">&lt;/&gt;</span></button>
+            <textarea id="markdownInput" spellcheck="true" aria-label="Markdown source" data-i18n-aria="editor.source"></textarea>
+            <div id="inlineToolbar" class="inline-toolbar hidden" role="toolbar" aria-label="Selection toolbar" data-i18n-aria="editor.selectionToolbar">
+              <button data-command="bold" title="Bold" data-i18n-title="editor.bold" aria-label="Bold" data-i18n-aria="editor.bold">B</button>
+              <button data-command="italic" title="Italic" data-i18n-title="editor.italic" aria-label="Italic" data-i18n-aria="editor.italic">I</button>
+              <button data-command="strike" title="Strikethrough" data-i18n-title="editor.strike" aria-label="Strikethrough" data-i18n-aria="editor.strike"><span class="strike-icon" aria-hidden="true">S</span></button>
+              <button data-command="mark" title="Highlight" data-i18n-title="editor.highlight" aria-label="Highlight" data-i18n-aria="editor.highlight"><span class="tool-glyph" aria-hidden="true">==</span></button>
+              <button data-command="link" title="Link" data-i18n-title="editor.link" aria-label="Link" data-i18n-aria="editor.link"><span class="mdl2" aria-hidden="true">&#xE71B;</span></button>
+              <button data-command="code" title="Code" data-i18n-title="editor.code" aria-label="Code" data-i18n-aria="editor.code"><span class="tool-glyph" aria-hidden="true">&lt;/&gt;</span></button>
             </div>
             <div id="slashMenu" class="floating-menu hidden" role="listbox"></div>
-            <div id="tablePicker" class="table-picker hidden" aria-label="Table picker"></div>
+            <div id="tablePicker" class="table-picker hidden" aria-label="Table picker" data-i18n-aria="editor.tablePicker"></div>
           </section>
 
-          <section class="editor-pane preview-pane" aria-label="Rendered preview">
-            <div id="visualInlineToolbar" class="visual-inline-toolbar hidden" role="toolbar" aria-label="Inline selection tools">
-              <button data-visual-inline="bold" title="Bold" aria-label="Bold"><strong>B</strong></button>
-              <button data-visual-inline="italic" title="Italic" aria-label="Italic"><em class="italic-icon">I</em></button>
-              <button data-visual-inline="strike" title="Strikethrough" aria-label="Strikethrough"><span class="strike-icon" aria-hidden="true">S</span></button>
-              <button data-visual-inline="code" title="Inline code" aria-label="Inline code"><span class="tool-glyph" aria-hidden="true">&lt;/&gt;</span></button>
-              <button data-visual-inline="mark" title="Highlight" aria-label="Highlight"><span class="tool-glyph" aria-hidden="true">==</span></button>
-              <button data-visual-inline="link" title="Link" aria-label="Link"><span class="mdl2" aria-hidden="true">&#xE71B;</span></button>
+          <section class="editor-pane preview-pane" aria-label="Rendered preview" data-i18n-aria="editor.preview">
+            <div id="visualInlineToolbar" class="visual-inline-toolbar hidden" role="toolbar" aria-label="Inline selection tools" data-i18n-aria="editor.inlineTools">
+              <button data-visual-inline="bold" title="Bold" data-i18n-title="editor.bold" aria-label="Bold" data-i18n-aria="editor.bold"><strong>B</strong></button>
+              <button data-visual-inline="italic" title="Italic" data-i18n-title="editor.italic" aria-label="Italic" data-i18n-aria="editor.italic"><em class="italic-icon">I</em></button>
+              <button data-visual-inline="strike" title="Strikethrough" data-i18n-title="editor.strike" aria-label="Strikethrough" data-i18n-aria="editor.strike"><span class="strike-icon" aria-hidden="true">S</span></button>
+              <button data-visual-inline="code" title="Inline code" data-i18n-title="editor.inlineCode" aria-label="Inline code" data-i18n-aria="editor.inlineCode"><span class="tool-glyph" aria-hidden="true">&lt;/&gt;</span></button>
+              <button data-visual-inline="mark" title="Highlight" data-i18n-title="editor.highlight" aria-label="Highlight" data-i18n-aria="editor.highlight"><span class="tool-glyph" aria-hidden="true">==</span></button>
+              <button data-visual-inline="link" title="Link" data-i18n-title="editor.link" aria-label="Link" data-i18n-aria="editor.link"><span class="mdl2" aria-hidden="true">&#xE71B;</span></button>
             </div>
             <div id="visualSlashMenu" class="floating-menu visual-slash-menu hidden" role="listbox"></div>
-            <div id="visualBlockToolbar" class="visual-block-toolbar hidden" role="toolbar" aria-label="Block tools">
-              <button data-block-transform="paragraph" title="Convert to paragraph" aria-label="Convert to paragraph">P</button>
-              <button data-block-transform="h1" title="Convert to heading 1" aria-label="Convert to heading 1">H1</button>
-              <button data-block-transform="h2" title="Convert to heading 2" aria-label="Convert to heading 2">H2</button>
-              <button data-block-transform="h3" title="Convert to heading 3" aria-label="Convert to heading 3">H3</button>
-              <button data-block-transform="h4" title="Convert to heading 4" aria-label="Convert to heading 4">H4</button>
-              <button data-block-transform="h5" title="Convert to heading 5" aria-label="Convert to heading 5">H5</button>
-              <button data-block-transform="h6" title="Convert to heading 6" aria-label="Convert to heading 6">H6</button>
-              <button data-block-transform="quote" title="Convert to quote" aria-label="Convert to quote"><span class="tool-glyph" aria-hidden="true">&gt;</span></button>
-              <button data-block-transform="bullet" title="Convert to bullet list" aria-label="Convert to bullet list"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
-              <button data-block-transform="codeblock" title="Convert to code block" aria-label="Convert to code block"><span class="tool-glyph" aria-hidden="true">{ }</span></button>
-              <button data-block-transform="callout" title="Convert to callout" aria-label="Convert to callout"><span class="tool-glyph" aria-hidden="true">!</span></button>
-              <button data-block-action="insert" title="Insert block below" aria-label="Insert block below">+</button>
-              <button data-block-action="up" title="Move block up" aria-label="Move block up"><span class="mdl2" aria-hidden="true">&#xE70E;</span></button>
-              <button data-block-action="down" title="Move block down" aria-label="Move block down"><span class="mdl2" aria-hidden="true">&#xE70D;</span></button>
-              <button data-block-action="duplicate" title="Duplicate block" aria-label="Duplicate block"><span class="mdl2" aria-hidden="true">&#xE8C8;</span></button>
-              <button data-block-action="delete" title="Delete block" aria-label="Delete block"><span class="mdl2" aria-hidden="true">&#xE74D;</span></button>
+            <div id="visualBlockToolbar" class="visual-block-toolbar hidden" role="toolbar" aria-label="Block tools" data-i18n-aria="editor.blockTools">
+              <button data-block-transform="paragraph" title="Convert to paragraph" data-i18n-title="editor.toParagraph" aria-label="Convert to paragraph" data-i18n-aria="editor.toParagraph">P</button>
+              <button data-block-transform="h1" title="Convert to heading 1" data-i18n-title="editor.toHeading1" aria-label="Convert to heading 1" data-i18n-aria="editor.toHeading1">H1</button>
+              <button data-block-transform="h2" title="Convert to heading 2" data-i18n-title="editor.toHeading2" aria-label="Convert to heading 2" data-i18n-aria="editor.toHeading2">H2</button>
+              <button data-block-transform="h3" title="Convert to heading 3" data-i18n-title="editor.toHeading3" aria-label="Convert to heading 3" data-i18n-aria="editor.toHeading3">H3</button>
+              <button data-block-transform="h4" title="Convert to heading 4" data-i18n-title="editor.toHeading4" aria-label="Convert to heading 4" data-i18n-aria="editor.toHeading4">H4</button>
+              <button data-block-transform="h5" title="Convert to heading 5" data-i18n-title="editor.toHeading5" aria-label="Convert to heading 5" data-i18n-aria="editor.toHeading5">H5</button>
+              <button data-block-transform="h6" title="Convert to heading 6" data-i18n-title="editor.toHeading6" aria-label="Convert to heading 6" data-i18n-aria="editor.toHeading6">H6</button>
+              <button data-block-transform="quote" title="Convert to quote" data-i18n-title="editor.toQuote" aria-label="Convert to quote" data-i18n-aria="editor.toQuote"><span class="tool-glyph" aria-hidden="true">&gt;</span></button>
+              <button data-block-transform="bullet" title="Convert to bullet list" data-i18n-title="editor.toBullet" aria-label="Convert to bullet list" data-i18n-aria="editor.toBullet"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
+              <button data-block-transform="codeblock" title="Convert to code block" data-i18n-title="editor.toCode" aria-label="Convert to code block" data-i18n-aria="editor.toCode"><span class="tool-glyph" aria-hidden="true">{ }</span></button>
+              <button data-block-transform="callout" title="Convert to callout" data-i18n-title="editor.toCallout" aria-label="Convert to callout" data-i18n-aria="editor.toCallout"><span class="tool-glyph" aria-hidden="true">!</span></button>
+              <button data-block-action="insert" title="Insert block below" data-i18n-title="editor.insertBlockBelow" aria-label="Insert block below" data-i18n-aria="editor.insertBlockBelow">+</button>
+              <button data-block-action="up" title="Move block up" data-i18n-title="editor.moveBlockUp" aria-label="Move block up" data-i18n-aria="editor.moveBlockUp"><span class="mdl2" aria-hidden="true">&#xE70E;</span></button>
+              <button data-block-action="down" title="Move block down" data-i18n-title="editor.moveBlockDown" aria-label="Move block down" data-i18n-aria="editor.moveBlockDown"><span class="mdl2" aria-hidden="true">&#xE70D;</span></button>
+              <button data-block-action="duplicate" title="Duplicate block" data-i18n-title="editor.duplicateBlock" aria-label="Duplicate block" data-i18n-aria="editor.duplicateBlock"><span class="mdl2" aria-hidden="true">&#xE8C8;</span></button>
+              <button data-block-action="delete" title="Delete block" data-i18n-title="editor.deleteBlock" aria-label="Delete block" data-i18n-aria="editor.deleteBlock"><span class="mdl2" aria-hidden="true">&#xE74D;</span></button>
             </div>
-            <div id="visualTableToolbar" class="visual-table-toolbar hidden" role="toolbar" aria-label="Table tools">
-              <button data-table-action="row-above" title="Insert row above" aria-label="Insert row above"><span class="tool-glyph" aria-hidden="true">R+</span></button>
-              <button data-table-action="row-below" title="Insert row below" aria-label="Insert row below"><span class="tool-glyph" aria-hidden="true">+R</span></button>
-              <button data-table-action="col-left" title="Insert column left" aria-label="Insert column left"><span class="tool-glyph" aria-hidden="true">C+</span></button>
-              <button data-table-action="col-right" title="Insert column right" aria-label="Insert column right"><span class="tool-glyph" aria-hidden="true">+C</span></button>
-              <button data-table-action="align-left" title="Align column left" aria-label="Align column left"><span class="mdl2" aria-hidden="true">&#xE8E4;</span></button>
-              <button data-table-action="align-center" title="Align column center" aria-label="Align column center"><span class="mdl2" aria-hidden="true">&#xE8E3;</span></button>
-              <button data-table-action="align-right" title="Align column right" aria-label="Align column right"><span class="mdl2" aria-hidden="true">&#xE8E2;</span></button>
-              <button data-table-action="delete-row" title="Delete row" aria-label="Delete row"><span class="tool-glyph" aria-hidden="true">R-</span></button>
-              <button data-table-action="delete-col" title="Delete column" aria-label="Delete column"><span class="tool-glyph" aria-hidden="true">C-</span></button>
+            <div id="visualTableToolbar" class="visual-table-toolbar hidden" role="toolbar" aria-label="Table tools" data-i18n-aria="editor.tableTools">
+              <button data-table-action="row-above" title="Insert row above" data-i18n-title="editor.insertRowAbove" aria-label="Insert row above" data-i18n-aria="editor.insertRowAbove"><span class="tool-glyph" aria-hidden="true">R+</span></button>
+              <button data-table-action="row-below" title="Insert row below" data-i18n-title="editor.insertRowBelow" aria-label="Insert row below" data-i18n-aria="editor.insertRowBelow"><span class="tool-glyph" aria-hidden="true">+R</span></button>
+              <button data-table-action="col-left" title="Insert column left" data-i18n-title="editor.insertColumnLeft" aria-label="Insert column left" data-i18n-aria="editor.insertColumnLeft"><span class="tool-glyph" aria-hidden="true">C+</span></button>
+              <button data-table-action="col-right" title="Insert column right" data-i18n-title="editor.insertColumnRight" aria-label="Insert column right" data-i18n-aria="editor.insertColumnRight"><span class="tool-glyph" aria-hidden="true">+C</span></button>
+              <button data-table-action="align-left" title="Align column left" data-i18n-title="editor.alignColumnLeft" aria-label="Align column left" data-i18n-aria="editor.alignColumnLeft"><span class="mdl2" aria-hidden="true">&#xE8E4;</span></button>
+              <button data-table-action="align-center" title="Align column center" data-i18n-title="editor.alignColumnCenter" aria-label="Align column center" data-i18n-aria="editor.alignColumnCenter"><span class="mdl2" aria-hidden="true">&#xE8E3;</span></button>
+              <button data-table-action="align-right" title="Align column right" data-i18n-title="editor.alignColumnRight" aria-label="Align column right" data-i18n-aria="editor.alignColumnRight"><span class="mdl2" aria-hidden="true">&#xE8E2;</span></button>
+              <button data-table-action="delete-row" title="Delete row" data-i18n-title="editor.deleteRow" aria-label="Delete row" data-i18n-aria="editor.deleteRow"><span class="tool-glyph" aria-hidden="true">R-</span></button>
+              <button data-table-action="delete-col" title="Delete column" data-i18n-title="editor.deleteColumn" aria-label="Delete column" data-i18n-aria="editor.deleteColumn"><span class="tool-glyph" aria-hidden="true">C-</span></button>
             </div>
             <div id="visualWikiPopover" class="visual-wiki-popover hidden" role="dialog" aria-label="Wiki link editor" data-i18n-aria="popover.wikiAria">
               <label>
@@ -279,7 +279,7 @@
             <div class="search-grid">
               <input id="searchInput" type="search" placeholder="Find" aria-label="Find" data-i18n-placeholder="search.find" data-i18n-aria="search.find" />
               <input id="replaceInput" type="text" placeholder="Replace" aria-label="Replace" data-i18n-placeholder="search.replace" data-i18n-aria="search.replace" />
-              <div class="search-options" aria-label="Search options">
+              <div class="search-options" aria-label="Search options" data-i18n-aria="search.options">
                 <label class="search-option" title="Match case" data-i18n-title="search.caseTitle">
                   <input id="searchCaseToggle" type="checkbox" />
                   <span>Aa</span>
@@ -321,12 +321,12 @@
       </div>
 
       <footer class="statusbar">
-        <div class="status-actions" aria-label="Panel shortcuts">
+        <div class="status-actions" aria-label="Panel shortcuts" data-i18n-aria="shell.panelShortcuts">
           <button id="ribbonFilesBtn" class="status-icon" title="Toggle outline sidebar" aria-label="Toggle outline sidebar" aria-controls="outlineSidebar" aria-pressed="false" data-i18n-title="quick.outline" data-i18n-aria="quick.outline"><span class="mdl2" aria-hidden="true">&#xE8FD;</span></button>
           <button id="ribbonSearchBtn" class="status-icon" title="Search" aria-label="Search" aria-controls="inspectorSidebar" data-i18n-title="quick.search" data-i18n-aria="quick.search"><span class="mdl2" aria-hidden="true">&#xE721;</span></button>
           <button id="ribbonSettingsBtn" class="status-icon" title="Settings" aria-label="Settings" data-i18n-title="quick.settings" data-i18n-aria="quick.settings"><span class="mdl2" aria-hidden="true">&#xE713;</span></button>
         </div>
-        <div class="mode-switch" role="group" aria-label="View mode">
+        <div class="mode-switch" role="group" aria-label="View mode" data-i18n-aria="shell.viewMode">
           <button class="segmented active" data-mode="write" title="Write mode" data-i18n="mode.write" data-i18n-title="mode.writeTitle">Write</button>
           <button class="segmented" data-mode="source" title="Source mode" data-i18n="mode.source" data-i18n-title="mode.sourceTitle">Source</button>
           <button class="segmented" data-mode="read" title="Read mode" data-i18n="mode.read" data-i18n-title="mode.readTitle">Read</button>
@@ -760,7 +760,7 @@
             <div class="settings-hint" role="heading" aria-level="3" data-i18n="prefs.appearance.typographySection">Typography</div>
             <label class="settings-row">
               <span data-i18n="prefs.appearance.fontSizeMode">Font size</span>
-              <span class="mode-switch" role="radiogroup" aria-label="Font size mode" data-i18n-aria="prefs.appearance.fontSizeMode">
+              <span class="mode-switch" role="radiogroup" aria-label="Font size mode" data-i18n-aria="prefs.appearance.fontSizeModeAria">
                 <button id="settingsFontAuto" class="segmented active" type="button" role="radio" aria-checked="true" data-i18n="prefs.appearance.fontAuto">Auto (Recommended)</button>
                 <button id="settingsFontCustom" class="segmented" type="button" role="radio" aria-checked="false" data-i18n="prefs.appearance.fontCustom">Custom</button>
               </span>
@@ -809,7 +809,7 @@
             </label>
             <label class="settings-row">
               <span data-i18n="prefs.appearance.readingSpeed">Reading speed</span>
-              <input id="settingsReadingWpm" type="number" min="60" max="1200" step="1" value="382" aria-label="Reading speed (words per minute)" data-i18n-aria="prefs.appearance.readingSpeed" />
+              <input id="settingsReadingWpm" type="number" min="60" max="1200" step="1" value="382" aria-label="Reading speed (words per minute)" data-i18n-aria="prefs.appearance.readingSpeedAria" />
               <span data-i18n="prefs.appearance.wpmUnit">words/min</span>
               <button id="wpmResetBtn" class="ghost-btn" type="button" data-i18n="common.reset">Reset</button>
               <output></output>
@@ -1043,12 +1043,12 @@
       </div>
     </div>
 
-    <div id="dialogModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Dialog">
+    <div id="dialogModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Dialog" data-i18n-aria="dialog.label">
       <div class="modal-panel dialog-panel">
         <h2 id="dialogTitle" class="dialog-title hidden"></h2>
         <div id="dialogMessage" class="dialog-message"></div>
         <div id="dialogInputWrap" class="dialog-input-wrap hidden">
-          <input id="dialogInput" type="text" aria-label="Input" />
+          <input id="dialogInput" type="text" aria-label="Input" data-i18n-aria="dialog.input" />
         </div>
         <div id="dialogActions" class="dialog-actions"></div>
       </div>
@@ -1059,8 +1059,8 @@
     <script src="./vendor/katex/katex.min.js"></script>
     <script src="./shared/editor-core/code-language-catalog.js?v=ea8f236786f01c7355549cac"></script>
     <script src="./shared/editor-core/editor-core.js?v=f9727b88b78f5b88728a60ca"></script>
-    <script src="./release-metadata.js?v=fb5601c141286c98cd4e4ee8"></script>
+    <script src="./release-metadata.js?v=567bcc337d0beba53dc3a086"></script>
     <script src="./third-party-notices.js?v=d13839ebc051ca4e9f762e74"></script>
-    <script src="./app.js?v=2201b5b0c92fa7af8e5e6771"></script>
+    <script src="./app.js?v=a666aca72d0f839c60fea1bc"></script>
   </body>
 </html>
