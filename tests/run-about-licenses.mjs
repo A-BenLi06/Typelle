@@ -107,7 +107,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   const report = JSON.parse(await evaluate('requests.find(r=>r.action==="saveExport").payload.text'));
   assert.ok(!('document' in report || 'currentFile' in report || 'recentDocuments' in report));
   await evaluate('exportOk=false;aboutSupportBtn.click()');
-  assert.equal(await evaluate('aboutStatus.textContent'), 'Support report could not be saved. Write failed');
+  assert.equal(await evaluate('aboutStatus.textContent'), 'Support report could not be saved: Write failed');
   await evaluate('exportOk=true;aboutLicensesBtn.click();licenseSource.click()');
   assert.equal(await evaluate('requests.find(r=>r.action==="openExternalLink").payload.uri'), JSON.parse(read('vendor/highlight/manifest.json')).url);
   await key('Escape',27);
