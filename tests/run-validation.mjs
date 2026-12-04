@@ -1456,6 +1456,8 @@ async function main() {
   await runStep("Verify code editing policies without highlighting", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-code-logic.mjs")]);
   await runStep("Verify packaged language modules and aliases", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-code-highlight.mjs")]);
   await runStep("Verify DOM selection mapping", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-selection.mjs")]);
+  await runStep("Verify local scrolling for rendered tables and formulas", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-wide-blocks.mjs")]);
+  await runStep("Verify pinch and explicit zoom input", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-gestures.mjs")]);
   await runStep("Replay editor text and selection", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-input.mjs")]);
   await runStep("Verify inline Enter caret and continued input", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-enter.mjs")]);
   await runStep("Replay structural editing and navigation", process.execPath, [path.join(workspaceRoot, "tests", "run-editor-structure.mjs")]);

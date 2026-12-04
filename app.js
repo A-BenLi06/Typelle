@@ -1622,12 +1622,19 @@
     }
   }
 
+  var controlKeyDown = false;
+
+  function rememberControlKey(event) {
+    controlKeyDown = event.ctrlKey;
+  }
+
   function handleCtrlWheel(event) {
-    if (!(state.settings && state.settings.ctrlWheelZoom)) return;
     if (!event.ctrlKey) return;
+    event.preventDefault();
+    // Touchpad pinch can report Ctrl+wheel without a keyboard modifier.
+    if (!controlKeyDown || !state.settings || !state.settings.ctrlWheelZoom || !event.deltaY) return;
     var current = clampNumber(state.settings.zoom, 50, 300, 100);
     var next = event.deltaY < 0 ? current + 10 : current - 10;
-    event.preventDefault();
     updateSetting("zoom", clampNumber(next, 50, 300, 100));
   }
 
@@ -1811,6 +1818,9 @@
     input.addEventListener("copy", handleSourceCopyCut);
     input.addEventListener("cut", handleSourceCopyCut);
     document.addEventListener("copy", handleMarkdownCopy);
+    window.addEventListener("keydown", rememberControlKey, true);
+    window.addEventListener("keyup", rememberControlKey, true);
+    window.addEventListener("blur", function () { controlKeyDown = false; });
     document.addEventListener("wheel", handleCtrlWheel, { passive: false });
     document.addEventListener("selectionchange", handleSelectionChange);
     shortcutsList.addEventListener("click", function (event) {
@@ -3222,6 +3232,7 @@
       var target = document.createElement("div");
       target.className = "math-render";
       target.setAttribute("contenteditable", "false");
+      target.setAttribute("tabindex", "0");
       section.appendChild(target);
       section.classList.add("math-rendered");
       if (katexRenderCached(source, target, true)) {
@@ -5847,7 +5858,8 @@
           renderInline(row[index] || "", references, footnotes, renderContext) + "</td>";
       }).join("") + "</tr>";
     }).join("");
-    return "<table><thead><tr>" + headHtml + "</tr></thead><tbody>" + bodyHtml + "</tbody></table>";
+    return "<div class=\"md-table-scroll\" tabindex=\"0\"><table><thead><tr>" + headHtml +
+      "</tr></thead><tbody>" + bodyHtml + "</tbody></table></div>";
   }
 
   function renderList(lines, references, footnotes, renderContext) {
@@ -7801,7 +7813,8 @@
     if (document.activeElement === input || (!visualRangeBlock && !activeBlock)) {
       return false;
     }
-    var lineIndex = Number(activeBlock.getAttribute("data-md-line") || 0);
+    var sourceBlock = activeBlock.closest("[data-md-line]");
+    var lineIndex = Number(sourceBlock ? sourceBlock.getAttribute("data-md-line") : 0);
     syncMarkdownFromPreview(true);
     var lines = input.value.split("\n");
     var targetIdx = Math.max(0, Math.min(lines.length - 1, lineIndex));
@@ -11113,7 +11126,7 @@
   }
 
   function canTransformVisualBlock(block) {
-    if (!block || block.closest(".md-frontmatter, .md-footnotes, table")) return false;
+    if (!block || block.closest(".md-frontmatter, .md-footnotes, .md-table-scroll, table")) return false;
     return /^(P|H[1-6]|BLOCKQUOTE|UL|OL|PRE|SECTION|DIV)$/i.test(block.nodeName);
   }
 
@@ -12134,6 +12147,10 @@
     if (!/^(P|H[1-6]|LI|PRE|TD|TH)$/i.test(target.nodeName)) {
       target = block.querySelector("p, h1, h2, h3, li, pre, td, th") || block;
     }
+    if (/^(TD|TH)$/.test(target.nodeName)) {
+      window.EditorCore.selection.place(preview, target, window.EditorCore.selection.textLength(target));
+      return;
+    }
     var selection = window.getSelection();
     if (!selection) return;
     var range = document.createRange();
@@ -12599,6 +12616,7 @@
       if (node.nodeType !== Node.ELEMENT_NODE) return "";
       var tag = node.tagName.toLowerCase();
       var className = node.className || "";
+      if (node.classList && node.classList.contains("md-table-scroll")) return renderChildren(node);
 
       // KaTeX / MathJax round-trip: the MathML annotation carries the original
       // LaTeX source, so pasted formulas come back as $...$ instead of soup.
@@ -13795,6 +13813,10 @@
     options = options || {};
     var renderedMath = Boolean(exportKatexCssText);
     var clone = preview.cloneNode(true);
+    Array.prototype.forEach.call(clone.querySelectorAll(".md-table-scroll"), function (wrapper) {
+      while (wrapper.firstChild) wrapper.parentNode.insertBefore(wrapper.firstChild, wrapper);
+      wrapper.remove();
+    });
     Array.prototype.forEach.call(clone.querySelectorAll("img"), function (image) {
       var source = documentImageSource(image);
       if (documentImageResources[source]) image.setAttribute("src", documentImageResources[source]);
@@ -13848,6 +13870,7 @@
         node.removeAttribute(name);
       });
       if (node.classList) {
+        if (node.classList.contains("math-render")) node.removeAttribute("tabindex");
         node.classList.remove("is-source-active");
         node.classList.remove("active");
       }

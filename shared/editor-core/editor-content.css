@@ -55,7 +55,8 @@
 .markdown-body ul,
 .markdown-body ol,
 .markdown-body dl,
-.markdown-body table {
+.markdown-body table,
+.markdown-body .md-table-scroll {
   margin: 0.78em 0;
 }
 
@@ -213,6 +214,21 @@
   line-height: 1.5;
 }
 
+.markdown-body .md-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.markdown-body .md-table-scroll > table {
+  margin: 0;
+  table-layout: auto;
+}
+
+.markdown-body .md-table-scroll th,
+.markdown-body .md-table-scroll td {
+  min-width: 5.5em;
+}
+
 .markdown-body thead,
 .markdown-body tbody tr:nth-child(even) {
   background: var(--md-th-bg);
@@ -236,6 +252,48 @@
   .markdown-body th,
   .markdown-body td {
     word-break: break-all;
+  }
+}
+
+.markdown-body .math-render {
+  max-width: 100%;
+  overflow-x: auto;
+  text-align: left;
+}
+
+/* Let KaTeX center short displays within the available width. Wide displays
+   start at the scroll origin and keep their intrinsic size. */
+.markdown-body .math-render > .katex-display {
+  display: inline-block;
+  min-width: 100%;
+  vertical-align: top;
+}
+
+.markdown-body code.inline-math-rendered {
+  display: inline-block;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+@media print {
+  .markdown-body .md-table-scroll,
+  .markdown-body .math-render,
+  .markdown-body code.inline-math-rendered {
+    overflow: visible;
+  }
+
+  .markdown-body .md-table-scroll th,
+  .markdown-body .md-table-scroll td {
+    min-width: 0;
+  }
+
+  .markdown-body code.inline-math-rendered {
+    display: inline;
+    vertical-align: baseline;
+    white-space: normal;
   }
 }
 

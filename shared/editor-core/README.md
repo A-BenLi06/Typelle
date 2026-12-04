@@ -21,6 +21,8 @@ For a browser or EdgeHTML host, include `code-language-catalog.js` followed by `
 
 Load `editor-content.css` for shared Markdown presentation. Its rules apply inside `.markdown-body`. Load the host stylesheet afterward to provide the editor layout, font preferences and theme palette.
 
+Use a `.md-table-scroll` wrapper around each rendered table and a `.math-render` wrapper around display math. These containers let wide content scroll locally inside the document.
+
 ## Adapter contract
 
 ```js

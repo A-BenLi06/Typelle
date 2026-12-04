@@ -264,11 +264,23 @@
     return linebox ? { node: leaf, offset: Array.prototype.indexOf.call(leaf.childNodes, linebox) } : pointAt(leaf, offset);
   }
 
+  function revealTableCell(cell) {
+    var scroller = cell.closest(".md-table-scroll");
+    if (!scroller || scroller.scrollWidth <= scroller.clientWidth) return;
+    var viewport = scroller.getBoundingClientRect(), bounds = cell.getBoundingClientRect();
+    var scale = (viewport.right - viewport.left) / scroller.offsetWidth;
+    if (!scale) return;
+    var left = viewport.left + scroller.clientLeft * scale, right = left + scroller.clientWidth * scale;
+    if (bounds.left < left) scroller.scrollLeft -= (left - bounds.left) / scale;
+    else if (bounds.right > right) scroller.scrollLeft += Math.min(bounds.left - left, bounds.right - right) / scale;
+  }
+
   function place(root, leaf, offset) {
     var point = editablePoint(root, leaf, offset), selection = root.ownerDocument.defaultView.getSelection();
     var range = root.ownerDocument.createRange();
     range.setStart(point.node, point.offset); range.collapse(true);
     root.focus(); selection.removeAllRanges(); selection.addRange(range);
+    if (/^(TD|TH)$/.test(leaf.tagName)) revealTableCell(leaf);
   }
 
   function splitLeaf(root, leaf, next) {
@@ -1336,7 +1348,8 @@
       if (!isFinite(block.sourceStart) || !isFinite(block.sourceEnd) || typeof block.sourceStart !== "number" || typeof block.sourceEnd !== "number" || block.sourceStart % 1 || block.sourceEnd % 1 || block.sourceStart < previousEnd || block.sourceEnd > markdown.length || block.sourceEnd <= block.sourceStart) return null;
       var rendered = serialize(elements[i]), expected = serialize(block.rendered);
       if (rendered !== expected) return null;
-      entries.push({ node: elements[i], start: block.sourceStart, end: block.sourceEnd, rendered: rendered, checks: checkboxes(elements[i]) });
+      entries.push({ node: elements[i], start: block.sourceStart, end: block.sourceEnd, rendered: rendered,
+        table: block.type === "table" || elements[i].tagName === "TABLE", checks: checkboxes(elements[i]) });
       entryIndices.set(elements[i], i);
       previousEnd = block.sourceEnd;
     }
@@ -1436,7 +1449,7 @@
           var read = needsRead(entry), value = read ? serialize(entry.node) : entry.rendered;
           if (read) entry.checks = checkboxes(entry.node);
           var rendered = value, isChanged = rendered !== entry.rendered;
-          if (isChanged && current[n].tagName === "TABLE") {
+          if (isChanged && entry.table) {
             var beforeLines = entry.rendered.split("\n"), afterLines = value.split("\n"), rawLines = source.slice(entry.start, entry.end).split("\n");
             // Body edits do not rewrite unchanged header/align source spelling.
             for (var headerLine = 0; headerLine < 2; headerLine++) if (beforeLines[headerLine] === afterLines[headerLine] && rawLines[headerLine] !== undefined) afterLines[headerLine] = rawLines[headerLine];
