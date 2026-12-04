@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Windows.Data.Json;
 using Windows.Security.Cryptography;
+using Windows.Security.Cryptography.Core;
 using Windows.Storage;
 using Windows.Storage.AccessCache;
 using Windows.Storage.Pickers;
@@ -15,7 +16,50 @@ namespace MarkdownStudio.Uwp
     {
         // Folder access is granted by the user, kept independently of a file
         // binding, and checked against the exact document on every request.
-        private const string ImageFolderAccessToken = "zenmd-document-image-folder";
+        private const string LegacyImageFolderAccessToken = "zenmd-document-image-folder";
+
+        private static string GetImageFolderAccessToken(string parentPath)
+        {
+            var path = CryptographicBuffer.ConvertStringToBinary(parentPath.ToUpperInvariant(), BinaryStringEncoding.Utf8);
+            var hash = HashAlgorithmProvider.OpenAlgorithm(HashAlgorithmNames.Sha256).HashData(path);
+            return LegacyImageFolderAccessToken + ":" + CryptographicBuffer.EncodeToHexString(hash);
+        }
+
+        private static bool IsDocumentImageFolder(StorageFolder folder, string parentPath)
+        {
+            return folder != null && !string.IsNullOrEmpty(parentPath) &&
+                string.Equals(folder.Path, parentPath, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void RememberDocumentImageFolder(StorageFolder folder, string parentPath, string fileName)
+        {
+            if (!IsDocumentImageFolder(folder, parentPath))
+                throw new InvalidOperationException("Choose the folder containing " + fileName + ".");
+            StorageApplicationPermissions.FutureAccessList.AddOrReplace(GetImageFolderAccessToken(parentPath), folder);
+        }
+
+        private static async Task<StorageFolder> TryGetGrantedImageFolderAsync(StorageItemAccessList access, string token, string parentPath)
+        {
+            if (!access.ContainsItem(token)) return null;
+            try
+            {
+                var folder = await access.GetFolderAsync(token, AccessCacheOptions.DisallowUserInput);
+                return IsDocumentImageFolder(folder, parentPath) ? folder : null;
+            }
+            catch (Exception)
+            {
+                // An unavailable provider or disconnected drive can return later.
+                return null;
+            }
+        }
+
+        private static async Task<StorageFolder> GetGrantedImageFolderAsync(string parentPath)
+        {
+            if (string.IsNullOrEmpty(parentPath)) return null;
+            var access = StorageApplicationPermissions.FutureAccessList;
+            var folder = await TryGetGrantedImageFolderAsync(access, GetImageFolderAccessToken(parentPath), parentPath);
+            return folder ?? await TryGetGrantedImageFolderAsync(access, LegacyImageFolderAccessToken, parentPath);
+        }
 
         private async Task<StorageFile> GetDocumentImageFileAsync(string token)
         {
@@ -32,16 +76,7 @@ namespace MarkdownStudio.Uwp
                 if (folder != null) return folder;
             }
             catch (UnauthorizedAccessException) { }
-            if (StorageApplicationPermissions.FutureAccessList.ContainsItem(ImageFolderAccessToken))
-            {
-                try
-                {
-                    var folder = await StorageApplicationPermissions.FutureAccessList.GetFolderAsync(ImageFolderAccessToken);
-                    if (string.Equals(folder.Path, Path.GetDirectoryName(file.Path), StringComparison.OrdinalIgnoreCase)) return folder;
-                }
-                catch (Exception) { StorageApplicationPermissions.FutureAccessList.Remove(ImageFolderAccessToken); }
-            }
-            return null;
+            return await GetGrantedImageFolderAsync(string.IsNullOrEmpty(file.Path) ? null : Path.GetDirectoryName(file.Path));
         }
 
         private async Task<JsonObject> AuthorizeDocumentImagesAsync(string token)
@@ -51,9 +86,8 @@ namespace MarkdownStudio.Uwp
             picker.FileTypeFilter.Add("*");
             var folder = await picker.PickSingleFolderAsync();
             if (folder == null) return new JsonObject { ["canceled"] = JsonValue.CreateBooleanValue(true) };
-            if (!string.Equals(folder.Path, Path.GetDirectoryName(file.Path), StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Choose the folder containing " + file.Name + ".");
-            StorageApplicationPermissions.FutureAccessList.AddOrReplace(ImageFolderAccessToken, folder);
+            var parentPath = string.IsNullOrEmpty(file.Path) ? null : Path.GetDirectoryName(file.Path);
+            RememberDocumentImageFolder(folder, parentPath, file.Name);
             return new JsonObject { ["authorized"] = JsonValue.CreateBooleanValue(true) };
         }
 
@@ -144,6 +178,7 @@ namespace MarkdownStudio.Uwp
             string token = null;
             try
             {
+                var independentGrants = await DebugVerifyImageFolderGrantsAsync(folder);
                 var document = await folder.CreateFileAsync("Image document.md", CreationCollisionOption.FailIfExists);
                 token = AddToRecentFiles(document);
                 var first = await StoreDocumentImageAsync(token, "picture.txt", expected);
@@ -158,12 +193,13 @@ namespace MarkdownStudio.Uwp
                 var ok = GetBoolean(first, "complete") && GetBoolean(second, "complete") && firstSource != secondSource &&
                     GetString(resources, firstSource) == expected && GetString(resources, secondSource) == expected &&
                     errors.ContainsKey("../outside.png") && (await FileIO.ReadTextAsync(document)) == savedMarkdown &&
-                    firstSource.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && GetBoolean(write, "complete");
+                    firstSource.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && GetBoolean(write, "complete") && independentGrants;
                 return new JsonObject
                 {
                     ["ok"] = JsonValue.CreateBooleanValue(ok),
                     ["complete"] = JsonValue.CreateBooleanValue(ok),
                     ["collisionSafe"] = JsonValue.CreateBooleanValue(firstSource != secondSource),
+                    ["folderGrantsIndependent"] = JsonValue.CreateBooleanValue(independentGrants),
                     ["imageRoundTrip"] = JsonValue.CreateBooleanValue(GetString(resources, firstSource) == expected),
                     ["extensionMatchesMime"] = JsonValue.CreateBooleanValue(firstSource.EndsWith(".png", StringComparison.OrdinalIgnoreCase)),
                     ["markdownWriteComplete"] = JsonValue.CreateBooleanValue(GetBoolean(write, "complete")),
@@ -174,6 +210,31 @@ namespace MarkdownStudio.Uwp
             {
                 if (token != null && StorageApplicationPermissions.MostRecentlyUsedList.ContainsItem(token)) StorageApplicationPermissions.MostRecentlyUsedList.Remove(token);
                 await folder.DeleteAsync(StorageDeleteOption.PermanentDelete);
+            }
+        }
+
+        private static async Task<bool> DebugVerifyImageFolderGrantsAsync(StorageFolder first)
+        {
+            var second = await first.CreateFolderAsync("Second folder", CreationCollisionOption.FailIfExists);
+            var firstToken = GetImageFolderAccessToken(first.Path);
+            var secondToken = GetImageFolderAccessToken(second.Path);
+            var access = StorageApplicationPermissions.FutureAccessList;
+            try
+            {
+                RememberDocumentImageFolder(first, first.Path, "First.md");
+                var firstBefore = await GetGrantedImageFolderAsync(first.Path);
+                RememberDocumentImageFolder(second, second.Path, "Second.md");
+                var secondGranted = await GetGrantedImageFolderAsync(second.Path);
+                var firstAfter = await GetGrantedImageFolderAsync(first.Path);
+                var mismatched = await TryGetGrantedImageFolderAsync(access, secondToken, first.Path);
+                return IsDocumentImageFolder(firstBefore, first.Path) &&
+                    IsDocumentImageFolder(secondGranted, second.Path) &&
+                    IsDocumentImageFolder(firstAfter, first.Path) && mismatched == null;
+            }
+            finally
+            {
+                if (access.ContainsItem(firstToken)) access.Remove(firstToken);
+                if (access.ContainsItem(secondToken)) access.Remove(secondToken);
             }
         }
 #endif
