@@ -5074,7 +5074,14 @@
     var operation = state.saveQueue.then(function () {
       if (snapshot.epoch !== state.documentEpoch) return false;
       var targetToken = state.nativeFileToken || snapshot.token;
-      return (saveAs || !targetToken || targetToken !== snapshot.token ? preparePortableMarkdown(snapshot.markdown, snapshot.token, snapshot.imageResources) : Promise.resolve(snapshot.markdown)).then(function (portable) {
+      var firstSave = !targetToken;
+      var needsImageCopy = firstSave || saveAs || (snapshot.token && targetToken !== snapshot.token);
+      // The first save establishes the base for manually entered relative links.
+      // Relocating a bound document must carry its images from the old base.
+      var prepared = needsImageCopy
+        ? preparePortableMarkdown(snapshot.markdown, snapshot.token, snapshot.imageResources, firstSave)
+        : Promise.resolve(snapshot.markdown);
+      return prepared.then(function (portable) {
         if (snapshot.epoch !== state.documentEpoch) return null;
         snapshot.markdown = portable;
         return callNativeBridge(saveAs || !targetToken ? "saveMarkdownAs" : "saveMarkdown", {
@@ -5112,8 +5119,17 @@
         }
         markDocumentPersisted(result.fileName || state.currentFileName, result.token || targetToken, snapshot);
         return callNativeBridge("bindMarkdownFile", { accepted: true, token: state.nativeFileToken }).then(function () {
-          if (snapshot.epoch === state.documentEpoch) saveState.textContent = state.dirty ? "Saved snapshot; newer changes remain" : snapshot.markdown !== snapshot.originalMarkdown ? "Portable copy saved; undo history starts in this copy" : "Saved to file";
-          return snapshot.epoch === state.documentEpoch;
+          if (snapshot.epoch !== state.documentEpoch) return false;
+          saveState.textContent = state.dirty ? "Saved snapshot; newer changes remain" : snapshot.markdown !== snapshot.originalMarkdown ? "Portable copy saved; undo history starts in this copy" : "Saved to file";
+          if (firstSave) {
+            var savedToken = state.nativeFileToken;
+            hydrateDocumentImages().catch(function (error) {
+              if (snapshot.epoch === state.documentEpoch && savedToken === state.nativeFileToken) {
+                saveState.textContent = error.message || "Local images unavailable";
+              }
+            });
+          }
+          return true;
         });
       });
     }).catch(function (error) {
@@ -12462,7 +12478,7 @@
     });
   }
 
-  function preparePortableMarkdown(markdown, token, knownResources) {
+  function preparePortableMarkdown(markdown, token, knownResources, keepUnresolved) {
     var parsed = parseMarkdown(markdown), container = document.createElement("div");
     container.innerHTML = parsed.html;
     var sources = Array.prototype.map.call(container.querySelectorAll("img"), documentImageSource).filter(isLocalDocumentImage);
@@ -12474,10 +12490,11 @@
         return resources;
       }) : resolveDocumentImageResources(sources);
     return resourcePromise.then(function (resources) {
-      sources.forEach(function (source) {
-        if (!resources[source]) throw new Error("Cannot create a portable copy: local image " + source + " is unavailable. Allow its document folder or embed it first.");
-      });
-      if (!sources.length) return markdown;
+      var missing = sources.filter(function (source) { return !resources[source]; });
+      if (!keepUnresolved && missing.length) {
+        throw new Error("Cannot create a portable copy: local image " + missing[0] + " is unavailable. Allow its document folder or embed it first.");
+      }
+      if (missing.length === sources.length) return markdown;
       // Only resource destinations change. Keep source spelling, fenced code,
       // inline code, reference labels, and unrelated whitespace intact.
       var newline = /\r\n/.test(markdown) ? "\r\n" : "\n";
@@ -12525,7 +12542,10 @@
       }).join(newline);
       var verified = document.createElement("div");
       verified.innerHTML = parseMarkdown(output).html;
-      var unresolved = Array.prototype.some.call(verified.querySelectorAll("img"), function (image) { return isLocalDocumentImage(documentImageSource(image)); });
+      var unresolved = Array.prototype.some.call(verified.querySelectorAll("img"), function (image) {
+        var source = documentImageSource(image);
+        return isLocalDocumentImage(source) && (!keepUnresolved || missing.indexOf(source) === -1);
+      });
       var originalCode = Array.prototype.map.call(container.querySelectorAll("pre,code"), function (node) { return node.textContent; });
       var exportedCode = Array.prototype.map.call(verified.querySelectorAll("pre,code"), function (node) { return node.textContent; });
       if (unresolved || JSON.stringify(originalCode) !== JSON.stringify(exportedCode))

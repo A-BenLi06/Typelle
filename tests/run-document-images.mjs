@@ -55,6 +55,25 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     await evaluate(`__MarkdownStudioTest.insertImageFile(new File([Uint8Array.from(atob(imageBytes.split(',')[1]),c=>c.charCodeAt(0))], 'paste.png', {type:'image/png'}))`);
   }
 
+  const firstDraft = '# First save\n\n![A picture](./photo.png "caption")\n\n![Another][local]\n\n[local]: assets/other.png\n';
+  await type(firstDraft);
+  await evaluate(`hostCalls=[]; document.getElementById('saveBtn').click()`);
+  await waitFor(`hostCalls.some(r=>r.action==='saveMarkdownAs')`, 'First Save reaches the native picker with relative images');
+  assert.equal(await evaluate(`hostCalls.find(r=>r.action==='saveMarkdownAs').payload.markdown`), firstDraft);
+  await evaluate(`replySave({canceled:true})`);
+  assert.equal(await content(), firstDraft, 'Cancel keeps the draft intact');
+  assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), true, 'Cancel leaves the first save pending');
+
+  await evaluate(`hostCalls=[]; document.getElementById('saveBtn').click()`);
+  await waitFor(`hostCalls.some(r=>r.action==='saveMarkdownAs')`);
+  await evaluate(`hostResources['first-draft']={'./photo.png':imageBytes,'assets/other.png':imageBytes};
+    replySave({complete:true,fileName:'First draft.md',token:'first-draft'})`);
+  await waitFor(`Array.from(document.querySelectorAll('#preview img')).filter(img=>img.getAttribute('src').startsWith('data:image/')).length===2`);
+  const firstSaveActions = await evaluate(`hostCalls.filter(r=>r.payload.token==='first-draft').map(r=>r.action)`);
+  assert.deepEqual(firstSaveActions, ['bindMarkdownFile', 'resolveDocumentImages'], 'The destination is bound before image resolution');
+  assert.equal(await content(), firstDraft, 'Resolving images in the selected folder preserves relative Markdown');
+  assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), false);
+
   // Open hydrates only presentation URLs; an unchanged source retains its spelling.
   const source = '# Existing image\n\n![A picture](photo.png "caption")\n';
   await open(source);
@@ -122,6 +141,9 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await evaluate('hostCalls=[]');
   assert.equal(await evaluate('__MarkdownStudioTest.exportWorkspaceBackup()'), false);
   assert.equal(await evaluate(`hostCalls.some(r=>r.action==='saveBackup')`), false, 'No incomplete backup is offered');
+  await evaluate(`document.getElementById('exportMdBtn').click()`);
+  await waitFor(`document.getElementById('saveState').textContent.includes('Cannot create a portable copy')`);
+  assert.equal(await evaluate(`hostCalls.some(r=>r.action==='saveMarkdownAs')`), false, 'Relocating a bound file still checks image portability');
   await evaluate(`needFolderAccess=false; hostResources['token-A']['missing.png']=imageBytes`);
   assert.ok((await evaluate(`__MarkdownStudioTest.preparePortableMarkdown(document.getElementById('markdownInput').value)`)).includes(png), 'Retry rereads an image that was unavailable earlier');
 
@@ -155,5 +177,5 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(await evaluate(`hostCalls.some(r=>r.action==='bindMarkdownFile' && r.payload.token==='fast-copy-token')`), false);
   assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), true);
   assert.ok(!logs.some(log => log.type === 'exception' || log.type === 'console' && log.level === 'error'), JSON.stringify(logs));
-  console.log('PASS document images: managed insertion, authorization/fallback, source-preserving hydration, recovery bytes, portable Save As/HTML/backup, unavailable assets, concurrent edits');
+  console.log('PASS document images: first save with relative links, managed insertion, authorization/fallback, source-preserving hydration, recovery bytes, portable Save As/HTML/backup, unavailable assets, concurrent edits');
 });
