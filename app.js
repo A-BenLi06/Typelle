@@ -7975,7 +7975,7 @@
     moveUp: true, moveDown: true, duplicate: true, deleteBlock: true, insertToc: true
   };
 
-  function dispatchCommand(id) {
+  function dispatchCommand(id, restoreFocus) {
     closeMenusExcept();
     closeMenuBarMenus();
     if (state.mode === "read" && READ_MODE_BLOCKED_COMMANDS[id]) {
@@ -7984,17 +7984,17 @@
     if (id === "undo" || id === "redo") {
       var historyCommand = commands.find(function (item) { return item.id === id; });
       if (historyCommand) historyCommand.run();
-      if (state.mode === "write") preview.focus();
+      if (restoreFocus !== false && state.mode === "write") preview.focus();
       return;
     }
     if (state.mode === "write" && runVisualCommand(id)) {
-      if (!modalFrames.length) preview.focus();
+      if (restoreFocus !== false && !modalFrames.length) preview.focus();
       return;
     }
     var command = commands.find(function (item) { return item.id === id; });
     if (command) {
       command.run();
-      if (modalFrames.length || nativePreferences) return;
+      if (restoreFocus === false || modalFrames.length || nativePreferences) return;
       if (state.mode === "write") {
         preview.focus();
       } else {
@@ -14560,7 +14560,7 @@
         input.setSelectionRange(saved.start, saved.end, saved.direction);
       }
     }
-    if (entry.command) dispatchCommand(entry.command);
+    if (entry.command) dispatchCommand(entry.command, restoreFocus !== "false");
     else if (entry.mode) setMode(entry.mode);
     else if (entry.theme) setTheme(entry.theme);
     else if (entry.uiStyle) setUiStyle(entry.uiStyle);

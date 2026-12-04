@@ -241,7 +241,8 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   stateSnap = await model();
   assert.equal(stateSnap.palette.bg, '#ffffff');
 
-  await command('theme:night');
+  assert.equal(await evaluate(`markdownInput.focus(); MarkdownStudioUwp.prepareMenu(); markdownInput.blur(); MarkdownStudioUwp.executeMenuItem('command:toggleTheme', 'false')`), 'true');
+  assert.equal(await evaluate('document.activeElement === document.body'), true, 'Mobile theme switching leaves the editor input unfocused');
   await sleep(30);
   stateSnap = await model();
   assert.equal(stateSnap.dark, true);

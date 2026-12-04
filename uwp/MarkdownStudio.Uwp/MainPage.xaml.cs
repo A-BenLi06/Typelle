@@ -1463,8 +1463,11 @@ namespace MarkdownStudio.Uwp
                 await CommitNativeTitleAsync();
                 if (activeNativeMenu != null) activeNativeMenu.Hide();
                 if (prepare) await InvokeEditorShellAsync("prepareMenu");
-                // Mobile navigation controls can run without opening the editor's input pane.
-                var restoreEditorFocus = !mobileDevice || (id != "command:settings" && !id.StartsWith("panel:", StringComparison.Ordinal));
+                // Mobile shell actions can run without opening the editor's input pane.
+                var changesAppearance = id == "command:toggleTheme" || id == "command:toggleUiStyle" ||
+                    id.StartsWith("theme:", StringComparison.Ordinal) || id.StartsWith("uiStyle:", StringComparison.Ordinal);
+                var staysInShell = changesAppearance || id == "command:settings" || id.StartsWith("panel:", StringComparison.Ordinal);
+                var restoreEditorFocus = !mobileDevice || !staysInShell;
                 if (restoreEditorFocus) EditorWebView.Focus(FocusState.Programmatic);
                 await InvokeEditorShellAsync("executeMenuItem", id, restoreEditorFocus ? "true" : "false");
                 ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
