@@ -405,6 +405,9 @@ namespace MarkdownStudio.Uwp
                 {
                     case "bridgeReadyCheck":
                         responsePayload = CreateReadyResponse();
+#if DEBUG
+                        responsePayload["debugFileSelfTest"] = JsonValue.CreateBooleanValue(true);
+#endif
                         break;
                     case "updateNativeShell":
                         ApplyNativeShellState(payload);

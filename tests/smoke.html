@@ -1869,7 +1869,7 @@ step("visual quote continuation");
             const request = JSON.parse(message);
             bridgeCalls.push(request);
             const payload = request.action === "bridgeReadyCheck"
-              ? { ready: true }
+              ? { ready: true, debugFileSelfTest: true }
               : request.action === "setWindowTitle"
               ? { updated: true, title: request.payload.title }
               : request.action === "setTitleBarTheme"
@@ -1909,6 +1909,8 @@ step("visual quote continuation");
           }
         };
         assert(await win.MarkdownStudioUwp.bridgeReadyCheck(), "UWP bridge readiness should round-trip through native notify/receive");
+        const debugOption = doc.getElementById("settingsDebug");
+        assert(!debugOption.disabled && !debugOption.parentElement.classList.contains("hidden"), "A Debug host exposes its self-test preference");
         const dirtyTitleStart = bridgeCalls.length;
         assert(win.__MarkdownStudioTest.isDirty(), "dirty document should stay dirty when syncing the window title");
         await new Promise((resolve) => setTimeout(resolve, 80));
@@ -2055,6 +2057,7 @@ step("visual quote continuation");
         doc.getElementById("saveBtn").click();
         await new Promise((resolve) => setTimeout(resolve, 160));
         assert(bridgeCalls.slice(clearIndex + 1).some((call) => call.action === "saveMarkdownAs" && call.payload.title === "Untitled"), "saving a new document should use Save As instead of overwriting the previous native file");
+        assert(!debugOption.checked, "The Debug script entry point does not require the shortcut preference");
         await win.__MarkdownStudioTest.debugRunFileSelfTest();
         await new Promise((resolve) => setTimeout(resolve, 80));
         assert(bridgeCalls.some((call) => call.action === "debugRunFileSelfTest"), "UWP debug self-test should call native host");

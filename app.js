@@ -340,6 +340,7 @@
   var nativeBridge = {
     nextId: 1,
     pending: {},
+    debugFileSelfTest: false,
   };
   var nativeShell = {
     enabled: false,
@@ -4101,6 +4102,10 @@
     return parts.join(" ").toLowerCase();
   }
 
+  function preferenceRowAvailable(row) {
+    return row !== settingsDebug.parentElement || !settingsDebug.disabled;
+  }
+
   function applyPrefsSearch() {
     if (!prefsSearch) return;
     var query = String(prefsSearch.value || "").trim().toLowerCase();
@@ -4134,6 +4139,7 @@
       };
       for (var i = 0; i < children.length; i += 1) {
         var node = children[i];
+        if (!preferenceRowAvailable(node)) continue;
         var matched = prefsNodeSearchText(node).indexOf(query) !== -1;
         if (node.classList && node.classList.contains("settings-hint")) {
           flushHint();
@@ -4236,7 +4242,7 @@
     var categories = Array.prototype.map.call(categoryList.querySelectorAll("[data-prefs]"), function (nav) {
       var id = nav.getAttribute("data-prefs");
       var page = settingsModal.querySelector('[data-prefs-page="' + id + '"]');
-      var rows = Array.prototype.map.call(page.children, function (node) {
+      var rows = Array.prototype.filter.call(page.children, preferenceRowAvailable).map(function (node) {
         var label = node.firstElementChild && node.firstElementChild.tagName === "SPAN"
           ? node.firstElementChild.textContent.trim() : "";
         if (node.classList.contains("settings-check")) label = node.textContent.trim();
@@ -5138,7 +5144,11 @@
   function bridgeReadyCheck() {
     if (!hasNativeBridge()) return Promise.resolve(false);
     return callNativeBridge("bridgeReadyCheck").then(function (result) {
-      return Boolean(result && result.ready);
+      var ready = Boolean(result && result.ready);
+      nativeBridge.debugFileSelfTest = ready && result.debugFileSelfTest === true;
+      settingsDebug.disabled = !nativeBridge.debugFileSelfTest;
+      settingsDebug.parentElement.classList.toggle("hidden", settingsDebug.disabled);
+      return ready;
     }).catch(function () {
       return false;
     });
@@ -5452,7 +5462,7 @@
   }
 
   function debugRunFileSelfTest() {
-    if (!hasNativeBridge()) return Promise.resolve(null);
+    if (!nativeBridge.debugFileSelfTest || !hasNativeBridge()) return Promise.resolve(null);
     var epoch = state.documentEpoch;
     var signature = documentSignature();
     return callNativeBridge("debugRunFileSelfTest", {
@@ -5481,11 +5491,11 @@
     if (!event.ctrlKey || !event.altKey || !event.shiftKey || String(event.key || "").toLowerCase() !== "t") {
       return;
     }
+    if (!nativeBridge.debugFileSelfTest || !hasNativeBridge()) return;
     if (!(state.settings && state.settings.debugMode)) {
       setSaveStatus("debugDisabledHint");
       return;
     }
-    if (!hasNativeBridge()) return;
     event.preventDefault();
     debugRunFileSelfTest();
   }

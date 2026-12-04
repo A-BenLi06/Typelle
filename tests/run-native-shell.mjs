@@ -98,11 +98,14 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     }};
     if (!localStorage.getItem('typora-markdown-studio:v1')) localStorage.setItem('typora-markdown-studio:v1', JSON.stringify({
       markdown:'alpha beta gamma', title:'Native menu fixture', mode:'source', settingsVersion:2,
-      settings:{uiLang:'en', shortcuts:{bold:'Ctrl+Alt+B'}}
+      settings:{uiLang:'en', debugMode:true, shortcuts:{bold:'Ctrl+Alt+B'}}
     }));
   ` });
   await send('Page.navigate', { url: baseUrl + '/index.html' });
   for (let n = 0; n < 100 && !await evaluate('!!window.__MarkdownStudioTest'); n++) await sleep(50);
+  assert.equal(await evaluate('MarkdownStudioUwp.bridgeReadyCheck()'), true);
+  assert.equal(await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key:'T', ctrlKey:true, altKey:true, shiftKey:true, cancelable:true }))`), true, 'A Release host leaves the debug shortcut unhandled');
+  assert.equal(await evaluate(`hostCalls.some(call => call.action === 'debugRunFileSelfTest')`), false, 'A persisted debug setting cannot invoke an unsupported self-test');
   const model = () => evaluate('JSON.parse(MarkdownStudioUwp.getShellState())');
   const command = id => evaluate(`MarkdownStudioUwp.executeMenuItem(${JSON.stringify(id)})`);
   const text = () => evaluate('markdownInput.value');
@@ -166,6 +169,8 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal((await model()).enabled, false);
   assert.equal(await command('command:newDocument'), 'false', 'Native menus cannot bypass a managed modal');
   assert.equal(await evaluate('MarkdownStudioUwp.renameDocument("blocked")'), 'false');
+  await evaluate(`prefsSearch.value = 'debug mode'; prefsSearch.dispatchEvent(new Event('input', { bubbles:true }));`);
+  assert.equal(await evaluate('prefsSearchEmpty.classList.contains("hidden")'), false, 'Release web Preferences do not find unavailable diagnostics');
   await evaluate('settingsUiLang.value = "zh-CN"; settingsUiLang.dispatchEvent(new Event("change", {bubbles:true}))');
   assert.equal((await model()).menus[0].label, '文件');
   assert.equal((await model()).titleLabel, '文档标题');
@@ -621,6 +626,8 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   assert.equal(initial.version, 1);
   assert.equal(initial.title, 'Preferences');
   assert.equal(initial.language, 'en');
+  assert.equal(control(initial, 'settingsDebug'), undefined, 'Release Preferences omit unavailable diagnostics');
+  assert.equal(await submit('settingsDebug', 'true'), 'false', 'Release Preferences reject unsupported diagnostics settings');
   assert.ok(initial.categories.some(category => category.id === initial.activeCategory));
   assert.ok(initial.categoryLabel && initial.closeLabel && initial.searchLabel && initial.searchPlaceholder && initial.noResults);
   assert.equal(await evaluate('settingsModal.classList.contains("hidden")'), true, 'Native Preferences leaves the HTML dialog hidden');
@@ -634,7 +641,7 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
     const page = document.querySelector('.prefs-page[data-prefs-page="' + id + '"]');
     return {
       id, label: nav.textContent.trim(),
-      controls: Array.from(page.querySelectorAll('button[id], input[id], select[id]'), el => el.id),
+      controls: Array.from(page.querySelectorAll('button[id], input[id], select[id]'), el => el.id).filter(id => id !== 'settingsDebug'),
     };
   })`);
   assert.deepEqual(initial.categories.map(category => ({
