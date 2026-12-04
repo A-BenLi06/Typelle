@@ -4,6 +4,14 @@ import { fileURLToPath } from 'node:url';
 import { withBrowser, sleep } from './lib/browser-session.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+async function waitForBrowser(evaluate, expression, message) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (await evaluate(expression)) return;
+    await sleep(30);
+  }
+  assert.fail(message);
+}
+
 // Browser plugin not available. Exercise the product's host contract through
 // the existing CDP harness; XAML input/appearance need a separate device check.
 await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
@@ -99,6 +107,11 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   const command = id => evaluate(`MarkdownStudioUwp.executeMenuItem(${JSON.stringify(id)})`);
   const text = () => evaluate('markdownInput.value');
   const entry = (state, id) => state.menus.flatMap(menu => menu.items).find(item => item.id === id);
+  const resize = async width => {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+    await waitForBrowser(evaluate, 'document.querySelector(".app-shell").style.width === ' + JSON.stringify(width + 'px'),
+      'The shell did not resize to ' + width + 'px');
+  };
   const sidebars = () => evaluate(`['data-outline', 'data-inspector'].map(name => document.querySelector('.app-shell').getAttribute(name))`);
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".menubar")).display'), 'flex');
   const initial = await model();
@@ -278,8 +291,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await evaluate('document.getElementById("settingsCloseBtn").click()');
   assert.equal((await model()).status.actions.every(a => a.enabled === true), true);
 
-  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  await sleep(175);
+  await resize(1280);
   assert.deepEqual(await sidebars(), ['off', 'off']);
   assert.equal(await evaluate(`MarkdownStudioUwp.prepareMenu(); document.activeElement.blur(); MarkdownStudioUwp.executeMenuItem('panel:outline', 'false')`), 'true');
   assert.deepEqual(await sidebars(), ['on', 'off']);
@@ -293,6 +305,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(await evaluate('document.activeElement.id'), 'searchInput');
   assert.deepEqual(await sidebars(), ['on', 'on']);
   assert.equal(entry(await model(), 'panel:inspector').checked, true);
+  assert.equal((await model()).webModalBackTarget, '', 'Wide docked panels leave Back to the OS');
   await command('command:focus');
   assert.deepEqual(await sidebars(), ['off', 'off']);
   await command('command:focus');
@@ -304,6 +317,42 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(await command('command:recentFiles'), 'true');
   assert.deepEqual(await sidebars(), ['off', 'on']);
   await command('panel:inspector');
+
+  await command('panel:outline');
+  await command('panel:inspector');
+  await resize(980);
+  assert.deepEqual(await sidebars(), ['off', 'on']);
+  assert.equal((await model()).webModalBackTarget, '', 'A single docked panel leaves Back to the OS');
+
+  await resize(400);
+  const inspectorBackTarget = (await model()).webModalBackTarget;
+  assert.ok(inspectorBackTarget, 'A narrow Inspector drawer advertises a Back target');
+  await waitForBrowser(evaluate,
+    'hostCalls.some(call => call.action === "updateNativeShell" && call.payload.webModalBackTarget === ' + JSON.stringify(inspectorBackTarget) + ')',
+    'The responsive drawer did not publish its target for the native Back cache');
+
+  await command('panel:outline');
+  assert.deepEqual(await sidebars(), ['on', 'off']);
+  const outlineBackTarget = (await model()).webModalBackTarget;
+  assert.ok(outlineBackTarget, 'A narrow Outline drawer advertises a Back target');
+  assert.notEqual(outlineBackTarget, inspectorBackTarget);
+  assert.equal(await dismissWebModal(inspectorBackTarget), outlineBackTarget, 'A stale Inspector target cannot dismiss its replacement');
+  assert.deepEqual(await sidebars(), ['on', 'off']);
+
+  await command('command:about');
+  const drawerModalBackTarget = (await model()).webModalBackTarget;
+  assert.notEqual(drawerModalBackTarget, outlineBackTarget);
+  assert.equal(await dismissWebModal(outlineBackTarget), drawerModalBackTarget, 'A managed modal has Back priority over an open drawer');
+  assert.equal(await dismissWebModal(drawerModalBackTarget), outlineBackTarget);
+  assert.deepEqual(await sidebars(), ['on', 'off']);
+
+  const reopenedInspectorBackTarget = await dismissWebModal(outlineBackTarget);
+  assert.deepEqual(await sidebars(), ['off', 'on'], 'Back closes the active drawer and preserves the other panel setting');
+  assert.ok(reopenedInspectorBackTarget);
+  assert.notEqual(reopenedInspectorBackTarget, inspectorBackTarget);
+  assert.equal(await dismissWebModal(inspectorBackTarget), reopenedInspectorBackTarget, 'A previously visible Inspector target cannot close a reopened drawer');
+  assert.equal(await dismissWebModal(reopenedInspectorBackTarget), '');
+  assert.deepEqual(await sidebars(), ['off', 'off']);
   await send('Emulation.clearDeviceMetricsOverride');
 
   await evaluate('hostCalls.length = 0; saveState.textContent = "Observer status check";');
@@ -540,13 +589,7 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
     catch (error) { error.message += ` while evaluating ${expression}`; throw error; }
   }
 
-  async function waitFor(expression, message) {
-    for (let attempt = 0; attempt < 100; attempt++) {
-      if (await evaluate(expression)) return;
-      await sleep(30);
-    }
-    assert.fail(message);
-  }
+  const waitFor = (expression, message) => waitForBrowser(evaluate, expression, message);
 
   async function key(key, code, modifiers = 0) {
     for (const type of ['keyDown', 'keyUp']) {
@@ -565,6 +608,8 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   const focus = () => evaluate('[document.activeElement.id, markdownInput.selectionStart, markdownInput.selectionEnd, markdownInput.selectionDirection]');
   const close = () => evaluate('MarkdownStudioUwp.closePreferences()');
 
+  await send('Emulation.setDeviceMetricsOverride', { width: 400, height: 800, deviceScaleFactor: 1, mobile: false });
+  await waitFor('document.documentElement.getAttribute("data-narrow") === "true"', 'The Preferences fixture did not enter drawer layout');
   assert.equal(await evaluate('MarkdownStudioUwp.setShellEnabled("true", "true")'), 'true');
   await evaluate('markdownInput.focus(); markdownInput.setSelectionRange(0, 5, "backward")');
   const selection = await focus();
@@ -636,6 +681,8 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   prefs = await change('settingsShowOutline', 'true');
   assert.equal(control(prefs, 'settingsShowOutline').value, 'true');
   assert.equal(control(prefs, 'settingsShowInspector').value, 'false');
+  assert.equal(await evaluate('document.querySelector(".app-shell").getAttribute("data-outline")'), 'on');
+  assert.equal((await model()).webModalBackTarget, '', 'Native Preferences blocks Back to the editor drawer');
 
   await change('settingsUiObsidian');
   prefs = await change('settingsThemeDark');
@@ -677,7 +724,7 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   assert.ok(await evaluate('!!shortcutsModal.querySelector(".shortcut-rebind.capturing")'));
   assert.equal(await dismissShortcutsBack(), shortcutBackTarget, 'Back first cancels shortcut capture');
   assert.equal(await evaluate('!!shortcutsModal.querySelector(".shortcut-rebind.capturing")'), false);
-  assert.equal(await dismissShortcutsBack(), '');
+  assert.equal(await dismissShortcutsBack(), '', 'Dismissing the companion keeps the drawer target hidden during Preferences handoff');
   await waitFor('preferenceCompanions[preferenceCompanions.length - 1] === false', 'Native Preferences did not return after Back');
   assert.equal(await evaluate('shortcutsModal.classList.contains("hidden")'), true);
   assert.equal((await model()).enabled, false);
@@ -692,6 +739,8 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   assert.equal(await close(), 'true');
   assert.equal((await model()).enabled, true);
   assert.deepEqual(await focus(), selection, 'Closing native Preferences restores the backward source selection and editor focus');
+  assert.ok((await model()).webModalBackTarget, 'Closing Preferences restores the underlying drawer Back target');
+  await send('Emulation.clearDeviceMetricsOverride');
   assert.equal(await close(), 'false');
   assert.equal(await submit('settingsZoom', '100'), 'false');
 

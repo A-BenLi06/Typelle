@@ -212,7 +212,7 @@ namespace MarkdownStudio.Uwp
             if (!nativeShellReady || webModalBackTarget.Length == 0) return;
 
             // The OS reads Handled when the event returns. Use the last reported
-            // modal instance and let the WebView recheck it before dismissing.
+            // overlay instance and let the WebView recheck it before dismissing.
             e.Handled = true;
             if (webModalBackPending) return;
             var target = webModalBackTarget;
@@ -1240,13 +1240,22 @@ namespace MarkdownStudio.Uwp
                         buttonGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                         var entry = buttonEntries[i].GetObject();
                         var idx = i;
+                        var label = GetString(entry, "label");
                         var btn = new Button
                         {
-                            Content = GetString(entry, "label"),
+                            Content = new TextBlock
+                            {
+                                Text = label,
+                                TextAlignment = TextAlignment.Center,
+                                TextWrapping = TextWrapping.Wrap
+                            },
                             HorizontalAlignment = HorizontalAlignment.Stretch,
-                            HorizontalContentAlignment = HorizontalAlignment.Center,
+                            VerticalAlignment = VerticalAlignment.Stretch,
+                            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                            VerticalContentAlignment = VerticalAlignment.Center,
                             Margin = i < buttonEntries.Count - 1 ? new Thickness(0, 0, 8, 0) : new Thickness(0)
                         };
+                        AutomationProperties.SetName(btn, label);
                         if (GetBoolean(entry, "primary"))
                         {
                             btn.Background = new SolidColorBrush(activeAccentColor);

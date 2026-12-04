@@ -10,7 +10,7 @@
   var PRODUCT_BUILD_DATE = releaseInfo.builtAt || "Unstamped development build";
   var PRODUCT_PACKAGE_TARGET = "Windows.Universal 10.0.10240+";
   var modalFrames = [];
-  var modalFrameSequence = 0;
+  var webBackTargetSequence = 0;
   var AUTO_SAVE_DELAY = 450;
   var SOURCE_REFRESH_DELAY = 100;
   var SOURCE_REFRESH_MAX_DELAY = 400;
@@ -284,6 +284,7 @@
     commandIndex: 0,
     activeSidePanel: "outline",
     singleSidePanel: false,
+    sidePanelDrawer: null,
     matches: [],
     matchIndex: -1,
     lastParse: null,
@@ -3911,8 +3912,19 @@
 
   function applySidePanelVisibility() {
     var outlineVisible = sidePanelVisible("outline");
+    var inspectorVisible = sidePanelVisible("inspector");
     app.setAttribute("data-outline", outlineVisible ? "on" : "off");
-    app.setAttribute("data-inspector", sidePanelVisible("inspector") ? "on" : "off");
+    app.setAttribute("data-inspector", inspectorVisible ? "on" : "off");
+
+    var drawerPanel = null;
+    if (document.documentElement.getAttribute("data-narrow") === "true") {
+      if (outlineVisible) drawerPanel = "outline";
+      else if (inspectorVisible) drawerPanel = "inspector";
+    }
+    if (!drawerPanel) state.sidePanelDrawer = null;
+    else if (!state.sidePanelDrawer || state.sidePanelDrawer.panel !== drawerPanel) {
+      state.sidePanelDrawer = { panel: drawerPanel, backTarget: String(++webBackTargetSequence) };
+    }
     var outlineButton = document.getElementById("ribbonFilesBtn");
     outlineButton.classList.toggle("active", outlineVisible);
     outlineButton.setAttribute("aria-pressed", String(outlineVisible));
@@ -4525,7 +4537,7 @@
     if (!modalFrames.some(function (frame) { return frame.modal === modal; })) {
       var frame = captureManagedFocus();
       frame.modal = modal;
-      frame.backTarget = String(++modalFrameSequence);
+      frame.backTarget = String(++webBackTargetSequence);
       modalFrames.push(frame);
     }
     modal.classList.remove("hidden");
@@ -4571,8 +4583,10 @@
   }
 
   function webModalBackTarget() {
+    if (nativeShell.dialogDepth) return "";
     var frame = modalFrames[modalFrames.length - 1];
-    return frame && !nativeShell.dialogDepth ? frame.backTarget : "";
+    if (frame) return frame.backTarget;
+    return !nativePreferences && state.sidePanelDrawer ? state.sidePanelDrawer.backTarget : "";
   }
 
   function dismissWebModal(target) {
@@ -4580,7 +4594,8 @@
     var current = webModalBackTarget();
     if (!target || target !== current) return current;
     if (shortcutCaptureId !== null) cancelShortcutCapture();
-    else dismissManagedModal(modalFrames[modalFrames.length - 1].modal);
+    else if (modalFrames.length) dismissManagedModal(modalFrames[modalFrames.length - 1].modal);
+    else setSidePanelOpen(state.sidePanelDrawer.panel, false);
     return webModalBackTarget();
   }
 
