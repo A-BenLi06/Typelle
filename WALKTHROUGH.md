@@ -965,3 +965,8 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - local: 2026-12-05 01:49:18 +0800
 - done: Moved image folder authorization, resolution, persistence, and the native image roundtrip test into MainPage.DocumentImages.cs. The page retains ScriptNotify routing and navigation. Method bodies match the original host implementation. Registered the partial in the project and included it in the release fingerprint with a regression assertion. VS2015 SDK 10586 Debug x64 packaging, the release fingerprint check, the document image suite including first save, and lint passed.
 
+### WT-134 · 2026-12-04T17:53:31Z · Keep native startup and editor controls accessible on narrow screens
+- agent: ZCode
+- local: 2026-12-05 01:53:31 +0800
+- done: Limited the narrow inspector to the editor workspace so it cannot cover the status bar or Preferences entry point. Wrapped native startup and recovery messages within narrow device widths, refreshed the parser archive fingerprint and documented the mobile runtime limits. Reproduced the overlap on the baseline at 640 by 360. The responsive regression passed at 640 by 360 and 320 by 260, along with ESLint and the VS2015 SDK 10586 Debug x64 build. Desktop CDP checks establish the layout behavior on that renderer; mobile hardware checks remain separate.
+

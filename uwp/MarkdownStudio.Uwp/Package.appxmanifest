@@ -7,7 +7,7 @@
   <Identity
     Name="MarkdownStudio.Uwp"
     Publisher="CN=MarkdownStudio"
-    Version="0.2.20.0" />
+    Version="0.2.21.0" />
   <phone:PhoneIdentity
     PhoneProductId="eecb003d-59ee-48d8-a434-88f2290f3fb1"
     PhonePublisherId="00000000-0000-0000-0000-000000000000" />

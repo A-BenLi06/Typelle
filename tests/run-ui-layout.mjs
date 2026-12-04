@@ -68,6 +68,23 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await evaluate(`document.querySelector('[data-side-panel="inspector"]').click()`);
   assert.deepEqual(await visibleSidebars(), [false, false], 'The View menu can hide the inspector independently');
 
+  for (const [width, height] of [[640, 360], [320, 260]]) {
+    await viewport(width, height);
+    await evaluate('ribbonSearchBtn.click()');
+    assert.deepEqual(await visibleSidebars(), [false, true], 'Search opens the inspector in a short window');
+    const layout = await evaluate(`(() => {
+      const inspector = document.querySelector('.right-panel').getBoundingClientRect();
+      const workspace = document.querySelector('.workspace').getBoundingClientRect();
+      const settings = document.getElementById('ribbonSettingsBtn');
+      const rect = settings.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return { inspectorBottom: inspector.bottom, workspaceBottom: workspace.bottom, settingsReachable: settings.contains(hit) };
+    })()`);
+    assert.ok(layout.inspectorBottom <= layout.workspaceBottom + 1, 'Inspector fits the short workspace at ' + width + '×' + height + ' ' + JSON.stringify(layout));
+    assert.equal(layout.settingsReachable, true, 'Inspector leaves the Settings shortcut reachable');
+    await evaluate(`document.querySelector('[data-side-panel="inspector"]').click()`);
+  }
+
   for (const [width, height] of [[1280,800],[800,640],[640,480],[400,600]]) {
     await viewport(width,height);
     await fits('.menubar'); await fits('.statusbar'); await fits('#docTitle'); await fits('.menubar-actions');

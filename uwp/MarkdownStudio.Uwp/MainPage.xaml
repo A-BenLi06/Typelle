@@ -84,10 +84,11 @@
         <local:PreferencesPane x:Name="NativePreferences" Visibility="Collapsed"
                                CloseRequested="OnNativePreferencesClose" PreferenceChanged="OnNativePreferenceChanged" />
         <Border x:Name="StatusOverlay"
-                Background="#FFFFFFFF">
+                Background="#FFFFFFFF"
+                Padding="16,0">
             <StackPanel HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        Width="460">
+                        MaxWidth="460">
                 <ProgressRing x:Name="StatusSpinner"
                               IsActive="True"
                               Width="24"
@@ -99,13 +100,14 @@
                            FontSize="16"
                            FontWeight="SemiBold"
                            Foreground="#232827"
+                           TextWrapping="Wrap"
                            TextAlignment="Center" />
                 <TextBlock x:Name="StatusText"
                            Margin="0,8,0,0"
                            Text="Opening your writing workspace…"
                            FontSize="13"
                            Foreground="#68736F"
-                           TextWrapping="WrapWholeWords"
+                           TextWrapping="Wrap"
                            TextAlignment="Center" />
             </StackPanel>
         </Border>
