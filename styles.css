@@ -199,9 +199,13 @@ body {
   touch-action: pan-x pan-y;
 }
 
+/* EdgeHTML before 15 ignores CSS custom properties. Keep system colors as base values. */
 body {
+  background: Window;
   background: var(--bg);
+  color: WindowText;
   color: var(--ink);
+  font-family: "Segoe UI", sans-serif;
   font-family: var(--sans);
   overflow: hidden;
 }
@@ -355,8 +359,10 @@ select {
   margin-top: 3px;
   min-width: 250px;
   padding: 4px;
+  border: 1px solid ButtonShadow;
   border: 1px solid var(--line);
   border-radius: 6px;
+  background: Window;
   background: var(--panel);
   box-shadow: var(--shadow);
   z-index: 60;
@@ -667,14 +673,17 @@ select {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  background: ButtonFace;
   background: var(--panel-alt);
 }
 
 .left-panel {
+  border-right: 1px solid ButtonShadow;
   border-right: 1px solid var(--line-soft);
 }
 
 .right-panel {
+  border-left: 1px solid ButtonShadow;
   border-left: 1px solid var(--line-soft);
   overflow: auto;
 }
@@ -864,9 +873,12 @@ select {
   grid-column: span 2;
   height: 30px;
   min-width: 0;
+  border: 1px solid ButtonShadow;
   border: 1px solid var(--line);
   border-radius: 5px;
+  background: Window;
   background: var(--panel);
+  color: WindowText;
   color: var(--ink);
   padding: 0 9px;
   font-size: 12.5px;
@@ -1093,10 +1105,13 @@ select {
   height: 100%;
   resize: none;
   border: 0;
+  background: Window;
   background: var(--bg);
+  color: WindowText;
   color: var(--ink);
   padding: 32px 5vw;
   padding: 32px max(30px, 5vw);
+  font-family: monospace;
   font-family: var(--mono);
   font-size: 14px;
   font-size: var(--source-font-size, 14px);
@@ -1528,8 +1543,10 @@ mark.search-hit {
 .visual-math-popover,
 .visual-diagram-popover,
 .modal-panel {
+  border: 1px solid ButtonShadow;
   border: 1px solid var(--line);
   border-radius: 7px;
+  background: Window;
   background: var(--panel);
   box-shadow: var(--shadow);
 }
@@ -1851,9 +1868,12 @@ mark.search-hit {
 .visual-diagram-popover input,
 .visual-diagram-popover textarea {
   min-width: 0;
+  border: 1px solid ButtonShadow;
   border: 1px solid var(--line);
   border-radius: 5px;
+  background: Window;
   background: var(--panel);
+  color: WindowText;
   color: var(--ink);
   padding: 0 8px;
   font-size: 12.5px;
@@ -2416,9 +2436,12 @@ code.inline-math.inline-math-rendered .katex {
 .dialog-input-wrap > input {
   width: 100%;
   height: 32px;
+  border: 1px solid ButtonShadow;
   border: 1px solid var(--line);
   border-radius: 5px;
+  background: Window;
   background: var(--panel);
+  color: WindowText;
   color: var(--ink);
   padding: 0 10px;
 }
@@ -3996,3 +4019,29 @@ code.inline-math.inline-math-rendered .katex {
 .math-popover-actions { gap: 0; }
 .diagram-popover-actions { gap: 0; }
 .search-options { gap: 0; }
+
+@supports not (--ink: black) {
+  .side-panel {
+    color: ButtonText;
+  }
+
+  .menu-item:hover,
+  .menu-item:focus {
+    background: Window;
+    color: WindowText;
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  .menu-item:hover .menu-item-key,
+  .menu-item:focus .menu-item-key {
+    color: inherit;
+  }
+
+  .slash-item.active,
+  .command-item.active,
+  .prefs-nav-item.active {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}

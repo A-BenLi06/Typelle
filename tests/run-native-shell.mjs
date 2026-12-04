@@ -161,6 +161,28 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.match((await model()).status.saveState, /草稿/);
   await evaluate('document.getElementById("settingsCloseBtn").click()');
   assert.equal((await model()).enabled, true);
+  const dismissWebModal = target => evaluate(`MarkdownStudioUwp.dismissWebModal(${JSON.stringify(target)})`);
+  assert.equal((await model()).webModalBackTarget, '', 'The plain editor leaves Back to the OS');
+  assert.equal(await dismissWebModal(''), '');
+  await command('command:about');
+  const aboutBackTarget = (await model()).webModalBackTarget;
+  assert.ok(aboutBackTarget);
+  await evaluate('aboutLicensesBtn.focus(); aboutLicensesBtn.click()');
+  const licensesBackTarget = (await model()).webModalBackTarget;
+  assert.ok(licensesBackTarget);
+  assert.notEqual(licensesBackTarget, aboutBackTarget);
+  assert.equal(await dismissWebModal(aboutBackTarget), licensesBackTarget, 'A stale Back request cannot close a nested web modal');
+  assert.equal(await dismissWebModal(licensesBackTarget), aboutBackTarget);
+  assert.equal(await evaluate('document.activeElement.id'), 'aboutLicensesBtn', 'Back restores focus inside the parent web modal');
+  assert.equal(await dismissWebModal(aboutBackTarget), '');
+  await command('command:about');
+  const reopenedAboutTarget = (await model()).webModalBackTarget;
+  assert.notEqual(reopenedAboutTarget, aboutBackTarget);
+  assert.equal(await dismissWebModal(aboutBackTarget), reopenedAboutTarget, 'A prior modal instance cannot close the reopened modal');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', windowsVirtualKeyCode: 27 });
+  assert.equal((await model()).webModalBackTarget, '', 'Escape still closes the web modal');
+
   const title = 'Menu "quoted" 标题';
   await evaluate(`MarkdownStudioUwp.renameDocument(${JSON.stringify(title)})`);
   assert.equal((await model()).title, title);
@@ -259,8 +281,9 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await sleep(175);
   assert.deepEqual(await sidebars(), ['off', 'off']);
-  assert.equal(await command('panel:outline'), 'true');
+  assert.equal(await evaluate(`MarkdownStudioUwp.prepareMenu(); document.activeElement.blur(); MarkdownStudioUwp.executeMenuItem('panel:outline', 'false')`), 'true');
   assert.deepEqual(await sidebars(), ['on', 'off']);
+  assert.equal(await evaluate('document.activeElement === document.body'), true, 'Mobile panel command leaves editor input unfocused');
   stateSnap = await model();
   assert.equal(stateSnap.status.actions.find(a => a.id === 'panel:outline').checked, true);
   assert.equal(entry(stateSnap, 'panel:outline').checked, true);
@@ -294,6 +317,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await sleep(30);
   assert.equal(await evaluate('hostDialogs.length'), 1);
   assert.equal(await evaluate('hostDialogs[0].buttons.length'), 3);
+  assert.equal((await model()).webModalBackTarget, '', 'Native ContentDialog is not a WebView Back target');
   assert.equal((await model()).enabled, false);
   assert.equal(await command('command:bold'), 'false');
   assert.equal(await evaluate('MarkdownStudioUwp.renameDocument("blocked-during-dialog")'), 'false');
@@ -335,7 +359,9 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await sleep(30);
   assert.equal(await evaluate('!document.getElementById("dialogModal").classList.contains("hidden")'), true);
   assert.ok((await evaluate('document.getElementById("dialogTitle").textContent')).length > 0);
-  await evaluate('document.querySelector("#dialogActions button:last-child").click()');
+  const dialogBackTarget = (await model()).webModalBackTarget;
+  assert.ok(dialogBackTarget, 'The web fallback dialog reports a Back target');
+  assert.equal(await dismissWebModal(dialogBackTarget), '');
   assert.equal(await evaluate('document.getElementById("dialogModal").classList.contains("hidden")'), true);
 
   // 4. Native MenuFlyout context menus (Source clipboard/formatting, Write submenus/code, Read mode, zh-CN, epoch/clear)
@@ -644,8 +670,15 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   await waitFor('preferenceCompanions[preferenceCompanions.length - 1] === true', 'Native Preferences did not yield to the keyboard shortcut editor');
   assert.equal(await evaluate('shortcutsModal.classList.contains("hidden")'), false);
   assert.equal(await evaluate('shortcutsModal.contains(document.activeElement)'), true);
-  await key('Escape', 27);
-  await waitFor('preferenceCompanions[preferenceCompanions.length - 1] === false', 'Native Preferences did not return after closing the shortcut editor');
+  const shortcutBackTarget = (await model()).webModalBackTarget;
+  assert.ok(shortcutBackTarget);
+  const dismissShortcutsBack = () => evaluate(`MarkdownStudioUwp.dismissWebModal(${JSON.stringify(shortcutBackTarget)})`);
+  await evaluate('shortcutsModal.querySelector(".shortcut-rebind").click()');
+  assert.ok(await evaluate('!!shortcutsModal.querySelector(".shortcut-rebind.capturing")'));
+  assert.equal(await dismissShortcutsBack(), shortcutBackTarget, 'Back first cancels shortcut capture');
+  assert.equal(await evaluate('!!shortcutsModal.querySelector(".shortcut-rebind.capturing")'), false);
+  assert.equal(await dismissShortcutsBack(), '');
+  await waitFor('preferenceCompanions[preferenceCompanions.length - 1] === false', 'Native Preferences did not return after Back');
   assert.equal(await evaluate('shortcutsModal.classList.contains("hidden")'), true);
   assert.equal((await model()).enabled, false);
 
@@ -676,7 +709,9 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   await evaluate('document.querySelector(\'#commandList [data-id="settings"]\').click()');
   await waitFor('hostPreferences.length === 3', 'The command palette did not request native Preferences');
   assert.equal(await evaluate('settingsModal.classList.contains("hidden")'), true);
-  assert.equal(await close(), 'true');
+  assert.equal(await evaluate(`document.activeElement.blur(); MarkdownStudioUwp.closePreferences('false')`), 'true');
+  assert.equal(await evaluate('document.activeElement === document.body'), true, 'Mobile close leaves focus with the native shell until the user taps the editor');
+  assert.equal((await model()).enabled, true);
 
   assert.equal(await command('command:saveDocument'), 'true');
   await waitFor('!__MarkdownStudioTest.isDirty()', 'The simulated save did not clear the fixture before reload');

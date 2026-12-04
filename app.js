@@ -10,6 +10,7 @@
   var PRODUCT_BUILD_DATE = releaseInfo.builtAt || "Unstamped development build";
   var PRODUCT_PACKAGE_TARGET = "Windows.Universal 10.0.10240+";
   var modalFrames = [];
+  var modalFrameSequence = 0;
   var AUTO_SAVE_DELAY = 450;
   var SOURCE_REFRESH_DELAY = 100;
   var SOURCE_REFRESH_MAX_DELAY = 400;
@@ -497,6 +498,7 @@
     getPreferencesState: function () { return nativePreferences ? JSON.stringify(buildNativePreferences()) : "false"; },
     changePreference: changeNativePreference,
     closePreferences: closeNativePreferences,
+    dismissWebModal: dismissWebModal,
     focusPreferencesCompanion: function () {
       if (!nativePreferences || !modalFrames.length) return "false";
       var modal = modalFrames[modalFrames.length - 1].modal;
@@ -3699,12 +3701,16 @@
     renderShortcutsList();
   }
 
+  function cancelShortcutCapture() {
+    shortcutCaptureId = null;
+    renderShortcutsList();
+  }
+
   function handleShortcutCaptureKeydown(event) {
     if (shortcutCaptureId === null) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      shortcutCaptureId = null;
-      renderShortcutsList();
+      cancelShortcutCapture();
       return;
     }
     var accel = accelFromEvent(event);
@@ -4288,12 +4294,12 @@
     return JSON.stringify(buildNativePreferences());
   }
 
-  function closeNativePreferences() {
+  function closeNativePreferences(restoreFocus) {
     if (!nativePreferences) return "false";
     var session = nativePreferences;
     nativePreferences = null;
     updateModalAccessibility();
-    if (!modalFrames.length) {
+    if (restoreFocus !== "false" && !modalFrames.length) {
       var sameDocument = session.epoch === state.documentEpoch && session.mode === state.mode;
       restoreManagedFocus(sameDocument ? session.focus : {}, null);
       if (sameDocument && session.visual) window.EditorCore.selection.restore(preview, session.visual, true);
@@ -4519,6 +4525,7 @@
     if (!modalFrames.some(function (frame) { return frame.modal === modal; })) {
       var frame = captureManagedFocus();
       frame.modal = modal;
+      frame.backTarget = String(++modalFrameSequence);
       modalFrames.push(frame);
     }
     modal.classList.remove("hidden");
@@ -4557,6 +4564,26 @@
     }
   }
 
+  function dismissManagedModal(modal) {
+    if (modal === dialogModal) finishDialog(dialogCancelValue);
+    else if (modal === shortcutsModal) closeShortcuts();
+    else hideManagedModal(modal);
+  }
+
+  function webModalBackTarget() {
+    var frame = modalFrames[modalFrames.length - 1];
+    return frame && !nativeShell.dialogDepth ? frame.backTarget : "";
+  }
+
+  function dismissWebModal(target) {
+    if (!nativeShell.enabled) return "";
+    var current = webModalBackTarget();
+    if (!target || target !== current) return current;
+    if (shortcutCaptureId !== null) cancelShortcutCapture();
+    else dismissManagedModal(modalFrames[modalFrames.length - 1].modal);
+    return webModalBackTarget();
+  }
+
   function handleModalKeydown(event) {
     if (!modalFrames.length || event.defaultPrevented) return;
     var modal = modalFrames[modalFrames.length - 1].modal;
@@ -4564,9 +4591,7 @@
       if (shortcutCaptureId !== null) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (modal === dialogModal) finishDialog(dialogCancelValue);
-      else if (modal === shortcutsModal) closeShortcuts();
-      else hideManagedModal(modal);
+      dismissManagedModal(modal);
     } else if (event.key === "Tab") {
       var controls = modalFocusables(modal);
       var index = controls.indexOf(document.activeElement);
@@ -14338,6 +14363,7 @@
     var modeSwitchEl = document.querySelector(".statusbar .mode-switch");
     return {
       version: 1, enabled: shellEnabled, language: getUiLanguage(),
+      webModalBackTarget: webModalBackTarget(),
       dark: effectiveTheme() === "night", title: docTitle.value,
       dirty: Boolean(state.dirty),
       dirtyLabel: uiDialogText("unsavedChangesTitle"),
@@ -14431,7 +14457,7 @@
     };
   }
 
-  function executeNativeMenuItem(id) {
+  function executeNativeMenuItem(id, restoreFocus) {
     if (!nativeShell.enabled || nativeEditorBlocked()) return "false";
     var entry = null;
     MENUBAR_DEFINITIONS.some(function (definition) {
@@ -14444,7 +14470,7 @@
     if (!entry || !describeMenuEntry(entry).enabled) return "false";
     var saved = nativeShell.menuSelection || nativeShell.selection;
     nativeShell.menuSelection = null;
-    if (saved && saved.epoch === state.documentEpoch && saved.mode === state.mode) {
+    if (restoreFocus !== "false" && saved && saved.epoch === state.documentEpoch && saved.mode === state.mode) {
       if (state.mode === "write" && saved.visual) {
         preview.focus();
         window.EditorCore.selection.restore(preview, saved.visual, true);

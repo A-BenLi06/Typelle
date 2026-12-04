@@ -58,6 +58,8 @@ namespace MarkdownStudio.Uwp
         private bool updating;
         private bool selectingCategory;
         private Control lastControl;
+        private ComboBox openDropDown;
+        private Control initialFocus;
 
         public event EventHandler CloseRequested;
         public event EventHandler<PreferenceChangeEventArgs> PreferenceChanged;
@@ -65,6 +67,7 @@ namespace MarkdownStudio.Uwp
         public PreferencesPane()
         {
             InitializeComponent();
+            TrackDropDown(CompactCategories);
         }
 
         public void Open(JsonObject model)
@@ -74,6 +77,7 @@ namespace MarkdownStudio.Uwp
             try
             {
                 lastControl = null;
+                openDropDown = null;
                 if (activeCategory == null) activeCategory = Read(model, "activeCategory");
                 SearchBox.Text = string.Empty;
                 CategoriesList.Items.Clear();
@@ -194,14 +198,15 @@ namespace MarkdownStudio.Uwp
             finally { updating = false; }
         }
 
-        public void FocusSearch()
+        public void FocusInitialControl(bool focusSearch)
         {
-            SearchBox.Focus(FocusState.Programmatic);
+            initialFocus = focusSearch ? (Control)SearchBox : CloseButton;
+            initialFocus.Focus(FocusState.Programmatic);
         }
 
         public void FocusLastControl()
         {
-            if (lastControl == null || !lastControl.Focus(FocusState.Programmatic)) FocusSearch();
+            if (lastControl == null || !lastControl.Focus(FocusState.Programmatic)) initialFocus?.Focus(FocusState.Programmatic);
         }
 
         private static void CheckVersion(JsonObject model)
@@ -340,6 +345,7 @@ namespace MarkdownStudio.Uwp
             var label = new TextBlock { TextWrapping = TextWrapping.Wrap };
             inkTexts.Add(label);
             var combo = new ComboBox { Margin = new Thickness(0, 4, 0, 0), MinWidth = 170, MaxWidth = 480 };
+            TrackDropDown(combo);
             AutomationProperties.SetAutomationId(combo, "NativePreferenceChoices-" + firstId);
             parent.Children.Add(label);
             parent.Children.Add(combo);
@@ -426,6 +432,7 @@ namespace MarkdownStudio.Uwp
                 if (kind == "select")
                 {
                     var combo = new ComboBox { MinWidth = 170, MaxWidth = 480 };
+                    TrackDropDown(combo);
                     combo.SelectionChanged += (sender, args) =>
                     {
                         var item = combo.SelectedItem as ComboBoxItem;
@@ -677,7 +684,23 @@ namespace MarkdownStudio.Uwp
             RequestClose();
         }
 
-        private void RequestClose()
+        private void TrackDropDown(ComboBox combo)
+        {
+            combo.DropDownOpened += (sender, args) => openDropDown = combo;
+            combo.DropDownClosed += (sender, args) =>
+            {
+                if (openDropDown == combo) openDropDown = null;
+            };
+        }
+
+        internal bool TryDismissDropDown()
+        {
+            if (openDropDown == null || !openDropDown.IsDropDownOpen) return false;
+            openDropDown.IsDropDownOpen = false;
+            return true;
+        }
+
+        internal void RequestClose()
         {
             foreach (var commit in textCommits) commit();
             CloseRequested?.Invoke(this, EventArgs.Empty);

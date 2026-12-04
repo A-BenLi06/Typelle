@@ -985,3 +985,8 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - local: 2026-12-05 02:06:39 +0800
 - done: Treat Complete and CompleteAndRenamed as successful provider writes and use the post-completion file identity. Balance a successful deferral after a local FileIO failure while preserving that failure. Incomplete writes and exports leave Recent unchanged; successful direct saves retain the valid bound token and update its entry. The standalone Windows SDK status and failure-order checks, browser file lifecycle and images, release fingerprint, lint and SDK 10586 Debug x64 build passed. Cloud-provider rename was simulated by the status check.
 
+### WT-138 · 2026-12-04T18:11:41Z · Restore phone navigation and readable legacy WebView surfaces
+- agent: ZCode
+- local: 2026-12-05 02:11:41 +0800
+- done: On the Windows 10 Mobile 14393 x86 512 MiB emulator, the old build opened Preferences with the keyboard covering it; system Back left the app, and transparent Outline and Inspector surfaces painted over the document. Give Back to the top native menu, preference drop-down, Preferences or managed WebView modal. Route focus through native controls for phone settings and drawer navigation, and keep normal editor focus handling on desktop. Use opaque system-color fallbacks for EdgeHTML without CSS custom properties. The browser bridge, responsive layout, productization and lint checks passed. The signed SDK 10586 Debug x86 package built for guest follow-up. Baseline screenshots are under artifacts/zenmd-mobile-14393-wvga-512mb.
+

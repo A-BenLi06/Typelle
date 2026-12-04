@@ -11,6 +11,7 @@ using Windows.Storage.AccessCache;
 using Windows.Storage.Pickers;
 using Windows.System;
 using Windows.UI;
+using Windows.UI.Core;
 using Windows.UI.Text;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
@@ -119,6 +120,9 @@ namespace MarkdownStudio.Uwp
         private string pendingShareHtml;
         private bool editorReady;
         private bool nativeShellReady;
+        private SystemNavigationManager systemNavigation;
+        private string webModalBackTarget = string.Empty;
+        private bool webModalBackPending;
         private string nativeDocumentTitle = string.Empty;
         private readonly Dictionary<string, List<MenuFlyoutItem>> nativeMenuItems = new Dictionary<string, List<MenuFlyoutItem>>();
         private readonly Dictionary<string, Button> nativeMenuButtons = new Dictionary<string, Button>();
@@ -136,6 +140,7 @@ namespace MarkdownStudio.Uwp
         private Style cachedMenuFlyoutPresenterStyle;
         private readonly SemaphoreSlim nativeDialogGate = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim preferenceChanges = new SemaphoreSlim(1, 1);
+        private readonly bool mobileDevice = Windows.System.Profile.AnalyticsInfo.VersionInfo.DeviceFamily == "Windows.Mobile";
         private int preferencesSession;
         private bool preferencesOpen;
         private bool preferencesClosing;
@@ -164,6 +169,9 @@ namespace MarkdownStudio.Uwp
 
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
+            base.OnNavigatedTo(e);
+            systemNavigation = SystemNavigationManager.GetForCurrentView();
+            systemNavigation.BackRequested += OnSystemBackRequested;
             pendingActivatedFile = e.Parameter as StorageFile ?? App.TakePendingActivatedFile();
             pendingSharedDocument = e.Parameter as App.PendingSharedDocument ?? App.TakePendingSharedDocument();
 #if DEBUG
@@ -174,6 +182,48 @@ namespace MarkdownStudio.Uwp
                 launchArguments.IndexOf("debug-image-self-test", StringComparison.OrdinalIgnoreCase) >= 0;
 #endif
             EditorWebView.Navigate(BuildEditorUri());
+        }
+
+        protected override void OnNavigatedFrom(NavigationEventArgs e)
+        {
+            if (systemNavigation != null)
+            {
+                systemNavigation.BackRequested -= OnSystemBackRequested;
+                systemNavigation = null;
+            }
+            base.OnNavigatedFrom(e);
+        }
+
+        private async void OnSystemBackRequested(object sender, BackRequestedEventArgs e)
+        {
+            if (e.Handled || nativeDialogGate.CurrentCount == 0) return;
+            if (activeNativeMenu != null)
+            {
+                e.Handled = true;
+                activeNativeMenu.Hide();
+                return;
+            }
+            if (NativePreferences.Visibility == Visibility.Visible)
+            {
+                e.Handled = true;
+                if (!preferencesClosing && !NativePreferences.TryDismissDropDown()) NativePreferences.RequestClose();
+                return;
+            }
+            if (!nativeShellReady || webModalBackTarget.Length == 0) return;
+
+            // The OS reads Handled when the event returns. Use the last reported
+            // modal instance and let the WebView recheck it before dismissing.
+            e.Handled = true;
+            if (webModalBackPending) return;
+            var target = webModalBackTarget;
+            webModalBackPending = true;
+            try
+            {
+                var next = await InvokeEditorShellAsync("dismissWebModal", target);
+                if (systemNavigation != null && webModalBackTarget == target) webModalBackTarget = next ?? string.Empty;
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Dismiss web modal: " + ex.Message); }
+            finally { webModalBackPending = false; }
         }
 
         // PIT-012: ms-appx-web responses get pinned by the WebView cache, so the
@@ -587,6 +637,7 @@ namespace MarkdownStudio.Uwp
         private void ResetNativeShell()
         {
             nativeShellReady = false;
+            webModalBackTarget = string.Empty;
             nativeContextMenuId = null;
             ResetNativePreferences();
             if (activeNativeMenu != null) activeNativeMenu.Hide();
@@ -648,7 +699,7 @@ namespace MarkdownStudio.Uwp
             preferencesOpen = true;
             NativePreferences.Visibility = Visibility.Visible;
             EditorWorkspace.Visibility = Visibility.Collapsed;
-            NativePreferences.FocusSearch();
+            NativePreferences.FocusInitialControl(!mobileDevice);
             return true;
         }
 
@@ -726,8 +777,17 @@ namespace MarkdownStudio.Uwp
             {
                 if (session != preferencesSession) return;
                 ResetNativePreferences();
-                EditorWebView.Focus(FocusState.Programmatic);
-                await InvokeEditorShellAsync("closePreferences");
+                if (mobileDevice)
+                {
+                    // Leave the editor ready for a tap without opening its input pane.
+                    ButtonBase settingsButton;
+                    if (nativeStatusActionButtons.TryGetValue("command:settings", out settingsButton))
+                        settingsButton.Focus(FocusState.Programmatic);
+                    else if (CompactMenuButton.Visibility == Visibility.Visible)
+                        CompactMenuButton.Focus(FocusState.Programmatic);
+                }
+                else EditorWebView.Focus(FocusState.Programmatic);
+                await InvokeEditorShellAsync("closePreferences", mobileDevice ? "false" : "true");
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Close native preferences: " + ex.Message); }
             finally { preferenceChanges.Release(); }
@@ -752,6 +812,7 @@ namespace MarkdownStudio.Uwp
             var groups = model.GetNamedArray("menus");
             var actions = model.GetNamedArray("actions");
             nativeShellShortcuts = model.GetNamedArray("shortcuts", new JsonArray());
+            webModalBackTarget = GetString(model, "webModalBackTarget");
             var dark = GetBoolean(model, "dark");
             var theme = dark ? ElementTheme.Dark : ElementTheme.Light;
             var language = GetString(model, "language");
@@ -1393,10 +1454,10 @@ namespace MarkdownStudio.Uwp
                 await CommitNativeTitleAsync();
                 if (activeNativeMenu != null) activeNativeMenu.Hide();
                 if (prepare) await InvokeEditorShellAsync("prepareMenu");
-                // Focus the WebView before dispatch: the command may open a dialog
-                // or search field whose DOM focus must not be overwritten afterwards.
-                EditorWebView.Focus(FocusState.Programmatic);
-                await InvokeEditorShellAsync("executeMenuItem", id);
+                // Mobile navigation controls can run without opening the editor's input pane.
+                var restoreEditorFocus = !mobileDevice || (id != "command:settings" && !id.StartsWith("panel:", StringComparison.Ordinal));
+                if (restoreEditorFocus) EditorWebView.Focus(FocusState.Programmatic);
+                await InvokeEditorShellAsync("executeMenuItem", id, restoreEditorFocus ? "true" : "false");
                 ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native command: " + ex.Message); }
