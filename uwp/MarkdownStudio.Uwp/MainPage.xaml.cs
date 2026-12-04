@@ -132,6 +132,7 @@ namespace MarkdownStudio.Uwp
         private readonly Dictionary<string, Button> nativeModeButtons = new Dictionary<string, Button>();
         private MenuFlyout compactMenu;
         private MenuFlyout activeNativeMenu;
+        private string nativeContextMenuId;
         private bool openingNativeMenu;
         private JsonArray nativeShellShortcuts = new JsonArray();
         private ElementTheme? lastMenuFlyoutTheme;
@@ -585,6 +586,7 @@ namespace MarkdownStudio.Uwp
         private void ResetNativeShell()
         {
             nativeShellReady = false;
+            nativeContextMenuId = null;
             ResetNativePreferences();
             if (activeNativeMenu != null) activeNativeMenu.Hide();
             activeNativeMenu = null;
@@ -620,7 +622,7 @@ namespace MarkdownStudio.Uwp
             try
             {
                 ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
-                if (await InvokeEditorShellAsync("setShellEnabled", "true", "true") != "true") return;
+                if (await InvokeEditorShellAsync("setShellEnabled", "true", "true", "true") != "true") return;
                 nativeShellReady = true;
                 NativeShell.Visibility = Visibility.Visible;
                 UpdateNativeShellLayout();
@@ -1218,8 +1220,9 @@ namespace MarkdownStudio.Uwp
         private JsonObject ShowNativeContextMenu(JsonObject payload)
         {
             if (!nativeShellReady) return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(false) };
+            var contextId = GetString(payload, "contextId");
             var items = payload.GetNamedArray("items", new JsonArray());
-            if (items.Count == 0) return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(false) };
+            if (contextId.Length == 0 || items.Count == 0) return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(false) };
 
             var flyout = new MenuFlyout();
             var dark = GetBoolean(payload, "dark");
@@ -1253,7 +1256,7 @@ namespace MarkdownStudio.Uwp
                 control.Click += async (sender, args) =>
                 {
                     invoked = true;
-                    await ExecuteNativeContextItemAsync(itemId);
+                    await ExecuteNativeContextItemAsync(contextId, itemId);
                 };
                 return control;
             };
@@ -1266,14 +1269,18 @@ namespace MarkdownStudio.Uwp
             TrackNativeFlyout(flyout);
             flyout.Closed += async (sender, args) =>
             {
-                if (!invoked)
+                if (invoked || nativeContextMenuId != contextId) return;
+                try
                 {
-                    EditorWebView.Focus(FocusState.Programmatic);
-                    try { await InvokeEditorShellAsync("clearContextMenu"); }
-                    catch (Exception) { }
+                    var cleared = await InvokeEditorShellAsync("clearContextMenu", contextId);
+                    if (cleared == "true" && nativeContextMenuId == contextId && activeNativeMenu == null &&
+                        !openingNativeMenu && nativeDialogGate.CurrentCount > 0 && EditorWorkspace.Visibility == Visibility.Visible)
+                        EditorWebView.Focus(FocusState.Programmatic);
                 }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Close native context menu: " + ex.Message); }
             };
 
+            nativeContextMenuId = contextId;
             if (activeNativeMenu != null) activeNativeMenu.Hide();
             var vx = payload.GetNamedNumber("x", 0);
             var vy = payload.GetNamedNumber("y", 0);
@@ -1287,14 +1294,15 @@ namespace MarkdownStudio.Uwp
             return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(true) };
         }
 
-        private async Task ExecuteNativeContextItemAsync(string id)
+        private async Task ExecuteNativeContextItemAsync(string contextId, string id)
         {
-            if (!nativeShellReady) return;
+            if (!nativeShellReady || nativeContextMenuId != contextId) return;
             try
             {
                 await CommitNativeTitleAsync();
+                if (!nativeShellReady || nativeContextMenuId != contextId) return;
                 EditorWebView.Focus(FocusState.Programmatic);
-                await InvokeEditorShellAsync("executeContextMenuItem", id);
+                await InvokeEditorShellAsync("executeContextMenuItem", contextId, id);
                 ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native context menu: " + ex.Message); }

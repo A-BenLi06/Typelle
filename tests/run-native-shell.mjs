@@ -21,6 +21,8 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     window.__pendingNativeDialogResolve = null;
     window.__nativeSaveResult = { canceled: false, complete: true, fileName: 'saved.md', token: 'tok-native' };
     window.__contextMenuResult = { shown: true };
+    window.__deferContextMenu = false;
+    window.__replyToContextMenu = null;
     window.MarkdownStudioNativeHost = { notify(raw) {
       var request = JSON.parse(raw); hostCalls.push(request);
       var respond = function (payload, ok) {
@@ -64,6 +66,11 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
       }
       if (request.action === 'showNativeContextMenu') {
         hostContextMenus.push(request.payload);
+        if (window.__deferContextMenu) {
+          window.__deferContextMenu = false;
+          window.__replyToContextMenu = respond;
+          return;
+        }
         var ctxRes = window.__contextMenuResult || { shown: true };
         queueMicrotask(function () { respond(ctxRes); });
         return;
@@ -102,7 +109,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(entry(initial, 'command:bold').shortcut, 'Ctrl+Alt+B');
   const webLabels = await evaluate('Array.from(document.querySelectorAll("#menuBar .menu-item-label"), item => item.textContent)');
   assert.deepEqual(initial.menus.flatMap(menu => menu.items.filter(item => !item.separator).map(item => item.label)), webLabels);
-  assert.equal(await evaluate('MarkdownStudioUwp.setShellEnabled("true")'), 'true');
+  assert.equal(await evaluate('MarkdownStudioUwp.setShellEnabled("true", "false", "true")'), 'true');
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".menubar")).display'), 'none');
   assert.equal(await command('command:unregistered'), 'false');
 
@@ -334,22 +341,24 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     }
     return null;
   };
+  const executeCtx = (menu, label) => evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(menu.contextId)}, ${JSON.stringify(findCtxId(menu.items, label))})`);
+  const dismissCtx = menu => evaluate(`MarkdownStudioUwp.clearContextMenu(${JSON.stringify(menu.contextId)})`);
   assert.ok(srcMenu && Array.isArray(srcMenu.items));
   assert.equal(srcMenu.items.find(i => i.label === 'Bold').shortcut, 'Ctrl+Alt+B');
-  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(findCtxId(srcMenu.items, 'Copy'))})`), 'true');
+  assert.equal(await executeCtx(srcMenu, 'Copy'), 'true');
   assert.equal(await evaluate('window.__hostClipboard'), 'beta');
 
   await evaluate('markdownInput.setSelectionRange(11, 16); markdownInput.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 120, clientY: 140 }));');
   await sleep(20);
   const cutMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
-  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(findCtxId(cutMenu.items, 'Cut'))})`), 'true');
+  assert.equal(await executeCtx(cutMenu, 'Cut'), 'true');
   assert.equal(await text(), 'alpha beta ');
   assert.equal(await evaluate('window.__hostClipboard'), 'gamma');
 
   await evaluate('markdownInput.setSelectionRange(11, 11); markdownInput.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 120, clientY: 140 }));');
   await sleep(20);
   const pasteMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
-  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(findCtxId(pasteMenu.items, 'Paste'))})`), 'true');
+  assert.equal(await executeCtx(pasteMenu, 'Paste'), 'true');
   await sleep(30);
   assert.equal(await text(), 'alpha beta gamma');
   await command('command:undo');
@@ -357,8 +366,28 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await evaluate('markdownInput.value = "alpha beta gamma"; markdownInput.dispatchEvent(new Event("input", {bubbles:true})); markdownInput.setSelectionRange(6, 10, "backward"); markdownInput.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 120, clientY: 140 }));');
   await sleep(20);
   const boldSrcMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
-  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(findCtxId(boldSrcMenu.items, 'Bold'))})`), 'true');
+  assert.equal(await executeCtx(boldSrcMenu, 'Bold'), 'true');
   assert.equal(await text(), 'alpha **beta** gamma');
+
+  // A late close, click or rejection from the earlier flyout cannot consume the replacement's selection.
+  await evaluate(`(() => {
+    const open = (start, end) => {
+      markdownInput.setSelectionRange(start, end);
+      markdownInput.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 120, clientY: 140 }));
+    };
+    __deferContextMenu = true;
+    open(0, 5);
+    open(15, 20);
+  })()`);
+  const [oldContext, activeContext] = await evaluate('hostContextMenus.slice(-2)');
+  assert.notEqual(oldContext.contextId, activeContext.contextId);
+  assert.equal(await dismissCtx(oldContext), 'false', 'A stale close cannot clear the active menu');
+  assert.equal(await executeCtx(oldContext, 'Copy'), 'false', 'A stale click cannot borrow the active menu item ID');
+  await evaluate('__replyToContextMenu({ shown: false }, false)');
+  assert.equal(await evaluate('!!document.querySelector(".context-menu:not(.hidden)")'), false, 'A stale rejection cannot open an old web fallback');
+  await evaluate('markdownInput.setSelectionRange(0, 0)');
+  assert.equal(await executeCtx(activeContext, 'Copy'), 'true');
+  assert.equal(await evaluate('__hostClipboard'), 'gamma', 'The active menu restores only its own selection');
 
   // Write mode: backward selection formatting + Table submenu + Code block actions
   await evaluate('markdownInput.value = "alpha beta\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\\n```js\\nlet x = 1;\\n```"; markdownInput.dispatchEvent(new Event("input", {bubbles:true}));');
@@ -375,7 +404,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await sleep(20);
   const writeMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
   assert.ok(writeMenu.items.some(i => i.label === 'Turn into' && Array.isArray(i.items)));
-  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(findCtxId(writeMenu.items, 'Bold'))})`), 'true');
+  assert.equal(await executeCtx(writeMenu, 'Bold'), 'true');
   for (let n = 0; n < 60 && !(await text()).includes('alpha **beta**'); n++) await sleep(20);
   assert.ok((await text()).includes('alpha **beta**'));
 
@@ -410,8 +439,8 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   const readMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
   assert.ok(readMenu.items.some(i => i.label === 'Copy'));
   assert.ok(readMenu.items.some(i => i.label === 'Select all'));
-  await evaluate('MarkdownStudioUwp.clearContextMenu()');
-  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(findCtxId(readMenu.items, 'Select all'))})`), 'false');
+  assert.equal(await dismissCtx(readMenu), 'true');
+  assert.equal(await executeCtx(readMenu, 'Select all'), 'false');
 
   // zh-CN localized context menu, status bar counts, cursor, and empty panels
   await command('mode:source');
@@ -430,8 +459,18 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await sleep(20);
   const zhCtx = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
   assert.ok(zhCtx.items.some(i => i.label === '剪切') && zhCtx.items.some(i => i.label === '复制') && zhCtx.items.some(i => i.label === '粘贴') && zhCtx.items.some(i => i.label === '全选'));
-  await evaluate('MarkdownStudioUwp.clearContextMenu()');
+  await dismissCtx(zhCtx);
   await command('panel:outline');
+
+  await evaluate(`__contextMenuResult = { shown: false }; markdownInput.dispatchEvent(new MouseEvent('contextmenu', { bubbles:true, cancelable:true }))`);
+  assert.equal(await evaluate('!!document.querySelector(".context-menu:not(.hidden)")'), true, 'A current native rejection opens the web fallback');
+  await evaluate(`document.querySelector('.context-menu button:not(:disabled)').dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true }))`);
+  await evaluate('MarkdownStudioUwp.setShellEnabled("true")');
+  const contextCalls = await evaluate('hostContextMenus.length');
+  await evaluate(`markdownInput.dispatchEvent(new MouseEvent('contextmenu', { bubbles:true, cancelable:true }))`);
+  assert.equal(await evaluate('hostContextMenus.length'), contextCalls, 'An older host without the session capability uses the web context menu');
+  assert.equal(await evaluate('!!document.querySelector(".context-menu:not(.hidden)")'), true);
+  await evaluate(`document.querySelector('.context-menu button:not(:disabled)').dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true }))`);
 
   // Restore English and verify browser fallback (.statusbar restored + .context-menu at 150% zoom)
   await command('command:settings');

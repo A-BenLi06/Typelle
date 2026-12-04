@@ -340,13 +340,14 @@
   var nativeShell = {
     enabled: false,
     preferencesEnabled: false,
+    contextMenusEnabled: false,
     timer: null,
     lastState: "",
     selection: null,
     menuSelection: null,
     dialogDepth: 0,
-    contextActions: {},
-    contextEpoch: -1,
+    contextMenu: null,
+    nextContextMenuId: 1,
   };
   var nativePreferences = null;
 
@@ -471,9 +472,11 @@
     bridgeReadyCheck: bridgeReadyCheck,
     saveForSuspension: saveForSuspension,
     getShellState: function () { return JSON.stringify(buildNativeShellState()); },
-    setShellEnabled: function (enabled, preferencesEnabled) {
+    setShellEnabled: function (enabled, preferencesEnabled, contextMenusEnabled) {
       nativeShell.enabled = enabled === "true" && hasNativeBridge();
       nativeShell.preferencesEnabled = nativeShell.enabled && preferencesEnabled === "true";
+      nativeShell.contextMenusEnabled = nativeShell.enabled && contextMenusEnabled === "true";
+      if (!nativeShell.contextMenusEnabled) nativeShell.contextMenu = null;
       app.setAttribute("data-native-shell", String(nativeShell.enabled));
       nativeShell.lastState = "";
       closeMenuBarMenus();
@@ -14656,26 +14659,24 @@
     if (firstItem) firstItem.focus();
   }
 
-  function clearNativeContextMenu() {
-    nativeShell.contextActions = {};
-    nativeShell.contextEpoch = -1;
-    nativeShell.menuSelection = null;
+  function clearNativeContextMenu(contextId) {
+    if (!nativeShell.contextMenu || nativeShell.contextMenu.id !== contextId) return "false";
+    nativeShell.contextMenu = null;
     return "true";
   }
 
-  function executeNativeContextMenuItem(id) {
-    if (!nativeShell.enabled || nativeEditorBlocked()) return "false";
-    if (nativeShell.contextEpoch !== state.documentEpoch) {
-      clearNativeContextMenu();
+  function executeNativeContextMenuItem(contextId, id) {
+    if (!nativeShell.contextMenusEnabled || nativeEditorBlocked()) return "false";
+    var context = nativeShell.contextMenu;
+    if (!context || context.id !== contextId) return "false";
+    if (context.epoch !== state.documentEpoch || context.mode !== state.mode) {
+      clearNativeContextMenu(contextId);
       return "false";
     }
-    var fn = nativeShell.contextActions && nativeShell.contextActions[id];
-    if (typeof fn !== "function") {
-      clearNativeContextMenu();
-      return "false";
-    }
-    var saved = nativeShell.menuSelection || nativeShell.selection;
-    clearNativeContextMenu();
+    var fn = context.actions[id];
+    if (typeof fn !== "function") return "false";
+    var saved = context.selection;
+    clearNativeContextMenu(contextId);
     if (saved && saved.epoch === state.documentEpoch && saved.mode === state.mode) {
       if (state.mode === "write" && saved.visual) {
         preview.focus();
@@ -14693,11 +14694,16 @@
   function openContextMenuAt(x, y, items) {
     var normalized = normalizeContextMenuItems(items);
     if (!normalized.length) return;
-    if (nativeShell.enabled && hasNativeBridge()) {
+    if (nativeShell.contextMenusEnabled) {
       flushEditorInput();
       captureNativeShellSelection();
-      nativeShell.menuSelection = nativeShell.selection;
-      var actions = {};
+      var context = {
+        id: String(nativeShell.nextContextMenuId++),
+        epoch: state.documentEpoch,
+        mode: state.mode,
+        selection: nativeShell.selection,
+        actions: Object.create(null),
+      };
       var nextIndex = 0;
       var serialize = function (list) {
         return list.map(function (entry) {
@@ -14711,7 +14717,7 @@
           }
           var id = "ctx-" + nextIndex;
           nextIndex += 1;
-          if (typeof entry.action === "function") actions[id] = entry.action;
+          if (entry.enabled !== false && typeof entry.action === "function") context.actions[id] = entry.action;
           return {
             id: id,
             label: entry.label,
@@ -14720,9 +14726,9 @@
           };
         });
       };
-      nativeShell.contextActions = actions;
-      nativeShell.contextEpoch = state.documentEpoch;
+      nativeShell.contextMenu = context;
       var payload = {
+        contextId: context.id,
         x: Number(x) || 0,
         y: Number(y) || 0,
         viewportWidth: window.innerWidth,
@@ -14731,15 +14737,15 @@
         language: getUiLanguage(),
         items: serialize(normalized),
       };
-      callNativeBridge("showNativeContextMenu", payload).then(function (result) {
-        if (!result || result.shown !== true) {
-          clearNativeContextMenu();
+      var fallback = function () {
+        if (clearNativeContextMenu(context.id) === "true" && !nativeEditorBlocked() &&
+          context.epoch === state.documentEpoch && context.mode === state.mode) {
           openWebContextMenuAt(x, y, normalized);
         }
-      }).catch(function () {
-        clearNativeContextMenu();
-        openWebContextMenuAt(x, y, normalized);
-      });
+      };
+      callNativeBridge("showNativeContextMenu", payload).then(function (result) {
+        if (!result || result.shown !== true) fallback();
+      }, fallback);
       return;
     }
     openWebContextMenuAt(x, y, normalized);
