@@ -253,6 +253,7 @@
   var prefsSearchEmpty = document.getElementById("prefsSearchEmpty");
   var settingsAutosave = document.getElementById("settingsAutosave");
   var lineGutter = document.getElementById("lineGutter");
+  var lineGutterCount = 0;
   var aboutModal = document.getElementById("aboutModal");
   var shortcutsModal = document.getElementById("shortcutsModal");
   var shortcutsList = document.getElementById("shortcutsList");
@@ -508,8 +509,7 @@
 
   window.__MarkdownStudioTest = {
     syncPreview: function (options) {
-      syncMarkdownFromPreview(Boolean(options && options.serialize));
-      updateAll({ preservePreview: true });
+      syncAndRefreshPreview({ forceSerialize: Boolean(options && options.serialize) });
     },
     isDirty: function () {
       updateDirtyState();
@@ -1376,12 +1376,7 @@
     buildMenuBar();
     if (shortcutsModal && !shortcutsModal.classList.contains("hidden")) renderShortcutsList();
     if (commandPalette && !commandPalette.classList.contains("hidden")) renderCommandList();
-    if (state.lastParse) {
-      renderOutline(state.lastParse.outline);
-      renderBlocks(state.lastParse.blocks);
-      renderMeta(state.lastParse.frontmatter);
-      renderReferences(state.lastParse);
-    }
+    if (state.lastParse) renderDocumentPanels(state.lastParse);
     if (state.recentDocuments) renderRecentDocuments();
     if (typeof updateStats === "function" && input) updateStats();
     if (typeof updateCursor === "function" && input) updateCursor();
@@ -2818,7 +2813,7 @@
   function updateAll(options) {
     cancelSourceRefresh();
     options = options || {};
-    state.lastParse = parseMarkdown(input.value);
+    state.lastParse = options.parsed || parseMarkdown(input.value);
     if (!options.preservePreview) {
       hideVisualBlockToolbar();
       hideVisualTableToolbar();
@@ -2841,11 +2836,7 @@
     } else {
       ensureTrailingParagraph();
     }
-    renderOutline(state.lastParse.outline);
-    renderBlocks(state.lastParse.blocks);
-    renderMeta(state.lastParse.frontmatter);
-    renderReferences(state.lastParse);
-    renderRecentDocuments();
+    renderDocumentPanels(state.lastParse);
     renderMathInPreview();
     renderDiagramsInPreview();
     highlightCodeBlocksInPreview();
@@ -3036,9 +3027,12 @@
     lineGutter.classList.toggle("hidden", !visible);
     if (!visible) return;
     var lines = input.value.split("\n").length;
-    var html = "";
-    for (var i = 1; i <= lines; i += 1) html += i + "<br>";
-    lineGutter.innerHTML = html;
+    if (lines !== lineGutterCount) {
+      var html = "";
+      for (var i = 1; i <= lines; i += 1) html += i + "<br>";
+      lineGutter.innerHTML = html;
+      lineGutterCount = lines;
+    }
     lineGutter.scrollTop = input.scrollTop;
   }
 
@@ -7163,6 +7157,13 @@
     return 0;
   }
 
+  function renderDocumentPanels(parsed) {
+    renderOutline(parsed.outline);
+    renderBlocks(parsed.blocks);
+    renderMeta(parsed.frontmatter);
+    renderReferences(parsed);
+  }
+
   function renderOutline(items) {
     var isZh = getUiLanguage() === "zh-CN";
     if (!items.length) {
@@ -7612,16 +7613,14 @@
           }
         }
         document.execCommand("createLink", false, href);
-        syncMarkdownFromPreview();
-        updateAll({ preservePreview: true });
+        syncAndRefreshPreview();
         saveState.textContent = "Edited";
         flushHistory("visual-inline");
         hideVisualInlineToolbar();
       });
       return;
     }
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     saveState.textContent = "Edited";
     flushHistory("visual-inline");
     hideVisualInlineToolbar();
@@ -7774,8 +7773,7 @@
         selection.addRange(next);
       }
     }
-    syncMarkdownFromPreview(true);
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview({ forceSerialize: true });
     saveState.textContent = "Edited";
     flushHistory("visual-command");
     return true;
@@ -7800,8 +7798,7 @@
       selection.removeAllRanges();
       selection.addRange(after);
     }
-    syncMarkdownFromPreview(true);
-    updateAll();
+    syncAndRefreshPreview({ forceSerialize: true, replacePreview: true });
     saveState.textContent = "Edited";
     flushHistory("visual-command");
     return true;
@@ -7834,8 +7831,7 @@
         if (el.contains(range.startContainer)) unwrapVisualInlineNode(el);
       }
     }
-    syncMarkdownFromPreview(true);
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview({ forceSerialize: true });
     saveState.textContent = "Edited";
     flushHistory("visual-command");
     return true;
@@ -7859,8 +7855,7 @@
       preview.appendChild(next);
     }
     var childIndex = Array.prototype.indexOf.call(preview.children, next);
-    syncMarkdownFromPreview(true);
-    updateAll();
+    syncAndRefreshPreview({ forceSerialize: true, replacePreview: true });
     var landed = preview.children[childIndex] || preview.lastElementChild;
     if (landed) focusVisualBlock(landed);
     saveState.textContent = "Edited";
@@ -7975,8 +7970,7 @@
         } else {
           document.execCommand("createLink", false, url);
         }
-        syncMarkdownFromPreview(true);
-        updateAll({ preservePreview: true });
+        syncAndRefreshPreview({ forceSerialize: true });
         saveState.textContent = "Edited";
         flushHistory("visual-link");
         return true;
@@ -8186,8 +8180,7 @@
       if (!text) return;
       if (state.mode === "write") {
         document.execCommand("insertText", false, text);
-        syncMarkdownFromPreview();
-        updateAll({ preservePreview: true });
+        syncAndRefreshPreview();
         saveState.textContent = "Edited";
       } else {
         insertTextAtCursor(text);
@@ -9267,8 +9260,7 @@
     var caretStillInSpan = preview.contains(span) && selectionInside(span);
     state.sourceInline = null;
     state.sourceInlineMeta = null;
-    syncMarkdownFromPreview();
-    updateAll();
+    syncAndRefreshPreview({ replacePreview: true });
     state.sourceInlineCooldown = null;
     // Only pin the caret (and arm the flip-loop cooldown) when the commit is
     // caret-preserving; when the caret already moved on, the browser's own
@@ -9510,8 +9502,7 @@
     }
     window.setTimeout(function () {
       state.sourceViewHoldUntil = Date.now() + 450;
-      syncMarkdownFromPreview();
-      updateAll({ preservePreview: true });
+      syncAndRefreshPreview();
       saveState.textContent = "Edited";
     }, 0);
     return true;
@@ -9635,8 +9626,7 @@
       var embed = wrapper.firstElementChild;
       link.replaceWith(embed);
       state.visualWikiLink = embed;
-      syncMarkdownFromPreview();
-      updateAll({ preservePreview: true });
+      syncAndRefreshPreview();
       positionVisualWikiPopover(embed);
       saveState.textContent = "Edited";
       flushHistory("visual-wiki-embed");
@@ -9650,8 +9640,7 @@
       link.removeAttribute("data-md-wiki-alias");
       link.textContent = target;
     }
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     positionVisualWikiPopover(link);
     saveState.textContent = "Edited";
     flushHistory("visual-wiki");
@@ -9663,8 +9652,7 @@
     var text = document.createTextNode(link.textContent);
     link.replaceWith(text);
     hideVisualWikiPopover();
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     saveState.textContent = "Edited";
     flushHistory("visual-wiki-unlink");
   }
@@ -9742,8 +9730,7 @@
     var kbd = state.visualKbd;
     if (!kbd || !preview.contains(kbd)) return;
     kbd.textContent = normalizeKbdText(visualKbdText.value || kbd.textContent || "Key");
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     positionVisualKbdPopover(kbd);
     saveState.textContent = "Edited";
     flushHistory("visual-kbd");
@@ -9754,8 +9741,7 @@
     if (!kbd || !preview.contains(kbd)) return;
     kbd.replaceWith(document.createTextNode(cleanVisualText(kbd.textContent)));
     hideVisualKbdPopover();
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     saveState.textContent = "Edited";
     flushHistory("visual-kbd-text");
   }
@@ -9851,8 +9837,7 @@
     link.setAttribute("target", "_blank");
     link.setAttribute("rel", "noopener noreferrer");
     rememberReferenceEdit(oldId, nextId, destination, title);
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     state.visualReferenceLink = link;
     positionVisualReferencePopover(link);
     saveState.textContent = "Edited";
@@ -9872,8 +9857,7 @@
     if (visualReferenceText.value.trim()) link.textContent = normalizeMarkdownInlineText(visualReferenceText.value);
     forgetReferenceDefinition(oldId);
     hideVisualReferencePopover();
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     saveState.textContent = "Edited";
     flushHistory("visual-reference-inline");
   }
@@ -9885,8 +9869,7 @@
     link.replaceWith(document.createTextNode(link.textContent));
     forgetReferenceDefinition(oldId);
     hideVisualReferencePopover();
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     saveState.textContent = "Edited";
     flushHistory("visual-reference-unlink");
   }
@@ -9995,8 +9978,7 @@
     var fence = normalizeFrontmatterFence(visualFrontmatterFence.value);
     var raw = normalizeFrontmatterRaw(visualFrontmatterRaw.value);
     frontmatter = updateVisualFrontmatter(frontmatter, fence, raw);
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     positionVisualFrontmatterPopover(frontmatter);
     saveState.textContent = "Edited";
     flushHistory("visual-frontmatter");
@@ -10009,8 +9991,7 @@
     frontmatter.remove();
     hideVisualFrontmatterPopover();
     if (nextFocus) focusVisualBlock(nextFocus);
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     saveState.textContent = "Edited";
     flushHistory("visual-frontmatter-remove");
   }
@@ -10117,8 +10098,7 @@
     var fold = normalizeCalloutFold(visualCalloutFold.value);
     var body = normalizeDefinitionBody(visualCalloutBody.value || "");
     updateVisualCallout(callout, kind, title, fold, body);
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     positionVisualCalloutPopover(callout);
     saveState.textContent = "Edited";
     flushHistory("visual-callout");
@@ -10137,8 +10117,7 @@
     callout.replaceWith(quote);
     hideVisualCalloutPopover();
     focusVisualBlock(quote);
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     saveState.textContent = "Edited";
     flushHistory("visual-callout-quote");
   }
@@ -10253,8 +10232,7 @@
     var text = normalizeDefinitionBody(visualFootnoteText.value || "");
     if (ref.hasAttribute("data-md-inline-footnote")) {
       ref.setAttribute("data-md-inline-footnote", encodeDataAttr(text));
-      syncMarkdownFromPreview();
-      updateAll();
+      syncAndRefreshPreview({ replacePreview: true });
       var updatedInline = preview.querySelector('[data-md-footnote-ref="' + cssEscape(oldId) + '"]');
       if (updatedInline) showVisualFootnotePopover(updatedInline); else hideVisualFootnotePopover();
       saveState.textContent = "Edited";
@@ -10323,8 +10301,7 @@
     var text = document.createTextNode("");
     ref.replaceWith(text);
     hideVisualFootnotePopover();
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: !inline });
+    syncAndRefreshPreview({ replacePreview: inline });
     saveState.textContent = "Edited";
     flushHistory("visual-footnote-remove");
   }
@@ -10463,16 +10440,14 @@
     if (math.classList && math.classList.contains("inline-math")) {
       math.textContent = formula;
       math.setAttribute("data-md-inline-math", formula);
-      syncMarkdownFromPreview();
-      updateAll({ preservePreview: true });
+      syncAndRefreshPreview();
       positionVisualMathPopover(math);
       saveState.textContent = "Edited";
       flushHistory("visual-inline-math");
       return;
     }
     math.innerHTML = "<div class=\"math-title\">Math</div><pre><code>" + escapeHtml(formula) + "</code></pre>";
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     positionVisualMathPopover(math);
     saveState.textContent = "Edited";
     flushHistory("visual-math");
@@ -10485,8 +10460,7 @@
       var text = document.createTextNode(getVisualMathSource(math));
       math.replaceWith(text);
       hideVisualMathPopover();
-      syncMarkdownFromPreview();
-      updateAll({ preservePreview: true });
+      syncAndRefreshPreview();
       saveState.textContent = "Edited";
       flushHistory("visual-inline-math-text");
       return;
@@ -10496,8 +10470,7 @@
     math.replaceWith(paragraph);
     hideVisualMathPopover();
     focusVisualBlock(paragraph);
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     saveState.textContent = "Edited";
     flushHistory("visual-math-paragraph");
   }
@@ -10592,8 +10565,7 @@
     diagram.setAttribute("data-md-diagram-info", encodeDataAttr(lang));
     diagram.setAttribute("data-md-diagram-info-source", encodeDataAttr(lang));
     diagram.innerHTML = "<div class=\"diagram-title\">" + escapeHtml(lang) + "</div><pre><code>" + escapeHtml(source) + "</code></pre>";
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     positionVisualDiagramPopover(diagram);
     saveState.textContent = "Edited";
     flushHistory("visual-diagram");
@@ -10626,8 +10598,7 @@
     diagram.replaceWith(pre);
     hideVisualDiagramPopover();
     focusVisualBlock(pre);
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     saveState.textContent = "Edited";
     flushHistory("visual-diagram-code");
   }
@@ -10694,8 +10665,7 @@
     } else {
       image.removeAttribute("title");
     }
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     positionVisualImagePopover(image);
     saveState.textContent = "Edited";
     flushHistory("visual-image");
@@ -10710,8 +10680,7 @@
       parent.remove();
     }
     hideVisualImagePopover();
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     saveState.textContent = "Edited";
     flushHistory("visual-image-remove");
   }
@@ -10934,8 +10903,7 @@
     } else if (action === "delete-col") {
       deleteVisualTableColumn(table, position.col);
     }
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     flushHistory("visual-table");
   }
 
@@ -11118,8 +11086,7 @@
         hideVisualBlockToolbar();
       }
     }
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
   }
 
   function runVisualBlockTransform(type, block) {
@@ -11129,8 +11096,7 @@
     state.visualBlock = next;
     focusVisualBlock(next);
     positionVisualBlockToolbar(next);
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     saveState.textContent = "Edited";
     flushHistory("visual-block-transform");
   }
@@ -11462,7 +11428,7 @@
     return visualEditorCore.dispatch("auto-pair", function () {
       if (!visualEditorCore.autoPair(event, enabled)) return false;
       if (/^[)\]}]$/.test(event.key)) runVisualInlineAutoConvert("");
-      syncMarkdownFromPreview(); updateAll({ preservePreview: true }); flushHistory("visual-auto-pair");
+      syncAndRefreshPreview(); flushHistory("visual-auto-pair");
       return true;
     });
   }
@@ -11553,7 +11519,7 @@
         return renderInline(source, state.lastParse.references || {}, state.lastParse.footnotes || {}, createMarkdownRenderContext());
       });
       if (!changed) return false;
-      syncMarkdownFromPreview(); updateAll({ preservePreview: true });
+      syncAndRefreshPreview();
       saveState.textContent = "Edited"; flushHistory("visual-inline-convert");
       return true;
     });
@@ -11610,8 +11576,7 @@
     hideVisualMathPopover();
     hideVisualDiagramPopover();
     hideVisualInlineToolbar();
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     if (editableLeaf) window.EditorCore.selection.place(preview, editableLeaf, 0);
     saveState.textContent = "Edited";
     flushHistory("visual-shortcut");
@@ -11786,8 +11751,7 @@
   }
 
   function finishVisualStructure(reason, target, offset) {
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     if (target && preview.contains(target)) window.EditorCore.selection.place(preview, target, offset || 0);
     saveState.textContent = "Edited";
     flushHistory(reason);
@@ -11899,8 +11863,7 @@
   function applyVisualStructureResult(result, reason) {
     if (!result) return false;
     if (result.changed) {
-      syncMarkdownFromPreview();
-      updateAll({ preservePreview: true });
+      syncAndRefreshPreview();
     }
     if (result.bookmark) window.EditorCore.selection.restore(preview, result.bookmark);
     if (result.target) window.EditorCore.selection.place(preview, result.target, result.offset || 0);
@@ -11965,8 +11928,7 @@
           selection.removeAllRanges();
           selection.addRange(wrapRange);
         }
-        syncMarkdownFromPreview();
-        updateAll({ preservePreview: true });
+        syncAndRefreshPreview();
         saveState.textContent = "Edited";
         flushHistory("visual-paste-link");
         return;
@@ -11977,7 +11939,14 @@
     handleVisualInput();
   }
 
-  function syncMarkdownFromPreview(forceSerialize) {
+  function syncAndRefreshPreview(options) {
+    options = options || {};
+    // The source projection and derived views can share the new parse.
+    var parsed = syncMarkdownFromPreview(options.forceSerialize, true);
+    updateAll({ preservePreview: !options.replacePreview, parsed: parsed });
+  }
+
+  function syncMarkdownFromPreview(forceSerialize, refreshingPreview) {
     visualInputPending = false;
     if (state.rendering) return;
     // Browser input can finish moving the caret after dispatching input.
@@ -11993,22 +11962,24 @@
     }
     state.referenceEdits = {};
     if (!markdown.trim()) markdown = "";
+    var parsed = null;
     if (markdown !== input.value) {
       input.value = markdown;
-      state.lastParse = parseMarkdown(input.value);
-      renderOutline(state.lastParse.outline);
-      renderBlocks(state.lastParse.blocks);
-      renderMeta(state.lastParse.frontmatter);
-      renderReferences(state.lastParse);
-      updateStats();
-      updateSearch(false);
+      parsed = parseMarkdown(markdown);
+      state.lastParse = parsed;
+      if (!refreshingPreview) {
+        renderDocumentPanels(parsed);
+        updateStats();
+        updateSearch(false);
+      }
       scheduleSave();
       if (!state.historyPending) queueHistory("visual");
     }
     // A structural edit can leave the source unchanged (an empty paragraph),
     // while still replacing mapped DOM nodes needed by the next insertion.
     if (!visualSourceProjection) visualSourceProjection = createVisualSourceProjection();
-    highlightCodeBlocksInPreview();
+    if (!refreshingPreview) highlightCodeBlocksInPreview();
+    return parsed;
   }
 
   function createVisualSourceProjection() {
@@ -14804,8 +14775,7 @@
     if (!document.execCommand || !document.execCommand("delete", false, null)) {
       selection.getRangeAt(0).deleteContents();
     }
-    syncMarkdownFromPreview();
-    updateAll({ preservePreview: true });
+    syncAndRefreshPreview();
     saveState.textContent = "Edited";
     flushHistory("visual-cut");
   }

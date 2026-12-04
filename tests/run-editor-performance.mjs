@@ -162,6 +162,7 @@ await withBrowser(root, async ({send, evaluate, baseUrl}) => {
     projection.dispose();
     root.remove(); return checks;
   })()`);
+  if (!baseline) result.writeRefresh = await verifyWriteRefresh({send, evaluate, baseUrl});
 });
 fs.mkdirSync(path.join(root,'artifacts/editor-performance'),{recursive:true});
 fs.writeFileSync(path.join(root,'artifacts/editor-performance/projection' + (baseline ? '-baseline' : '') + '.json'),JSON.stringify({utc:new Date().toISOString(),baseline:baseline || null,...result},null,2));
@@ -177,4 +178,59 @@ assert.ok(result.splitExact && result.splitDisposed, 'Splitting a paragraph pres
 assert.equal(result.splitCalls,2,'A paragraph split serializes only the edited and inserted paragraphs, once each');
 console.log('PASS source projection work scales with edited blocks (timings are diagnostic, not a host speed threshold)');
 console.log('PASS ' + result.invalidationChecks.length + ' source invalidation and lifecycle checks');
+}
+
+
+async function verifyWriteRefresh({send, evaluate, baseUrl}) {
+  const paragraphs = Array.from({length:1000}, (_, index) =>
+    'Paragraph ' + index + ': ' + 'unchanged words '.repeat(10).trimEnd());
+  const markdown = '# Large document\n\n' + paragraphs.join('\n\n');
+  const splitIndex = 600;
+  const splitOffset = ('Paragraph ' + splitIndex + ': unchanged w').length;
+  const sourceOffset = markdown.indexOf(paragraphs[splitIndex]) + splitOffset;
+  const expected = markdown.slice(0, sourceOffset) + '\n\n' + markdown.slice(sourceOffset);
+
+  await send('Page.navigate', {url:baseUrl + '/index.html?write-refresh=' + Date.now()});
+  for (let attempt = 0; attempt < 100 && !await evaluate('!!window.__MarkdownStudioTest'); attempt++) await sleep(50);
+  assert.ok(await evaluate('!!window.__MarkdownStudioTest'), 'Editor initialized for the Write-mode probe');
+  await evaluate(`(() => {
+    const source = document.getElementById('markdownInput');
+    const autosave = document.getElementById('settingsAutosave');
+    autosave.checked = false;
+    autosave.dispatchEvent(new Event('change', {bubbles:true}));
+    source.value = ${JSON.stringify(markdown)};
+    source.dispatchEvent(new Event('input', {bubbles:true}));
+    document.querySelector('.statusbar [data-mode="write"]').click();
+    const preview = document.getElementById('preview');
+    const targets = ['outlinePanel', 'blocksPanel', 'metaPanel', 'referencePanel', 'recentPanel', 'preview'];
+    window.writeReplacements = Object.fromEntries(targets.map(id => [id, 0]));
+    const html = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    for (const id of targets) {
+      const target = document.getElementById(id);
+      Object.defineProperty(target, 'innerHTML', {
+        get() { return html.get.call(this); },
+        set(value) { writeReplacements[id]++; html.set.call(this, value); }
+      });
+    }
+    preview.focus();
+    const text = preview.querySelectorAll('p')[${splitIndex}].firstChild;
+    getSelection().setBaseAndExtent(text, ${splitOffset}, text, ${splitOffset});
+  })()`);
+  await evaluate('new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))');
+  await send('Input.dispatchKeyEvent', {type:'keyDown', key:'Enter', code:'Enter', windowsVirtualKeyCode:13, text:'\r'});
+  await send('Input.dispatchKeyEvent', {type:'keyUp', key:'Enter', code:'Enter', windowsVirtualKeyCode:13});
+  const write = await evaluate(`({
+    replacements:writeReplacements,
+    markdown:document.getElementById('markdownInput').value,
+    blocks:document.getElementById('blocksPanel').querySelectorAll('.block-item').length,
+    dirty:window.__MarkdownStudioTest.isDirty(),
+    canUndo:!document.getElementById('undoBtn').disabled
+  })`);
+  assert.equal(write.markdown, expected, 'A real Write-mode Enter commits the exact split source');
+  assert.equal(write.blocks, paragraphs.length + 2, 'The rendered block index reflects the split immediately');
+  assert.ok(write.dirty && write.canUndo, 'Dirty state and undo are available immediately');
+  assert.deepEqual(write.replacements, {
+    outlinePanel:1, blocksPanel:1, metaPanel:1, referencePanel:1, recentPanel:0, preview:0,
+  }, 'A visual split refreshes derived panels once and keeps Recent and the preview DOM intact');
+  return write.replacements;
 }

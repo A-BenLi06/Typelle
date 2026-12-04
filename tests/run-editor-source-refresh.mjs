@@ -14,10 +14,12 @@ await withBrowser(root, async ({send, evaluate, logs, baseUrl}) => {
     const source = document.getElementById('markdownInput');
     const autosave = document.getElementById('settingsAutosave');
     autosave.checked = false; autosave.dispatchEvent(new Event('change', {bubbles:true}));
+    const lineNumbers = document.getElementById('settingsSourceLineNumbers');
+    lineNumbers.checked = true; lineNumbers.dispatchEvent(new Event('change', {bubbles:true}));
     source.value = ${JSON.stringify(fixture)}; source.dispatchEvent(new Event('input', {bubbles:true}));
     document.querySelector('button[data-mode="source"]').click();
     window.__MarkdownStudioTest.saveForSuspension();
-    window.sourceWork = {parseCalls:0, replacements:0, keySamples:[]};
+    window.sourceWork = {parseCalls:0, replacements:0, gutterReplacements:0, keySamples:[]};
     const parse = DOMParser.prototype.parseFromString;
     DOMParser.prototype.parseFromString = function () { sourceWork.parseCalls++; return parse.apply(this, arguments); };
     const preview = document.getElementById('preview');
@@ -26,6 +28,12 @@ await withBrowser(root, async ({send, evaluate, logs, baseUrl}) => {
       configurable:true, get() { return html.get.call(this); },
       set(value) { sourceWork.replacements++; return html.set.call(this, value); }
     });
+    const gutter = document.getElementById('lineGutter');
+    Object.defineProperty(gutter, 'innerHTML', {
+      get() { return html.get.call(this); },
+      set(value) { sourceWork.gutterReplacements++; html.set.call(this, value); }
+    });
+    window.firstLineBreak = gutter.firstElementChild;
     document.addEventListener('keydown', () => { sourceWork.beforeKeyParse = sourceWork.parseCalls; }, true);
     window.addEventListener('input', event => {
       if (event.target.id !== 'markdownInput') return;
@@ -52,6 +60,8 @@ await withBrowser(root, async ({send, evaluate, logs, baseUrl}) => {
     }
     return {markdown:source.value, parseCalls:sourceWork.parseCalls, replacements:sourceWork.replacements,
       unchangedPreview:document.getElementById('preview').innerHTML === sourcePreviewBefore,
+      gutterReplacements:sourceWork.gutterReplacements,
+      firstLineRetained:document.getElementById('lineGutter').firstElementChild === firstLineBreak,
       dirty:window.__MarkdownStudioTest.isDirty(), undo:!document.getElementById('undoBtn').disabled,
       elapsedMs:performance.now() - started};
   })()`);
@@ -60,6 +70,8 @@ await withBrowser(root, async ({send, evaluate, logs, baseUrl}) => {
   assert.equal(burst.parseCalls, 0, 'A plain source input burst does not synchronously parse the document');
   assert.equal(burst.replacements, 0, 'A plain source input burst does not synchronously replace the preview');
   assert.ok(burst.unchangedPreview && burst.dirty && burst.undo, 'Dirty state and undo update before derived rendering');
+  assert.equal(burst.gutterReplacements, 0, 'Same-line typing keeps the existing line-number gutter');
+  assert.ok(burst.firstLineRetained, 'Same-line typing retains the gutter nodes');
   await sleep(180);
   const refreshed = await evaluate(`({replacements:sourceWork.replacements, parseCalls:sourceWork.parseCalls,
     heading:document.querySelector('#preview h1').textContent, markdown:document.getElementById('markdownInput').value})`);
@@ -141,6 +153,23 @@ await withBrowser(root, async ({send, evaluate, logs, baseUrl}) => {
   })()`);
   assert.ok(continuous.refreshedDuringTyping, 'Continuous typing has a bounded wait for derived rendering');
   assert.ok(continuous.latest, 'The final typing burst renders its latest source');
+
+  const gutter = await evaluate(`(() => {
+    const source = document.getElementById('markdownInput');
+    const gutter = document.getElementById('lineGutter');
+    const dispatchInput = () => source.dispatchEvent(new Event('input', {bubbles:true}));
+    source.value = 'First line';
+    dispatchInput();
+    const before = sourceWork.gutterReplacements;
+    source.value += '\\nSecond line';
+    dispatchInput();
+    const added = gutter.querySelectorAll('br').length;
+    source.value = source.value.split('\\n')[0];
+    dispatchInput();
+    const removed = gutter.querySelectorAll('br').length;
+    return {added, removed, replacements:sourceWork.gutterReplacements-before};
+  })()`);
+  assert.deepEqual(gutter, {added:2, removed:1, replacements:2}, 'Line insertion and deletion refresh gutter numbering immediately');
 
   assert.ok(!logs.some(log => log.type === 'exception' || log.type === 'console' && log.level === 'error'), JSON.stringify(logs));
   console.log(JSON.stringify({characters:fixture.length, burstInputMs:burst.elapsedMs, deferredReplacements:refreshed.replacements}));
