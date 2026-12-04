@@ -33,6 +33,25 @@ pwsh -NoProfile -STA -File tests/native-debug/Invoke-NativeScript.ps1 -VsProcess
 
 The start response acknowledges the request. Verify `pending: false`, `result.ok: true` and `result.complete: true`; let the app run before reading again when pending. The existing host self-test creates a temporary StorageFile, activates it, saves it through the native bridge, reads disk content and reloads it.
 
+## Cached file provider completion
+
+The standalone check exercises the production write helper with controlled provider outcomes. Run it from the repository root with the VS2015 compiler, Windows 10 SDK aggregate metadata, and .NET Framework 4.6.1 targeting pack.
+
+```powershell
+$zenMsbuild = node --input-type=module -e 'import {discoverMsbuildCandidates, resolveBuildPlan} from "./tools/uwp-build-plan.mjs"; const plan = resolveBuildPlan("x64", discoverMsbuildCandidates()); if (plan.skipReason) throw new Error(plan.skipReason); console.log(plan.msbuild);'
+if ($LASTEXITCODE -ne 0) { throw 'The UWP build plan is unavailable.' }
+$zenCompiler = Join-Path (Split-Path -LiteralPath $zenMsbuild) 'csc.exe'
+$zenSdk = (Get-ItemProperty -LiteralPath 'HKLM:/SOFTWARE/WOW6432Node/Microsoft/Windows Kits/Installed Roots').KitsRoot10
+$zenMetadata = Join-Path $zenSdk 'UnionMetadata/Windows.winmd'
+$zenRuntime = Join-Path $env:windir 'Microsoft.NET/Framework64/v4.0.30319/System.Runtime.WindowsRuntime.dll'
+$zenFacade = Join-Path ${env:ProgramFiles(x86)} 'Reference Assemblies/Microsoft/Framework/.NETFramework/v4.6.1/Facades/System.Runtime.dll'
+$zenTemp = [System.IO.Directory]::CreateTempSubdirectory('zenmd-cached-file-write-').FullName
+$zenChecks = Join-Path $zenTemp 'CachedFileWriteChecks.exe'
+& $zenCompiler /nologo /target:exe "/out:$zenChecks" "/r:$zenMetadata" "/r:$zenRuntime" "/r:$zenFacade" 'uwp/MarkdownStudio.Uwp/CachedFileWrite.cs' 'tests/native-debug/CachedFileWriteChecks.cs'
+if ($LASTEXITCODE -ne 0) { throw 'The cached file check did not compile.' }
+& $zenChecks
+```
+
 ## Restore the workspace
 
 ```powershell

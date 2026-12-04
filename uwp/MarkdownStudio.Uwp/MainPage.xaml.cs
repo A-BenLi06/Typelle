@@ -9,7 +9,6 @@ using Windows.Data.Json;
 using Windows.Storage;
 using Windows.Storage.AccessCache;
 using Windows.Storage.Pickers;
-using Windows.Storage.Provider;
 using Windows.System;
 using Windows.UI;
 using Windows.UI.Text;
@@ -1846,7 +1845,7 @@ namespace MarkdownStudio.Uwp
 
             var file = token == currentMarkdownToken && currentMarkdownFile != null ? currentMarkdownFile :
                 await StorageApplicationPermissions.MostRecentlyUsedList.GetFileAsync(token);
-            return CreateDocumentOpenOffer(file, AddToRecentFiles(file));
+            return CreateDocumentOpenOffer(file, token);
         }
 
         private JsonObject ReloadCurrentMarkdown()
@@ -2198,25 +2197,28 @@ namespace MarkdownStudio.Uwp
 
         private async Task<JsonObject> SaveMarkdownAsync(string title, string text, bool saveAs, string preferredExtension = ".md", string token = null)
         {
-            if (!saveAs)
+            StorageFile file;
+            string previousToken = null;
+            if (saveAs)
             {
-                var target = token == null || token == currentMarkdownToken ? currentMarkdownFile :
-                    (string.IsNullOrEmpty(token) ? null : await StorageApplicationPermissions.MostRecentlyUsedList.GetFileAsync(token));
-                if (target == null) throw new InvalidOperationException("No Markdown save target was supplied.");
-                return await WriteTextToFileAsync(target, text);
+                var extension = new[] { ".md", ".markdown", ".txt" }.Contains(preferredExtension) ? preferredExtension : ".md";
+                file = await PickSaveFileAsync(title, extension, "Markdown document", new[] { ".md", ".markdown", ".txt" });
+                if (file == null) return new JsonObject { ["canceled"] = JsonValue.CreateBooleanValue(true) };
+            }
+            else
+            {
+                previousToken = token ?? currentMarkdownToken;
+                file = previousToken == currentMarkdownToken ? currentMarkdownFile :
+                    (string.IsNullOrEmpty(previousToken) ? null : await StorageApplicationPermissions.MostRecentlyUsedList.GetFileAsync(previousToken));
+                if (file == null) throw new InvalidOperationException("No Markdown save target was supplied.");
             }
 
-            var extension = new[] { ".md", ".markdown", ".txt" }.Contains(preferredExtension) ? preferredExtension : ".md";
-            var file = await PickSaveFileAsync(title, extension, "Markdown document", new[] { ".md", ".markdown", ".txt" });
-            var result = new JsonObject();
-
-            if (file == null)
+            var result = await WriteTextToFileAsync(file, text);
+            if (GetBoolean(result, "complete"))
             {
-                result["canceled"] = JsonValue.CreateBooleanValue(true);
-                return result;
+                result["token"] = JsonValue.CreateStringValue(await RefreshRecentFileAsync(file, previousToken));
             }
-
-            return await WriteTextToFileAsync(file, text);
+            return result;
         }
 
         private async Task<JsonObject> RevealCurrentFileAsync()
@@ -2427,16 +2429,34 @@ namespace MarkdownStudio.Uwp
 
         private static async Task<JsonObject> WriteTextToFileAsync(StorageFile file, string text)
         {
-            CachedFileManager.DeferUpdates(file);
-            await FileIO.WriteTextAsync(file, text ?? string.Empty);
-            var status = await CachedFileManager.CompleteUpdatesAsync(file);
-
-            var result = new JsonObject();
-            result["canceled"] = JsonValue.CreateBooleanValue(false);
-            result["fileName"] = JsonValue.CreateStringValue(file.Name);
-            result["token"] = JsonValue.CreateStringValue(AddToRecentFiles(file));
-            result["complete"] = JsonValue.CreateBooleanValue(status == FileUpdateStatus.Complete);
+            var status = await CachedFileWrite.WriteAsync(file, async () => await FileIO.WriteTextAsync(file, text ?? string.Empty));
+            var complete = CachedFileWrite.IsComplete(status);
+            var result = new JsonObject
+            {
+                ["canceled"] = JsonValue.CreateBooleanValue(false),
+                ["complete"] = JsonValue.CreateBooleanValue(complete)
+            };
+            if (complete) result["fileName"] = JsonValue.CreateStringValue(file.Name);
             return result;
+        }
+
+        private static async Task<string> RefreshRecentFileAsync(StorageFile file, string token)
+        {
+            var recent = StorageApplicationPermissions.MostRecentlyUsedList;
+            if (string.IsNullOrEmpty(token) || !recent.ContainsItem(token)) return recent.Add(file, file.Name);
+
+            // Keep outstanding opens valid and update the entry with the
+            // provider's post-completion file, which may have been renamed.
+            recent.AddOrReplace(token, file, file.Name);
+            // Access the item without prompting if replacement alone did
+            // not move it to the front. A recency failure cannot undo I/O.
+            try
+            {
+                if (recent.Entries.FirstOrDefault().Token != token)
+                    await recent.GetFileAsync(token, AccessCacheOptions.DisallowUserInput);
+            }
+            catch (Exception error) { System.Diagnostics.Debug.WriteLine("Recent file access time: " + error.Message); }
+            return recent.ContainsItem(token) ? token : recent.Add(file, file.Name);
         }
 
         private static string AddToRecentFiles(StorageFile file)

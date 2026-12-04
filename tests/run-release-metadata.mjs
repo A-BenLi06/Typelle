@@ -80,7 +80,7 @@ try {
   fs.writeFileSync(path.join(versionFixture, 'product.json'), JSON.stringify(fixtureProduct, null, 2) + '\n');
   for (const directory of ['shared/editor-core', 'vendor', 'tools', 'uwp/MarkdownStudio.Uwp/Assets', 'uwp/MarkdownStudio.Uwp/Properties']) fs.mkdirSync(path.join(versionFixture, directory), {recursive:true});
   fs.copyFileSync(path.join(root, 'tools/release-metadata.mjs'), path.join(versionFixture, 'tools/release-metadata.mjs'));
-  const nativeFiles = ['Package.appxmanifest', 'Properties/AssemblyInfo.cs', 'MainPage.xaml', 'MainPage.xaml.cs', 'MainPage.DocumentImages.cs', 'App.xaml.cs', 'App.xaml', 'MarkdownStudio.Uwp.csproj', 'project.json', 'Properties/Default.rd.xml'];
+  const nativeFiles = ['Package.appxmanifest', 'Properties/AssemblyInfo.cs', 'MainPage.xaml', 'MainPage.xaml.cs', 'MainPage.DocumentImages.cs', 'CachedFileWrite.cs', 'App.xaml.cs', 'App.xaml', 'MarkdownStudio.Uwp.csproj', 'project.json', 'Properties/Default.rd.xml'];
   for (const file of nativeFiles) fs.copyFileSync(path.join(root, 'uwp/MarkdownStudio.Uwp', file), path.join(versionFixture, 'uwp/MarkdownStudio.Uwp', file));
   fs.writeFileSync(path.join(versionFixture, 'app.js'), 'var example = 1;\n');
   fs.writeFileSync(path.join(versionFixture, 'styles.css'), 'body { color: black; }\n');
@@ -90,8 +90,10 @@ try {
   assert.equal(generated.version, '0.2.0');
   assert.equal(generated.packageVersion, '0.2.0.0');
   const baseline = generated;
-  assert.match(baseline.resources['uwp/MarkdownStudio.Uwp/MainPage.DocumentImages.cs'], /^[a-f0-9]{64}$/,
-    'The document image partial is included in the native resource fingerprint');
+  for (const file of ['MainPage.DocumentImages.cs', 'CachedFileWrite.cs']) {
+    assert.match(baseline.resources['uwp/MarkdownStudio.Uwp/' + file], /^[a-f0-9]{64}$/,
+      file + ' is included in the native resource fingerprint');
+  }
   assert.equal(generate('2026-11-18T00:00:00.000Z').version, '0.2.0', 'A later build time is not another iteration');
   fs.writeFileSync(path.join(versionFixture, 'index.html'), '<script src="./app.js?v=only-cache-token-changed"></script>\n');
   assert.equal(generate().version, '0.2.0', 'Generated asset tokens do not bump');

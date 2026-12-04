@@ -980,3 +980,8 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - local: 2026-12-05 02:01:27 +0800
 - done: Reproduced a native Open response installing old bytes after a direct Save had already completed. Picker, Recent, Reload and file activation now offer the exact StorageFile and read it once after confirmation and queued writes. Reject the result if the document or save queue changes during the read. A recovered draft stores its exact reload token locally. Older drafts without a token can use Open or Recent to choose the file explicitly. The regression failed on the old picker path and passed with the fix. File lifecycle, document images, 762 smoke assertions, ESLint and VS2015 SDK 10586 Debug x64 package build passed.
 
+### WT-137 · 2026-12-04T18:06:39Z · Handle cached provider completion consistently for saves and images
+- agent: ZCode
+- local: 2026-12-05 02:06:39 +0800
+- done: Treat Complete and CompleteAndRenamed as successful provider writes and use the post-completion file identity. Balance a successful deferral after a local FileIO failure while preserving that failure. Incomplete writes and exports leave Recent unchanged; successful direct saves retain the valid bound token and update its entry. The standalone Windows SDK status and failure-order checks, browser file lifecycle and images, release fingerprint, lint and SDK 10586 Debug x64 build passed. Cloud-provider rename was simulated by the status check.
+

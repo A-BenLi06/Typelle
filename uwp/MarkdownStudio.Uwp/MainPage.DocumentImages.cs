@@ -8,7 +8,6 @@ using Windows.Security.Cryptography;
 using Windows.Storage;
 using Windows.Storage.AccessCache;
 using Windows.Storage.Pickers;
-using Windows.Storage.Provider;
 
 namespace MarkdownStudio.Uwp
 {
@@ -122,10 +121,8 @@ namespace MarkdownStudio.Uwp
             var image = await assets.CreateFileAsync(safeName, CreationCollisionOption.GenerateUniqueName);
             try
             {
-                CachedFileManager.DeferUpdates(image);
-                await FileIO.WriteBufferAsync(image, bytes);
-                var status = await CachedFileManager.CompleteUpdatesAsync(image);
-                if (status != FileUpdateStatus.Complete) throw new InvalidOperationException("The image file could not be committed. The image was not inserted.");
+                var status = await CachedFileWrite.WriteAsync(image, async () => await FileIO.WriteBufferAsync(image, bytes));
+                if (!CachedFileWrite.IsComplete(status)) throw new InvalidOperationException("The image file could not be committed. The image was not inserted.");
             }
             catch
             {
