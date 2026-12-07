@@ -1,0 +1,93 @@
+<UserControl
+    x:Class="MarkdownStudio.Uwp.ProductInfoPane"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    HorizontalContentAlignment="Stretch"
+    VerticalContentAlignment="Stretch"
+    TabNavigation="Cycle"
+    KeyDown="OnPaneKeyDown"
+    AutomationProperties.AutomationId="NativeProductInfo">
+    <Grid x:Name="RootGrid" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border x:Name="HeaderBorder" Padding="16,8" BorderThickness="0,0,0,1">
+            <Grid MaxWidth="760">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="PaneTitle" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
+                           VerticalAlignment="Center" Margin="0,0,12,0" />
+                <Button x:Name="CloseButton" Grid.Column="1" VerticalAlignment="Center"
+                        Click="OnCloseClick" AutomationProperties.AutomationId="NativeProductInfoClose" />
+            </Grid>
+        </Border>
+        <ScrollViewer x:Name="ContentScroll" Grid.Row="1" Margin="16,0" MaxWidth="760"
+                      HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                      AutomationProperties.AutomationId="NativeProductInfoContent">
+            <Grid Margin="0,16,0,24">
+                <StackPanel x:Name="AboutContent" Visibility="Collapsed"
+                            AutomationProperties.AutomationId="NativeAbout">
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Image Source="ms-appx:///Assets/Square44x44Logo.png" Width="44" Height="44" Margin="0,2,12,0"
+                               VerticalAlignment="Top" AutomationProperties.AccessibilityView="Raw" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock x:Name="ProductName" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock x:Name="ProductSubtitle" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel x:Name="AboutFacts" />
+                    <Border x:Name="EngineCard" Margin="0,8,0,0" Padding="12,9" BorderThickness="1" CornerRadius="8"
+                            Visibility="Collapsed" AutomationProperties.AutomationId="NativeAboutEngine">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Image Source="ms-appx:///www/brand/plume-mark.png" Width="44" Height="44" Margin="0,0,12,0"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="EngineName" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock x:Name="EngineDescription" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <StackPanel x:Name="AboutSections" />
+                    <StackPanel x:Name="AboutActions" Margin="0,6,0,0" />
+                    <ToggleButton x:Name="DiagnosticsButton" Margin="0,4,0,0" MinHeight="40"
+                                  Click="OnDiagnosticsClick" AutomationProperties.AutomationId="NativeAboutDiagnostics" />
+                    <TextBlock x:Name="AboutStatus" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed"
+                               AutomationProperties.AutomationId="NativeAboutStatus" AutomationProperties.LiveSetting="Polite" />
+                    <StackPanel x:Name="AboutDiagnostics" Margin="0,12,0,0" Visibility="Collapsed" />
+                    <TextBlock x:Name="AboutAffiliation" TextWrapping="Wrap" Margin="0,16,0,0" />
+                </StackPanel>
+                <StackPanel x:Name="LicenseContent" Visibility="Collapsed"
+                            AutomationProperties.AutomationId="NativeLicenses">
+                    <TextBlock x:Name="LicenseIntro" TextWrapping="Wrap" Margin="0,0,0,12" />
+                    <ComboBox x:Name="ComponentSelector" HorizontalAlignment="Stretch" Margin="0,0,0,16"
+                              SelectionChanged="OnComponentChanged" AutomationProperties.AutomationId="NativeLicenseComponent" />
+                    <TextBlock x:Name="ComponentTitle" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ComponentMeta" TextWrapping="Wrap" Margin="0,4,0,8" />
+                    <HyperlinkButton x:Name="SourceLink" Margin="0,0,0,8" Padding="0,8"
+                                     Click="OnSourceClick" AutomationProperties.AutomationId="NativeLicenseSource" />
+                    <ComboBox x:Name="DocumentSelector" HorizontalAlignment="Stretch" Margin="0,0,0,10"
+                              SelectionChanged="OnDocumentChanged" AutomationProperties.AutomationId="NativeLicenseDocument" />
+                    <StackPanel x:Name="LicenseOverview" />
+                    <Border x:Name="LicenseTextBorder" Padding="12" BorderThickness="1" Visibility="Collapsed">
+                        <TextBlock x:Name="LicenseText" FontFamily="Consolas" TextWrapping="Wrap"
+                                   IsTextSelectionEnabled="True" AutomationProperties.AutomationId="NativeLicenseText" />
+                    </Border>
+                </StackPanel>
+                <StackPanel x:Name="GuideContent" Visibility="Collapsed"
+                            AutomationProperties.AutomationId="NativeUserGuide" />
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

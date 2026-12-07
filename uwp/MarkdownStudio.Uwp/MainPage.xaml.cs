@@ -152,6 +152,11 @@ namespace MarkdownStudio.Uwp
         private int shortcutsSession;
         private bool shortcutsFromPreferences;
         private bool shortcutsClosing;
+        private string inspectorSummaryModel = string.Empty;
+        private bool inspectorSummaryNarrow;
+        private int productInfoGeneration;
+        private string productInfoSession = string.Empty;
+        private bool productInfoClosing;
         private bool lastStatusShowWordCount = true;
         private Color activeAccentColor = ColorFromRgb(0x41, 0x83, 0xc4);
         private Color activeAccentInkColor = ColorFromRgb(0xff, 0xff, 0xff);
@@ -218,6 +223,12 @@ namespace MarkdownStudio.Uwp
             {
                 e.Handled = true;
                 if (!shortcutsClosing) NativeShortcuts.RequestBack();
+                return;
+            }
+            if (productInfoClosing || NativeProductInfo.Visibility == Visibility.Visible)
+            {
+                e.Handled = true;
+                if (!productInfoClosing) NativeProductInfo.RequestBack();
                 return;
             }
             if (NativePreferences.Visibility == Visibility.Visible)
@@ -452,6 +463,17 @@ namespace MarkdownStudio.Uwp
                         await UpdateNativeShortcutsAsync("getShortcutsState");
                         responsePayload = CreateReadyResponse();
                         break;
+                    case "focusNativeInspectorSummary":
+                        await FocusNativeInspectorSummaryAsync();
+                        responsePayload = CreateReadyResponse();
+                        break;
+                    case "showNativeProductInfo":
+                        responsePayload = new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(ShowNativeProductInfo(payload)) };
+                        break;
+                    case "updateNativeProductInfo":
+                        UpdateNativeProductInfo(payload);
+                        responsePayload = CreateReadyResponse();
+                        break;
                     case "openMarkdown":
                         responsePayload = await OpenMarkdownAsync();
                         break;
@@ -682,7 +704,11 @@ namespace MarkdownStudio.Uwp
             webModalBackTarget = string.Empty;
             nativeContextMenuId = null;
             ResetNativeShortcuts();
+            ResetNativeProductInfo();
             ResetNativePreferences();
+            inspectorSummaryModel = string.Empty;
+            inspectorSummaryNarrow = false;
+            NativeInspectorSummary.Visibility = Visibility.Collapsed;
             if (activeNativeMenu != null) activeNativeMenu.Hide();
             activeNativeMenu = null;
             NativeShell.Visibility = Visibility.Collapsed;
@@ -717,7 +743,7 @@ namespace MarkdownStudio.Uwp
             try
             {
                 ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
-                if (await InvokeEditorShellAsync("setShellEnabled", "true", "true", "true", "true") != "true") return;
+                if (await InvokeEditorShellAsync("setShellEnabled", "true", "true", "true", "true", "true", "true") != "true") return;
                 nativeShellReady = true;
                 NativeShell.Visibility = Visibility.Visible;
                 UpdateNativeShellLayout();
@@ -736,7 +762,7 @@ namespace MarkdownStudio.Uwp
         private bool ShowNativePreferences(JsonObject model)
         {
             if (!nativeShellReady || preferencesOpen || shortcutsClosing || NativeShortcuts.Visibility == Visibility.Visible ||
-                model.GetNamedNumber("version", 0) != 1) return false;
+                productInfoSession.Length != 0 || model.GetNamedNumber("version", 0) != 1) return false;
             NativePreferences.Open(model);
             if (activeNativeMenu != null) activeNativeMenu.Hide();
             preferencesSession++;
@@ -840,7 +866,7 @@ namespace MarkdownStudio.Uwp
         private bool ShowNativeShortcuts(JsonObject model)
         {
             if (!nativeShellReady || shortcutsClosing || NativeShortcuts.Visibility == Visibility.Visible ||
-                model.GetNamedNumber("version", 0) != 1) return false;
+                productInfoSession.Length != 0 || model.GetNamedNumber("version", 0) != 1) return false;
 
             var fromPreferences = GetBoolean(model, "fromPreferences");
             if (fromPreferences != preferencesOpen || preferencesClosing ||
@@ -936,6 +962,117 @@ namespace MarkdownStudio.Uwp
                         NativePreferences.FocusLastControl();
                     }
                 }
+            }
+        }
+
+        private void UpdateNativeInspectorSummary(JsonObject model, bool enabled)
+        {
+            var visible = model.GetNamedNumber("version", 0) == 1;
+            NativeInspectorSummary.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            if (!visible) return;
+
+            NativeInspectorSummary.IsEnabled = enabled;
+            var description = model.Stringify();
+            if (description == inspectorSummaryModel) return;
+
+            inspectorSummaryNarrow = GetBoolean(model, "narrow");
+            NativeInspectorSummary.HorizontalAlignment = inspectorSummaryNarrow ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
+            NativeInspectorSummary.Width = inspectorSummaryNarrow ? double.NaN : Math.Max(0, model.GetNamedNumber("width"));
+            NativeInspectorSummary.Margin = new Thickness(0, Math.Max(0, model.GetNamedNumber("top")), 0, 0);
+            NativeInspectorSummary.ApplyModel(model);
+            inspectorSummaryModel = description;
+        }
+
+        private async Task FocusNativeInspectorSummaryAsync()
+        {
+            if (!nativeShellReady) return;
+            ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
+            if (NativeInspectorSummary.Visibility == Visibility.Visible && NativeInspectorSummary.IsEnabled)
+                NativeInspectorSummary.FocusRecent();
+        }
+
+        private async void OnNativeInspectorSummaryAction(object sender, InspectorSummaryActionEventArgs e)
+        {
+            if (!nativeShellReady || NativeInspectorSummary.Visibility != Visibility.Visible || !NativeInspectorSummary.IsEnabled) return;
+            try
+            {
+                if (e.Id == "search" || (e.Id == "references" && !mobileDevice))
+                    EditorWebView.Focus(FocusState.Programmatic);
+                await InvokeEditorShellAsync("executeInspectorSummaryAction", e.Id, e.Value);
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native inspector summary: " + ex.Message); }
+        }
+
+        private bool ShowNativeProductInfo(JsonObject model)
+        {
+            if (!nativeShellReady || preferencesOpen || shortcutsClosing || NativeShortcuts.Visibility == Visibility.Visible ||
+                productInfoSession.Length != 0 || model.GetNamedNumber("version", 0) != 1) return false;
+
+            var session = GetString(model, "session");
+            var page = GetString(model, "page");
+            if (session.Length == 0 || (page != "about" && page != "licenses" && page != "guide")) return false;
+
+            NativeProductInfo.Open(model);
+            if (activeNativeMenu != null) activeNativeMenu.Hide();
+            productInfoGeneration++;
+            productInfoSession = session;
+            NativeProductInfo.Visibility = Visibility.Visible;
+            EditorWorkspace.Visibility = Visibility.Collapsed;
+            NativeProductInfo.FocusInitialControl();
+            return true;
+        }
+
+        private void UpdateNativeProductInfo(JsonObject payload)
+        {
+            if (productInfoSession.Length == 0 || productInfoClosing || GetString(payload, "session") != productInfoSession) return;
+
+            var model = GetObject(payload, "model");
+            if (GetString(model, "session") == productInfoSession && model.GetNamedNumber("version", 0) == 1)
+                NativeProductInfo.ApplyModel(model);
+            if (payload.ContainsKey("status")) NativeProductInfo.UpdateStatus(GetString(payload, "status"));
+        }
+
+        private void ResetNativeProductInfo()
+        {
+            productInfoGeneration++;
+            productInfoSession = string.Empty;
+            productInfoClosing = false;
+            NativeProductInfo.Visibility = Visibility.Collapsed;
+        }
+
+        private async void OnNativeProductInfoAction(object sender, ProductInfoActionEventArgs e)
+        {
+            if (productInfoSession.Length == 0 || productInfoClosing) return;
+            try { await InvokeEditorShellAsync("invokeProductInfoAction", e.Id, e.Value); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native product info action: " + ex.Message); }
+        }
+
+        private async void OnNativeProductInfoClose(object sender, EventArgs e)
+        {
+            if (productInfoSession.Length == 0 || productInfoClosing) return;
+            var generation = productInfoGeneration;
+            productInfoClosing = true;
+            NativeProductInfo.Visibility = Visibility.Collapsed;
+            EditorWorkspace.Visibility = Visibility.Visible;
+            if (!mobileDevice) EditorWebView.Focus(FocusState.Programmatic);
+
+            try
+            {
+                await InvokeEditorShellAsync("closeProductInfo", mobileDevice ? "false" : "true");
+                if (mobileDevice && generation == productInfoGeneration)
+                {
+                    var model = await InvokeEditorShellAsync("getShellState");
+                    if (generation != productInfoGeneration) return;
+                    ApplyNativeShellState(JsonObject.Parse(model));
+                    Button helpButton;
+                    if (CompactMenuButton.Visibility == Visibility.Visible) CompactMenuButton.Focus(FocusState.Programmatic);
+                    else if (nativeMenuButtons.TryGetValue("help", out helpButton)) helpButton.Focus(FocusState.Programmatic);
+                }
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Close native product info: " + ex.Message); }
+            finally
+            {
+                if (generation == productInfoGeneration) ResetNativeProductInfo();
             }
         }
 
@@ -1068,6 +1205,7 @@ namespace MarkdownStudio.Uwp
             compactMenu.MenuFlyoutPresenterStyle = presenterStyle;
             foreach (var flyout in nativeMenuFlyouts.Values) flyout.MenuFlyoutPresenterStyle = presenterStyle;
             UpdateNativeStatusBar(GetObject(model, "status"));
+            UpdateNativeInspectorSummary(GetObject(model, "inspectorSummary"), enabled);
             ApplyNativePalette(dark, GetObject(model, "palette"));
             UpdateNativeShellLayout();
             UpdateNativeStatusBarLayout();
@@ -1443,6 +1581,8 @@ namespace MarkdownStudio.Uwp
             finally
             {
                 if (NativePreferences.Visibility == Visibility.Visible) NativePreferences.FocusLastControl();
+                else if (NativeProductInfo.Visibility == Visibility.Visible) NativeProductInfo.FocusInitialControl();
+                else if (inspectorSummaryNarrow && NativeInspectorSummary.Visibility == Visibility.Visible) NativeInspectorSummary.FocusRecent();
                 else EditorWebView.Focus(FocusState.Programmatic);
                 nativeDialogGate.Release();
             }
@@ -1612,13 +1752,20 @@ namespace MarkdownStudio.Uwp
                 // Mobile shell actions can run without opening the editor's input pane.
                 var changesAppearance = id == "command:toggleTheme" || id == "command:toggleUiStyle" ||
                     id.StartsWith("theme:", StringComparison.Ordinal) || id.StartsWith("uiStyle:", StringComparison.Ordinal);
-                var staysInShell = changesAppearance || id == "command:settings" || id.StartsWith("panel:", StringComparison.Ordinal);
+                var staysInShell = changesAppearance || id == "command:settings" || id == "command:recentFiles" ||
+                    id == "command:about" || id == "command:licenses" || id == "command:userGuide" || id.StartsWith("panel:", StringComparison.Ordinal);
                 var restoreEditorFocus = !mobileDevice || !staysInShell;
                 if (restoreEditorFocus) EditorWebView.Focus(FocusState.Programmatic);
                 await InvokeEditorShellAsync("executeMenuItem", id, restoreEditorFocus ? "true" : "false");
                 ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native command: " + ex.Message); }
+        }
+
+        private void OnNativeInspectorSummaryKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == VirtualKey.Escape && inspectorSummaryNarrow) return;
+            OnNativeShellKeyDown(sender, e);
         }
 
         private async void OnNativeShellKeyDown(object sender, KeyRoutedEventArgs e)

@@ -6,7 +6,7 @@
     <title>Typelle</title>
     <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
     <link rel="stylesheet" href="./shared/editor-core/editor-content.css?v=8eb4c80d1b1fad6a69650807" />
-    <link rel="stylesheet" href="./styles.css?v=a5eca3669b317c04f0127f68" />
+    <link rel="stylesheet" href="./styles.css?v=72253d39ecda40201946be2b" />
   </head>
   <body>
     <div class="app-shell" data-theme="github" data-mode="write" data-focus="off" data-ui="typora" data-outline="off" data-inspector="off">
@@ -274,6 +274,7 @@
         </main>
 
         <aside id="inspectorSidebar" class="side-panel right-panel" aria-label="Inspector" data-i18n-aria="sidebar.inspector">
+          <button id="inspectorSummaryBtn" type="button" data-i18n="panel.recent">Recent</button>
           <section class="inspector-section">
             <div class="section-title" data-i18n="panel.search">Search</div>
             <div class="search-grid">
@@ -300,7 +301,7 @@
             </div>
             <div id="matchStatus" class="muted-line">0 matches</div>
           </section>
-          <section class="inspector-section">
+          <section class="inspector-section" data-native-summary-section>
             <div class="inspector-header">
               <div class="section-title" data-i18n="panel.recent">Recent</div>
               <button id="recentClearBtn" class="inspector-action" type="button" title="Clear recent files" aria-label="Clear recent files" data-i18n-title="panel.clearRecent" data-i18n-aria="panel.clearRecent">
@@ -309,13 +310,13 @@
             </div>
             <div id="recentPanel" class="recent-list"></div>
           </section>
-          <section class="inspector-section">
+          <section class="inspector-section" data-native-summary-section>
             <div class="section-title" data-i18n="panel.metadata">Metadata</div>
             <div id="metaPanel" class="meta-list"></div>
           </section>
           <section class="inspector-section">
             <div class="section-title" data-i18n="panel.references">References</div>
-            <div id="referencePanel" class="reference-list"></div>
+            <div id="referencePanel" class="reference-list" tabindex="-1"></div>
           </section>
         </aside>
       </div>
@@ -1053,8 +1054,8 @@
     <script src="./vendor/katex/katex.min.js"></script>
     <script src="./shared/editor-core/code-language-catalog.js?v=ea8f236786f01c7355549cac"></script>
     <script src="./shared/editor-core/editor-core.js?v=647bc36f606fa11355f8701c"></script>
-    <script src="./release-metadata.js?v=7802e09cca4c4ff89585a25d"></script>
+    <script src="./release-metadata.js?v=810e63095d302b766bcd4f48"></script>
     <script src="./third-party-notices.js?v=8218b8698c9c86c68ddbe73d"></script>
-    <script src="./app.js?v=2fce8e9f80be4e1a3754efd4"></script>
+    <script src="./app.js?v=7881673d16c38c351de71efe"></script>
   </body>
 </html>

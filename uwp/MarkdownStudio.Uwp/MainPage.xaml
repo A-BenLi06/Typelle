@@ -56,6 +56,9 @@
             </Grid>
         </Border>
         <WebView x:Name="EditorWebView" Grid.Row="1" />
+        <local:InspectorSummaryPane x:Name="NativeInspectorSummary" Grid.Row="1" Visibility="Collapsed"
+                                    ActionRequested="OnNativeInspectorSummaryAction"
+                                    KeyDown="OnNativeInspectorSummaryKeyDown" />
         <Border x:Name="NativeStatusBar" Grid.Row="2" Visibility="Collapsed"
                 Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
                 BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}"
@@ -100,6 +103,8 @@
         <local:ShortcutsPane x:Name="NativeShortcuts" Visibility="Collapsed"
                              CloseRequested="OnNativeShortcutsClose" ShortcutChanged="OnNativeShortcutChanged"
                              ResetRequested="OnNativeShortcutsReset" />
+        <local:ProductInfoPane x:Name="NativeProductInfo" Visibility="Collapsed"
+                               CloseRequested="OnNativeProductInfoClose" ActionRequested="OnNativeProductInfoAction" />
         <Border x:Name="StatusOverlay" Padding="24,16">
             <StackPanel HorizontalAlignment="Center"
                         VerticalAlignment="Center"

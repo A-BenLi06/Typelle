@@ -348,6 +348,8 @@
     preferencesEnabled: false,
     contextMenusEnabled: false,
     shortcutsEnabled: false,
+    inspectorSummaryEnabled: false,
+    productInfoEnabled: false,
     timer: null,
     lastState: "",
     selection: null,
@@ -358,6 +360,9 @@
   };
   var nativePreferences = null;
   var nativeShortcuts = null;
+  var nativeProductInfo = null;
+  var nativeProductInfoSequence = 0;
+  var nativeInspectorView = "summary";
 
   var blockCommands = [
     { id: "paragraph", key: "P", label: "Paragraph", run: function () { replaceCurrentLine(""); } },
@@ -480,16 +485,18 @@
     bridgeReadyCheck: bridgeReadyCheck,
     saveForSuspension: saveForSuspension,
     getShellState: function () { return JSON.stringify(buildNativeShellState()); },
-    setShellEnabled: function (enabled, preferencesEnabled, contextMenusEnabled, shortcutsEnabled) {
+    setShellEnabled: function (enabled, preferencesEnabled, contextMenusEnabled, shortcutsEnabled, inspectorSummaryEnabled, productInfoEnabled) {
       nativeShell.enabled = enabled === "true" && hasNativeBridge();
       nativeShell.preferencesEnabled = nativeShell.enabled && preferencesEnabled === "true";
       nativeShell.contextMenusEnabled = nativeShell.enabled && contextMenusEnabled === "true";
       nativeShell.shortcutsEnabled = nativeShell.enabled && shortcutsEnabled === "true";
+      nativeShell.inspectorSummaryEnabled = nativeShell.enabled && inspectorSummaryEnabled === "true";
+      nativeShell.productInfoEnabled = nativeShell.enabled && productInfoEnabled === "true";
       if (!nativeShell.contextMenusEnabled) nativeShell.contextMenu = null;
       app.setAttribute("data-native-shell", String(nativeShell.enabled));
       nativeShell.lastState = "";
       closeMenuBarMenus();
-      scheduleNativeShellSync();
+      applySidePanelVisibility();
       return String(nativeShell.enabled);
     },
     prepareMenu: function () {
@@ -508,6 +515,9 @@
     changeShortcut: changeNativeShortcut,
     resetShortcuts: resetNativeShortcuts,
     closeShortcuts: closeNativeShortcuts,
+    executeInspectorSummaryAction: executeInspectorSummaryAction,
+    invokeProductInfoAction: invokeProductInfoAction,
+    closeProductInfo: closeNativeProductInfo,
     dismissWebModal: dismissWebModal,
     focusPreferencesCompanion: function () {
       if (!nativePreferences || !modalFrames.length) return "false";
@@ -1602,6 +1612,7 @@
     if (typeof updateDirtyState === "function" && docTitle && saveState) updateDirtyState();
     renderSaveStatus();
     scheduleNativeShellSync();
+    refreshNativeProductInfo();
   }
 
   function installWebViewCompatibility() {
@@ -2594,6 +2605,7 @@
     document.getElementById("licenseDocument").addEventListener("change", showLicenseDocument);
     document.getElementById("aboutSupportBtn").addEventListener("click", exportSupportReport);
     document.getElementById("aboutContactBtn").addEventListener("click", function () { if (releaseInfo.supportUrl) openExternalLink(releaseInfo.supportUrl); });
+    document.getElementById("inspectorSummaryBtn").addEventListener("click", openRecentPanel);
     document.getElementById("aboutDiagnosticsBtn").addEventListener("click", function () {
       var expanded = this.getAttribute("aria-expanded") === "true";
       this.setAttribute("aria-expanded", expanded ? "false" : "true");
@@ -3982,6 +3994,11 @@
     var inspectorVisible = sidePanelVisible("inspector");
     app.setAttribute("data-outline", outlineVisible ? "on" : "off");
     app.setAttribute("data-inspector", inspectorVisible ? "on" : "off");
+    var summary = inspectorVisible && nativeShell.inspectorSummaryEnabled && nativeInspectorView === "summary";
+    app.setAttribute("data-inspector-summary", nativeShell.inspectorSummaryEnabled ? (summary ? "shown" : "delegated") : "off");
+    var inspector = document.getElementById("inspectorSidebar");
+    if (summary) inspector.setAttribute("aria-hidden", "true");
+    else inspector.removeAttribute("aria-hidden");
 
     var drawerPanel = null;
     if (document.documentElement.getAttribute("data-narrow") === "true") {
@@ -4014,11 +4031,14 @@
   }
 
   function toggleSidePanel(panel) {
+    if (panel === "inspector" && !sidePanelVisible(panel)) nativeInspectorView = "summary";
     setSidePanelOpen(panel, !sidePanelVisible(panel));
   }
 
   function openRecentPanel() {
+    nativeInspectorView = "summary";
     setSidePanelOpen("inspector", true);
+    if (nativeShell.inspectorSummaryEnabled) callNativeBridge("focusNativeInspectorSummary").catch(function () {});
   }
 
   function updateSetting(key, value) {
@@ -4228,7 +4248,7 @@
   }
 
   function openSettings() {
-    if (nativePreferences || nativeShortcuts) return;
+    if (nativePreferences || nativeShortcuts || nativeProductInfo) return;
     updateSettingsControls();
     if (!nativeShell.preferencesEnabled || modalFrames.length) {
       openWebSettings();
@@ -4429,6 +4449,11 @@
   }
 
   function openAbout() {
+    if (openNativeProductInfo("about", openWebAbout)) return;
+    openWebAbout();
+  }
+
+  function openWebAbout() {
     updateAboutDetails();
     document.getElementById("aboutStatus").textContent = "";
     showManagedModal(aboutModal, document.getElementById("aboutCloseBtn"));
@@ -4438,13 +4463,19 @@
     var info = getAboutInfo();
     var text = [PRODUCT_NAME + " " + info.version + " (" + info.channel + ")", info.runtime,
       "Build " + info.build, "Source " + info.revision, "Resources " + info.resources].join("\n");
+    var session = nativeProductInfo;
     return copyTextToClipboard(text, "versionCopied").then(function (copied) {
-      document.getElementById("aboutStatus").textContent = uiDialogText(copied ? "versionCopied" : "clipboardUnavailable");
+      setAboutStatus(uiDialogText(copied ? "versionCopied" : "clipboardUnavailable"), session);
       return copied;
     });
   }
 
   function openLicenses() {
+    if (openNativeProductInfo("licenses", openWebLicenses)) return;
+    openWebLicenses();
+  }
+
+  function openWebLicenses() {
     var list = document.getElementById("licenseList");
     var data = window.ZenMDNotices;
     list.innerHTML = "";
@@ -4522,7 +4553,7 @@
   }
 
   function openShortcuts() {
-    if (nativeShortcuts) return;
+    if (nativeShortcuts || nativeProductInfo) return;
     if (!nativeShell.shortcutsEnabled || modalFrames.length || nativeShell.dialogDepth) {
       openWebShortcuts();
       return;
@@ -4596,6 +4627,11 @@
   }
 
   function openUserGuide() {
+    if (openNativeProductInfo("guide", openWebUserGuide)) return;
+    openWebUserGuide();
+  }
+
+  function openWebUserGuide() {
     showManagedModal(document.getElementById("userGuideModal"), document.getElementById("userGuideCloseBtn"));
   }
 
@@ -4609,9 +4645,10 @@
       recovery: formatStorageDiagnostic(state.storageDiagnostic), documentLanguage: getDocumentLanguage(),
       generatedAt: new Date().toISOString() }, null, 2);
     // Deliberately omit document text, title, paths and recent-file access tokens.
+    var session = nativeProductInfo;
     function status(key, detail) {
       setSaveStatus(key, detail);
-      document.getElementById("aboutStatus").textContent = saveState.textContent;
+      setAboutStatus(saveState.textContent, session);
     }
     if (hasNativeBridge()) {
       status("reportSaving");
@@ -4628,6 +4665,163 @@
     return Promise.resolve(false);
   }
 
+  function openNativeProductInfo(page, fallback) {
+    if (nativeProductInfo) return true;
+    if (!nativeShell.productInfoEnabled || nativeEditorBlocked()) return false;
+    var session = {
+      id: String(++nativeProductInfoSequence),
+      page: page,
+      focus: captureNativePanelFocus(),
+    };
+    nativeProductInfo = session;
+    document.getElementById("aboutStatus").textContent = "";
+    updateModalAccessibility();
+    function refused() {
+      if (nativeProductInfo !== session) return;
+      closeNativeProductInfo("true");
+      fallback();
+    }
+    callNativeBridge("showNativeProductInfo", buildNativeProductInfo(session)).then(function (result) {
+      if (!result || result.shown !== true) refused();
+    }, refused);
+    return true;
+  }
+
+  function closeNativeProductInfo(restoreFocus) {
+    if (!nativeProductInfo) return "false";
+    var session = nativeProductInfo;
+    nativeProductInfo = null;
+    updateModalAccessibility();
+    if (restoreFocus !== "false" && !modalFrames.length) restoreNativePanelFocus(session.focus);
+    return "true";
+  }
+
+  function setAboutStatus(text, session) {
+    if (session && session !== nativeProductInfo) return;
+    document.getElementById("aboutStatus").textContent = text;
+    if (session) callNativeBridge("updateNativeProductInfo", { session: session.id, status: text }).catch(function () {});
+  }
+
+  function nativeInfoFacts(container) {
+    return Array.prototype.map.call(container.querySelectorAll("dt"), function (label) {
+      return { label: label.textContent.trim(), value: label.nextElementSibling.textContent.trim() };
+    });
+  }
+
+  function nativeInfoSections(container) {
+    var sections = [];
+    var section = null;
+    Array.prototype.forEach.call(container.children, function (node) {
+      if (/^H[1-6]$/.test(node.tagName) || !section) {
+        section = { title: /^H[1-6]$/.test(node.tagName) ? node.textContent.trim() : "", paragraphs: [], links: [] };
+        sections.push(section);
+        if (section.title) return;
+      }
+      var list = node.querySelectorAll("li");
+      if (list.length) {
+        Array.prototype.forEach.call(list, function (item) { section.paragraphs.push(item.textContent.trim()); });
+      } else if (node.textContent.trim()) {
+        section.paragraphs.push(node.textContent.trim());
+      }
+      Array.prototype.forEach.call(node.querySelectorAll("a[href]"), function (link) {
+        var url = link.getAttribute("href");
+        if (/^https?:\/\//i.test(url)) section.links.push({ title: link.textContent.trim(), url: url });
+      });
+    });
+    return sections;
+  }
+
+  function buildNativeProductInfo(session) {
+    var data = window.ZenMDNotices;
+    var overview = document.createElement("div");
+    if (data) overview.innerHTML = parseMarkdown(data.notices).html;
+    else overview.textContent = uiDialogText("licenseUnavailable");
+    var noticeSections = data ? nativeInfoSections(overview) : [{ title: "", paragraphs: [overview.textContent], links: [] }];
+    var components = [{ id: "notices", name: uiDialogText("licenseNotices"), meta: "", source: "", overview: noticeSections, documents: [] }];
+    if (data) data.components.forEach(function (entry) {
+      components.push({
+        id: entry.id,
+        name: entry.name,
+        meta: entry.version + " · " + entry.license,
+        source: entry.source,
+        documents: entry.documents.map(function (item) { return { title: item.file, text: item.text }; }),
+      });
+    });
+    session.sourceLinks = components.reduce(function (links, entry) {
+      if (entry.source) links.push(entry.source);
+      (entry.overview || []).forEach(function (section) {
+        section.links.forEach(function (link) { links.push(link.url); });
+      });
+      return links;
+    }, []);
+    var actions = [["guide", "aboutGuideBtn"], ["licenses", "aboutLicensesBtn"], ["copyVersion", "aboutCopyBtn"], ["supportReport", "aboutSupportBtn"]];
+    if (releaseInfo.supportUrl) actions.push(["contactSupport", "aboutContactBtn"]);
+    updateAboutDetails();
+    return {
+      version: 1,
+      session: session.id,
+      page: session.page,
+      language: getUiLanguage(),
+      dark: effectiveTheme() === "night",
+      palette: readNativeThemePalette(),
+      closeLabel: document.getElementById("aboutCloseBtn").textContent.trim(),
+      about: {
+        title: aboutModal.getAttribute("aria-label"),
+        product: PRODUCT_NAME,
+        subtitle: aboutModal.querySelector(".about-hero p").textContent.trim(),
+        facts: nativeInfoFacts(aboutModal.querySelector(".about-grid")),
+        engine: {
+          name: document.getElementById("aboutEngineName").textContent.trim(),
+          description: aboutModal.querySelector(".about-engine p").textContent.trim(),
+        },
+        sections: Array.prototype.reduce.call(aboutModal.querySelectorAll(".about-section"), function (sections, node) {
+          return sections.concat(nativeInfoSections(node));
+        }, []),
+        actions: actions.map(function (item) { return { id: item[0], label: document.getElementById(item[1]).textContent.trim() }; }),
+        diagnosticsLabel: document.getElementById("aboutDiagnosticsBtn").textContent.trim(),
+        diagnosticsExpanded: document.getElementById("aboutDiagnosticsBtn").getAttribute("aria-expanded") === "true",
+        diagnostics: nativeInfoFacts(document.getElementById("aboutDiagnostics")),
+        affiliation: aboutModal.querySelector(".about-affiliation").textContent.trim(),
+        status: document.getElementById("aboutStatus").textContent,
+      },
+      licenses: {
+        title: document.getElementById("licensesTitle").textContent.trim(),
+        intro: document.getElementById("licensesIntro").textContent.trim(),
+        componentLabel: document.getElementById("licenseList").getAttribute("aria-label"),
+        documentLabel: document.getElementById("licenseDocumentLabel").textContent.trim(),
+        sourceLabel: document.getElementById("licenseSource").textContent.trim(),
+        textLabel: document.getElementById("licenseText").getAttribute("aria-label"),
+        selectedComponent: (components[1] || components[0]).id,
+        components: components,
+      },
+      guide: {
+        title: document.getElementById("userGuideTitle").textContent.trim(),
+        sections: nativeInfoSections(document.querySelector(".user-guide-content")),
+      },
+    };
+  }
+
+  function refreshNativeProductInfo() {
+    if (nativeProductInfo) {
+      callNativeBridge("updateNativeProductInfo", { session: nativeProductInfo.id, model: buildNativeProductInfo(nativeProductInfo) }).catch(function () {});
+    }
+  }
+
+  function invokeProductInfoAction(id, value) {
+    if (!nativeProductInfo || nativeShell.dialogDepth) return "false";
+    if (id === "copyVersion" && value === "") copyVersionInfo();
+    else if (id === "supportReport" && value === "") exportSupportReport();
+    else if (id === "contactSupport" && value === "" && releaseInfo.supportUrl) openExternalLink(releaseInfo.supportUrl);
+    else if (id === "openSource") {
+      if (!nativeProductInfo.sourceLinks || nativeProductInfo.sourceLinks.indexOf(value) < 0) return "false";
+      openExternalLink(value);
+    } else if (id === "toggleDiagnostics" && (value === "true" || value === "false")) {
+      var toggle = document.getElementById("aboutDiagnosticsBtn");
+      if (toggle.getAttribute("aria-expanded") !== value) toggle.click();
+    } else return "false";
+    return "true";
+  }
+
   function modalFocusables(modal) {
     return Array.prototype.filter.call(modal.querySelectorAll("button, input, select, textarea, a[href], [tabindex], [contenteditable=true]"), function (element) {
       return !element.disabled && element.tabIndex >= 0 && element.getClientRects().length && !element.closest(".hidden");
@@ -4636,7 +4830,7 @@
 
   function updateModalAccessibility() {
     var top = modalFrames.length ? modalFrames[modalFrames.length - 1].modal : null;
-    if (top || nativePreferences || nativeShortcuts) app.setAttribute("aria-hidden", "true");
+    if (top || nativePreferences || nativeShortcuts || nativeProductInfo) app.setAttribute("aria-hidden", "true");
     else app.removeAttribute("aria-hidden");
     modalFrames.forEach(function (frame, index) {
       frame.modal.setAttribute("aria-hidden", frame.modal === top ? "false" : "true");
@@ -4726,7 +4920,7 @@
   }
 
   function webModalBackTarget() {
-    if (nativeShell.dialogDepth || nativeShortcuts) return "";
+    if (nativeShell.dialogDepth || nativeShortcuts || nativeProductInfo) return "";
     var frame = modalFrames[modalFrames.length - 1];
     if (frame) return frame.backTarget;
     return !nativePreferences && state.sidePanelDrawer ? state.sidePanelDrawer.backTarget : "";
@@ -5130,6 +5324,7 @@
       state.lastNativeTitleBarTheme = "";
     });
     if (nativeShortcuts) callNativeBridge("refreshNativeShortcuts").catch(function () {});
+    refreshNativeProductInfo();
   }
 
   function markDocumentPersisted(fileName, token, snapshot) {
@@ -7745,9 +7940,9 @@
   }
 
   function renderMeta(frontmatter) {
-    var isZh = getUiLanguage() === "zh-CN";
+    if (nativeShell.inspectorSummaryEnabled) scheduleNativeShellSync();
     if (!frontmatter || !Object.keys(frontmatter.entries).length) {
-      metaPanel.innerHTML = "<div class=\"muted-line\">" + (isZh ? "暂无 Frontmatter" : "No frontmatter") + "</div>";
+      metaPanel.innerHTML = "<div class=\"muted-line\">" + escapeHtml(metadataEmptyText()) + "</div>";
       return;
     }
     metaPanel.innerHTML = Object.keys(frontmatter.entries).map(function (key) {
@@ -7828,14 +8023,13 @@
 
   function renderRecentDocuments() {
     if (!recentPanel) return;
+    if (nativeShell.inspectorSummaryEnabled) scheduleNativeShellSync();
     var isZh = getUiLanguage() === "zh-CN";
     if (recentClearBtn) recentClearBtn.disabled = !state.recentDocuments.length;
     if (!state.recentDocuments.length) {
-      recentPanel.innerHTML = "<div class=\"muted-line\">" + (isZh ? "暂无最近文件" : "No recent files") + "</div>";
+      recentPanel.innerHTML = "<div class=\"muted-line\">" + escapeHtml(recentEmptyText()) + "</div>";
       return;
     }
-    var removeLabelPrefix = isZh ? "从最近文件中移除 " : "Remove ";
-    var removeLabelSuffix = isZh ? "" : " from recent files";
     var removeTitle = isZh ? "从最近文件中移除" : "Remove from recent files";
     recentPanel.innerHTML = state.recentDocuments.map(function (item, index) {
       return "<div class=\"recent-row\">" +
@@ -7843,7 +8037,7 @@
         "<span class=\"recent-name\">" + escapeHtml(item.fileName) + "</span>" +
         "<span class=\"recent-time\">" + escapeHtml(formatRecentTime(item.openedAt)) + "</span>" +
         "</button>" +
-        "<button class=\"recent-remove\" type=\"button\" data-recent-remove=\"" + index + "\" title=\"" + escapeAttr(removeTitle) + "\" aria-label=\"" + escapeAttr(removeLabelPrefix + item.fileName + removeLabelSuffix) + "\"><span class=\"mdl2\" aria-hidden=\"true\">&#xE711;</span></button>" +
+        "<button class=\"recent-remove\" type=\"button\" data-recent-remove=\"" + index + "\" title=\"" + escapeAttr(removeTitle) + "\" aria-label=\"" + escapeAttr(recentRemoveText(item.fileName)) + "\"><span class=\"mdl2\" aria-hidden=\"true\">&#xE711;</span></button>" +
         "</div>";
     }).join("");
     recentPanel.querySelectorAll("[data-recent-index]").forEach(function (button) {
@@ -7862,6 +8056,82 @@
     var date = new Date(Number(value) || Date.now());
     if (isNaN(date.getTime())) return "";
     return String(date.getMonth() + 1) + "/" + String(date.getDate());
+  }
+
+  function recentEmptyText() {
+    return getUiLanguage() === "zh-CN" ? "暂无最近文件" : "No recent files";
+  }
+
+  function recentRemoveText(name) {
+    return getUiLanguage() === "zh-CN" ? "从最近文件中移除 " + name : "Remove " + name + " from recent files";
+  }
+
+  function metadataEmptyText() {
+    return getUiLanguage() === "zh-CN" ? "暂无 Frontmatter" : "No frontmatter";
+  }
+
+  function buildNativeInspectorSummary() {
+    if (!nativeShell.inspectorSummaryEnabled || nativeInspectorView !== "summary" || !sidePanelVisible("inspector")) return null;
+    var sidebar = document.getElementById("inspectorSidebar");
+    var bounds = sidebar.getBoundingClientRect();
+    var narrow = document.documentElement.getAttribute("data-narrow") === "true";
+    if (!narrow && bounds.right <= bounds.left) return null;
+    var frontmatter = state.lastParse && state.lastParse.frontmatter;
+    var entries = frontmatter && frontmatter.entries || {};
+    return {
+      version: 1,
+      narrow: narrow,
+      width: Math.max(0, bounds.right - bounds.left),
+      top: Math.max(0, bounds.top),
+      language: getUiLanguage(),
+      dark: effectiveTheme() === "night",
+      palette: readNativeThemePalette(),
+      recentLabel: uiMarkupText("panel.recent"),
+      recentEmpty: recentEmptyText(),
+      clearLabel: recentClearBtn.getAttribute("aria-label"),
+      closeLabel: document.getElementById("aboutCloseBtn").textContent.trim(),
+      items: state.recentDocuments.map(function (item) {
+        return {
+          key: item.token,
+          name: item.fileName,
+          date: formatRecentTime(item.openedAt),
+          removeLabel: recentRemoveText(item.fileName),
+        };
+      }),
+      metadataLabel: uiMarkupText("panel.metadata"),
+      metadataEmpty: metadataEmptyText(),
+      fields: Object.keys(entries).map(function (key) { return { key: key, value: String(entries[key]) }; }),
+      searchLabel: uiMarkupText("panel.search"),
+      referencesLabel: uiMarkupText("panel.references"),
+    };
+  }
+
+  function executeInspectorSummaryAction(id, value) {
+    if (!nativeShell.inspectorSummaryEnabled || nativeInspectorView !== "summary" || !sidePanelVisible("inspector") || nativeEditorBlocked()) return "false";
+    if (id === "open" || id === "remove") {
+      var index = state.recentDocuments.findIndex(function (item) { return item.token === value; });
+      if (index < 0) return "false";
+      if (id === "open") openRecentDocument(index);
+      else removeRecentDocument(index);
+    } else if (value !== "") {
+      return "false";
+    } else if (id === "clear") {
+      if (!clearRecentDocuments()) return "false";
+    } else if (id === "search") {
+      focusSearch();
+    } else if (id === "references") {
+      nativeInspectorView = "delegated";
+      setSidePanelOpen("inspector", true);
+      window.setTimeout(function () {
+        if (nativeInspectorView === "delegated" && sidePanelVisible("inspector")) {
+          (referencePanel.querySelector("button, a[href]") || referencePanel).focus();
+          referencePanel.scrollIntoView(false);
+        }
+      }, 0);
+    } else if (id === "close") {
+      setSidePanelOpen("inspector", false);
+    } else return "false";
+    return "true";
   }
 
   function removeRecentDocument(index) {
@@ -13539,12 +13809,14 @@
   }
 
   function focusSearch() {
+    nativeInspectorView = "delegated";
     setSidePanelOpen("inspector", true);
     focusFieldAfterPanelReveal(searchInput);
     updateSearch(false);
   }
 
   function focusReplace() {
+    nativeInspectorView = "delegated";
     setSidePanelOpen("inspector", true);
     focusFieldAfterPanelReveal(replaceInput);
     updateSearch(false);
@@ -14704,7 +14976,7 @@
   }
 
   function nativeEditorBlocked() {
-    return Boolean(nativePreferences || nativeShortcuts || modalFrames.length || nativeShell.dialogDepth);
+    return Boolean(nativePreferences || nativeShortcuts || nativeProductInfo || modalFrames.length || nativeShell.dialogDepth);
   }
 
   function buildNativeShellState() {
@@ -14722,6 +14994,7 @@
     return {
       version: 1, enabled: shellEnabled, language: getUiLanguage(),
       webModalBackTarget: webModalBackTarget(),
+      inspectorSummary: buildNativeInspectorSummary(),
       dark: effectiveTheme() === "night", title: docTitle.value,
       dirty: Boolean(state.dirty),
       dirtyLabel: uiDialogText("unsavedChangesTitle"),

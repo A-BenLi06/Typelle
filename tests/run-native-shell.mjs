@@ -4,6 +4,18 @@ import { fileURLToPath } from 'node:url';
 import { withBrowser, sleep } from './lib/browser-session.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const informationFixture = {
+  markdown: '---\nproject: Atlas\n---\n\n# Review\n\nPrivate draft text with a [reference][docs].\n\n[docs]: https://example.com/docs\n',
+  title: 'Private draft title',
+  mode: 'source',
+  settingsVersion: 2,
+  settings: { uiLang: 'en' },
+  recentDocuments: [
+    { fileName: 'Prior review.md', token: 'private-review-token', openedAt: Date.UTC(2026, 10, 3, 12) },
+    { fileName: 'Expired review.md', token: 'private-expired-token', openedAt: Date.UTC(2026, 10, 2, 12) },
+  ],
+};
+
 async function waitForBrowser(evaluate, expression, message) {
   for (let attempt = 0; attempt < 100; attempt++) {
     if (await evaluate(expression)) return;
@@ -28,21 +40,27 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     window.hostContextMenus = [];
     window.hostPreferences = [];
     window.hostShortcuts = [];
+    window.hostProductInfo = [];
     window.preferenceCompanions = [];
     window.__rejectNativePreferences = false;
     window.__nativeShortcutsResult = { shown: true };
+    window.__nativeProductInfoResult = { shown: true };
     window.__hostClipboard = '';
     window.__nextNativeDialogResult = null;
     window.__deferNativeDialog = false;
     window.__pendingNativeDialogResolve = null;
     window.__nativeSaveResult = { canceled: false, complete: true, fileName: 'saved.md', token: 'tok-native' };
+    window.__nativeExportResult = { complete: true };
+    window.__nativeExportError = '';
+    window.__recentFileOffers = {};
+    window.__recentReadResults = {};
     window.__contextMenuResult = { shown: true };
     window.__deferContextMenu = false;
     window.__replyToContextMenu = null;
     window.MarkdownStudioNativeHost = { notify(raw) {
       var request = JSON.parse(raw); hostCalls.push(request);
-      var respond = function (payload, ok) {
-        MarkdownStudioUwp.receive({ id: request.id, ok: ok !== false, payload: payload });
+      var respond = function (payload, ok, error) {
+        MarkdownStudioUwp.receive({ id: request.id, ok: ok !== false, payload: payload, error: error });
       };
       if (request.action === 'setTitleBarTheme') {
         hostThemes.push(request.payload);
@@ -63,6 +81,20 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
         var saveRes = window.__nativeSaveResult || { canceled: true };
         queueMicrotask(function () { respond(saveRes); });
         return;
+      }
+      if (request.action === 'saveExport') {
+        var exportResult = window.__nativeExportResult;
+        var exportError = window.__nativeExportError;
+        queueMicrotask(function () { respond(exportResult, !exportError, exportError); });
+        return;
+      }
+      if (request.action === 'openRecentMarkdown' || request.action === 'readDocumentOpen') {
+        var opening = request.action === 'openRecentMarkdown'
+          ? window.__recentFileOffers[request.payload.token] : window.__recentReadResults[request.payload.requestId];
+        if (opening) {
+          queueMicrotask(function () { respond(opening.payload, !opening.error, opening.error); });
+          return;
+        }
       }
       if (request.action === 'showNativeDialog') {
         hostDialogs.push(request.payload);
@@ -103,6 +135,12 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
         queueMicrotask(function () { respond(shortcuts); });
         return;
       }
+      if (request.action === 'showNativeProductInfo') {
+        hostProductInfo.push(request.payload);
+        var productInfo = window.__nativeProductInfoResult;
+        queueMicrotask(function () { respond(productInfo); });
+        return;
+      }
       if (request.action === 'setNativePreferencesCompanion') {
         preferenceCompanions.push(request.payload.visible);
         queueMicrotask(function () { respond({ ok: true }); });
@@ -110,7 +148,9 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
       }
       queueMicrotask(function () { respond({ ready: true }); });
     }};
-    if (!localStorage.getItem('typora-markdown-studio:v1')) localStorage.setItem('typora-markdown-studio:v1', JSON.stringify({
+    if (location.search === '?native-information') {
+      localStorage.setItem('typora-markdown-studio:v1', ${JSON.stringify(JSON.stringify(informationFixture))});
+    } else if (!localStorage.getItem('typora-markdown-studio:v1')) localStorage.setItem('typora-markdown-studio:v1', JSON.stringify({
       markdown:'alpha beta gamma', title:'Native menu fixture', mode:'source', settingsVersion:2,
       settings:{uiLang:'en', debugMode:true, shortcuts:{bold:'Ctrl+Alt+B'}}
     }));
@@ -600,8 +640,9 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(await command('command:bold'), 'false');
   await verifyNativePreferences({ send, evaluate, model, command });
   await verifyFileShortcuts({ send, evaluate, model, command });
+  await verifyNativeInformation({ send, evaluate, model, command, baseUrl });
   assert.equal(logs.filter(log => log.type === 'exception' || log.level === 'error').length, 0, JSON.stringify(logs));
-  console.log('PASS native shell contract: shared labels/shortcuts, themes/palette, statusbar, Preferences, shortcut editor, ContentDialog, MenuFlyout context menus, zh-CN, zoom fallback, F10 and state push');
+  console.log('PASS native shell contract: shared labels/shortcuts, themes/palette, statusbar, Preferences, shortcut editor, inspector summary, product information, ContentDialog, MenuFlyout context menus, zh-CN, zoom fallback, F10 and state push');
 });
 
 async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, command }) {
@@ -1026,4 +1067,280 @@ async function verifyNativeShortcuts({ send, evaluate, model, command, focusEdit
   assert.equal(await evaluate('MarkdownStudioUwp.closePreferences()'), 'true');
   assert.deepEqual(await sourceFocus(), selection, 'Closing Preferences restores the editor after either shortcut path');
   assert.equal(await evaluate('MarkdownStudioUwp.setShellEnabled("false")'), 'false');
+}
+
+async function verifyNativeInformation({ send, evaluate, model, command, baseUrl }) {
+  const waitFor = (expression, message) => waitForBrowser(evaluate, expression, message);
+  await send('Page.navigate', { url: baseUrl + '/index.html?native-information' });
+  await waitFor(`location.search === '?native-information' && window.__MarkdownStudioTest && docTitle.value === ${JSON.stringify(informationFixture.title)}`,
+    'The recent-files and product-information fixture did not load');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1360, height: 800, deviceScaleFactor: 1, mobile: false });
+  await waitFor('document.documentElement.getAttribute("data-narrow") !== "true"', 'The inspector fixture did not enter docked layout');
+  assert.equal(await evaluate('MarkdownStudioUwp.setShellEnabled("true", "true", "true", "true")'), 'true');
+  assert.equal(await command('command:recentFiles'), 'true');
+  assert.equal((await model()).inspectorSummary ?? null, null, 'An older host keeps the web inspector');
+  const webRecent = await evaluate(`Array.from(document.querySelectorAll('#recentPanel .recent-row'), row => ({
+    name: row.querySelector('.recent-name').textContent,
+    date: row.querySelector('.recent-time').textContent,
+    removeLabel: row.querySelector('.recent-remove').getAttribute('aria-label'),
+  }))`);
+  const webMetadata = await evaluate(`Array.from(document.querySelectorAll('#metaPanel .meta-row'), row => ({
+    key: row.querySelector('.meta-key').textContent,
+    value: row.querySelector('.meta-value').textContent,
+  }))`);
+
+  assert.equal(await command('command:about'), 'true');
+  assert.equal(await evaluate('aboutModal.contains(document.activeElement)'), true, 'An older host keeps the web About dialog');
+  const webAbout = await evaluate(`(() => {
+    const fields = root => Array.from(root.querySelectorAll('dl > div'), row => ({
+      label: row.querySelector('dt').textContent.trim(), value: row.querySelector('dd').textContent.trim(),
+    }));
+    return {
+      title: aboutModal.getAttribute('aria-label'), product: aboutProductName.textContent,
+      facts: fields(aboutModal.querySelector('.about-grid').parentElement).slice(0, 4),
+      engine: {
+        name: aboutModal.querySelector('#aboutEngineName').textContent.trim(),
+        description: aboutModal.querySelector('.about-engine p').textContent.trim(),
+      },
+      diagnostics: fields(aboutDiagnostics),
+      sections: Array.from(aboutModal.querySelectorAll('.about-section'), section => ({
+        title: section.querySelector('h3').textContent.trim(),
+        paragraphs: Array.from(section.querySelectorAll('p'), p => p.textContent.trim()),
+      })),
+    };
+  })()`);
+  await pressKey(send, 'Escape', 27);
+  assert.equal(await evaluate('hostProductInfo.length'), 0);
+
+  assert.equal(await evaluate('MarkdownStudioUwp.setShellEnabled("true", "true", "true", "true", "true", "true")'), 'true');
+  await verifyNativeInspectorSummary({ send, evaluate, model, command, webRecent, webMetadata });
+  await verifyNativeProductInfo({ send, evaluate, model, command, webAbout });
+  await send('Emulation.clearDeviceMetricsOverride');
+}
+
+async function verifyNativeInspectorSummary({ send, evaluate, model, command, webRecent, webMetadata }) {
+  const waitFor = (expression, message) => waitForBrowser(evaluate, expression, message);
+  const snapshot = async () => (await model()).inspectorSummary;
+  const action = (id, value = '') => evaluate(`MarkdownStudioUwp.executeInspectorSummaryAction(${JSON.stringify(id)}, ${JSON.stringify(value)})`);
+  const savedRecents = () => evaluate('JSON.parse(localStorage.getItem("typora-markdown-studio:v1")).recentDocuments.map(item => item.token)');
+  assert.equal(await command('command:recentFiles'), 'true');
+  await waitFor('hostCalls.some(call => call.action === "focusNativeInspectorSummary")', 'File > Recent did not activate the native inspector summary');
+  const first = await snapshot();
+  assert.equal(first.version, 1);
+  assert.equal(first.language, 'en');
+  assert.equal(first.narrow, false);
+  assert.ok(first.width > 0 && Number.isFinite(first.top));
+  assert.deepEqual(first.items.map(({ name, date, removeLabel }) => ({ name, date, removeLabel })), webRecent);
+  assert.deepEqual(first.fields, webMetadata);
+  for (const label of ['recentLabel', 'recentEmpty', 'clearLabel', 'metadataLabel', 'metadataEmpty', 'searchLabel', 'referencesLabel']) {
+    assert.ok(first[label], `Native inspector has ${label}`);
+  }
+  const [review, expired] = first.items;
+  assert.ok(review.key && expired.key && review.key !== expired.key);
+  assert.equal(await action('unregistered'), 'false');
+  assert.equal(await action('remove', 'unregistered'), 'false');
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 400, height: 740, deviceScaleFactor: 1, mobile: false });
+  await waitFor('hostCalls.some(call => call.action === "updateNativeShell" && call.payload.inspectorSummary?.narrow)', 'The compact summary did not reach the host');
+  assert.ok((await snapshot()).width <= 400);
+  assert.equal(await action('search'), 'true');
+  await waitFor('document.activeElement === searchInput', 'Search did not hand focus to the existing inspector search field');
+  assert.equal(await snapshot(), null, 'Search hands the inspector back to its web controls');
+  assert.equal(await command('command:recentFiles'), 'true');
+  assert.equal(await action('references'), 'true');
+  await waitFor('referencePanel.contains(document.activeElement)', 'References did not focus the existing inspector links');
+  assert.equal(await snapshot(), null, 'References hands the inspector back to its web controls');
+  assert.equal(await command('command:recentFiles'), 'true');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1360, height: 800, deviceScaleFactor: 1, mobile: false });
+  await waitFor('document.documentElement.getAttribute("data-narrow") !== "true"', 'The inspector did not return to docked layout');
+
+  const editedDraft = informationFixture.markdown.replace('project: Atlas', 'project: Orion & Atlas');
+  await evaluate(`markdownInput.focus(); markdownInput.value = ${JSON.stringify(editedDraft)}; markdownInput.dispatchEvent(new Event('input', { bubbles: true }))`);
+  await waitFor(`hostCalls.some(call => call.action === 'updateNativeShell' && call.payload.inspectorSummary?.fields.some(field => field.key === 'project' && field.value === 'Orion & Atlas'))`,
+    'The native metadata did not refresh after a Source edit');
+  assert.deepEqual((await snapshot()).fields, [{ key: 'project', value: 'Orion & Atlas' }]);
+
+  const [reviewToken, expiredToken] = informationFixture.recentDocuments.map(item => item.token);
+  const openedText = '---\nproject: Reopened\n---\n\n# Filesystem read\n';
+  await evaluate(`window.__recentFileOffers = ${JSON.stringify({
+    [reviewToken]: { payload: { requestId: 'recent-review', fileName: review.name, token: reviewToken } },
+    [expiredToken]: { error: 'Fixture authorization expired' },
+  })}; window.__recentReadResults = ${JSON.stringify({ 'recent-review': { payload: { markdown: openedText } } })}`);
+  const calls = name => evaluate(`hostCalls.filter(call => call.action === ${JSON.stringify(name)}).map(call => call.payload)`);
+  const waitForOpenResult = (accepted, count) => waitFor(`hostCalls.filter(call => call.action === 'completeDocumentOpen' && call.payload.requestId === 'recent-review' && call.payload.accepted === ${accepted}).length === ${count}`,
+    `Recent file offer did not acknowledge accepted=${accepted}`);
+
+  await evaluate('window.__nextNativeDialogResult = { canceled: true }');
+  assert.equal(await action('open', review.key), 'true');
+  await waitForOpenResult(false, 1);
+  assert.equal((await calls('readDocumentOpen')).length, 0, 'Cancel keeps the recent-file offer unread');
+  assert.equal(await evaluate('markdownInput.value'), editedDraft);
+
+  await evaluate('window.__nextNativeDialogResult = { canceled: false, buttonIndex: 0 }; window.__nativeSaveResult = { complete: false }');
+  assert.equal(await action('open', review.key), 'true');
+  await waitForOpenResult(false, 2);
+  assert.equal((await calls('readDocumentOpen')).length, 0, 'An incomplete save blocks the pending open');
+  assert.equal(await evaluate('markdownInput.value'), editedDraft);
+
+  assert.equal(await action('open', expired.key), 'true');
+  await waitFor('saveState.textContent.includes("Fixture authorization expired")', 'Recent file open failure did not reach save status');
+  assert.equal(await evaluate('markdownInput.value'), editedDraft);
+
+  await evaluate('window.__nextNativeDialogResult = { canceled: false, buttonIndex: 1 }');
+  assert.equal(await action('open', review.key), 'true');
+  await waitForOpenResult(true, 1);
+  assert.deepEqual(await calls('openRecentMarkdown'), [{ token: reviewToken }, { token: reviewToken }, { token: expiredToken }, { token: reviewToken }]);
+  assert.equal((await calls('readDocumentOpen')).length, 1);
+  assert.equal(await evaluate('markdownInput.value'), openedText);
+  assert.equal(await evaluate('__MarkdownStudioTest.isDirty()'), false);
+  assert.deepEqual((await snapshot()).fields, [{ key: 'project', value: 'Reopened' }]);
+
+  assert.equal(await action('remove', review.key), 'true');
+  await waitFor(`hostCalls.some(call => call.action === 'removeRecentMarkdown' && call.payload.token === ${JSON.stringify(reviewToken)})`,
+    'Removing the recent row did not release its host token');
+  assert.deepEqual((await snapshot()).items.map(item => item.name), [expired.name]);
+  assert.equal(await action('open', review.key), 'false', 'A removed recent row cannot be activated');
+  assert.deepEqual(await savedRecents(), [expiredToken]);
+  assert.equal(await action('clear'), 'true');
+  await waitFor('hostCalls.some(call => call.action === "clearRecentMarkdown")', 'Clearing recent rows did not call the native store');
+  assert.deepEqual((await snapshot()).items, []);
+  assert.deepEqual(await savedRecents(), []);
+  assert.equal(await evaluate('markdownInput.value'), openedText, 'Removing recents leaves the current document intact');
+}
+
+async function verifyNativeProductInfo({ send, evaluate, model, command, webAbout }) {
+  const waitFor = (expression, message) => waitForBrowser(evaluate, expression, message);
+  const invoke = (id, value = '') => evaluate(`MarkdownStudioUwp.invokeProductInfoAction(${JSON.stringify(id)}, ${JSON.stringify(value)})`);
+  const close = (restoreFocus = 'true') => evaluate(`MarkdownStudioUwp.closeProductInfo(${JSON.stringify(restoreFocus)})`);
+  const latest = 'hostProductInfo[hostProductInfo.length - 1]';
+  const focus = () => evaluate('[document.activeElement.id, markdownInput.selectionStart, markdownInput.selectionEnd, markdownInput.selectionDirection]');
+  const selection = ['markdownInput', 4, 9, 'backward'];
+  await evaluate('markdownInput.focus(); markdownInput.setSelectionRange(4, 9, "backward")');
+  assert.deepEqual(await focus(), selection);
+  assert.equal(await command('command:about'), 'true');
+  await waitFor('hostProductInfo.length === 1', 'Help > About did not request native product information');
+  const first = await evaluate(`(({ version, session, page, language, dark, palette, closeLabel, about, guide }) =>
+    ({ version, session, page, language, dark, palette, closeLabel, about, guide }))(${latest})`);
+  assert.equal(first.version, 1);
+  assert.ok(first.session);
+  assert.equal(first.page, 'about');
+  assert.equal(first.language, 'en');
+  assert.equal(first.palette.bg, (await model()).palette.bg);
+  assert.ok(first.closeLabel && first.about.subtitle && first.about.affiliation && first.about.diagnosticsLabel);
+  assert.deepEqual({
+    title: first.about.title, product: first.about.product, facts: first.about.facts, sections: first.about.sections.map(({ title, paragraphs }) => ({ title, paragraphs })),
+  }, {
+    title: webAbout.title, product: webAbout.product, facts: webAbout.facts, sections: webAbout.sections,
+  }, 'Native About retains release identity and the full disclosure text');
+  assert.deepEqual(first.about.diagnostics.map(field => field.label), webAbout.diagnostics.map(field => field.label));
+  assert.deepEqual(first.about.engine, webAbout.engine, 'Native About uses the same branded engine card');
+  assert.ok(first.about.diagnostics.some(field => field.value === informationFixture.recentDocuments[0].fileName),
+    'Diagnostics can show the current file while the support export omits it');
+  assert.deepEqual(first.about.actions.filter(action => ['copyVersion', 'supportReport', 'guide', 'licenses'].includes(action.id)).map(action => action.id).sort(),
+    ['copyVersion', 'guide', 'licenses', 'supportReport']);
+  const supportUrl = await evaluate('window.ZenMDRelease.supportUrl || ""');
+  assert.equal(first.about.actions.some(action => action.id === 'contactSupport'), Boolean(supportUrl),
+    'The contact action follows the configured support URL');
+  assert.equal(first.about.status, '');
+  assert.equal(first.about.diagnosticsExpanded, false);
+  assert.equal(await invoke('toggleDiagnostics', 'true'), 'true');
+  assert.equal(await evaluate('aboutDiagnosticsBtn.getAttribute("aria-expanded")'), 'true');
+  assert.equal(await invoke('toggleDiagnostics', 'false'), 'true');
+  assert.equal(await evaluate('aboutDiagnosticsBtn.getAttribute("aria-expanded")'), 'false');
+  assert.equal(await evaluate('aboutModal.classList.contains("hidden")'), true);
+  assert.equal((await model()).enabled, false);
+  assert.equal((await model()).webModalBackTarget, '', 'The native modal owns Back');
+  assert.equal(await command('command:newDocument'), 'false');
+  assert.equal(await invoke('unregistered'), 'false');
+
+  const waitForStatus = (status, after = 0) => waitFor(`hostCalls.filter(call => call.action === 'updateNativeProductInfo').slice(${after}).some(call =>
+    call.payload.session === ${JSON.stringify(first.session)} && call.payload.status === ${JSON.stringify(status)})`,
+  `Native About did not receive status: ${status}`);
+  assert.equal(await invoke('copyVersion'), 'true');
+  await waitForStatus('Version information copied');
+  const [copiedIdentity, copiedRuntime, ...copiedDetails] = (await evaluate('window.__hostClipboard')).split('\n');
+  assert.ok(copiedIdentity.startsWith(first.about.product + ' ' + await evaluate('window.ZenMDRelease.version') + ' ('));
+  assert.equal(copiedRuntime, 'UWP WebView');
+  assert.deepEqual(copiedDetails.map(line => line.split(' ')[0]), ['Build', 'Source', 'Resources']);
+
+  for (const [result, error, status] of [
+    [{ complete: true }, '', 'Support report saved'],
+    [{ canceled: true }, '', 'Support report canceled'],
+    [{ complete: false }, '', 'Support report could not be saved completely'],
+    [{}, 'Fixture write failed', 'Support report could not be saved: Fixture write failed'],
+  ]) {
+    const before = await evaluate('hostCalls.filter(call => call.action === "updateNativeProductInfo").length');
+    await evaluate(`window.__nativeExportResult = ${JSON.stringify(result)}; window.__nativeExportError = ${JSON.stringify(error)}`);
+    assert.equal(await invoke('supportReport'), 'true');
+    await waitForStatus(status, before);
+  }
+  const reportText = await evaluate('hostCalls.find(call => call.action === "saveExport" && call.payload.ext === ".json").payload.text');
+  assert.deepEqual(Object.keys(JSON.parse(reportText)).sort(),
+    ['documentLanguage', 'generatedAt', 'nativeBridge', 'packageTarget', 'product', 'recovery', 'release', 'runtime']);
+  for (const privateValue of [informationFixture.title, 'Private draft text', ...informationFixture.recentDocuments.flatMap(item => [item.fileName, item.token])]) {
+    assert.equal(reportText.includes(privateValue), false, 'The support report omits document text, name and access identity');
+  }
+
+  await evaluate('markdownInput.blur(); markdownInput.setSelectionRange(0, 0)');
+  assert.equal(await close(), 'true');
+  assert.deepEqual(await focus(), selection, 'Closing native About restores the backward Source selection');
+  assert.equal(await close(), 'false');
+  assert.equal(await invoke('copyVersion'), 'false');
+
+  assert.equal(await command('command:licenses'), 'true');
+  await waitFor('hostProductInfo.length === 2', 'Help > Open-source licenses did not open the native license reader');
+  assert.equal(await evaluate(`${latest}.page`), 'licenses');
+  assert.equal(await evaluate('licensesModal.classList.contains("hidden")'), true);
+  assert.equal(await evaluate(`(() => {
+    const licenses = ${latest}.licenses;
+    const bundled = window.ZenMDNotices.components;
+    return licenses.components.length === bundled.length + 1 &&
+      licenses.selectedComponent === bundled[0].id &&
+      licenses.components.some(item => item.id === 'notices' && item.overview?.length) &&
+      bundled.every(item => {
+        const native = licenses.components.find(component => component.id === item.id);
+        return native && native.source === item.source && native.documents.length === item.documents.length &&
+          native.documents.every((entry, index) => entry.title === item.documents[index].file && entry.text === item.documents[index].text);
+      });
+  })()`), true, 'The native license reader receives exact offline legal documents and its notices overview');
+  const sourceUrl = await evaluate('window.ZenMDNotices.components[0].source');
+  const opensBefore = await evaluate('hostCalls.filter(call => call.action === "openExternalLink").length');
+  assert.equal(await invoke('openSource', 'https://example.com/unpackaged'), 'false');
+  assert.equal(await evaluate('hostCalls.filter(call => call.action === "openExternalLink").length'), opensBefore);
+  assert.equal(await invoke('openSource', sourceUrl), 'true');
+  await waitFor(`hostCalls.some(call => call.action === 'openExternalLink' && call.payload.uri === ${JSON.stringify(sourceUrl)})`,
+    'A packaged license source did not invoke the host browser action');
+  assert.equal(await close(), 'true');
+
+  await pressKey(send, 'F1', 112);
+  await waitFor('hostProductInfo.length === 3', 'F1 did not open the native user guide');
+  assert.equal(await evaluate(`${latest}.page`), 'guide');
+  assert.equal(await evaluate('userGuideModal.classList.contains("hidden")'), true);
+  const webGuide = await evaluate(`Array.from(userGuideModal.querySelectorAll('.user-guide-content h3'), heading => {
+    const paragraphs = [];
+    for (let next = heading.nextElementSibling; next?.tagName === 'P'; next = next.nextElementSibling) {
+      paragraphs.push(next.textContent.trim());
+    }
+    return { title: heading.textContent.trim(), paragraphs };
+  })`);
+  const guide = await evaluate(`${latest}.guide`);
+  assert.equal(guide.title, await evaluate('userGuideTitle.textContent.trim()'));
+  assert.deepEqual(guide.sections.map(({ title, paragraphs }) => ({ title, paragraphs })), webGuide, 'The native guide keeps every heading and paragraph in order');
+  assert.equal(await close(), 'true');
+
+  await evaluate('window.__nativeProductInfoResult = { shown: false }; markdownInput.focus(); markdownInput.setSelectionRange(4, 9, "backward")');
+  assert.equal(await command('command:about'), 'true');
+  await waitFor('hostProductInfo.length === 4 && aboutModal.contains(document.activeElement)', 'A refused native About did not open the web dialog');
+  const aboutTarget = (await model()).webModalBackTarget;
+  assert.ok(aboutTarget);
+  await evaluate('aboutLicensesBtn.focus(); aboutLicensesBtn.click()');
+  await waitFor('licensesModal.contains(document.activeElement)', 'The fallback About could not open its license reader');
+  const licenseTarget = (await model()).webModalBackTarget;
+  assert.ok(licenseTarget && licenseTarget !== aboutTarget);
+  const dismiss = target => evaluate(`MarkdownStudioUwp.dismissWebModal(${JSON.stringify(target)})`);
+  assert.equal(await dismiss(aboutTarget), licenseTarget, 'A stale Back target leaves the fallback child open');
+  assert.equal(await dismiss(licenseTarget), aboutTarget);
+  assert.equal(await evaluate('document.activeElement.id'), 'aboutLicensesBtn');
+  assert.equal(await dismiss(aboutTarget), '');
+  assert.deepEqual(await focus(), selection, 'Closing fallback About restores the editor selection');
 }
