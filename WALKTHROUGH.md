@@ -1114,3 +1114,9 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - commits: 1978602,c581584
 - done: Integrate the native Recent Files, read-only Frontmatter, About, Licenses and User Guide feature with the committed Typelle and Plume branding. Resolve the XAML and generated version conflicts using the Typelle shell and original brand resources, and include the Plume card in native About. Keep shared editor files identical to the branding parent. The signed isolated 0.2.40 feature preview passed Windows x64 at 1270 and 516 DIP, including native Ctrl+K, recent reopen and clear, WebView Search and References focus handoff, native About clipboard and nested license and guide Back behavior. The integrated browser bridge suite and lint passed.
 
+### WT-162 · 2026-12-07T09:32:11Z · Verify Typelle native information panels on the local Windows host
+- agent: ZCode
+- local: 2026-12-07 17:32:11 +0800
+- commits: 2245061
+- done: Verified clean integrated Typelle 0.2.41 signed x64 Debug from 2245061. The package passed SignTool, VerifyOnly and archive resource checks. The Windows 10 host ran the isolated NativeInfoMerged identity. At 1270 and 516 DIP, native inspector metadata and recent rows were visible and aligned. Real recent open, clear, Ctrl+K from the recent row, Search and References focus routing, native About with Plume and version clipboard, and nested offline license and guide Escape/focus return passed. Fixture bytes and other app registrations were preserved, and Typelle was left open on About. Checked the captured native layouts and the original browser views. Native-shell, browser layout, About and licenses, lint and the shared Core copy check passed for the integration. Plume is byte-for-byte unchanged from b3f6ad5. Evidence and signed bundle are in artifacts/typelle-native-info-0.2.41. Signed AppX SHA256 B40A26F24ABE5C78799DF7A9E175D9C9E7DF74727715216AF88FEFF781D0A98D.
+
