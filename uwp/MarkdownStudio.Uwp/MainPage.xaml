@@ -61,49 +61,107 @@
         <Border x:Name="NativeOutlineSidebar" Grid.Row="1" Visibility="Collapsed"
                 HorizontalAlignment="Left" BorderThickness="0,0,1,0"
                 AutomationProperties.AutomationId="NativeOutlineSidebar" KeyDown="OnNativeOutlineKeyDown">
-            <Grid Margin="8">
+            <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <StackPanel Orientation="Horizontal">
-                    <ToggleButton x:Name="NativeOutlineTab" Tag="outline" Click="OnNativeOutlineTabClick"
-                                  Style="{StaticResource TypelleGhostToggleButtonStyle}" />
-                    <ToggleButton x:Name="NativeBlocksTab" Tag="blocks" Click="OnNativeOutlineTabClick"
-                                  Style="{StaticResource TypelleGhostToggleButtonStyle}" />
-                </StackPanel>
-                <ListView x:Name="NativeOutlineRows" Grid.Row="1" IsItemClickEnabled="True"
-                          SelectionMode="None" ItemClick="OnNativeOutlineItemClick" />
-                <TextBlock x:Name="NativeOutlineEmpty" Grid.Row="1" Margin="8"
-                           IsHitTestVisible="False" TextWrapping="Wrap" />
+                <Border x:Name="NativeOutlineHeaderBorder" BorderThickness="0,0,0,1" Padding="12,0,10,0">
+                    <Grid Height="36">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch">
+                            <ToggleButton x:Name="NativeOutlineTab" Tag="outline" Margin="0,0,14,0" Click="OnNativeOutlineTabClick"
+                                          Style="{StaticResource TypelleTabToggleButtonStyle}" />
+                            <ToggleButton x:Name="NativeBlocksTab" Tag="blocks" Click="OnNativeOutlineTabClick"
+                                          Style="{StaticResource TypelleTabToggleButtonStyle}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <ListView x:Name="NativeOutlineRows" Grid.Row="1" Padding="0,4,0,8" IsItemClickEnabled="True"
+                          SelectionMode="None" ItemContainerStyle="{StaticResource TypelleCompactListItemStyle}"
+                          ItemClick="OnNativeOutlineItemClick" />
+                <TextBlock x:Name="NativeOutlineEmpty" Grid.Row="1" Margin="14,12" FontSize="12"
+                           IsHitTestVisible="False" TextWrapping="Wrap" Visibility="Collapsed" />
             </Grid>
         </Border>
+        <Border x:Name="NativeOutlineScrim" Grid.Row="1" HorizontalAlignment="Left" Visibility="Collapsed"
+                Background="#59000000" IsHitTestVisible="False" />
         <local:InspectorSummaryPane x:Name="NativeInspectorSummary" Grid.Row="1" Visibility="Collapsed"
                                     ActionRequested="OnNativeInspectorSummaryAction"
                                     KeyDown="OnNativeInspectorSummaryKeyDown" />
         <Border x:Name="NativeInspectorDetail" Grid.Row="1" Visibility="Collapsed"
                 HorizontalAlignment="Right" BorderThickness="1,0,0,0" KeyDown="OnNativeInspectorDetailKeyDown"
                 AutomationProperties.AutomationId="NativeInspectorDetail">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="12">
-                    <Button x:Name="InspectorRecent" Tag="recent" Click="OnInspectorDetailClick" />
-                    <TextBox x:Name="InspectorFind" TextChanged="OnInspectorDetailTextChanged" />
-                    <TextBox x:Name="InspectorReplace" TextChanged="OnInspectorDetailTextChanged" />
-                    <CheckBox x:Name="InspectorMatchCase" Click="OnInspectorDetailClick" Tag="change" />
-                    <CheckBox x:Name="InspectorWholeWord" Click="OnInspectorDetailClick" Tag="change" />
-                    <CheckBox x:Name="InspectorRegex" Click="OnInspectorDetailClick" Tag="change" />
-                    <StackPanel Orientation="Horizontal">
-                        <Button x:Name="InspectorPrev" Tag="prev" Click="OnInspectorDetailClick" />
-                        <Button x:Name="InspectorNext" Tag="next" Click="OnInspectorDetailClick" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled"
+                          HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                <StackPanel Margin="12,8,12,16">
+                    <Border x:Name="InspectorDetailHeaderBorder" BorderThickness="0,0,0,1" Padding="0,0,0,8" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="InspectorRecent" Style="{StaticResource TypelleGhostButtonStyle}"
+                                    Padding="6,4" MinHeight="28" Tag="recent" Click="OnInspectorDetailClick">
+                                <StackPanel Orientation="Horizontal">
+                                    <FontIcon x:Name="InspectorRecentIcon" Glyph="&#xE72B;" FontSize="12"
+                                              Margin="0,1,7,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="InspectorRecentText" FontSize="12.5" FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="InspectorDetailClose" Grid.Column="1" Style="{StaticResource TypelleGhostButtonStyle}"
+                                    MinWidth="28" MinHeight="28" Padding="5" Tag="close" Visibility="Collapsed"
+                                    Click="OnInspectorDetailClick">
+                                <FontIcon Glyph="&#xE711;" FontSize="11" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <TextBox x:Name="InspectorFind" Style="{StaticResource TypelleTextBoxStyle}" Margin="0,0,0,8"
+                             IsSpellCheckEnabled="False" TextChanged="OnInspectorDetailTextChanged" />
+                    <TextBox x:Name="InspectorReplace" Style="{StaticResource TypelleTextBoxStyle}" Margin="0,0,0,8"
+                             IsSpellCheckEnabled="False" TextChanged="OnInspectorDetailTextChanged" />
+                    <StackPanel Margin="0,0,0,10">
+                        <CheckBox x:Name="InspectorMatchCase" MinWidth="0" MinHeight="26" FontSize="12"
+                                  Padding="6,0,0,0" Margin="0,0,0,2" Click="OnInspectorDetailClick" Tag="change" />
+                        <CheckBox x:Name="InspectorWholeWord" MinWidth="0" MinHeight="26" FontSize="12"
+                                  Padding="6,0,0,0" Margin="0,0,0,2" Click="OnInspectorDetailClick" Tag="change" />
+                        <CheckBox x:Name="InspectorRegex" MinWidth="0" MinHeight="26" FontSize="12"
+                                  Padding="6,0,0,0" Click="OnInspectorDetailClick" Tag="change" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <Button x:Name="InspectorReplaceOne" Tag="replaceOne" Click="OnInspectorDetailClick" />
-                        <Button x:Name="InspectorReplaceAll" Tag="replaceAll" Click="OnInspectorDetailClick" />
-                    </StackPanel>
-                    <TextBlock x:Name="InspectorMatchStatus" TextWrapping="Wrap" />
-                    <TextBlock x:Name="InspectorReferencesLabel" FontWeight="SemiBold" />
-                    <TextBlock x:Name="InspectorReferencesEmpty" TextWrapping="Wrap" />
-                    <StackPanel x:Name="InspectorReferences" />
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="InspectorPrev" Margin="0,0,3,0" HorizontalAlignment="Stretch"
+                                Style="{StaticResource TypelleSecondaryButtonStyle}" MinHeight="30" Padding="8,4" FontSize="12.5"
+                                Tag="prev" Click="OnInspectorDetailClick" />
+                        <Button x:Name="InspectorNext" Grid.Column="1" Margin="3,0,0,0" HorizontalAlignment="Stretch"
+                                Style="{StaticResource TypelleSecondaryButtonStyle}" MinHeight="30" Padding="8,4" FontSize="12.5"
+                                Tag="next" Click="OnInspectorDetailClick" />
+                    </Grid>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="InspectorReplaceOne" Margin="0,0,3,0" HorizontalAlignment="Stretch"
+                                Style="{StaticResource TypelleSecondaryButtonStyle}" MinHeight="30" Padding="8,4" FontSize="12.5"
+                                Tag="replaceOne" Click="OnInspectorDetailClick" />
+                        <Button x:Name="InspectorReplaceAll" Grid.Column="1" Margin="3,0,0,0" HorizontalAlignment="Stretch"
+                                Style="{StaticResource TypelleSecondaryButtonStyle}" MinHeight="30" Padding="8,4" FontSize="12.5"
+                                Tag="replaceAll" Click="OnInspectorDetailClick" />
+                    </Grid>
+                    <TextBlock x:Name="InspectorMatchStatus" FontSize="12" Margin="2,0,0,2"
+                               TextWrapping="Wrap" Visibility="Collapsed" />
+                    <Border x:Name="InspectorReferencesSeparator" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="0,10,0,0">
+                        <StackPanel>
+                            <TextBlock x:Name="InspectorReferencesLabel" FontSize="11" FontWeight="SemiBold" CharacterSpacing="60"
+                                       Margin="0,0,0,6" TextWrapping="Wrap" />
+                            <TextBlock x:Name="InspectorReferencesEmpty" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" />
+                            <StackPanel x:Name="InspectorReferences" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </Border>
@@ -155,6 +213,40 @@
                              ResetRequested="OnNativeShortcutsReset" />
         <local:ProductInfoPane x:Name="NativeProductInfo" Visibility="Collapsed"
                                CloseRequested="OnNativeProductInfoClose" ActionRequested="OnNativeProductInfoAction" />
+        <Grid x:Name="NativeCommandPaletteOverlay" Visibility="Collapsed" Background="#59000000"
+              Tapped="OnNativePaletteBackdropTapped" KeyDown="OnNativePaletteKeyDown"
+              AutomationProperties.AutomationId="NativeCommandPalette">
+            <Border x:Name="NativeCommandPaletteCard" MaxWidth="580" HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                    Margin="20,48,20,24" BorderThickness="1" CornerRadius="0" Tapped="OnNativePaletteCardTapped">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border x:Name="NativeCommandPaletteHeader" BorderThickness="0,0,0,1" Padding="12,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="NativeCommandPaletteSearch" Style="{StaticResource TypelleTextBoxStyle}"
+                                     MinHeight="34" IsSpellCheckEnabled="False"
+                                     TextChanged="OnNativePaletteSearchTextChanged" KeyDown="OnNativePaletteSearchKeyDown" />
+                            <Button x:Name="NativeCommandPaletteClose" Grid.Column="1" Style="{StaticResource TypelleSecondaryButtonStyle}"
+                                    MinHeight="34" Padding="14,5" Margin="8,0,0,0" Click="OnNativePaletteCloseClick" />
+                        </Grid>
+                    </Border>
+                    <Grid Grid.Row="1">
+                        <ListView x:Name="NativeCommandPaletteList" MaxHeight="420" Padding="0,4,0,6"
+                                  IsItemClickEnabled="True" SelectionMode="Single"
+                                  ItemContainerStyle="{StaticResource TypelleCompactListItemStyle}"
+                                  ItemClick="OnNativePaletteItemClick" KeyDown="OnNativePaletteListKeyDown" />
+                        <TextBlock x:Name="NativeCommandPaletteEmpty" Margin="16,28" HorizontalAlignment="Center"
+                                   FontSize="13" TextWrapping="Wrap" Visibility="Collapsed" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
         <Border x:Name="StatusOverlay" Padding="24,16">
             <StackPanel HorizontalAlignment="Center"
                         VerticalAlignment="Center"
