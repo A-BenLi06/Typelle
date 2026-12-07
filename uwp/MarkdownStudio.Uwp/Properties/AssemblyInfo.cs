@@ -1,13 +1,13 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-[assembly: AssemblyTitle("ZenMD UWP")]
+[assembly: AssemblyTitle("Typelle")]
 [assembly: AssemblyDescription("Offline Markdown writing with native Windows file workflows")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("")]
-[assembly: AssemblyProduct("ZenMD UWP")]
+[assembly: AssemblyProduct("Typelle")]
 [assembly: AssemblyCopyright("")]
 [assembly: AssemblyTrademark("")]
 [assembly: ComVisible(false)]
-[assembly: AssemblyVersion("0.2.38.0")]
-[assembly: AssemblyFileVersion("0.2.38.0")]
+[assembly: AssemblyVersion("0.2.39.0")]
+[assembly: AssemblyFileVersion("0.2.39.0")]

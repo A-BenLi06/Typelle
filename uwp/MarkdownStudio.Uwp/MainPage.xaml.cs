@@ -1,9 +1,11 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Windows.ApplicationModel;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Data.Json;
 using Windows.Storage;
@@ -20,6 +22,7 @@ using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Media.Imaging;
 using Windows.UI.Xaml.Navigation;
 
 namespace MarkdownStudio.Uwp
@@ -120,6 +123,7 @@ namespace MarkdownStudio.Uwp
         private string pendingShareHtml;
         private bool editorReady;
         private bool nativeShellReady;
+        private bool startupAnimationsEnabled;
         private SystemNavigationManager systemNavigation;
         private string webModalBackTarget = string.Empty;
         private bool webModalBackPending;
@@ -161,7 +165,9 @@ namespace MarkdownStudio.Uwp
         public MainPage()
         {
             InitializeComponent();
+            StatusBrand.Text = App.ProductName;
             ApplyInitialOverlayTheme();
+            ShowLoadingStatus();
 #if DEBUG
             NativeDebugHarness.Attach(EditorWebView);
 #endif
@@ -171,7 +177,7 @@ namespace MarkdownStudio.Uwp
             DataTransferManager.GetForCurrentView().DataRequested += OnShareDataRequested;
         }
 
-        protected override void OnNavigatedTo(NavigationEventArgs e)
+        protected override async void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
             systemNavigation = SystemNavigationManager.GetForCurrentView();
@@ -185,6 +191,7 @@ namespace MarkdownStudio.Uwp
             runDebugImageSelfTestOnReady = !string.IsNullOrWhiteSpace(launchArguments) &&
                 launchArguments.IndexOf("debug-image-self-test", StringComparison.OrdinalIgnoreCase) >= 0;
 #endif
+            await LoadStartupMarkAsync();
             EditorWebView.Navigate(BuildEditorUri());
         }
 
@@ -326,33 +333,29 @@ namespace MarkdownStudio.Uwp
             currentMarkdownToken = string.Empty;
             editorReady = false;
             ResetNativeShell();
-            SetStatusOverlay(true, true);
-            StatusText.Text = "Opening " + (args.Uri == null ? "editor" : args.Uri.ToString());
+            ShowLoadingStatus();
         }
 
         private async void OnEditorNavigationCompleted(WebView sender, WebViewNavigationCompletedEventArgs args)
         {
             editorReady = false;
-            SetStatusOverlay(true, true);
 
             if (!args.IsSuccess)
             {
-                SetStatusOverlay(true, false);
-                StatusText.Text = "WebView navigation failed: " + args.WebErrorStatus;
+                ShowStartupFailure("WebView navigation failed: " + args.WebErrorStatus);
                 return;
             }
 
             var readinessError = await WaitForEditorReadyAsync();
             if (!string.IsNullOrEmpty(readinessError))
             {
-                SetStatusOverlay(true, false);
-                StatusText.Text = "WebView content did not initialize: " + readinessError;
+                ShowStartupFailure("WebView content did not initialize: " + readinessError);
                 return;
             }
 
             editorReady = true;
             await InitializeNativeShellAsync();
-            SetStatusOverlay(false, false);
+            DismissLoadingStatus();
             var activationError = await LoadActivatedFileAsync();
             if (!string.IsNullOrEmpty(activationError))
             {
@@ -401,8 +404,7 @@ namespace MarkdownStudio.Uwp
 
                 if (!JsonObject.TryParse(e.Value, out request))
                 {
-                    SetStatusOverlay(true, false);
-                    StatusText.Text = "Native bridge received invalid JSON from WebView.";
+                    ShowStatus("Native bridge received invalid JSON from WebView.");
                     return;
                 }
 
@@ -515,7 +517,7 @@ namespace MarkdownStudio.Uwp
                         break;
                     case "openBackup":
                         responsePayload = await OpenTextAsync(
-                            "ZenMD UWP backup",
+                            App.GetProductString("BackupFileType"),
                             new[] { ".json" },
                             "backup");
                         break;
@@ -524,7 +526,7 @@ namespace MarkdownStudio.Uwp
                             GetString(payload, "title"),
                             GetString(payload, "backup"),
                             ".json",
-                            "ZenMD UWP backup",
+                            App.GetProductString("BackupFileType"),
                             new[] { ".json" });
                         break;
                     case "saveMarkdown":
@@ -619,8 +621,7 @@ namespace MarkdownStudio.Uwp
             {
                 if (string.IsNullOrEmpty(id))
                 {
-                    SetStatusOverlay(true, false);
-                    StatusText.Text = "Native bridge failed before a response id was available: " + ex.Message;
+                    ShowStatus("Native bridge failed before a response id was available: " + ex.Message);
                     return;
                 }
 
@@ -630,8 +631,7 @@ namespace MarkdownStudio.Uwp
                 }
                 catch (Exception responseEx)
                 {
-                    SetStatusOverlay(true, false);
-                    StatusText.Text = "Native bridge response failed: " + responseEx.Message;
+                    ShowStatus("Native bridge response failed: " + responseEx.Message);
                 }
             }
         }
@@ -639,9 +639,11 @@ namespace MarkdownStudio.Uwp
         private void ApplyInitialOverlayTheme()
         {
             var dark = Application.Current.RequestedTheme == ApplicationTheme.Dark;
+            var uiSettings = new UISettings();
+            var highContrast = new AccessibilitySettings().HighContrast;
+            startupAnimationsEnabled = uiSettings.AnimationsEnabled && !highContrast;
             try
             {
-                var uiSettings = new UISettings();
                 var bgColor = uiSettings.GetColorValue(UIColorType.Background);
                 dark = (bgColor.R + bgColor.G + bgColor.B) < 384;
             }
@@ -650,11 +652,28 @@ namespace MarkdownStudio.Uwp
                 // Fall back to Application.RequestedTheme when UISettings is unavailable.
             }
 
-            StatusOverlay.Background = new SolidColorBrush(dark ? ColorFromRgb(0x1e, 0x1e, 0x1e) : ColorFromRgb(0xff, 0xff, 0xff));
-            StatusTitle.Foreground = new SolidColorBrush(dark ? ColorFromRgb(0xda, 0xda, 0xda) : ColorFromRgb(0x23, 0x28, 0x27));
-            StatusText.Foreground = new SolidColorBrush(dark ? ColorFromRgb(0x99, 0x99, 0x99) : ColorFromRgb(0x68, 0x73, 0x6f));
-            StatusSpinner.Foreground = new SolidColorBrush(dark ? ColorFromRgb(0x4e, 0x9a, 0xcf) : ColorFromRgb(0x41, 0x83, 0xc4));
-            ApplyTitleBarPalette(dark, null);
+            var background = dark ? ColorFromRgb(0x1c, 0x20, 0x2b) : ColorFromRgb(0xf8, 0xf9, 0xfd);
+            var ink = dark ? ColorFromRgb(0xf2, 0xf4, 0xfa) : ColorFromRgb(0x28, 0x2e, 0x39);
+            var muted = dark ? ColorFromRgb(0xb6, 0xbf, 0xd2) : ColorFromRgb(0x58, 0x61, 0x74);
+            var accent = dark ? ColorFromRgb(0xa2, 0xac, 0xff) : ColorFromRgb(0x58, 0x6a, 0xf4);
+            if (highContrast)
+            {
+                background = uiSettings.UIElementColor(UIElementType.Window);
+                ink = muted = accent = uiSettings.UIElementColor(UIElementType.WindowText);
+            }
+            else
+            {
+                ApplyTitleBarPalette(dark, null);
+            }
+
+            StatusOverlay.Background = new SolidColorBrush(background);
+            StatusBrand.Foreground = StatusTitle.Foreground = new SolidColorBrush(ink);
+            StatusText.Foreground = StatusDetails.Foreground = new SolidColorBrush(muted);
+            StatusPulseFirst.Fill = new SolidColorBrush(accent);
+            if (dark || highContrast)
+            {
+                StatusMarkPlate.Background = new SolidColorBrush(ColorFromRgb(0xf0, 0xf2, 0xff));
+            }
         }
 
         private void ResetNativeShell()
@@ -1267,7 +1286,7 @@ namespace MarkdownStudio.Uwp
 
                 var dialog = new ContentDialog
                 {
-                    Title = string.IsNullOrWhiteSpace(title) ? "ZenMD UWP" : title,
+                    Title = string.IsNullOrWhiteSpace(title) ? App.ProductName : title,
                     RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light
                 };
                 if (!string.IsNullOrWhiteSpace(language)) dialog.Language = language;
@@ -1797,8 +1816,6 @@ namespace MarkdownStudio.Uwp
 
             for (var attempt = 1; attempt <= EditorReadinessAttempts; attempt += 1)
             {
-                StatusText.Text = "Checking editor initialization " + attempt + "/" + EditorReadinessAttempts;
-
                 try
                 {
                     var response = await EditorWebView.InvokeScriptAsync("eval", new[] { EditorReadinessScript });
@@ -1851,8 +1868,6 @@ namespace MarkdownStudio.Uwp
 
             for (var attempt = 1; attempt <= EditorReadinessAttempts; attempt += 1)
             {
-                StatusText.Text = "Checking native bridge " + attempt + "/" + EditorReadinessAttempts;
-
                 try
                 {
                     var response = await EditorWebView.InvokeScriptAsync("eval", new[] { EditorBridgeReadinessResultScript });
@@ -2019,10 +2034,6 @@ namespace MarkdownStudio.Uwp
             }
 
             var safeTitle = builder.ToString().Trim();
-            if (string.IsNullOrWhiteSpace(safeTitle))
-            {
-                safeTitle = "ZenMD UWP";
-            }
             if (safeTitle.Length > 140)
             {
                 safeTitle = safeTitle.Substring(0, 137) + "...";
@@ -2237,7 +2248,7 @@ namespace MarkdownStudio.Uwp
             try
             {
                 request.Data.Properties.Title = title;
-                request.Data.Properties.Description = "Markdown document from ZenMD UWP";
+                request.Data.Properties.Description = App.GetProductString("ShareDescription");
                 request.Data.SetText(text ?? string.Empty);
 
                 if (!string.IsNullOrWhiteSpace(pendingShareHtml))
@@ -2252,7 +2263,7 @@ namespace MarkdownStudio.Uwp
                 }
                 catch
                 {
-                    request.Data.Properties.Description = "Markdown document from ZenMD UWP";
+                    // The text and any HTML content remain available if file creation fails.
                 }
             }
             finally
@@ -2711,17 +2722,70 @@ namespace MarkdownStudio.Uwp
             return name;
         }
 
-        private void SetStatusOverlay(bool visible, bool loading)
+        private void ShowLoadingStatus()
         {
-            StatusOverlay.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-            StatusSpinner.IsActive = visible && loading;
-            StatusSpinner.Visibility = visible && loading ? Visibility.Visible : Visibility.Collapsed;
+            StartupFade.Stop();
+            StatusTitle.Visibility = Visibility.Collapsed;
+            StatusDetails.Visibility = Visibility.Collapsed;
+            StatusText.Text = App.GetNativeString("StartupLoading");
+            StatusProgress.Visibility = Visibility.Visible;
+            StatusOverlay.Visibility = Visibility.Visible;
+            if (startupAnimationsEnabled) StartupPulse.Begin();
+        }
+
+        private async Task LoadStartupMarkAsync()
+        {
+            try
+            {
+                var path = Path.Combine(Package.Current.InstalledLocation.Path, "www", "brand", "typelle-mark.png");
+                var file = await StorageFile.GetFileFromPathAsync(path);
+                var mark = new BitmapImage();
+                using (var stream = await file.OpenReadAsync())
+                {
+                    await mark.SetSourceAsync(stream);
+                }
+                StatusMark.Source = mark;
+            }
+            catch (Exception ex)
+            {
+                StatusMarkPlate.Visibility = Visibility.Collapsed;
+                System.Diagnostics.Debug.WriteLine("Could not load the startup mark: " + ex.Message);
+            }
+        }
+
+        private void DismissLoadingStatus()
+        {
+            if (StatusProgress.Visibility != Visibility.Visible) return;
+
+            if (startupAnimationsEnabled) StartupFade.Begin();
+            else StatusOverlay.Visibility = Visibility.Collapsed;
+        }
+
+        private void OnStartupFadeCompleted(object sender, object e)
+        {
+            StatusOverlay.Visibility = Visibility.Collapsed;
+            StartupPulse.Stop();
+            StartupFade.Stop();
+        }
+
+        private void ShowStartupFailure(string details)
+        {
+            ShowStatus(App.GetProductString("StartupFailureMessage"));
+            StatusTitle.Text = App.GetNativeString("StartupFailureTitle");
+            StatusTitle.Visibility = Visibility.Visible;
+            StatusDetails.Text = details;
+            StatusDetails.Visibility = Visibility.Visible;
         }
 
         private void ShowStatus(string message)
         {
-            SetStatusOverlay(true, false);
+            StartupFade.Stop();
+            StartupPulse.Stop();
+            StatusProgress.Visibility = Visibility.Collapsed;
+            StatusTitle.Visibility = Visibility.Collapsed;
+            StatusDetails.Visibility = Visibility.Collapsed;
             StatusText.Text = message;
+            StatusOverlay.Visibility = Visibility.Visible;
         }
 
         private async Task SendBridgeResponseAsync(string id, bool ok, JsonObject payload, string error)

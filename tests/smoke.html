@@ -146,6 +146,7 @@
 
         await new Promise((resolve) => setTimeout(resolve, 120));
 
+        const productName = win.ZenMDRelease.productName;
         const app = doc.querySelector(".app-shell");
         const source = doc.getElementById("markdownInput");
         const preview = doc.getElementById("preview");
@@ -162,12 +163,12 @@
 
         step("initial source setup");
         assert(doc.getElementById("docTitle").value === "Welcome", "default document should use the product welcome title");
-        assert(source.value.includes("# Welcome to ZenMD UWP"), "default document should show welcome content");
+        assert(source.value.includes("# Welcome to " + productName), "default document should show welcome content");
         assert(source.value.includes("Local-first editing"), "default document should present polished first-run guidance");
         assert(!source.value.includes("SOTA Markdown Draft"), "default document should not expose draft placeholder text");
         assert(!win.__MarkdownStudioTest.isDirty(), "default welcome document should start clean");
-        assert(win.__MarkdownStudioTest.getWindowTitle() === "Welcome - ZenMD UWP", "clean welcome document should format the app window title");
-        assert(doc.title === "Welcome - ZenMD UWP", "browser document title should mirror the clean document title");
+        assert(win.__MarkdownStudioTest.getWindowTitle() === "Welcome - " + productName, "clean welcome document should format the app window title");
+        assert(doc.title === "Welcome - " + productName, "browser document title should mirror the clean document title");
         const welcomeExport = win.__MarkdownStudioTest.buildHtmlExport();
         assert(welcomeExport.includes("<style>"), "HTML export should embed document styles");
         assert(!welcomeExport.includes("href=\"styles.css\""), "HTML export should not depend on an external stylesheet");
@@ -175,7 +176,7 @@
         assert(!welcomeExport.includes("data-md-line"), "HTML export should omit source mapping internals");
         assert(welcomeExport.includes("disabled"), "HTML export should make task checkboxes read-only");
         const welcomeTextExport = win.__MarkdownStudioTest.buildPlainTextExport();
-        assert(welcomeTextExport.includes("Welcome to ZenMD UWP"), "plain-text export should include rendered document text");
+        assert(welcomeTextExport.includes("Welcome to " + productName), "plain-text export should include rendered document text");
         assert(!welcomeTextExport.includes("# Welcome"), "plain-text export should omit Markdown heading markers");
         assert(!welcomeTextExport.includes("data-md-line"), "plain-text export should omit source mapping internals");
         const clipboardWrites = [];
@@ -184,7 +185,7 @@
           return Promise.resolve();
         };
         assert(await win.__MarkdownStudioTest.copyMarkdown({ writeText: clipboardWriter }), "copy markdown should report success");
-        assert(clipboardWrites[0].includes("# Welcome to ZenMD UWP"), "copy markdown should write the source markdown");
+        assert(clipboardWrites[0].includes("# Welcome to " + productName), "copy markdown should write the source markdown");
         assert(doc.getElementById("saveState").textContent === "Copied Markdown", "copy markdown should update status");
         assert(await win.__MarkdownStudioTest.copyHtml({ writeText: clipboardWriter }), "copy HTML should report success");
         assert(clipboardWrites[1].includes("<!doctype html>"), "copy HTML should write a full standalone document");
@@ -192,7 +193,7 @@
         assert(!clipboardWrites[1].includes("href=\"styles.css\""), "copy HTML should not depend on external styles");
         assert(doc.getElementById("saveState").textContent === "Copied HTML", "copy HTML should update status");
         assert(await win.__MarkdownStudioTest.copyPlainText({ writeText: clipboardWriter }), "copy plain text should report success");
-        assert(clipboardWrites[2].includes("Welcome to ZenMD UWP"), "copy plain text should write rendered document text");
+        assert(clipboardWrites[2].includes("Welcome to " + productName), "copy plain text should write rendered document text");
         assert(!clipboardWrites[2].includes("# Welcome"), "copy plain text should omit Markdown heading markers");
         assert(doc.getElementById("saveState").textContent === "Copied text", "copy plain text should update status");
         assert(
@@ -813,7 +814,7 @@
         assert(win.__MarkdownStudioTest.resetWorkspace({ skipConfirm: true }), "workspace reset should complete without confirmation when requested by tests");
         await new Promise((resolve) => setTimeout(resolve, 120));
         assert(doc.getElementById("docTitle").value === "Welcome", "workspace reset should restore the welcome title");
-        assert(source.value.includes("# Welcome to ZenMD UWP"), "workspace reset should restore the welcome sample document");
+        assert(source.value.includes("# Welcome to " + productName), "workspace reset should restore the welcome sample document");
         assert(app.getAttribute("data-theme") === "github", "workspace reset should restore the github theme");
         assert(app.getAttribute("data-mode") === "write", "workspace reset should restore write mode");
         assert(app.getAttribute("data-focus") === "off", "workspace reset should leave focus mode off");
@@ -1917,7 +1918,7 @@ step("visual quote continuation");
         const dirtyTitleCall = bridgeCalls.slice(dirtyTitleStart).find((call) => call.action === "setWindowTitle");
         assert(dirtyTitleCall, "UWP bridge should receive native window title updates");
         assert(dirtyTitleCall.payload.title === "* Untitled", "dirty native window title should include the unsaved marker without repeating the product name the host appends");
-        assert(doc.title === "* Untitled - ZenMD UWP", "browser document title should include the unsaved marker");
+        assert(doc.title === "* Untitled - " + productName, "browser document title should include the unsaved marker");
         const titleBarStart = bridgeCalls.length;
         win.__MarkdownStudioTest.syncNativeTitleBarTheme();
         await new Promise((resolve) => setTimeout(resolve, 80));
@@ -1941,13 +1942,13 @@ step("visual quote continuation");
         assert(source.value.includes("# Native"), "UWP bridge import should apply returned markdown");
         assert(doc.getElementById("docTitle").value === "Native file", "UWP bridge import should update title from filename");
         assert(!win.__MarkdownStudioTest.isDirty(), "native import should reset dirty state");
-        assert(doc.title === "Native file - ZenMD UWP", "native import should clear the window-title dirty marker");
+        assert(doc.title === "Native file - " + productName, "native import should clear the window-title dirty marker");
         assert(bridgeCalls.some((call) => call.action === "setWindowTitle" && call.payload.title === "Native file"), "native import should sync the clean UWP window title");
         assert(doc.getElementById("recentPanel").textContent.includes("Native file.md"), "native import should add a recent document");
         source.value = "# Dirty before recent\n\nDraft";
         input(source);
         await new Promise((resolve) => setTimeout(resolve, 320));
-        assert(doc.title === "* Native file - ZenMD UWP", "editing a native document should mark the window title dirty");
+        assert(doc.title === "* Native file - " + productName, "editing a native document should mark the window title dirty");
         doc.querySelector("#recentPanel [data-recent-index]").click();
         await new Promise((resolve) => setTimeout(resolve, 120));
         assert(!doc.getElementById("dialogModal").classList.contains("hidden"), "recent document should confirm before discarding dirty changes");
@@ -1956,7 +1957,7 @@ step("visual quote continuation");
         assert(bridgeCalls.some((call) => call.action === "openRecentMarkdown"), "recent document should reopen through the UWP MRU token");
         assert(source.value.includes("# Recent"), "recent document should load returned markdown");
         assert(doc.getElementById("docTitle").value === "Recent file", "recent document should update the title");
-        assert(doc.title === "Recent file - ZenMD UWP", "recent document import should sync the clean window title");
+        assert(doc.title === "Recent file - " + productName, "recent document import should sync the clean window title");
         assert(await win.__MarkdownStudioTest.revealCurrentFileLocation(), "reveal current file should report success when a native file is bound");
         await new Promise((resolve) => setTimeout(resolve, 160));
         assert(bridgeCalls.some((call) => call.action === "revealCurrentFile"), "UWP bridge should reveal the current native file location");
@@ -2069,7 +2070,7 @@ step("visual quote continuation");
         const resetBridgeCalls = bridgeCalls.slice(resetBridgeStart);
         assert(resetBridgeCalls.some((call) => call.action === "clearCurrentFile"), "workspace reset should clear the UWP current-file binding");
         assert(resetBridgeCalls.some((call) => call.action === "clearRecentMarkdown"), "workspace reset should clear UWP recent-file tokens");
-        assert(source.value.includes("# Welcome to ZenMD UWP"), "UWP workspace reset should restore welcome markdown");
+        assert(source.value.includes("# Welcome to " + productName), "UWP workspace reset should restore welcome markdown");
         assert(doc.getElementById("docTitle").value === "Welcome", "UWP workspace reset should restore welcome title");
         assert(doc.getElementById("recentPanel").textContent.includes("No recent files"), "UWP workspace reset should clear visible recent rows");
         assert(win.__MarkdownStudioTest.getAboutInfo().currentFile === "Untitled document", "UWP workspace reset should clear current file state");

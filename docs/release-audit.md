@@ -1,4 +1,4 @@
-> Historical audit record. Current ZenMD UWP identity, release gates, upgrade/recovery process, and known delivery limits are maintained in [Release and support](release-and-support.md). This file does not certify current source or packages.
+> Historical audit record. Current Typelle identity, release gates, upgrade/recovery process, and delivery limits are maintained in [Release and support](release-and-support.md). This file does not certify current source or packages.
 
 # Release Audit
 

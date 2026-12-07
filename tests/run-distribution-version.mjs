@@ -36,7 +36,7 @@ try {
   const run = () => childProcess.spawnSync('pwsh', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(fixtureRoot, 'Install.ps1'), '-Platform', 'x64', '-VerifyOnly'], { encoding: 'utf8', windowsHide: true });
   const verified = run();
   assert.equal(verified.status, 0, (verified.stdout || '') + (verified.stderr || ''));
-  assert.ok(verified.stdout.includes('ZenMD UWP ' + product.version + ' (x64, UWP package ' + packageVersion + ') without installing'), 'Installer displays public version and explicitly labeled package version');
+  assert.ok(verified.stdout.includes(product.name + ' ' + product.version + ' (x64, UWP package ' + packageVersion + ') without installing'), 'Installer displays public version and explicitly labeled package version');
   for (const invalid of [{ ...manifest, version: packageVersion }, { ...manifest, packageVersion: product.version }]) {
     writeManifest(invalid);
     const rejected = run();

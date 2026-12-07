@@ -5,7 +5,7 @@
 
   var STORAGE_KEY = "typora-markdown-studio:v1";
   var releaseInfo = window.ZenMDRelease || {};
-  var PRODUCT_NAME = releaseInfo.productName || "ZenMD UWP";
+  var PRODUCT_NAME = releaseInfo.productName || document.title;
   var PRODUCT_VERSION = releaseInfo.version || "Development";
   var PRODUCT_BUILD_DATE = releaseInfo.builtAt || "Unstamped development build";
   var PRODUCT_PACKAGE_TARGET = "Windows.Universal 10.0.10240+";
@@ -43,11 +43,11 @@
   var DEFAULT_MARKDOWN = [
     "---",
     "title: Welcome",
-    "author: ZenMD UWP",
+    "author: " + PRODUCT_NAME,
     "tags: welcome, markdown, local",
     "---",
     "",
-    "# Welcome to ZenMD UWP",
+    "# Welcome to " + PRODUCT_NAME,
     "",
     "An independent, offline Markdown writing app for Windows. Replace this sample with your own document. Open Help > User guide for saving, images, export, and recovery.",
     "",
@@ -1041,14 +1041,15 @@
     "prefs.general.customShortcuts": "自定义快捷键…",
     "prefs.general.advancedSection": "高级设置",
     "prefs.general.debug": "开启调试模式（Ctrl+Alt+Shift+T 运行文件自检）",
-    "prefs.general.offlineHint": "ZenMD 完全离线运行，不收集遥测数据。请从原发布来源获取更新；更新或重置应用数据前请保存文档并导出备份。恢复与支持说明见“帮助”。",
+    "prefs.general.offlineHint": "应用可离线使用，不发送遥测数据。请从原发布来源获取更新。更新或重置应用数据前请保存文档并导出备份。恢复与支持说明见“帮助”。",
     "shortcuts.title": "键盘快捷键",
     "shortcuts.reset": "恢复默认",
     "shortcuts.resetTitle": "将所有快捷键重置为默认",
     "shortcuts.closeTitle": "关闭键盘快捷键",
     "about.title": "关于",
     "about.closeTitle": "关闭关于",
-    "about.subtitle": "面向 Windows 的独立离线 Markdown 写作应用。",
+    "about.subtitle": "面向 Windows 的离线 Markdown 写作应用。",
+    "about.engine": "{product} 使用的 Markdown 编辑引擎。",
     "about.affiliation": "与 Typora 或 Obsidian 无隶属关系。",
     "about.version": "版本",
     "about.channel": "渠道",
@@ -1059,7 +1060,7 @@
     "about.publisher": "发布者",
     "about.platform": "支持的 Windows",
     "about.dataTitle": "文档与数据",
-    "about.dataText": "文档、偏好设置和恢复草稿保存在此设备上。ZenMD 不发送遥测数据。网页图片和外部链接在加载或打开时会连接到原网站。",
+    "about.dataText": "文档、偏好设置和恢复草稿保存在此设备上。{product} 不发送遥测数据。网页图片和外部链接在加载或打开时会连接到原网站。",
     "about.supportTitle": "更新与支持",
     "about.updateText": "请从提供安装包的来源获取更新。更新前请保存文件并导出文档备份。",
     "about.reportText": "支持报告包含版本、构建和运行环境信息，不包含文档正文、文件名或路径。",
@@ -1074,12 +1075,12 @@
     "about.recovery": "恢复状态",
     "about.bridge": "Windows 集成",
     "licenses.title": "开源许可证",
-    "licenses.intro": "ZenMD 使用以下开源组件。您可以离线查阅它们的原文许可证及随包声明。",
+    "licenses.intro": "{product} 使用以下开源组件。您可以离线查阅它们的原文许可证及随包声明。",
     "licenses.components": "组件",
     "licenses.source": "组件源码包",
     "licenses.document": "许可文档",
     "licenses.text": "许可证正文",
-    "guide.title": "ZenMD UWP 使用指南",
+    "guide.title": "{product} 使用指南",
     "popover.wikiAria": "Wiki 链接编辑器",
     "popover.wikiTargetAria": "Wiki 链接目标",
     "popover.wikiAliasAria": "Wiki 链接别名",
@@ -1563,7 +1564,8 @@
       var textKey = node.getAttribute("data-i18n");
       if (textKey) {
         if (!Object.prototype.hasOwnProperty.call(UI_I18N_EN, textKey)) UI_I18N_EN[textKey] = node.textContent;
-        node.textContent = isZh && UI_I18N_ZH[textKey] ? UI_I18N_ZH[textKey] : UI_I18N_EN[textKey];
+        var message = isZh && UI_I18N_ZH[textKey] ? UI_I18N_ZH[textKey] : UI_I18N_EN[textKey];
+        node.textContent = message.replace("{product}", function () { return PRODUCT_NAME; });
       }
       var titleKey = node.getAttribute("data-i18n-title");
       if (titleKey) {
@@ -4398,6 +4400,7 @@
   function updateAboutDetails() {
     var info = getAboutInfo();
     document.getElementById("aboutProductName").textContent = PRODUCT_NAME;
+    document.getElementById("aboutEngineName").textContent = window.EditorCore.displayName;
     document.getElementById("aboutPublisher").textContent = releaseInfo.publisherDisplayName || "\u2014";
     document.getElementById("aboutPlatform").textContent = releaseInfo.supportedWindows || "\u2014";
     aboutVersion.textContent = info.version;

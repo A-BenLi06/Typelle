@@ -6,12 +6,13 @@ import { fileURLToPath } from 'node:url';
 import { withBrowser, sleep } from './lib/browser-session.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const product = JSON.parse(fs.readFileSync(path.join(root, 'product.json'), 'utf8'));
 const evidence = fs.mkdtempSync(path.join(os.tmpdir(), 'zenmd-ui-layout-'));
 // Browser plugin not available. Reuse the project's Chromium/CDP runner.
 await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await send('Page.navigate', { url: baseUrl + '/index.html?ui-layout=' + Date.now() });
   for (let i = 0; i < 100 && !await evaluate('!!window.__MarkdownStudioTest'); i++) await sleep(50);
-  assert.match(await evaluate('document.title'), /ZenMD UWP/);
+  assert.ok((await evaluate('document.title')).endsWith(' - ' + product.name));
   async function key(key, code, modifiers = 0) {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key, windowsVirtualKeyCode: code, modifiers });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code, modifiers });

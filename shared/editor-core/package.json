@@ -1,8 +1,9 @@
 {
-  "name": "@zenmd/editor-core",
+  "name": "@plume/editor-core",
+  "displayName": "Plume",
   "version": "1.8.0",
   "private": true,
-  "description": "Standalone editor transactions, selection, source projection and editing operations used by ZenMD UWP and Obsidian UWP.",
+  "description": "Standalone editor transactions, selection, source projection and editing operations used by Typelle and Obsidian UWP.",
   "main": "editor-core.js",
   "exports": {
     ".": "./editor-core.js",

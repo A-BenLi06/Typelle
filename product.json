@@ -1,12 +1,12 @@
 {
-  "name": "ZenMD UWP",
-  "version": "0.2.38",
+  "name": "Typelle",
+  "version": "0.2.39",
   "channel": "preview",
   "packageIdentity": "MarkdownStudio.Uwp",
   "packagePublisher": "CN=MarkdownStudio",
   "publisherDisplayName": "A-BenLi06",
   "description": "Offline Markdown writing with native Windows file workflows",
-  "distributionName": "ZenMD-UWP",
+  "distributionName": "Typelle",
   "supportedWindows": "Windows 10 22H2",
   "supportUrl": ""
 }

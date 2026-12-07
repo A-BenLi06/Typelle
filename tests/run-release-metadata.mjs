@@ -77,13 +77,15 @@ try {
   // path, including native manifest/assembly mapping, not a mirrored counter.
   const fixtureProduct = { ...product, version: '0.2.0' };
   fs.writeFileSync(path.join(versionFixture, 'product.json'), JSON.stringify(fixtureProduct, null, 2) + '\n');
-  for (const directory of ['shared/editor-core', 'vendor', 'tools', 'uwp/MarkdownStudio.Uwp/Assets', 'uwp/MarkdownStudio.Uwp/Properties']) fs.mkdirSync(path.join(versionFixture, directory), {recursive:true});
+  for (const directory of ['brand', 'shared/editor-core', 'vendor', 'tools', 'uwp/MarkdownStudio.Uwp/Assets', 'uwp/MarkdownStudio.Uwp/Properties']) fs.mkdirSync(path.join(versionFixture, directory), {recursive:true});
   fs.copyFileSync(path.join(root, 'tools/release-metadata.mjs'), path.join(versionFixture, 'tools/release-metadata.mjs'));
   const nativeFiles = ['Package.appxmanifest', 'Properties/AssemblyInfo.cs', 'MainPage.xaml', 'MainPage.xaml.cs', 'MainPage.DocumentImages.cs', 'CachedFileWrite.cs', 'App.xaml.cs', 'App.xaml', 'MarkdownStudio.Uwp.csproj', 'project.json', 'Properties/Default.rd.xml'];
   for (const file of nativeFiles) fs.copyFileSync(path.join(root, 'uwp/MarkdownStudio.Uwp', file), path.join(versionFixture, 'uwp/MarkdownStudio.Uwp', file));
   fs.writeFileSync(path.join(versionFixture, 'app.js'), 'var example = 1;\n');
   fs.writeFileSync(path.join(versionFixture, 'styles.css'), 'body { color: black; }\n');
-  fs.writeFileSync(path.join(versionFixture, 'index.html'), '<script src="./app.js?v=initial"></script>\n');
+  const writeFixtureIndex = token => fs.writeFileSync(path.join(versionFixture, 'index.html'), `<script src="./app.js?v=${token}"></script>\n<img src="./brand/probe.png?v=${token}" alt="">\n`);
+  writeFixtureIndex('initial');
+  fs.writeFileSync(path.join(versionFixture, 'brand/probe.png'), Buffer.from([0, 13, 10, 255]));
   const generate = (timestamp = builtAt) => writeReleaseMetadata(versionFixture, {source, builtAt: timestamp});
   let generated = generate();
   assert.equal(generated.version, '0.2.0');
@@ -107,7 +109,7 @@ try {
   assert.equal(restamped.version, '0.2.0', 'A later build time is not another iteration');
   assert.ok(identityPaths.every((file, index) => fs.readFileSync(file, 'utf8') === checkoutBytes[index]), 'Restamping preserves the checkout bytes of unchanged native identity files');
   verifyReleaseSource(restamped, sourceIdentity(versionFixture));
-  fs.writeFileSync(path.join(versionFixture, 'index.html'), '<script src="./app.js?v=only-cache-token-changed"></script>\n');
+  writeFixtureIndex('only-cache-token-changed');
   assert.equal(generate().version, '0.2.0', 'Generated asset tokens do not bump');
   fs.writeFileSync(path.join(versionFixture, 'README.md'), 'Unshipped documentation\n');
   fs.writeFileSync(path.join(versionFixture, 'WALKTHROUGH.md'), 'Unshipped work log\n');
@@ -129,6 +131,8 @@ try {
   assert.equal(generate().version, '0.2.4', 'Native build inputs are part of the version fingerprint');
   fs.appendFileSync(path.join(versionFixture, 'tools/release-metadata.mjs'), '\n// Changed release behavior\n');
   assert.equal(generate().version, '0.2.5', 'Release generation inputs also define a product iteration');
+  fs.writeFileSync(path.join(versionFixture, 'brand/probe.png'), Buffer.from([0, 10, 255]));
+  assert.equal(generate().version, '0.2.6', 'Brand art changes are hashed byte for byte');
   fs.writeFileSync(path.join(versionFixture, 'product.json'), JSON.stringify({...fixtureProduct, version:'0.2.10'}, null, 2) + '\n');
   assert.equal(generate().version, '0.2.10', 'An explicit version advance is not bumped twice');
   fs.appendFileSync(path.join(versionFixture, 'app.js'), 'var nextExample = true;\n');

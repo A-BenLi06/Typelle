@@ -1609,7 +1609,19 @@
     };
   }
 
-  var api = { version: "1.8.0", create: create, source: { createProjection: createSourceProjection }, selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength }, structures: { listIndent: listIndent, listKey: listKey, tableTab: tableTab, tableKey: tableKey, paragraphKey: paragraphKey }, code: { language: codeLanguage, context: codeContext, text: codeText, edit: planCodeEdit, key: codeKey, insert: insertCodeText, reconcile: reconcileCode, reconcileInput: reconcileCodeInput, highlight: highlightCode }, convertInline: convertInline, textRun: textRun, splitLeaf: splitLeaf, ensureTrailingParagraph: ensureTrailingParagraph };
+  var api = {
+    displayName: "Plume",
+    version: "1.8.0",
+    create: create,
+    source: { createProjection: createSourceProjection },
+    selection: { capture: capture, restore: restore, place: place, afterInline: afterInline, offsetAt: offsetAt, pointAt: pointAt, textLength: textLength },
+    structures: { listIndent: listIndent, listKey: listKey, tableTab: tableTab, tableKey: tableKey, paragraphKey: paragraphKey },
+    code: { language: codeLanguage, context: codeContext, text: codeText, edit: planCodeEdit, key: codeKey, insert: insertCodeText, reconcile: reconcileCode, reconcileInput: reconcileCodeInput, highlight: highlightCode },
+    convertInline: convertInline,
+    textRun: textRun,
+    splitLeaf: splitLeaf,
+    ensureTrailingParagraph: ensureTrailingParagraph
+  };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else host.EditorCore = api;
 }(typeof window !== "undefined" ? window : this));

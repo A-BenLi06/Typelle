@@ -16,6 +16,8 @@ try {
   fs.cpSync(directory, standalone, { recursive: true });
   const core = createRequire(import.meta.url)(standalone);
   const metadata = JSON.parse(fs.readFileSync(path.join(standalone, 'package.json'), 'utf8'));
+  assert.equal(metadata.displayName, 'Plume');
+  assert.equal(core.displayName, metadata.displayName);
   assert.equal(core.version, metadata.version);
   assert.equal(core.code.language('js'), 'javascript');
   const paired = core.code.edit({ language: 'javascript', text: '', anchor: 0, focus: 0 }, { key: '(' }, { autoPair: true });
@@ -25,6 +27,7 @@ try {
   vm.runInContext(fs.readFileSync(path.join(standalone, 'code-language-catalog.js'), 'utf8'), browser);
   vm.runInContext(fs.readFileSync(path.join(standalone, 'editor-core.js'), 'utf8'), browser);
   assert.deepEqual(Object.keys(browser).filter(key => !['setTimeout', 'clearTimeout', 'WeakMap', 'console'].includes(key)).sort(), ['EditorCodeLanguages', 'EditorCore']);
+  assert.equal(browser.EditorCore.displayName, metadata.displayName);
   assert.equal(browser.EditorCore.code.language('py'), 'python');
 
   function consumer(id, initial) {
@@ -56,7 +59,7 @@ try {
   assert.equal(obsidian.editor.snapshot().documentId, 'obsidian:vault/note');
   obsidian.editor.dispose();
   assert.equal(obsidian.events.size, 0);
-  console.log('PASS standalone Core: package-only CommonJS/browser loading, pure edits, separate document/IME/commit/disposal state');
+  console.log('PASS standalone Plume: package-only CommonJS/browser loading, pure edits, separate document/IME/commit/disposal state');
 } finally {
   fs.rmSync(standalone, { recursive: true, force: true });
 }

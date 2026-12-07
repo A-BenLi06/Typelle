@@ -14,7 +14,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url: baseUrl + '/index.html?about-licenses=' + Date.now() });
   for (let i = 0; i < 100 && !await evaluate('!!window.__MarkdownStudioTest'); i++) await sleep(50);
-  assert.match(await evaluate('document.title'), /ZenMD UWP/);
+  assert.ok((await evaluate('document.title')).endsWith(' - ' + product.name));
   assert.ok(await evaluate('preview.textContent.length > 0'));
   async function key(key, code, modifiers = 0) {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key, windowsVirtualKeyCode: code, modifiers });
@@ -38,6 +38,9 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   const sourceSelection = await evaluate('[markdownInput.selectionStart,markdownInput.selectionEnd,markdownInput.selectionDirection]');
   await command('about');
   assert.equal(await evaluate('aboutProductName.textContent'), product.name);
+  assert.equal(await evaluate('aboutEngineName.textContent'), 'Plume');
+  assert.deepEqual(await evaluate(`Promise.all(Array.from(aboutModal.querySelectorAll('.about-mark'), image =>
+    image.decode().then(() => image.naturalWidth)))`), [192, 192], 'Both marks decode from the installed asset paths');
   assert.equal(await evaluate('aboutPublisher.textContent'), product.publisherDisplayName);
   assert.equal(await evaluate('aboutPlatform.textContent'), product.supportedWindows);
   assert.equal(await evaluate('aboutVersion.textContent'), product.version);
@@ -119,6 +122,10 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await command('about');
   assert.equal(await evaluate('aboutChannel.textContent'), '预览版');
   assert.equal(await evaluate('aboutLicensesBtn.textContent'), '开源许可证');
+  assert.equal(await evaluate('document.querySelector(".about-engine p").textContent'), product.name + ' 使用的 Markdown 编辑引擎。');
+  await send('Emulation.setDeviceMetricsOverride', { width: 400, height: 650, deviceScaleFactor: 1, mobile: false });
+  await fits('.about-panel');
+  await screenshot('about-chinese-narrow');
   await evaluate('aboutDiagnosticsBtn.click()');
   await send('Emulation.setDeviceMetricsOverride', { width: 800, height: 640, deviceScaleFactor: 1, mobile: false });
   await fits('.about-panel');

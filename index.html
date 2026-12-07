@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ZenMD UWP</title>
+    <title>Typelle</title>
     <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
     <link rel="stylesheet" href="./shared/editor-core/editor-content.css?v=8eb4c80d1b1fad6a69650807" />
-    <link rel="stylesheet" href="./styles.css?v=70ae16ad18d74bdf59173d80" />
+    <link rel="stylesheet" href="./styles.css?v=a5eca3669b317c04f0127f68" />
   </head>
   <body>
     <div class="app-shell" data-theme="github" data-mode="write" data-focus="off" data-ui="typora" data-outline="off" data-inspector="off">
@@ -882,7 +882,7 @@
               <input id="settingsDebug" type="checkbox" disabled />
               <span data-i18n="prefs.general.debug">Enable debug mode (Ctrl+Alt+Shift+T runs file self-test)</span>
             </label>
-            <div class="settings-hint" data-i18n="prefs.general.offlineHint">ZenMD works offline and does not send telemetry. Install updates from your original distribution source. Save your document and export a document backup before updating or resetting application data. Open Help for recovery and support.</div>
+            <div class="settings-hint" data-i18n="prefs.general.offlineHint">The app works offline and does not send telemetry. Install updates from your original distribution source. Save your document and export a document backup before updating or resetting application data. Open Help for recovery and support.</div>
           </div>
         </div>
       </div>
@@ -908,24 +908,10 @@
           <button id="aboutCloseBtn" type="button" title="Close about" data-i18n="common.close" data-i18n-title="about.closeTitle">Close</button>
         </div>
         <div class="about-hero">
-          <div class="brand-mark about-mark" aria-hidden="true">
-            <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
-              <defs>
-                <clipPath id="aboutMarkClip">
-                  <rect x="0" y="0" width="40" height="40" rx="7" />
-                </clipPath>
-              </defs>
-              <g clip-path="url(#aboutMarkClip)">
-                <rect x="0" y="0" width="40" height="40" fill="#252726" />
-                <rect x="0" y="34" width="40" height="6" fill="#2b8a6d" />
-                <rect x="9" y="8" width="22" height="2.6" rx="1" fill="#d6a33a" />
-                <path d="M13.5 14h13v2.6l-9.2 11.4H26.5v2.6h-13v-2.6l9.2-11.4H13.5z" fill="#ffffff" />
-              </g>
-            </svg>
-          </div>
+          <img class="about-mark" src="./brand/typelle-mark.png?v=4a23c25873f7ebccf9c97336" width="72" height="72" alt="" />
           <div>
-            <h2 id="aboutProductName">ZenMD UWP</h2>
-            <p data-i18n="about.subtitle">Independent offline Markdown writing for Windows.</p>
+            <h3 id="aboutProductName"></h3>
+            <p data-i18n="about.subtitle">Offline Markdown writing for Windows.</p>
           </div>
         </div>
         <dl class="about-grid">
@@ -937,9 +923,16 @@
           <div><dt data-i18n="about.publisher">Publisher</dt><dd id="aboutPublisher"></dd></div>
           <div><dt data-i18n="about.platform">Supported Windows</dt><dd id="aboutPlatform"></dd></div>
         </dl>
+        <section class="about-engine" aria-labelledby="aboutEngineName">
+          <img class="about-mark" src="./brand/plume-mark.png?v=097b1820683b6da063339fad" width="44" height="44" alt="" />
+          <div>
+            <h3 id="aboutEngineName"></h3>
+            <p data-i18n="about.engine">The Markdown editing engine behind {product}.</p>
+          </div>
+        </section>
         <div class="about-section">
           <h3 data-i18n="about.dataTitle">Your documents and data</h3>
-          <p data-i18n="about.dataText">Documents, preferences and recovery drafts are stored on this device. ZenMD sends no telemetry. Web images and external links connect to their original websites when loaded or opened.</p>
+          <p data-i18n="about.dataText">Documents, preferences and recovery drafts are stored on this device. {product} sends no telemetry. Web images and external links connect to their original websites when loaded or opened.</p>
         </div>
         <div class="about-section">
           <h3 data-i18n="about.supportTitle">Updates and support</h3>
@@ -999,7 +992,7 @@
           <h2 id="licensesTitle" data-i18n="licenses.title">Open-source licenses</h2>
           <button id="licensesCloseBtn" type="button" data-i18n="common.close">Close</button>
         </div>
-        <p id="licensesIntro" data-i18n="licenses.intro">ZenMD uses these open-source components. Their license texts and bundled notices are available here offline.</p>
+        <p id="licensesIntro" data-i18n="licenses.intro">{product} uses these open-source components. Their license texts and bundled notices are available here offline.</p>
         <div class="licenses-layout">
           <div id="licenseList" class="license-list" role="group" aria-label="Components" data-i18n-aria="licenses.components"></div>
           <section id="licenseDetail" class="license-detail" aria-labelledby="licenseName">
@@ -1018,12 +1011,12 @@
     <div id="userGuideModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="userGuideTitle">
       <div class="modal-panel user-guide-panel">
         <div class="settings-header">
-          <h2 id="userGuideTitle" data-i18n="guide.title">Using ZenMD UWP</h2>
+          <h2 id="userGuideTitle" data-i18n="guide.title">Using {product}</h2>
           <button id="userGuideCloseBtn" type="button" data-i18n="common.close">Close</button>
         </div>
         <div class="user-guide-content">
           <h3>Write and save</h3>
-          <p>Open a Markdown file or start a new document. Use Ctrl+S to save, or Ctrl+Shift+S to save a copy elsewhere. ZenMD edits one document at a time. A change marker in the title means the file still has unsaved changes.</p>
+          <p>Open a Markdown file or start a new document. Use Ctrl+S to save, or Ctrl+Shift+S to save a copy elsewhere. A change marker in the title means the file still has unsaved changes.</p>
           <p>Local draft recovery protects your latest editing session on this device. It is separate from saving the Markdown file. In a browser, saving starts a download; confirm the download finished before closing the page.</p>
           <h3>Keep images with your document</h3>
           <p>Pasted and dropped images are embedded by default, so their bytes travel with the Markdown file. With relative paths enabled, saved Windows documents can copy images into a sibling .assets folder. Move that folder together with your .md file.</p>
@@ -1038,7 +1031,7 @@
           <p>Get updates from the source that supplied your installation. Save your files and a document backup before an update. Updating an installation with the same package identity preserves local app data; uninstalling or resetting the app does not.</p>
           <p>Choose Help → Save support report, then contact your distribution source with that report, the steps to reproduce, and any error message. The report includes build and runtime details; document text, names, paths, and recent-file tokens are excluded. Share a separate sample document only when you choose to.</p>
           <h3>Supported scope</h3>
-          <p>ZenMD is an independent single-document Markdown editor for Windows 10. It does not manage a knowledge vault. You can switch the interface language between English, Simplified Chinese, and the system language in Preferences → General; spellcheck uses your chosen document language and the dictionaries available on Windows. Preview releases have the channel shown in About.</p>
+          <p>The app edits one Markdown document at a time. You can switch the interface language between English, Simplified Chinese, and the system language in Preferences → General. Spellcheck uses your chosen document language and the dictionaries available on Windows. About shows your release channel.</p>
         </div>
       </div>
     </div>
@@ -1059,9 +1052,9 @@
     <input id="backupInput" class="hidden" type="file" accept=".json,application/json" />
     <script src="./vendor/katex/katex.min.js"></script>
     <script src="./shared/editor-core/code-language-catalog.js?v=ea8f236786f01c7355549cac"></script>
-    <script src="./shared/editor-core/editor-core.js?v=f9727b88b78f5b88728a60ca"></script>
-    <script src="./release-metadata.js?v=da620f8837990279a398f75b"></script>
-    <script src="./third-party-notices.js?v=d13839ebc051ca4e9f762e74"></script>
-    <script src="./app.js?v=2813aa5993a149cc062178af"></script>
+    <script src="./shared/editor-core/editor-core.js?v=647bc36f606fa11355f8701c"></script>
+    <script src="./release-metadata.js?v=7802e09cca4c4ff89585a25d"></script>
+    <script src="./third-party-notices.js?v=8218b8698c9c86c68ddbe73d"></script>
+    <script src="./app.js?v=2fce8e9f80be4e1a3754efd4"></script>
   </body>
 </html>

@@ -1,8 +1,8 @@
-# ZenMD UWP release and support
+# Typelle release and support
 
 ## Product scope and channel
 
-ZenMD UWP is an independent single-document offline Markdown editor. The product configuration is `product.json`; the current channel is preview. It does not import Obsidian vault state, execute third-party plugins, or promise native Word layout fidelity. Obsidian UWP remains a separate experimental workspace and must not be offered as stable storage for a user's only knowledge vault.
+Typelle is an independent single-document offline Markdown editor. The product configuration is `product.json`; the current channel is preview. It does not import Obsidian vault state, execute third-party plugins, or promise native Word layout fidelity. Obsidian UWP remains a separate experimental workspace and must not be offered as stable storage for a user's only knowledge vault.
 
 Stable approval requires evidence below. A passing automated suite or a new product name does not supply missing installation, upgrade, device, export-viewer, or recovery evidence. Record actual results and open limitations in the root walkthrough.
 

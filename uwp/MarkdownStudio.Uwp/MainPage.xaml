@@ -4,6 +4,20 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:MarkdownStudio.Uwp"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Page.Resources>
+        <Storyboard x:Name="StartupPulse" RepeatBehavior="Forever">
+            <DoubleAnimation Storyboard.TargetName="StatusPulseFirst" Storyboard.TargetProperty="Opacity"
+                             From="0.4" To="1" Duration="0:0:0.45" AutoReverse="True" />
+            <DoubleAnimation Storyboard.TargetName="StatusPulseSecond" Storyboard.TargetProperty="Opacity"
+                             From="0.4" To="1" Duration="0:0:0.45" BeginTime="0:0:0.15" AutoReverse="True" />
+            <DoubleAnimation Storyboard.TargetName="StatusPulseThird" Storyboard.TargetProperty="Opacity"
+                             From="0.4" To="1" Duration="0:0:0.45" BeginTime="0:0:0.30" AutoReverse="True" />
+        </Storyboard>
+        <Storyboard x:Name="StartupFade" Completed="OnStartupFadeCompleted">
+            <DoubleAnimation Storyboard.TargetName="StatusOverlay" Storyboard.TargetProperty="Opacity"
+                             From="1" To="0" Duration="0:0:0.16" />
+        </Storyboard>
+    </Page.Resources>
     <Grid>
       <Grid x:Name="EditorWorkspace">
         <Grid.RowDefinitions>
@@ -86,32 +100,35 @@
         <local:ShortcutsPane x:Name="NativeShortcuts" Visibility="Collapsed"
                              CloseRequested="OnNativeShortcutsClose" ShortcutChanged="OnNativeShortcutChanged"
                              ResetRequested="OnNativeShortcutsReset" />
-        <Border x:Name="StatusOverlay"
-                Background="#FFFFFFFF"
-                Padding="16,0">
+        <Border x:Name="StatusOverlay" Padding="24,16">
             <StackPanel HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         MaxWidth="460">
-                <ProgressRing x:Name="StatusSpinner"
-                              IsActive="True"
-                              Width="24"
-                              Height="24"
-                              Margin="0,0,0,14"
-                              HorizontalAlignment="Center" />
-                <TextBlock x:Name="StatusTitle"
-                           Text="Loading ZenMD UWP"
-                           FontSize="16"
-                           FontWeight="SemiBold"
-                           Foreground="#232827"
-                           TextWrapping="Wrap"
-                           TextAlignment="Center" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Border x:Name="StatusMarkPlate" Width="64" Height="64" Padding="7"
+                            CornerRadius="13" VerticalAlignment="Center">
+                        <Image x:Name="StatusMark" Width="50" Height="50" Stretch="Uniform" />
+                    </Border>
+                    <TextBlock x:Name="StatusBrand" Margin="10,0,0,0" VerticalAlignment="Center"
+                               FontSize="36" FontWeight="SemiBold" />
+                </StackPanel>
+                <TextBlock x:Name="StatusTitle" Margin="0,16,0,0" Visibility="Collapsed"
+                           FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" />
                 <TextBlock x:Name="StatusText"
-                           Margin="0,8,0,0"
-                           Text="Opening your writing workspace…"
-                           FontSize="13"
-                           Foreground="#68736F"
+                           Margin="0,12,0,0"
+                           FontSize="14"
                            TextWrapping="Wrap"
                            TextAlignment="Center" />
+                <TextBlock x:Name="StatusDetails" Margin="0,12,0,0" Visibility="Collapsed"
+                           FontSize="12" TextWrapping="Wrap" TextAlignment="Center" IsTextSelectionEnabled="True" />
+                <StackPanel x:Name="StatusProgress" Orientation="Horizontal" HorizontalAlignment="Center"
+                            Margin="0,16,0,0" AutomationProperties.AccessibilityView="Raw">
+                    <Ellipse x:Name="StatusPulseFirst" Width="6" Height="6" Opacity="0.4" />
+                    <Ellipse x:Name="StatusPulseSecond" Width="6" Height="6" Opacity="0.4" Margin="6,0"
+                             Fill="{Binding Fill, ElementName=StatusPulseFirst}" />
+                    <Ellipse x:Name="StatusPulseThird" Width="6" Height="6" Opacity="0.4"
+                             Fill="{Binding Fill, ElementName=StatusPulseFirst}" />
+                </StackPanel>
             </StackPanel>
         </Border>
     </Grid>

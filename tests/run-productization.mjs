@@ -20,7 +20,7 @@ await withBrowser(root, async ({ send, evaluate: cdpEvaluate, logs, baseUrl }) =
   await send('Page.navigate', { url: baseUrl + '/index.html?product-qa=' + Date.now() });
   for (let n = 0; n < 100 && !await evaluate('!!window.__MarkdownStudioTest'); n++) await sleep(50);
   assert.equal(await evaluate('location.pathname'), '/index.html');
-  assert.match(await evaluate('document.title'), /ZenMD UWP/);
+  assert.ok((await evaluate('document.title')).endsWith(' - ' + product.name));
   assert.equal(await evaluate('document.documentElement.lang'), 'en');
   assert.equal(await evaluate('document.querySelector("#menuBar .menu-btn").textContent'), 'File');
   assert.equal(await evaluate('document.querySelector(".mode-switch button.segmented.active").textContent'), 'Write');
@@ -120,7 +120,7 @@ await withBrowser(root, async ({ send, evaluate: cdpEvaluate, logs, baseUrl }) =
   await evaluate(`window.supportCalls=[]; window.exportComplete=true; window.MarkdownStudioNativeHost={notify:function(raw){var request=JSON.parse(raw);supportCalls.push(request);queueMicrotask(function(){MarkdownStudioUwp.receive({id:request.id,ok:true,payload:{complete:exportComplete,ready:true}});});}}`);
   await command('supportReport');
   const report = await evaluate('JSON.parse(supportCalls.find(r=>r.action==="saveExport").payload.text)');
-  assert.equal(report.product, 'ZenMD UWP');
+  assert.equal(report.product, product.name);
   assert.equal(report.release.version, product.version);
   assert.equal('document' in report || 'currentFile' in report || 'recentDocuments' in report, false, 'Support report excludes document data and access tokens');
   await evaluate('exportComplete=false');

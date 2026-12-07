@@ -1,8 +1,8 @@
-# Independent product cores
+# Plume in Typelle and Obsidian UWP
 
-ZenMD UWP is the offline single-document writing application. Obsidian UWP is an experimental vault workspace. Their release decisions, native file lifecycles, storage keys, parser adapters, UI and support boundaries are separate. Installing or upgrading one product must not read, replace or migrate the other product's application storage.
+Typelle is the offline single-document writing application. Obsidian UWP is an experimental vault workspace. Each application manages its own releases, native file lifecycles, storage keys, parser adapters, UI and support. Installing or upgrading one product must not read, replace or migrate the other product's application storage.
 
-Both applications vendor the complete [Editor Core package](../shared/editor-core/README.md). Each copy is independently loadable with CommonJS or browser scripts and needs no other product installation, application singleton, localStorage or native bridge. Pure code-edit planning works without a DOM; visual selection/editing APIs require the caller's DOM root. Core is an editing library, not an assurance of either product's disk persistence, backup completeness or vault compatibility.
+Both applications vendor a complete copy of [Plume](../shared/editor-core/README.md). Each copy loads independently through CommonJS or browser scripts. Pure code-edit planning works without a DOM. Visual selection and editing APIs require the caller's DOM root. Disk persistence, backup and vault behavior depend on each application's own code and checks.
 
 The package's version and file hashes define its API and implementation identity. `tools/sync-editor-core.mjs` verifies or updates all standalone package files between the authorized repositories; it does not synchronize product adapters or data. Identical vendored copies avoid accidental parser/input divergence while allowing each product to package and release on its own acceptance schedule. New product-specific document services belong outside `shared/editor-core`.
 

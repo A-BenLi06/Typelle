@@ -1,6 +1,6 @@
 # Third-party notices
 
-ZenMD UWP is an independent project. Typora, Obsidian, Windows, and Microsoft are names of their respective owners. Design references and Markdown syntax compatibility do not imply endorsement, official port status, or plugin compatibility.
+Typelle is an independent project. Typora, Obsidian, Windows, and Microsoft are names of their respective owners. Design references and Markdown syntax compatibility do not imply endorsement, official port status, or plugin compatibility.
 
 The application bundles the following offline rendering libraries. License texts remain with the bundled files and are included in the installed package.
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ZenMD UWP - styles
+   Typelle - styles
    Design paradigm follows the published Typora github.css reference:
    white page, #333 text, Open Sans, 1.6 line height, centered 860px column,
    #4183c4 links, #eee H1/H2 underlines, #dfe2e5 quote/table rules,
@@ -2617,8 +2617,13 @@ input[type="range"] {
 
 .user-guide-panel,
 .about-panel {
+  --about-secondary: #596174;
   max-height: 100%;
   overflow-y: auto;
+}
+
+:root[data-theme="night"] .about-panel {
+  --about-secondary: #bfc5d0;
 }
 
 .user-guide-panel {
@@ -2636,59 +2641,92 @@ input[type="range"] {
 #aboutDiagnostics dd { overflow-wrap: break-word; word-wrap: break-word; }
 
 .about-panel {
-  width: 600px;
+  width: 620px;
   max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: stretch;
 }
 
+.about-panel > * {
+  flex-shrink: 0;
+}
+
 .about-panel > * + * {
   margin-top: 12px;
 }
 
-.about-hero {
+.about-hero,
+.about-engine {
   display: flex;
   align-items: center;
-  padding: 2px 0 14px;
-  border: 0;
-  border-bottom: 1px solid var(--line-soft);
-  border-radius: 0;
-  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 9px;
 }
 
-.about-hero > * + * {
-  margin-left: 14px;
+.about-hero {
+  padding: 14px 16px;
+  background: linear-gradient(120deg, #f1f3ff, #f8f9fd);
+  color: #212638;
 }
 
-.brand-mark {
-  display: inline-grid;
-  align-items: center;
-  justify-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--accent-ink);
-  font-weight: 800;
-  font-size: 18px;
+.about-engine {
+  padding: 9px 12px;
+  background: var(--panel-alt);
 }
 
 .about-mark {
   flex: 0 0 auto;
+  margin-right: 14px;
 }
 
-.about-hero h2 {
+.about-engine .about-mark {
+  padding: 4px;
+  border-radius: 6px;
+  background: #f8f9fd;
+}
+
+.about-hero h3,
+.about-engine h3 {
   margin: 0;
-  font-size: 18px;
   font-weight: 600;
   line-height: 1.25;
 }
 
+.about-hero h3 {
+  font-family: "Segoe UI", var(--sans);
+  font-size: 34px;
+  letter-spacing: -0.035em;
+}
+
+.about-engine h3 {
+  font-size: 16px;
+}
+
+.about-hero p,
+.about-engine p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .about-hero p {
-  margin: 3px 0 0;
-  color: var(--muted);
-  font-size: 12.5px;
+  color: #4d546b;
+}
+
+:root[data-theme="night"] .about-hero {
+  background: linear-gradient(120deg, #303548, #292e3a);
+  color: #f4f5fb;
+}
+
+:root[data-theme="night"] .about-hero .about-mark {
+  padding: 4px;
+  border-radius: 9px;
+  background: #f8f9fd;
+}
+
+:root[data-theme="night"] .about-hero p {
+  color: #c9cfe0;
 }
 
 .about-grid {
@@ -2710,7 +2748,7 @@ input[type="range"] {
 
 .about-grid dt {
   margin: 0 0 4px;
-  color: var(--muted);
+  color: var(--about-secondary);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
@@ -2731,7 +2769,7 @@ input[type="range"] {
 }
 .about-section p {
   margin: 6px 0;
-  color: var(--muted);
+  color: var(--about-secondary);
   line-height: 1.6;
   font-size: 13px;
 }
@@ -2759,14 +2797,14 @@ input[type="range"] {
   outline-offset: 2px;
 }
 .about-status {
-  min-height: 18px;
   margin: 0;
   color: var(--accent);
   font-size: 12px;
 }
+.about-panel .about-status:empty { margin: 0; }
 .about-affiliation {
   margin-bottom: 0;
-  color: var(--muted);
+  color: var(--about-secondary);
   font-size: 12px;
 }
 .about-panel .section-title {
@@ -2929,8 +2967,19 @@ input[type="range"] {
   outline-offset: -2px;
 }
 @media (max-width: 600px) {
-  .about-grid div {
+  #aboutDiagnostics .about-grid div {
     flex-basis: 100%;
+  }
+  .about-hero {
+    padding: 12px;
+  }
+  .about-hero .about-mark {
+    width: 54px;
+    height: 54px;
+    margin-right: 10px;
+  }
+  .about-hero h3 {
+    font-size: 28px;
   }
   .licenses-layout {
     flex-direction: column;
@@ -3359,11 +3408,6 @@ input[type="range"] {
 :root[data-narrow="true"] #readTime {
   display: none;
 }
-
-:root[data-narrow="true"] .about-grid {
-  grid-template-columns: 1fr;
-}
-
 
 /* Compact chrome follows the usable width after application zoom. */
 
@@ -3979,7 +4023,6 @@ code.inline-math.inline-math-rendered .katex {
 .recent-row > * + * { margin-left: 6px; }
 .recent-open > * + * { margin-left: 2px; }
 .shortcut-row > * + * { margin-left: 14px; }
-.about-hero > * + * { margin-left: 14px; }
 .callout-title > * + * { margin-left: 6px; }
 .wiki-embed > * + * { margin-left: 8px; }
 .kbd-popover-actions > * + * { margin-left: 6px; }
@@ -4007,7 +4050,6 @@ code.inline-math.inline-math-rendered .katex {
 .recent-row { gap: 0; }
 .recent-open { gap: 0; }
 .shortcut-row { gap: 0; }
-.about-hero { gap: 0; }
 .callout-title { gap: 0; }
 .wiki-embed { gap: 0; }
 .kbd-popover-actions { gap: 0; }

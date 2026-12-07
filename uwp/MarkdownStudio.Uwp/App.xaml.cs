@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.ApplicationModel.Resources;
 using Windows.Security.Cryptography;
 using Windows.Storage;
 using Windows.Storage.Streams;
@@ -17,6 +19,18 @@ namespace MarkdownStudio.Uwp
     {
         internal static StorageFile PendingActivatedFile { get; private set; }
         private static PendingSharedDocument pendingSharedDocument;
+
+        internal static string ProductName => Package.Current.DisplayName;
+
+        internal static string GetNativeString(string key)
+        {
+            return ResourceLoader.GetForViewIndependentUse().GetString(key);
+        }
+
+        internal static string GetProductString(string key)
+        {
+            return string.Format(GetNativeString(key), ProductName);
+        }
 
         internal sealed class PendingSharedDocument
         {
@@ -676,7 +690,7 @@ namespace MarkdownStudio.Uwp
             return new PendingSharedDocument
             {
                 FileName = "Shared document.md",
-                Markdown = "_ZenMD UWP could not read the shared content._\n\n" + ex.Message
+                Markdown = "_" + GetProductString("SharedContentReadError") + "_\n\n" + ex.Message
             };
         }
 

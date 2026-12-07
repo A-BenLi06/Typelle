@@ -7,12 +7,12 @@
   <Identity
     Name="MarkdownStudio.Uwp"
     Publisher="CN=MarkdownStudio"
-    Version="0.2.38.0" />
+    Version="0.2.39.0" />
   <phone:PhoneIdentity
     PhoneProductId="eecb003d-59ee-48d8-a434-88f2290f3fb1"
     PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties>
-    <DisplayName>ZenMD UWP</DisplayName>
+    <DisplayName>Typelle</DisplayName>
     <PublisherDisplayName>A-BenLi06</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -21,17 +21,21 @@
   </Dependencies>
   <Resources>
     <Resource Language="en-us" />
+    <Resource Language="zh-Hans" />
   </Resources>
   <Applications>
     <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="MarkdownStudio.Uwp.App">
       <uap:VisualElements
-        DisplayName="ZenMD UWP"
+        DisplayName="Typelle"
         Description="Offline Markdown writing with native Windows file workflows"
-        BackgroundColor="#f6f7f3"
+        BackgroundColor="#f8f9fd"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">
-        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
-        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#f6f7f3" />
+        <uap:DefaultTile
+          Square71x71Logo="Assets\Square71x71Logo.png"
+          Wide310x150Logo="Assets\Wide310x150Logo.png"
+          Square310x310Logo="Assets\Square310x310Logo.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#f8f9fd" />
       </uap:VisualElements>
       <uap:ApplicationContentUriRules>
         <uap:Rule Match="ms-appx-web:///www/index.html" Type="include" WindowsRuntimeAccess="all" />
@@ -41,7 +45,7 @@
           <uap:FileTypeAssociation Name="markdown">
             <uap:DisplayName>Markdown document</uap:DisplayName>
             <uap:Logo>Assets\Square44x44Logo.png</uap:Logo>
-            <uap:InfoTip>Open with ZenMD UWP</uap:InfoTip>
+            <uap:InfoTip>Open with Typelle</uap:InfoTip>
             <uap:SupportedFileTypes>
               <uap:FileType ContentType="text/markdown">.md</uap:FileType>
               <uap:FileType ContentType="text/markdown">.markdown</uap:FileType>
@@ -50,7 +54,7 @@
           </uap:FileTypeAssociation>
         </uap:Extension>
         <uap:Extension Category="windows.shareTarget">
-          <uap:ShareTarget Description="Open shared Markdown, text, or images in ZenMD UWP">
+          <uap:ShareTarget Description="Open shared Markdown, text, or images in Typelle">
             <uap:SupportedFileTypes>
               <uap:FileType>.md</uap:FileType>
               <uap:FileType>.markdown</uap:FileType>

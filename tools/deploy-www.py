@@ -32,6 +32,7 @@ katex_vendor = os.path.join(root, "vendor", "katex")
 stamp = str(int(time.time()))
 Path(appx).mkdir(parents=True, exist_ok=True)
 shutil.copytree(Path(root, "vendor"), Path(appx, "vendor"), dirs_exist_ok=True)
+shutil.copytree(Path(root, "brand"), Path(appx, "brand"), dirs_exist_ok=True)
 for name in ("release-metadata.js", "release-metadata.json", "THIRD_PARTY_NOTICES.md"):
     shutil.copy(Path(root, name), Path(appx, name))
 shutil.copy(Path(root, "release-metadata.js"), Path(appx, "release-metadata." + stamp + ".js"))

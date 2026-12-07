@@ -1,8 +1,8 @@
-# Editor Core
+# Plume
 
-This directory is a standalone, dependency-free editing library. ZenMD UWP and the experimental Obsidian UWP each ship a complete local copy. Neither app loads the other app or needs the other installation. Their adapters, parsers, native bridges, settings, history storage and document/vault persistence belong to their own products.
+Plume is a standalone, dependency-free editing library. Typelle and the experimental Obsidian UWP each ship a complete local copy. Their adapters, parsers, native bridges, settings, history storage and document or vault persistence belong to their own products.
 
-The package is private: local reuse is supported; public registry publication and a redistribution license have not been established. Its version is the exported `EditorCore.version`; `manifest.json` identifies the exact files independently of a product release.
+The private package supports local reuse. `EditorCore.displayName` and `EditorCore.version` identify the engine in host interfaces. `manifest.json` identifies the exact files independently of a product release.
 
 ## Use without an application
 

@@ -487,6 +487,7 @@ export function renderInstallScript(configuration, platforms) {
     "Set-StrictMode -Version Latest",
     "$ErrorActionPreference = 'Stop'",
     "$scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path",
+    `$productName = '${product.name.replace(/'/g, "''")}'`,
     `$productVersion = '${productVersion}'`,
     `$packageVersion = '${packageVersion}'`,
     `$availablePlatforms = @(${availablePlatforms})`,
@@ -603,7 +604,7 @@ export function renderInstallScript(configuration, platforms) {
     "Test-ManifestHashes -FilePaths $filesToVerify",
     "",
     "if ($VerifyOnly) {",
-    "  Write-Host \"Verified ZenMD UWP $productVersion ($resolvedPlatform, UWP package $packageVersion) without installing: $($bundle.Name)\"",
+    "  Write-Host \"Verified $productName $productVersion ($resolvedPlatform, UWP package $packageVersion) without installing: $($bundle.Name)\"",
     "  Write-Host \"Verified certificate file: $($certificate.Name)\"",
     "  Write-Host \"Verified dependency packages: $($dependencies.Count)\"",
     "  return",
@@ -632,7 +633,7 @@ export function renderInstallScript(configuration, platforms) {
     "if ($dependencies.Count -gt 0) { $addAppxParams.DependencyPath = $dependencies }",
     "if ($Force) { $addAppxParams.ForceApplicationShutdown = $true }",
     "Add-AppxPackage @addAppxParams",
-    "Write-Host \"Installed ZenMD UWP $productVersion ($resolvedPlatform, UWP package $packageVersion): $($bundle.Name)\"",
+    "Write-Host \"Installed $productName $productVersion ($resolvedPlatform, UWP package $packageVersion): $($bundle.Name)\"",
     "",
   ].join("\n");
 }
@@ -648,6 +649,7 @@ function renderUninstallScript(configuration) {
     "",
     "Set-StrictMode -Version Latest",
     "$ErrorActionPreference = 'Stop'",
+    `$productName = '${product.name.replace(/'/g, "''")}'`,
     "",
     "function Test-IsAdministrator {",
     "  $identity = [Security.Principal.WindowsIdentity]::GetCurrent()",
@@ -672,12 +674,12 @@ function renderUninstallScript(configuration) {
     "}",
     "",
     "if ($packages.Count -eq 0) {",
-    "  Write-Host \"ZenMD UWP is not installed for the selected scope.\"",
+    "  Write-Host \"$productName is not installed for the selected scope.\"",
     "  return",
     "}",
     "",
     "foreach ($package in $packages) {",
-    "  if ($PSCmdlet.ShouldProcess($package.PackageFullName, 'Remove ZenMD UWP package')) {",
+    "  if ($PSCmdlet.ShouldProcess($package.PackageFullName, \"Remove $productName package\")) {",
     "    if ($AllUsers) {",
     "      Remove-AppxPackage -Package $package.PackageFullName -AllUsers",
     "    } else {",
@@ -946,7 +948,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath, dependenc
   assertText(manifest, new RegExp(`ProcessorArchitecture="${architecture}"`, "i"), `${configuration}|${platform} package architecture`);
   assertText(manifest, new RegExp(`DisplayName="${escapeRegExp(product.name)}"`, "i"), `${configuration}|${platform} display name`);
   assertText(manifest, new RegExp(`Description="${escapeRegExp(product.description)}"`, "i"), `${configuration}|${platform} product description`);
-  assertText(manifest, /BackgroundColor="#f6f7f3"/i, `${configuration}|${platform} visual background`);
+  assertText(manifest, /BackgroundColor="#f8f9fd"/i, `${configuration}|${platform} visual background`);
+  assertText(manifest, /<uap:SplashScreen [^>]*BackgroundColor="#f8f9fd"/i, `${configuration}|${platform} splash background`);
   assertText(manifest, /TargetDeviceFamily Name="Windows\.Universal"/i, `${configuration}|${platform} target family`);
   assertText(manifest, /ms-appx-web:\/\/\/www\/index\.html/i, `${configuration}|${platform} appx-web rule`);
   assertText(manifest, /<uap:DisplayName>Markdown document<\/uap:DisplayName>/i, `${configuration}|${platform} file association display name`);
@@ -976,6 +979,8 @@ function verifyAppxBundleContents(configuration, platform, bundlePath, dependenc
     ["Assets/LockScreenLogo.png", 24, 24, 250],
     ["Assets/SplashScreen.png", 620, 300, 4000],
     ["Assets/Square150x150Logo.png", 150, 150, 1000],
+    ["Assets/Square71x71Logo.png", 71, 71, 350],
+    ["Assets/Square310x310Logo.png", 310, 310, 1500],
     ["Assets/Square44x44Logo.png", 44, 44, 350],
     ["Assets/StoreLogo.png", 50, 50, 450],
     ["Assets/Wide310x150Logo.png", 310, 150, 2500],
@@ -991,7 +996,11 @@ function verifyAppxBundleContents(configuration, platform, bundlePath, dependenc
   });
 
   // Verify every packaged editor resource, rather than trusting a version label alone.
-  for (const relative of ["index.html", "app.js", "styles.css", "release-metadata.js", "release-metadata.json", "third-party-notices.js", "THIRD_PARTY_NOTICES.md", ...listFilesRecursive(path.join(workspaceRoot, "shared", "editor-core")).map((file) => path.relative(workspaceRoot, file).replace(/\\/g, "/")), ...listFilesRecursive(path.join(workspaceRoot, "vendor")).map((file) => path.relative(workspaceRoot, file).replace(/\\/g, "/"))]) {
+  const webDirectories = ["brand", "shared/editor-core", "vendor"];
+  const webDirectoryFiles = webDirectories.flatMap(directory => listFilesRecursive(path.join(workspaceRoot, directory)));
+  const webResources = ["index.html", "app.js", "styles.css", "release-metadata.js", "release-metadata.json", "third-party-notices.js", "THIRD_PARTY_NOTICES.md",
+    ...webDirectoryFiles.map(file => path.relative(workspaceRoot, file).replace(/\\/g, "/"))];
+  for (const relative of webResources) {
     if (!appx.hasEntry("www/" + relative) || sha256Buffer(appx.readEntryBuffer("www/" + relative)) !== sha256(path.join(workspaceRoot, relative))) throw new Error(`${configuration}|${platform} stale or missing packaged resource: ${relative}`);
   }
   const indexHtml = appx.readEntryText("www/index.html");
@@ -1034,7 +1043,7 @@ function verifyAppxBundleContents(configuration, platform, bundlePath, dependenc
   if (packagedRelease.version !== productVersion || packagedRelease.packageVersion !== packageVersion) throw new Error(`${configuration}|${platform} packaged product/package version mismatch`);
   assertText(appJs, /PRODUCT_VERSION = releaseInfo\.version/i, `${configuration}|${platform} packaged version from release metadata`);
   assertText(appJs, /DEFAULT_TITLE = "Welcome"/i, `${configuration}|${platform} packaged default title constant`);
-  assertText(appJs, /Welcome to ZenMD UWP/i, `${configuration}|${platform} packaged welcome sample`);
+  assertText(appJs, /"# Welcome to " \+ PRODUCT_NAME/, `${configuration}|${platform} packaged welcome sample`);
   assertText(appJs, /countDocumentStats/i, `${configuration}|${platform} packaged CJK-aware document statistics`);
   assertText(appJs, /selectedStats/i, `${configuration}|${platform} packaged selection status statistics`);
   assertText(appJs, /Sel /i, `${configuration}|${platform} packaged selection status label`);

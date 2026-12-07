@@ -10,7 +10,7 @@ const nativeManifest = 'uwp/MarkdownStudio.Uwp/Package.appxmanifest';
 const assemblyInfo = 'uwp/MarkdownStudio.Uwp/Properties/AssemblyInfo.cs';
 const text = (file, base = root) => fs.readFileSync(path.join(base, file), 'utf8').replace(/\r\n/g, '\n');
 const hash = (value) => crypto.createHash('sha256').update(value).digest('hex');
-const normalizeIndex = (value) => value.replace(/(\.(?:js|css)\?v=)[^"\s]*/g, '$1GENERATED');
+const normalizeIndex = (value) => value.replace(/(\.(?:js|css|png)\?v=)[^"\s]*/g, '$1GENERATED');
 
 export function toPackageVersion(version) {
   if (!/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(version) || version.split('.').some((part) => Number(part) > 65535)) {
@@ -77,15 +77,17 @@ export function collectResourceHashes(base = root, overrides = {}) {
     'uwp/MarkdownStudio.Uwp/project.json', 'uwp/MarkdownStudio.Uwp/project.lock.json',
     'uwp/MarkdownStudio.Uwp/Properties/Default.rd.xml', 'tests/native-debug/NativeDebugHarness.cs',
     'tools/release-metadata.mjs', 'tools/update-editor-version.mjs', 'tools/build-third-party-notices.mjs', 'tools/uwp-build-plan.mjs',
-    'tools/check-uwp-arm64-toolchain.ps1', 'tests/run-validation.mjs']) {
+    'tools/check-uwp-arm64-toolchain.ps1', 'tools/generate-uwp-assets.ps1', 'tests/run-validation.mjs']) {
     if (fs.existsSync(path.join(base, file))) files.push(file);
   }
   if (fs.existsSync(path.join(base, 'THIRD_PARTY_NOTICES.md'))) files.push('THIRD_PARTY_NOTICES.md');
-  // Include product-owned scripts without coupling the reusable editor package to them.
-  for (const reference of text('index.html', base).matchAll(/(?:src|href)="\.\/([^"?]+\.(?:js|css))(?:\?[^"]*)?"/g)) {
+  // Include assets linked from the product shell.
+  for (const reference of text('index.html', base).matchAll(/(?:src|href)="\.\/([^"?]+\.(?:js|css|png))(?:\?[^"]*)?"/g)) {
     if (!generatedFiles.has(reference[1]) && !files.includes(reference[1])) files.push(reference[1]);
   }
   if (fs.existsSync(path.join(base, 'document-core'))) files.push(...walk('document-core', base));
+  const nativeStrings = 'uwp/MarkdownStudio.Uwp/Strings';
+  if (fs.existsSync(path.join(base, nativeStrings))) files.push(...walk(nativeStrings, base));
   const resources = {};
   for (const file of files.sort()) {
     // Source identities normalize UTF-8 text line endings across git autocrlf

@@ -1,5 +1,7 @@
 # ZenMD UWP productization
 
+> Historical record of the ZenMD UWP preview. See [Release and support](release-and-support.md) for Typelle.
+
 ZenMD UWP is the final name of the former Typora Markdown Studio application. Its delivery scope is offline, single-document Markdown writing on Windows. Obsidian UWP remains a separate experimental vault application; this work does not certify its vault persistence, whole-vault backup, switching, trash restoration or migration safety.
 
 ## Implemented product behavior
