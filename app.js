@@ -485,13 +485,15 @@
     bridgeReadyCheck: bridgeReadyCheck,
     saveForSuspension: saveForSuspension,
     getShellState: function () { return JSON.stringify(buildNativeShellState()); },
-    setShellEnabled: function (enabled, preferencesEnabled, contextMenusEnabled, shortcutsEnabled, inspectorSummaryEnabled, productInfoEnabled) {
+    setShellEnabled: function (enabled, preferencesEnabled, contextMenusEnabled, shortcutsEnabled, inspectorSummaryEnabled, productInfoEnabled, nativeWorkspaceEnabled) {
       nativeShell.enabled = enabled === "true" && hasNativeBridge();
       nativeShell.preferencesEnabled = nativeShell.enabled && preferencesEnabled === "true";
       nativeShell.contextMenusEnabled = nativeShell.enabled && contextMenusEnabled === "true";
       nativeShell.shortcutsEnabled = nativeShell.enabled && shortcutsEnabled === "true";
       nativeShell.inspectorSummaryEnabled = nativeShell.enabled && inspectorSummaryEnabled === "true";
       nativeShell.productInfoEnabled = nativeShell.enabled && productInfoEnabled === "true";
+      nativeShell.workspaceEnabled = nativeShell.enabled && nativeWorkspaceEnabled === "true";
+      app.setAttribute("data-native-workspace", String(nativeShell.workspaceEnabled));
       if (!nativeShell.contextMenusEnabled) nativeShell.contextMenu = null;
       app.setAttribute("data-native-shell", String(nativeShell.enabled));
       nativeShell.lastState = "";
@@ -515,6 +517,22 @@
     changeShortcut: changeNativeShortcut,
     resetShortcuts: resetNativeShortcuts,
     closeShortcuts: closeNativeShortcuts,
+    selectNativeOutlineTab: function (tab) {
+      if (nativeEditorBlocked() || !sidePanelVisible("outline") || !/^(outline|blocks)$/.test(tab)) return "false";
+      setPanel(tab);
+      return "true";
+    },
+    navigateNativeOutline: function (line) {
+      if (nativeEditorBlocked() || !sidePanelVisible("outline") || !/^\d+$/.test(line)) return "false";
+      focusLine(Number(line));
+      return "true";
+    },
+    closeNativeOutline: function () {
+      if (nativeEditorBlocked() || !sidePanelVisible("outline")) return "false";
+      setSidePanelOpen("outline", false);
+      return "true";
+    },
+    executeNativeInspectorDetail: executeNativeInspectorDetail,
     executeInspectorSummaryAction: executeInspectorSummaryAction,
     invokeProductInfoAction: invokeProductInfoAction,
     closeProductInfo: closeNativeProductInfo,
@@ -3996,8 +4014,11 @@
     app.setAttribute("data-inspector", inspectorVisible ? "on" : "off");
     var summary = inspectorVisible && nativeShell.inspectorSummaryEnabled && nativeInspectorView === "summary";
     app.setAttribute("data-inspector-summary", nativeShell.inspectorSummaryEnabled ? (summary ? "shown" : "delegated") : "off");
+    var outline = document.getElementById("outlineSidebar");
+    if (nativeShell.workspaceEnabled) outline.setAttribute("aria-hidden", "true");
+    else outline.removeAttribute("aria-hidden");
     var inspector = document.getElementById("inspectorSidebar");
-    if (summary) inspector.setAttribute("aria-hidden", "true");
+    if (summary || (inspectorVisible && nativeShell.workspaceEnabled)) inspector.setAttribute("aria-hidden", "true");
     else inspector.removeAttribute("aria-hidden");
 
     var drawerPanel = null;
@@ -8106,6 +8127,61 @@
     };
   }
 
+  function buildNativeInspectorDetail() {
+    if (!nativeShell.workspaceEnabled || !nativeShell.inspectorSummaryEnabled || nativeInspectorView !== "delegated" || !sidePanelVisible("inspector")) return null;
+    var panel = document.getElementById("inspectorSidebar");
+    var bounds = panel.getBoundingClientRect();
+    return {
+      visible: true, width: bounds.width, top: Math.max(0, bounds.top),
+      narrow: document.documentElement.getAttribute("data-narrow") === "true",
+      recent: uiMarkupText("panel.recent"), references: uiMarkupText("panel.references"),
+      search: searchInput.placeholder, replace: replaceInput.placeholder,
+      matchCase: searchCaseToggle.parentNode.title, wholeWord: searchWholeWordToggle.parentNode.title,
+      regex: searchRegexToggle.parentNode.title, status: matchStatus.textContent,
+      prev: document.getElementById("prevMatchBtn").textContent,
+      next: document.getElementById("nextMatchBtn").textContent,
+      replaceOne: document.getElementById("replaceBtn").textContent,
+      replaceAll: document.getElementById("replaceAllBtn").textContent,
+      query: searchInput.value, replacement: replaceInput.value, options: getSearchOptions(),
+      readOnly: state.mode === "read",
+      referencesEmpty: referencePanel.querySelector(".muted-line") ? referencePanel.textContent : "",
+      rows: Array.prototype.map.call(referencePanel.querySelectorAll(".reference-row"), function (row) {
+        return { line: row.getAttribute("data-line") || "", label: row.textContent };
+      })
+    };
+  }
+
+  function executeNativeInspectorDetail(action, query, replacement, flags, line) {
+    if (nativeEditorBlocked() || !sidePanelVisible("inspector") || nativeInspectorView !== "delegated") return "false";
+    if (action === "recent") {
+      nativeInspectorView = "summary";
+      applySidePanelVisibility();
+    } else if (action === "reference") {
+      if (!/^\d+$/.test(line)) return "false";
+      focusLine(Number(line));
+    } else if (action === "close") {
+      setSidePanelOpen("inspector", false);
+    } else {
+      var options = getSearchOptions();
+      var caseSensitive = flags.charAt(0) === "1";
+      var wholeWord = flags.charAt(1) === "1";
+      var regex = flags.charAt(2) === "1";
+      var changed = searchInput.value !== query || options.caseSensitive !== caseSensitive ||
+        options.wholeWord !== wholeWord || options.regex !== regex;
+      searchInput.value = query;
+      replaceInput.value = replacement;
+      searchCaseToggle.checked = caseSensitive;
+      searchWholeWordToggle.checked = wholeWord;
+      searchRegexToggle.checked = regex;
+      if (changed) updateSearch(false);
+      if (action === "prev" || action === "next") jumpMatch(action === "prev" ? -1 : 1);
+      else if (action === "replaceOne" && state.mode !== "read") replaceActiveMatch();
+      else if (action === "replaceAll" && state.mode !== "read") replaceAllMatches();
+    }
+    scheduleNativeShellSync();
+    return "true";
+  }
+
   function executeInspectorSummaryAction(id, value) {
     if (!nativeShell.inspectorSummaryEnabled || nativeInspectorView !== "summary" || !sidePanelVisible("inspector") || nativeEditorBlocked()) return "false";
     if (id === "open" || id === "remove") {
@@ -8122,7 +8198,8 @@
     } else if (id === "references") {
       nativeInspectorView = "delegated";
       setSidePanelOpen("inspector", true);
-      window.setTimeout(function () {
+      if (nativeShell.workspaceEnabled) callNativeBridge("focusNativeInspectorDetail", { field: "references" }).catch(function () {});
+      else window.setTimeout(function () {
         if (nativeInspectorView === "delegated" && sidePanelVisible("inspector")) {
           (referencePanel.querySelector("button, a[href]") || referencePanel).focus();
           referencePanel.scrollIntoView(false);
@@ -9505,6 +9582,40 @@
   }
 
   function openCommandPalette() {
+    if (!nativeShell.workspaceEnabled) {
+      openWebCommandPalette();
+      return;
+    }
+    if (nativeEditorBlocked()) return;
+    var focus = captureNativePanelFocus();
+    nativeShell.dialogDepth += 1;
+    updateModalAccessibility();
+    callNativeBridge("showNativeCommandPalette", {
+      title: commandPalette.getAttribute("aria-label"),
+      placeholder: commandSearch.placeholder,
+      empty: document.getElementById("commandEmpty").textContent,
+      close: document.getElementById("commandCloseBtn").textContent,
+      items: commands.map(function (command) {
+        return { id: command.id, label: commandLabel(command), group: commandGroup(command),
+          shortcut: commandShortcutText(command), search: commandSearchText(command) };
+      })
+    }).then(finish, function () { finish(null); });
+
+    function finish(result) {
+      nativeShell.dialogDepth -= 1;
+      updateModalAccessibility();
+      restoreNativePanelFocus(focus);
+      if (!result || !result.shown) openWebCommandPalette();
+      else if (commandById(result.command)) dispatchCommand(result.command);
+    }
+  }
+
+  function commandSearchText(command) {
+    var zh = COMMAND_ZH[command.id];
+    return [command.id, command.label, command.group, zh && zh.label, zh && zh.group].join(" ").toLowerCase();
+  }
+
+  function openWebCommandPalette() {
     commandSearch.value = "";
     state.commandIndex = 0;
     renderCommandList();
@@ -9520,16 +9631,7 @@
     if (event && event.type === "input") state.commandIndex = 0;
     var query = commandSearch.value.trim().toLowerCase();
     var items = commands.filter(function (command) {
-      if (!query) return true;
-      var zh = COMMAND_ZH[command.id];
-      var haystack = [
-        command.id,
-        command.label,
-        command.group,
-        zh ? zh.label : "",
-        zh ? zh.group : ""
-      ].join(" ").toLowerCase();
-      return haystack.indexOf(query) !== -1;
+      return !query || commandSearchText(command).indexOf(query) !== -1;
     });
     state.commandIndex = Math.max(0, Math.min(state.commandIndex, items.length - 1));
     document.getElementById("commandEmpty").classList.toggle("hidden", items.length > 0);
@@ -13811,15 +13913,17 @@
   function focusSearch() {
     nativeInspectorView = "delegated";
     setSidePanelOpen("inspector", true);
-    focusFieldAfterPanelReveal(searchInput);
     updateSearch(false);
+    if (nativeShell.workspaceEnabled) callNativeBridge("focusNativeInspectorDetail", { field: "search" }).catch(function () {});
+    else focusFieldAfterPanelReveal(searchInput);
   }
 
   function focusReplace() {
     nativeInspectorView = "delegated";
     setSidePanelOpen("inspector", true);
-    focusFieldAfterPanelReveal(replaceInput);
     updateSearch(false);
+    if (nativeShell.workspaceEnabled) callNativeBridge("focusNativeInspectorDetail", { field: "replace" }).catch(function () {});
+    else focusFieldAfterPanelReveal(replaceInput);
   }
 
   function focusFieldAfterPanelReveal(field) {
@@ -14979,6 +15083,29 @@
     return Boolean(nativePreferences || nativeShortcuts || nativeProductInfo || modalFrames.length || nativeShell.dialogDepth);
   }
 
+  function buildNativeOutlineSidebar() {
+    if (!nativeShell.workspaceEnabled || !sidePanelVisible("outline")) return null;
+    var bounds = document.getElementById("outlineSidebar").getBoundingClientRect();
+    if (bounds.width <= 0) return null;
+    var panel = blocksPanel.classList.contains("hidden") ? outlinePanel : blocksPanel;
+    return {
+      visible: true,
+      width: bounds.width,
+      top: Math.max(0, bounds.top),
+      tab: panel === outlinePanel ? "outline" : "blocks",
+      outlineLabel: uiMarkupText("panel.outline"),
+      blocksLabel: uiMarkupText("panel.blocks"),
+      items: Array.prototype.map.call(panel.querySelectorAll("[data-line]"), function (row) {
+        return {
+          line: row.getAttribute("data-line"),
+          label: row.querySelector(".outline-text, .block-text").textContent,
+          detail: row.querySelector(".outline-level, .block-type").textContent
+        };
+      }),
+      empty: panel.querySelector(".outline-empty, .block-empty") ? panel.textContent : ""
+    };
+  }
+
   function buildNativeShellState() {
     var shellEnabled = !nativeEditorBlocked();
     var goToLineCommand = commandById("goToLine");
@@ -14995,6 +15122,8 @@
       version: 1, enabled: shellEnabled, language: getUiLanguage(),
       webModalBackTarget: webModalBackTarget(),
       inspectorSummary: buildNativeInspectorSummary(),
+      inspectorDetail: buildNativeInspectorDetail(),
+      outlineSidebar: buildNativeOutlineSidebar(),
       dark: effectiveTheme() === "night", title: docTitle.value,
       dirty: Boolean(state.dirty),
       dirtyLabel: uiDialogText("unsavedChangesTitle"),

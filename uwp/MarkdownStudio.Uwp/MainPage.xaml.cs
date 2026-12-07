@@ -461,11 +461,26 @@ namespace MarkdownStudio.Uwp
                         await SetNativePreferencesCompanionAsync(GetBoolean(payload, "visible"));
                         responsePayload = CreateReadyResponse();
                         break;
+                    case "showNativeCommandPalette":
+                        responsePayload = await ShowNativeCommandPaletteAsync(payload);
+                        break;
                     case "showNativeShortcuts":
                         responsePayload = new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(ShowNativeShortcuts(payload)) };
                         break;
                     case "refreshNativeShortcuts":
                         await UpdateNativeShortcutsAsync("getShortcutsState");
+                        responsePayload = CreateReadyResponse();
+                        break;
+                    case "focusNativeInspectorDetail":
+                        ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
+                        var field = GetString(payload, "field");
+                        if (field == "references") (InspectorReferences.Children.FirstOrDefault() as Control ?? InspectorRecent).Focus(FocusState.Keyboard);
+                        else
+                        {
+                            var box = field == "replace" ? InspectorReplace : InspectorFind;
+                            box.Focus(FocusState.Keyboard);
+                            box.SelectAll();
+                        }
                         responsePayload = CreateReadyResponse();
                         break;
                     case "focusNativeInspectorSummary":
@@ -716,6 +731,9 @@ namespace MarkdownStudio.Uwp
             ResetNativePreferences();
             inspectorSummaryModel = string.Empty;
             inspectorSummaryNarrow = false;
+            NativeInspectorDetail.Visibility = Visibility.Collapsed;
+            NativeOutlineSidebar.Visibility = Visibility.Collapsed;
+            nativeOutlineDescription = null;
             NativeInspectorSummary.Visibility = Visibility.Collapsed;
             NativeInspectorScrim.Visibility = Visibility.Collapsed;
             if (activeNativeMenu != null) activeNativeMenu.Hide();
@@ -738,6 +756,87 @@ namespace MarkdownStudio.Uwp
             cachedMenuFlyoutPresenterStyle = null;
         }
 
+        private async Task<JsonObject> ShowNativeCommandPaletteAsync(JsonObject model)
+        {
+            if (!nativeShellReady)
+                return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(false) };
+
+            var search = new TextBox { PlaceholderText = GetString(model, "placeholder") };
+            AutomationProperties.SetName(search, search.PlaceholderText);
+            var list = new ListView { IsItemClickEnabled = true, MaxHeight = 280 };
+            var empty = new TextBlock { Text = GetString(model, "empty"), TextWrapping = TextWrapping.Wrap };
+            var content = new StackPanel();
+            content.Children.Add(search);
+            content.Children.Add(list);
+            content.Children.Add(empty);
+            var dialog = new ContentDialog
+            {
+                Title = GetString(model, "title"),
+                Content = content,
+                SecondaryButtonText = GetString(model, "close"),
+                RequestedTheme = NativeShell.RequestedTheme
+            };
+            var commands = model.GetNamedArray("items").Select(value => value.GetObject()).ToArray();
+            var selection = string.Empty;
+            Action refresh = () =>
+            {
+                var query = search.Text.Trim().ToLowerInvariant();
+                list.Items.Clear();
+                foreach (var command in commands.Where(item => GetString(item, "search").Contains(query)))
+                {
+                    var row = new StackPanel { Tag = GetString(command, "id") };
+                    row.Children.Add(new TextBlock { Text = GetString(command, "label"), TextWrapping = TextWrapping.Wrap });
+                    var detail = string.Join("  ", new[] { GetString(command, "group"), GetString(command, "shortcut") }
+                        .Where(value => !string.IsNullOrEmpty(value)));
+                    row.Children.Add(new TextBlock { Text = detail, FontSize = 12, TextWrapping = TextWrapping.Wrap });
+                    AutomationProperties.SetName(row, GetString(command, "label") + " " + detail);
+                    list.Items.Add(row);
+                }
+                list.SelectedIndex = list.Items.Count == 0 ? -1 : 0;
+                empty.Visibility = list.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            };
+            Action<object> activate = item =>
+            {
+                var row = item as StackPanel;
+                if (row == null) return;
+                selection = (string)row.Tag;
+                dialog.Hide();
+            };
+            search.TextChanged += (sender, args) => refresh();
+            list.ItemClick += (sender, args) => activate(args.ClickedItem);
+            search.KeyDown += (sender, args) =>
+            {
+                if (args.Key == VirtualKey.Enter)
+                {
+                    args.Handled = true;
+                    activate(list.SelectedItem);
+                    return;
+                }
+                if ((args.Key != VirtualKey.Up && args.Key != VirtualKey.Down) || list.Items.Count == 0) return;
+                args.Handled = true;
+                var step = args.Key == VirtualKey.Up ? -1 : 1;
+                list.SelectedIndex = Math.Max(0, Math.Min(list.Items.Count - 1, list.SelectedIndex + step));
+                list.ScrollIntoView(list.SelectedItem);
+            };
+            list.KeyDown += (sender, args) =>
+            {
+                if (args.Key != VirtualKey.Enter) return;
+                args.Handled = true;
+                activate(list.SelectedItem);
+            };
+            dialog.Opened += (sender, args) => search.Focus(FocusState.Keyboard);
+            refresh();
+            await nativeDialogGate.WaitAsync();
+            try { await dialog.ShowAsync(); }
+            finally { nativeDialogGate.Release(); }
+            EditorWebView.Focus(FocusState.Programmatic);
+            return new JsonObject
+            {
+                ["shown"] = JsonValue.CreateBooleanValue(true),
+                ["command"] = JsonValue.CreateStringValue(selection)
+            };
+        }
+
         private async Task<string> InvokeEditorShellAsync(string method, params string[] arguments)
         {
             var values = new JsonArray();
@@ -752,7 +851,7 @@ namespace MarkdownStudio.Uwp
             try
             {
                 ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
-                if (await InvokeEditorShellAsync("setShellEnabled", "true", "true", "true", "true", "true", "true") != "true") return;
+                if (await InvokeEditorShellAsync("setShellEnabled", "true", "true", "true", "true", "true", "true", "true") != "true") return;
                 nativeShellReady = true;
                 NativeShell.Visibility = Visibility.Visible;
                 UpdateNativeShellLayout();
@@ -971,6 +1070,198 @@ namespace MarkdownStudio.Uwp
                         NativePreferences.FocusLastControl();
                     }
                 }
+            }
+        }
+
+        private string nativeOutlineDescription;
+
+        private void UpdateNativeOutlineSidebar(JsonObject model, JsonObject palette, bool enabled)
+        {
+            var visible = GetBoolean(model, "visible");
+            NativeOutlineSidebar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            if (!visible) return;
+            NativeOutlineRows.IsEnabled = enabled;
+            NativeOutlineTab.IsEnabled = enabled;
+            NativeBlocksTab.IsEnabled = enabled;
+            NativeOutlineSidebar.Opacity = enabled ? 1 : 0.6;
+            NativeOutlineSidebar.Width = model.GetNamedNumber("width");
+            NativeOutlineSidebar.Margin = new Thickness(0, model.GetNamedNumber("top"), 0, 0);
+            NativeOutlineSidebar.Background = new SolidColorBrush(ParseColor(GetString(palette, "panel"), Colors.White));
+            NativeOutlineSidebar.BorderBrush = new SolidColorBrush(ParseColor(GetString(palette, "line"), Colors.Gray));
+            var ink = new SolidColorBrush(ParseColor(GetString(palette, "ink"), Colors.Black));
+            NativeOutlineTab.Foreground = ink;
+            NativeBlocksTab.Foreground = ink;
+            NativeOutlineEmpty.Foreground = ink;
+            var description = model.Stringify() + GetString(palette, "ink");
+            if (description == nativeOutlineDescription) return;
+            nativeOutlineDescription = description;
+            NativeOutlineTab.Content = GetString(model, "outlineLabel");
+            NativeBlocksTab.Content = GetString(model, "blocksLabel");
+            NativeOutlineTab.IsChecked = GetString(model, "tab") == "outline";
+            NativeBlocksTab.IsChecked = !NativeOutlineTab.IsChecked.GetValueOrDefault();
+            NativeOutlineEmpty.Text = GetString(model, "empty");
+            NativeOutlineRows.Items.Clear();
+            foreach (var value in model.GetNamedArray("items"))
+            {
+                var item = value.GetObject();
+                var label = new TextBlock
+                {
+                    Tag = GetString(item, "line"),
+                    Text = GetString(item, "label") + "  " + GetString(item, "detail"),
+                    Foreground = ink,
+                    TextWrapping = TextWrapping.Wrap
+                };
+                NativeOutlineRows.Items.Add(label);
+            }
+        }
+
+        private async void OnNativeOutlineTabClick(object sender, RoutedEventArgs e)
+        {
+            var tab = (ToggleButton)sender;
+            tab.IsChecked = true;
+            try { await InvokeEditorShellAsync("selectNativeOutlineTab", (string)tab.Tag); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+        }
+
+        private async void OnNativeOutlineItemClick(object sender, ItemClickEventArgs e)
+        {
+            var label = (TextBlock)e.ClickedItem;
+            EditorWebView.Focus(FocusState.Programmatic);
+            try { await InvokeEditorShellAsync("navigateNativeOutline", (string)label.Tag); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+        }
+
+        private async void OnNativeOutlineKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key != VirtualKey.Escape || !NativeOutlineRows.IsEnabled) return;
+            e.Handled = true;
+            try
+            {
+                await InvokeEditorShellAsync("closeNativeOutline");
+                EditorWebView.Focus(FocusState.Programmatic);
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+        }
+
+        private string inspectorReferencesDescription;
+        private bool syncingInspectorDetail;
+
+        private void UpdateNativeInspectorDetail(JsonObject model, JsonObject palette, bool enabled)
+        {
+            var visible = GetBoolean(model, "visible");
+            var opening = visible && NativeInspectorDetail.Visibility != Visibility.Visible;
+            NativeInspectorDetail.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            if (!visible) return;
+            var narrow = GetBoolean(model, "narrow");
+            NativeInspectorDetail.HorizontalAlignment = narrow ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
+            NativeInspectorDetail.Width = narrow ? double.NaN : model.GetNamedNumber("width");
+            NativeInspectorDetail.Margin = new Thickness(0, model.GetNamedNumber("top"), 0, 0);
+            NativeInspectorDetail.IsHitTestVisible = enabled;
+            NativeInspectorDetail.Opacity = enabled ? 1 : 0.6;
+            NativeInspectorDetail.Background = new SolidColorBrush(ParseColor(GetString(palette, "panel"), Colors.White));
+            NativeInspectorDetail.BorderBrush = new SolidColorBrush(ParseColor(GetString(palette, "line"), Colors.Gray));
+            var ink = new SolidColorBrush(ParseColor(GetString(palette, "ink"), Colors.Black));
+            InspectorMatchStatus.Foreground = ink;
+            InspectorReferencesLabel.Foreground = ink;
+            InspectorReferencesEmpty.Foreground = ink;
+            InspectorRecent.Content = GetString(model, "recent");
+            InspectorFind.PlaceholderText = GetString(model, "search");
+            InspectorReplace.PlaceholderText = GetString(model, "replace");
+            AutomationProperties.SetName(InspectorFind, InspectorFind.PlaceholderText);
+            AutomationProperties.SetName(InspectorReplace, InspectorReplace.PlaceholderText);
+            InspectorMatchCase.Content = GetString(model, "matchCase");
+            InspectorWholeWord.Content = GetString(model, "wholeWord");
+            InspectorRegex.Content = GetString(model, "regex");
+            InspectorPrev.Content = GetString(model, "prev");
+            InspectorNext.Content = GetString(model, "next");
+            InspectorReplaceOne.Content = GetString(model, "replaceOne");
+            InspectorReplaceAll.Content = GetString(model, "replaceAll");
+            var readOnly = GetBoolean(model, "readOnly");
+            InspectorReplace.IsEnabled = enabled && !readOnly;
+            InspectorReplaceOne.IsEnabled = enabled && !readOnly;
+            InspectorReplaceAll.IsEnabled = enabled && !readOnly;
+            InspectorMatchStatus.Text = GetString(model, "status");
+            InspectorReferencesLabel.Text = GetString(model, "references");
+            InspectorReferencesEmpty.Text = GetString(model, "referencesEmpty");
+            if (opening)
+            {
+                syncingInspectorDetail = true;
+                try
+                {
+                    InspectorFind.Text = GetString(model, "query");
+                    InspectorReplace.Text = GetString(model, "replacement");
+                    var options = GetObject(model, "options");
+                    InspectorMatchCase.IsChecked = GetBoolean(options, "caseSensitive");
+                    InspectorWholeWord.IsChecked = GetBoolean(options, "wholeWord");
+                    InspectorRegex.IsChecked = GetBoolean(options, "regex");
+                }
+                finally { syncingInspectorDetail = false; }
+            }
+            var rows = model.GetNamedArray("rows");
+            var description = rows.Stringify();
+            if (description == inspectorReferencesDescription) return;
+            inspectorReferencesDescription = description;
+            InspectorReferences.Children.Clear();
+            foreach (var row in rows)
+            {
+                var entry = row.GetObject();
+                var line = GetString(entry, "line");
+                var link = new Button
+                {
+                    Content = new TextBlock { Text = GetString(entry, "label"), TextWrapping = TextWrapping.Wrap },
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Left,
+                    IsEnabled = line.Length != 0
+                };
+                link.Click += async (sender, args) =>
+                {
+                    EditorWebView.Focus(FocusState.Programmatic);
+                    await RunInspectorDetailAsync("reference", line);
+                };
+                InspectorReferences.Children.Add(link);
+            }
+        }
+
+        private async Task RunInspectorDetailAsync(string action, string line = "")
+        {
+            if (!nativeShellReady || NativeInspectorDetail.Visibility != Visibility.Visible || !NativeInspectorDetail.IsHitTestVisible) return;
+            var flags = (InspectorMatchCase.IsChecked == true ? "1" : "0") +
+                (InspectorWholeWord.IsChecked == true ? "1" : "0") + (InspectorRegex.IsChecked == true ? "1" : "0");
+            try
+            {
+                await InvokeEditorShellAsync("executeNativeInspectorDetail", action,
+                    InspectorFind.Text, InspectorReplace.Text, flags, line);
+                if (action == "recent") await FocusNativeInspectorSummaryAsync();
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+        }
+
+        private async void OnInspectorDetailClick(object sender, RoutedEventArgs e)
+        {
+            await RunInspectorDetailAsync((string)((FrameworkElement)sender).Tag);
+        }
+
+        private async void OnInspectorDetailTextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (!syncingInspectorDetail) await RunInspectorDetailAsync("change");
+        }
+
+        private async void OnNativeInspectorDetailKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == VirtualKey.Escape)
+            {
+                e.Handled = true;
+                await RunInspectorDetailAsync("close");
+            }
+            else if (e.Key == VirtualKey.Enter && (InspectorFind.FocusState != FocusState.Unfocused ||
+                InspectorReplace.FocusState != FocusState.Unfocused))
+            {
+                e.Handled = true;
+                var window = Window.Current.CoreWindow;
+                bool shift = (window.GetKeyState(VirtualKey.Shift) & CoreVirtualKeyStates.Down) != 0;
+                bool control = (window.GetKeyState(VirtualKey.Control) & CoreVirtualKeyStates.Down) != 0;
+                await RunInspectorDetailAsync(InspectorFind.FocusState != FocusState.Unfocused ?
+                    (shift ? "prev" : "next") : (control ? "replaceAll" : "replaceOne"));
             }
         }
 
@@ -1237,6 +1528,8 @@ namespace MarkdownStudio.Uwp
             }
             UpdateNativeStatusBar(GetObject(model, "status"));
             UpdateNativeInspectorSummary(GetObject(model, "inspectorSummary"), enabled);
+            UpdateNativeOutlineSidebar(GetObject(model, "outlineSidebar"), GetObject(model, "palette"), enabled);
+            UpdateNativeInspectorDetail(GetObject(model, "inspectorDetail"), GetObject(model, "palette"), enabled);
             ApplyNativePalette(dark, GetObject(model, "palette"));
             var highContrast = new AccessibilitySettings().HighContrast;
             var presenterStyle = GetMenuFlyoutPresenterStyle(theme, activePanelColor, activeLineColor, highContrast);

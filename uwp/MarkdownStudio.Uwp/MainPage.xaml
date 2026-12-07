@@ -58,9 +58,55 @@
             </Grid>
         </Border>
         <WebView x:Name="EditorWebView" Grid.Row="1" />
+        <Border x:Name="NativeOutlineSidebar" Grid.Row="1" Visibility="Collapsed"
+                HorizontalAlignment="Left" BorderThickness="0,0,1,0"
+                AutomationProperties.AutomationId="NativeOutlineSidebar" KeyDown="OnNativeOutlineKeyDown">
+            <Grid Margin="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <ToggleButton x:Name="NativeOutlineTab" Tag="outline" Click="OnNativeOutlineTabClick"
+                                  Style="{StaticResource TypelleGhostToggleButtonStyle}" />
+                    <ToggleButton x:Name="NativeBlocksTab" Tag="blocks" Click="OnNativeOutlineTabClick"
+                                  Style="{StaticResource TypelleGhostToggleButtonStyle}" />
+                </StackPanel>
+                <ListView x:Name="NativeOutlineRows" Grid.Row="1" IsItemClickEnabled="True"
+                          SelectionMode="None" ItemClick="OnNativeOutlineItemClick" />
+                <TextBlock x:Name="NativeOutlineEmpty" Grid.Row="1" Margin="8"
+                           IsHitTestVisible="False" TextWrapping="Wrap" />
+            </Grid>
+        </Border>
         <local:InspectorSummaryPane x:Name="NativeInspectorSummary" Grid.Row="1" Visibility="Collapsed"
                                     ActionRequested="OnNativeInspectorSummaryAction"
                                     KeyDown="OnNativeInspectorSummaryKeyDown" />
+        <Border x:Name="NativeInspectorDetail" Grid.Row="1" Visibility="Collapsed"
+                HorizontalAlignment="Right" BorderThickness="1,0,0,0" KeyDown="OnNativeInspectorDetailKeyDown"
+                AutomationProperties.AutomationId="NativeInspectorDetail">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="12">
+                    <Button x:Name="InspectorRecent" Tag="recent" Click="OnInspectorDetailClick" />
+                    <TextBox x:Name="InspectorFind" TextChanged="OnInspectorDetailTextChanged" />
+                    <TextBox x:Name="InspectorReplace" TextChanged="OnInspectorDetailTextChanged" />
+                    <CheckBox x:Name="InspectorMatchCase" Click="OnInspectorDetailClick" Tag="change" />
+                    <CheckBox x:Name="InspectorWholeWord" Click="OnInspectorDetailClick" Tag="change" />
+                    <CheckBox x:Name="InspectorRegex" Click="OnInspectorDetailClick" Tag="change" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="InspectorPrev" Tag="prev" Click="OnInspectorDetailClick" />
+                        <Button x:Name="InspectorNext" Tag="next" Click="OnInspectorDetailClick" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="InspectorReplaceOne" Tag="replaceOne" Click="OnInspectorDetailClick" />
+                        <Button x:Name="InspectorReplaceAll" Tag="replaceAll" Click="OnInspectorDetailClick" />
+                    </StackPanel>
+                    <TextBlock x:Name="InspectorMatchStatus" TextWrapping="Wrap" />
+                    <TextBlock x:Name="InspectorReferencesLabel" FontWeight="SemiBold" />
+                    <TextBlock x:Name="InspectorReferencesEmpty" TextWrapping="Wrap" />
+                    <StackPanel x:Name="InspectorReferences" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
         <Border x:Name="NativeInspectorScrim" Grid.Row="1" Visibility="Collapsed"
                 Background="#59000000" IsHitTestVisible="False" />
         <Border x:Name="NativeStatusBar" Grid.Row="2" Visibility="Collapsed"

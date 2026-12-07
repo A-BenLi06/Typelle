@@ -4136,3 +4136,8 @@ code.inline-math.inline-math-rendered .katex {
     outline-offset: -1px;
   }
 }
+
+[data-native-workspace="true"] .left-panel > *,
+[data-native-workspace="true"][data-inspector-summary="delegated"] .right-panel > * {
+  visibility: hidden;
+}

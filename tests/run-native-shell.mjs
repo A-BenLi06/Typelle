@@ -62,6 +62,10 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
       var respond = function (payload, ok, error) {
         MarkdownStudioUwp.receive({ id: request.id, ok: ok !== false, payload: payload, error: error });
       };
+      if (request.action === 'showNativeCommandPalette') {
+        queueMicrotask(function () { respond(window.__nativePaletteResult || { shown: true }); });
+        return;
+      }
       if (request.action === 'setTitleBarTheme') {
         hostThemes.push(request.payload);
         queueMicrotask(function () { respond({ ok: true }); });
@@ -1115,6 +1119,25 @@ async function verifyNativeInformation({ send, evaluate, model, command, baseUrl
   assert.equal(await evaluate('MarkdownStudioUwp.setShellEnabled("true", "true", "true", "true", "true", "true")'), 'true');
   await verifyNativeInspectorSummary({ send, evaluate, model, command, webRecent, webMetadata });
   await verifyNativeProductInfo({ send, evaluate, model, command, webAbout });
+  await evaluate('MarkdownStudioUwp.setShellEnabled("true", "true", "true", "true", "true", "true", "true")');
+  await evaluate('window.__nativePaletteResult = { shown: true, command: "find" }');
+  assert.equal(await command('command:palette'), 'true');
+  await waitForBrowser(evaluate, 'hostCalls.some(call => call.action === "focusNativeInspectorDetail")',
+    'Selecting Find in the native palette must open the native inspector');
+  const palette = await evaluate('hostCalls.find(call => call.action === "showNativeCommandPalette").payload');
+  assert.ok(palette.items.some(item => item.id === 'find' && item.label && item.search.includes('find')));
+  assert.equal(await evaluate('commandPalette.classList.contains("hidden")'), true);
+  assert.equal((await model()).inspectorDetail.visible, true);
+  assert.equal(await evaluate('MarkdownStudioUwp.executeNativeInspectorDetail("change", "Private", "", "000", "")'), 'true');
+  assert.equal((await model()).inspectorDetail.query, 'Private');
+  assert.equal(await evaluate('MarkdownStudioUwp.executeNativeInspectorDetail("close", "", "", "000", "")'), 'true');
+  assert.equal((await model()).inspectorDetail, null);
+  assert.equal(await command('panel:outline'), 'true');
+  assert.equal((await model()).outlineSidebar.visible, true);
+  assert.equal(await evaluate('MarkdownStudioUwp.selectNativeOutlineTab("blocks")'), 'true');
+  assert.equal((await model()).outlineSidebar.tab, 'blocks');
+  assert.equal(await evaluate('MarkdownStudioUwp.closeNativeOutline()'), 'true');
+  assert.equal((await model()).outlineSidebar, null);
   await send('Emulation.clearDeviceMetricsOverride');
 }
 

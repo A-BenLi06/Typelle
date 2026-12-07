@@ -6,7 +6,7 @@ Investigation and implementation: 2026-11-23 through 2026-11-25, UTC+08:00.
 
 ZenMD UWP originally hosted the complete application header inside its EdgeHTML WebView. The C# host already owned file pickers, StorageFile access and file activation, clipboard access, sharing, external links, full screen and window captions. Restyling HTML menus had not made those menus native.
 
-The application chrome uses UWP XAML controls across the header, status bar (`NativeStatusBar`), Preferences (`PreferencesPane`), and keyboard shortcut editor (`ShortcutsPane`), alongside native `ContentDialog` prompts and `MenuFlyout` context menus. Narrow windows use a compact header menu, reflowed status bar and a category picker in Preferences. The editor canvas, live Markdown preview, inspector panels, and command palette run in the EdgeHTML WebView between the native header and footer.
+The application chrome uses UWP XAML controls across the header, status bar (`NativeStatusBar`), Preferences (`PreferencesPane`), and keyboard shortcut editor (`ShortcutsPane`), alongside native `ContentDialog` prompts and `MenuFlyout` context menus. Narrow windows use a compact header menu, reflowed status bar and a category picker in Preferences. The editor canvas and live Markdown preview run in the EdgeHTML WebView between the native header and footer. The command palette and both sidebar surfaces use XAML in the current Typelle host.
 
 | Surface | Current owner | Assessment |
 | --- | --- | --- |
@@ -19,9 +19,11 @@ The application chrome uses UWP XAML controls across the header, status bar (`Na
 | Markdown editing, rendering, history, code/math/table/diagram/popover tools | WebView and shared editor | Preserve existing implementation, source/selection guarantees, and added bilingual (`en`/`zh-CN`) visual popovers and EdgeHTML-safe spacing |
 | Preferences | UWP XAML (`PreferencesPane`) | Seven categories with bilingual search and immediate setting updates. Browser and unsupported hosts use the existing Preferences dialog. |
 | Keyboard shortcut editor | UWP XAML (`ShortcutsPane`) | Opens from Preferences, Help, or the keyboard. Search the localized command list, capture or clear a shortcut, and restore defaults. Browser and unsupported hosts use the WebView dialog. |
-| Recent files and document metadata | UWP XAML (`InspectorSummaryPane`) | Renders the current recent-file list and read-only Frontmatter in the inspector's existing right-hand slot. Search and reference links switch that slot to the existing web controls. |
+| Recent files and document metadata | UWP XAML (`InspectorSummaryPane`) | Renders the current recent-file list and read-only Frontmatter in the inspector's existing right-hand slot. Search and reference links switch that slot to the native inspector detail pane. |
 | About, open-source licenses and user guide | UWP XAML (`ProductInfoPane`) | Uses the product and diagnostics data, offline license content and guide text used by the browser. Nested pages return to About and restore the initiating control. |
-| Command palette | WebView | The existing command palette provides search and keyboard navigation. |
+| Command palette | UWP XAML | Search, result selection and keyboard navigation use native controls. Commands and localized descriptors are shared with the browser palette. |
+| Outline and blocks | UWP XAML | Native tabs and rows use the existing document navigator and jump to the original source line. |
+| Find, replace and references | UWP XAML | Input, search options, results status and reference jumps use native controls with the existing search and document logic. |
 
 Only ZenMD UWP files changed. The other product checkout and the shared editor core were not modified.
 
@@ -41,7 +43,7 @@ Preferences uses a versioned bridge descriptor derived from the same controls, l
 
 The shortcut editor projects the same command groups, labels and effective bindings as the browser dialog. The WebView adapter applies changes, handles conflicts and persists the binding map. XAML owns search, key capture, the clear and reset controls, and the Back action. Back cancels active capture before closing the pane. Closing a pane opened from Preferences returns to its existing category, search and action. Opening directly from the editor preserves its selection while the document and mode match.
 
-The native inspector keeps the WebView's original sidebar layout slot and uses the live document and recent-file models. Open, remove and clear continue through the existing recent-file and document-open transactions. The Search and References buttons reveal their existing controls in the right sidebar, with a Recent button to return. About uses the existing version copy and support-report actions. The product info pane also renders bundled license texts and the offline guide, with browser fallbacks when the host declines the pane.
+The native inspector keeps the WebView's original sidebar layout slot and uses the live document and recent-file models. Open, remove and clear continue through the existing recent-file and document-open transactions. The Search and References buttons reveal the native detail controls in the right sidebar, with a Recent button to return. About uses the existing version copy and support-report actions. The product info pane also renders bundled license texts and the offline guide, with browser fallbacks when the host declines the pane.
 
 ## Preferences verification for 0.2.10
 
