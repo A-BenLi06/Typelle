@@ -51,7 +51,7 @@
                              Style="{StaticResource TypelleInlineTitleTextBoxStyle}"
                              FontSize="13" TextAlignment="Center" IsSpellCheckEnabled="False"
                              VerticalAlignment="Center"
-                             GotFocus="OnNativeTitleGotFocus" LostFocus="OnNativeTitleLostFocus" KeyDown="OnNativeTitleKeyDown" />
+                             GotFocus="OnNativeTitleGotFocus" LostFocus="OnNativeTitleLostFocus" TextChanged="OnNativeTitleTextChanged" KeyDown="OnNativeTitleKeyDown" />
                 </Grid>
                 <StackPanel x:Name="NativeQuickActions" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" />
             </Grid>

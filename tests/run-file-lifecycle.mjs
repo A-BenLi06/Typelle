@@ -91,6 +91,24 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(await evaluate(`hostCalls.some(r => r.action === 'bindMarkdownFile' && r.payload.token === 'old-token')`), false);
 
   await startNew(); await choose(1); await evaluate('transition');
+  await type('untitled body'); await clear();
+  await evaluate(`document.getElementById('exportMdBtn').click()`); await waitSave();
+  assert.equal(await evaluate(`hostCalls.find(r => /^saveMarkdown/.test(r.action)).action`), 'saveMarkdownAs');
+  assert.equal(await evaluate(`hostCalls.find(r => r.action === 'saveMarkdownAs').payload.title`), 'Untitled');
+  await reply({complete:true,fileName:'SavedUntitled.md',token:'token-saved-untitled'});
+  assert.equal(await evaluate(`document.getElementById('docTitle').value`), 'SavedUntitled', 'Untitled Save As adopts saved filename');
+  assert.equal(await dirty(), false, 'Untitled Save As clears dirty state');
+  assert.ok((await evaluate(`__MarkdownStudioTest.getWindowTitle()`)).startsWith('SavedUntitled - '), 'Window title drops dirty marker and updates to new file');
+  assert.equal(await evaluate(`document.getElementById('saveState').textContent`), 'Saved to file');
+  assert.equal(await evaluate('hostTarget'), 'token-saved-untitled', 'Host target binds to new Save As file token');
+  await type('untitled body edited'); await clear();
+  await evaluate(`document.getElementById('saveBtn').click()`); await waitSave();
+  assert.equal(await evaluate(`hostCalls.find(r => /^saveMarkdown/.test(r.action)).action`), 'saveMarkdown');
+  assert.equal(await evaluate(`hostCalls.find(r => r.action === 'saveMarkdown').payload.token`), 'token-saved-untitled');
+  await reply({complete:true,fileName:'SavedUntitled.md',token:'token-saved-untitled'});
+  assert.equal(await dirty(), false);
+
+  await startNew(); assert.equal(await evaluate('transition'), true);
   await evaluate(`MarkdownStudioUwp.openFromNative('A.md', 'initial', 'token-A')`);
   await type('unsaved A'); await clear();
   await evaluate(`void (window.opening = MarkdownStudioUwp.openFromNative('B.md','content B','token-B','open-B'))`);

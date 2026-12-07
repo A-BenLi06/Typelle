@@ -128,6 +128,9 @@ namespace MarkdownStudio.Uwp
         private string webModalBackTarget = string.Empty;
         private bool webModalBackPending;
         private string nativeDocumentTitle = string.Empty;
+        private bool nativeTitleSyncing;
+        private bool nativeTitleDirty;
+        private readonly Dictionary<string, StorageFile> pendingSavedFiles = new Dictionary<string, StorageFile>(StringComparer.Ordinal);
         private readonly Dictionary<string, List<MenuFlyoutItem>> nativeMenuItems = new Dictionary<string, List<MenuFlyoutItem>>();
         private readonly Dictionary<string, Button> nativeMenuButtons = new Dictionary<string, Button>();
         private readonly Dictionary<string, MenuFlyout> nativeMenuFlyouts = new Dictionary<string, MenuFlyout>();
@@ -705,6 +708,9 @@ namespace MarkdownStudio.Uwp
             nativeShellReady = false;
             webModalBackTarget = string.Empty;
             nativeContextMenuId = null;
+            nativeTitleSyncing = false;
+            nativeTitleDirty = false;
+            pendingSavedFiles.Clear();
             ResetNativeShortcuts();
             ResetNativeProductInfo();
             ResetNativePreferences();
@@ -1167,8 +1173,13 @@ namespace MarkdownStudio.Uwp
             CompactMenuButton.IsEnabled = enabled;
             NativeDocumentTitle.IsEnabled = enabled;
             nativeDocumentTitle = GetString(model, "title");
-            if (NativeDocumentTitle.FocusState == FocusState.Unfocused && NativeDocumentTitle.Text != nativeDocumentTitle)
-                NativeDocumentTitle.Text = nativeDocumentTitle;
+            if ((!nativeTitleDirty || NativeDocumentTitle.FocusState == FocusState.Unfocused) && NativeDocumentTitle.Text != nativeDocumentTitle)
+            {
+                nativeTitleSyncing = true;
+                try { NativeDocumentTitle.Text = nativeDocumentTitle; }
+                finally { nativeTitleSyncing = false; }
+                nativeTitleDirty = false;
+            }
             var dirty = GetBoolean(model, "dirty");
             NativeDirtyBadge.Visibility = dirty ? Visibility.Visible : Visibility.Collapsed;
             var dirtyLabel = GetString(model, "dirtyLabel");
@@ -1872,14 +1883,26 @@ namespace MarkdownStudio.Uwp
 
         private async Task CommitNativeTitleAsync()
         {
-            if (!nativeShellReady || NativeDocumentTitle.Text == nativeDocumentTitle) return;
+            if (!nativeShellReady || !nativeTitleDirty || NativeDocumentTitle.Text == nativeDocumentTitle)
+            {
+                nativeTitleDirty = false;
+                return;
+            }
             var title = NativeDocumentTitle.Text;
+            nativeTitleDirty = false;
             if (await InvokeEditorShellAsync("renameDocument", title) == "true") nativeDocumentTitle = title;
         }
 
         private void OnNativeTitleGotFocus(object sender, RoutedEventArgs e)
         {
             NativeDocumentTitle.Foreground = activeInkBrush;
+            nativeTitleDirty = false;
+        }
+
+        private void OnNativeTitleTextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (nativeTitleSyncing || NativeDocumentTitle.FocusState == FocusState.Unfocused) return;
+            nativeTitleDirty = NativeDocumentTitle.Text != nativeDocumentTitle;
         }
 
         private async void OnNativeTitleLostFocus(object sender, RoutedEventArgs e)
@@ -1895,7 +1918,13 @@ namespace MarkdownStudio.Uwp
             e.Handled = true;
             try
             {
-                if (e.Key == VirtualKey.Escape) NativeDocumentTitle.Text = nativeDocumentTitle;
+                if (e.Key == VirtualKey.Escape)
+                {
+                    nativeTitleSyncing = true;
+                    try { NativeDocumentTitle.Text = nativeDocumentTitle; }
+                    finally { nativeTitleSyncing = false; }
+                    nativeTitleDirty = false;
+                }
                 else await CommitNativeTitleAsync();
                 EditorWebView.Focus(FocusState.Keyboard);
             }
@@ -2443,7 +2472,7 @@ namespace MarkdownStudio.Uwp
             var file = await ApplicationData.Current.TemporaryFolder.CreateFileAsync(
                 fileName,
                 CreationCollisionOption.ReplaceExisting);
-            await FileIO.WriteTextAsync(file, markdown ?? string.Empty);
+            await CachedFileWrite.WriteTextAsync(file, markdown ?? string.Empty);
             return file;
         }
 
@@ -2505,10 +2534,16 @@ namespace MarkdownStudio.Uwp
 
         private async Task<JsonObject> BindMarkdownFileAsync(string token, bool accepted)
         {
+            StorageFile file = null;
+            var hasCached = !string.IsNullOrEmpty(token) && pendingSavedFiles.TryGetValue(token, out file);
+            if (hasCached) pendingSavedFiles.Remove(token);
             if (!accepted) return new JsonObject();
             var generation = ++fileBindingGeneration;
-            var file = string.IsNullOrEmpty(token) ? null : token == currentMarkdownToken ? currentMarkdownFile :
-                await StorageApplicationPermissions.MostRecentlyUsedList.GetFileAsync(token);
+            if (!hasCached)
+            {
+                file = string.IsNullOrEmpty(token) ? null : token == currentMarkdownToken ? currentMarkdownFile :
+                    await StorageApplicationPermissions.MostRecentlyUsedList.GetFileAsync(token);
+            }
             if (generation == fileBindingGeneration)
             {
                 currentMarkdownFile = file;
@@ -2612,7 +2647,10 @@ namespace MarkdownStudio.Uwp
             var result = await WriteTextToFileAsync(file, text);
             if (GetBoolean(result, "complete"))
             {
-                result["token"] = JsonValue.CreateStringValue(await RefreshRecentFileAsync(file, previousToken));
+                var savedToken = await RefreshRecentFileAsync(file, previousToken);
+                result["token"] = JsonValue.CreateStringValue(savedToken);
+                if (pendingSavedFiles.Count > 16) pendingSavedFiles.Clear();
+                pendingSavedFiles[savedToken] = file;
             }
             return result;
         }
@@ -2825,7 +2863,7 @@ namespace MarkdownStudio.Uwp
 
         private static async Task<JsonObject> WriteTextToFileAsync(StorageFile file, string text)
         {
-            var status = await CachedFileWrite.WriteAsync(file, async () => await FileIO.WriteTextAsync(file, text ?? string.Empty));
+            var status = await CachedFileWrite.WriteTextAsync(file, text);
             var complete = CachedFileWrite.IsComplete(status);
             var result = new JsonObject
             {
@@ -2833,6 +2871,7 @@ namespace MarkdownStudio.Uwp
                 ["complete"] = JsonValue.CreateBooleanValue(complete)
             };
             if (complete) result["fileName"] = JsonValue.CreateStringValue(file.Name);
+            else result["status"] = JsonValue.CreateStringValue(status.ToString());
             return result;
         }
 

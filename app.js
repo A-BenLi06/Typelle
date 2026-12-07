@@ -5822,7 +5822,7 @@
         if (snapshot.epoch !== state.documentEpoch) return false;
         if (!result || result.canceled) return false;
         if (result.complete !== true) {
-          setSaveStatus("saveIncomplete");
+          setSaveStatus("saveIncomplete", result.status || "");
           return false;
         }
         // A picker can finish before the visual input debounce. Compare the

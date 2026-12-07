@@ -184,7 +184,7 @@ namespace MarkdownStudio.Uwp
             var image = await assets.CreateFileAsync(safeName, CreationCollisionOption.GenerateUniqueName);
             try
             {
-                var status = await CachedFileWrite.WriteAsync(image, async () => await FileIO.WriteBufferAsync(image, bytes));
+                var status = await CachedFileWrite.WriteBufferAsync(image, bytes);
                 if (!CachedFileWrite.IsComplete(status)) throw new InvalidOperationException("The image file could not be committed. The image was not inserted.");
             }
             catch
