@@ -140,8 +140,10 @@ namespace MarkdownStudio.Uwp
         private string nativeContextMenuId;
         private bool openingNativeMenu;
         private JsonArray nativeShellShortcuts = new JsonArray();
-        private ElementTheme? lastMenuFlyoutTheme;
+        private string lastMenuFlyoutKey;
         private Style cachedMenuFlyoutPresenterStyle;
+        private Color activePanelColor = ColorFromRgb(0xff, 0xff, 0xff);
+        private Color activeLineColor = ColorFromRgb(0xe5, 0xe5, 0xe5);
         private readonly SemaphoreSlim nativeDialogGate = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim preferenceChanges = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim shortcutChanges = new SemaphoreSlim(1, 1);
@@ -725,7 +727,7 @@ namespace MarkdownStudio.Uwp
             nativeStatusActionButtons.Clear();
             nativeModeButtons.Clear();
             compactMenu = null;
-            lastMenuFlyoutTheme = null;
+            lastMenuFlyoutKey = null;
             cachedMenuFlyoutPresenterStyle = null;
         }
 
@@ -1076,16 +1078,24 @@ namespace MarkdownStudio.Uwp
             }
         }
 
-        private Style GetMenuFlyoutPresenterStyle(ElementTheme theme)
+        private Style GetMenuFlyoutPresenterStyle(ElementTheme theme, Color panelColor, Color borderColor, bool highContrast)
         {
-            if (cachedMenuFlyoutPresenterStyle != null && lastMenuFlyoutTheme == theme)
+            var key = theme + "|" + panelColor + "|" + borderColor + "|" + highContrast;
+            if (cachedMenuFlyoutPresenterStyle != null && lastMenuFlyoutKey == key)
             {
                 return cachedMenuFlyoutPresenterStyle;
             }
             var style = new Style(typeof(MenuFlyoutPresenter));
             style.Setters.Add(new Setter(FrameworkElement.RequestedThemeProperty, theme));
+            style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(4)));
+            style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1)));
+            if (!highContrast)
+            {
+                style.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(panelColor)));
+                style.Setters.Add(new Setter(Control.BorderBrushProperty, new SolidColorBrush(borderColor)));
+            }
             cachedMenuFlyoutPresenterStyle = style;
-            lastMenuFlyoutTheme = theme;
+            lastMenuFlyoutKey = key;
             return style;
         }
 
@@ -1112,8 +1122,10 @@ namespace MarkdownStudio.Uwp
                     var group = value.GetObject();
                     var id = GetString(group, "id");
                     var button = new Button {
-                        Tag = id, Padding = new Thickness(10, 6, 10, 6), FontSize = 13, BorderThickness = new Thickness(0),
-                        Background = new SolidColorBrush(Colors.Transparent)
+                        Tag = id,
+                        Style = (Style)Application.Current.Resources["TypelleGhostButtonStyle"],
+                        Padding = new Thickness(10, 5, 10, 5),
+                        FontSize = 13
                     };
                     AutomationProperties.SetAutomationId(button, "NativeMenu-" + id);
                     button.Click += OnNativeMenuClick;
@@ -1137,12 +1149,11 @@ namespace MarkdownStudio.Uwp
                 {
                     var item = value.GetObject();
                     var id = GetString(item, "id");
-                    ButtonBase button = (item.ContainsKey("checked") && id != "command:toggleTheme")
-                        ? (ButtonBase)new ToggleButton() : new Button();
+                    var isToggle = item.ContainsKey("checked") && id != "command:toggleTheme";
+                    ButtonBase button = isToggle ? (ButtonBase)new ToggleButton() : new Button();
                     button.Tag = id;
-                    button.Padding = new Thickness(8, 6, 8, 6);
-                    button.BorderThickness = new Thickness(0);
-                    button.Background = new SolidColorBrush(Colors.Transparent);
+                    button.Style = (Style)Application.Current.Resources[isToggle ? "TypelleGhostToggleButtonStyle" : "TypelleGhostButtonStyle"];
+                    button.Padding = new Thickness(8, 5, 8, 5);
                     button.Content = new FontIcon { Glyph = GetString(item, "icon"), FontSize = 14 };
                     AutomationProperties.SetAutomationId(button, "NativeAction-" + id);
                     button.Click += OnNativeCommandClick;
@@ -1201,12 +1212,13 @@ namespace MarkdownStudio.Uwp
                 AutomationProperties.SetName(button, GetString(item, "label"));
                 ToolTipService.SetToolTip(button, NativeMenuText(item));
             }
-            var presenterStyle = GetMenuFlyoutPresenterStyle(theme);
-            compactMenu.MenuFlyoutPresenterStyle = presenterStyle;
-            foreach (var flyout in nativeMenuFlyouts.Values) flyout.MenuFlyoutPresenterStyle = presenterStyle;
             UpdateNativeStatusBar(GetObject(model, "status"));
             UpdateNativeInspectorSummary(GetObject(model, "inspectorSummary"), enabled);
             ApplyNativePalette(dark, GetObject(model, "palette"));
+            var highContrast = new AccessibilitySettings().HighContrast;
+            var presenterStyle = GetMenuFlyoutPresenterStyle(theme, activePanelColor, activeLineColor, highContrast);
+            compactMenu.MenuFlyoutPresenterStyle = presenterStyle;
+            foreach (var flyout in nativeMenuFlyouts.Values) flyout.MenuFlyoutPresenterStyle = presenterStyle;
             UpdateNativeShellLayout();
             UpdateNativeStatusBarLayout();
         }
@@ -1228,12 +1240,12 @@ namespace MarkdownStudio.Uwp
                 {
                     var item = value.GetObject();
                     var id = GetString(item, "id");
-                    ButtonBase button = item.ContainsKey("checked") ? (ButtonBase)new ToggleButton() : new Button();
+                    var isToggle = item.ContainsKey("checked");
+                    ButtonBase button = isToggle ? (ButtonBase)new ToggleButton() : new Button();
                     button.Tag = id;
+                    button.Style = (Style)Application.Current.Resources[isToggle ? "TypelleGhostToggleButtonStyle" : "TypelleGhostButtonStyle"];
                     button.Padding = new Thickness(7, 4, 7, 4);
                     button.Margin = new Thickness(0, 0, 2, 0);
-                    button.BorderThickness = new Thickness(0);
-                    button.Background = new SolidColorBrush(Colors.Transparent);
                     button.Content = new FontIcon { Glyph = GetString(item, "icon"), FontSize = 13 };
                     AutomationProperties.SetAutomationId(button, "NativeStatus-" + id);
                     button.Click += OnNativeCommandClick;
@@ -1251,13 +1263,11 @@ namespace MarkdownStudio.Uwp
                     var button = new Button
                     {
                         Tag = id,
+                        Style = (Style)Application.Current.Resources["TypelleGhostButtonStyle"],
                         MinWidth = 44,
                         Padding = new Thickness(9, 3, 9, 3),
                         Margin = modeIdx < statusModes.Count - 1 ? new Thickness(0, 0, 2, 0) : new Thickness(0),
-                        FontSize = 12,
-                        BorderThickness = new Thickness(0),
-                        BorderBrush = new SolidColorBrush(Colors.Transparent),
-                        Background = new SolidColorBrush(Colors.Transparent)
+                        FontSize = 12
                     };
                     AutomationProperties.SetAutomationId(button, "NativeMode-" + mode);
                     button.Click += OnNativeCommandClick;
@@ -1346,6 +1356,8 @@ namespace MarkdownStudio.Uwp
 
             activeAccentColor = accentColor;
             activeAccentInkColor = accentInkColor;
+            activePanelColor = panelColor;
+            activeLineColor = lineColor;
 
             var panelBrush = new SolidColorBrush(panelColor);
             var panelAltBrush = new SolidColorBrush(panelAltColor);
@@ -1434,6 +1446,7 @@ namespace MarkdownStudio.Uwp
                 {
                     inputBox = new TextBox
                     {
+                        Style = (Style)Application.Current.Resources["TypelleTextBoxStyle"],
                         Text = inputValue,
                         Margin = new Thickness(0, 0, 0, 4)
                     };
@@ -1527,6 +1540,7 @@ namespace MarkdownStudio.Uwp
                         var label = GetString(entry, "label");
                         var btn = new Button
                         {
+                            Style = (Style)Application.Current.Resources["TypelleSecondaryButtonStyle"],
                             Content = new TextBlock
                             {
                                 Text = label,
@@ -1597,7 +1611,11 @@ namespace MarkdownStudio.Uwp
 
             var flyout = new MenuFlyout();
             var dark = GetBoolean(payload, "dark");
-            flyout.MenuFlyoutPresenterStyle = GetMenuFlyoutPresenterStyle(dark ? ElementTheme.Dark : ElementTheme.Light);
+            flyout.MenuFlyoutPresenterStyle = GetMenuFlyoutPresenterStyle(
+                dark ? ElementTheme.Dark : ElementTheme.Light,
+                activePanelColor,
+                activeLineColor,
+                new AccessibilitySettings().HighContrast);
             var invoked = false;
 
             Func<JsonObject, MenuFlyoutItemBase> buildItem = null;

@@ -31,6 +31,7 @@ namespace MarkdownStudio.Uwp
         private readonly List<Button> recentButtons = new List<Button>();
         private SolidColorBrush ink;
         private SolidColorBrush muted;
+        private SolidColorBrush lineSoftBrush;
         private string recentState;
         private string metadataState;
         private string colors;
@@ -49,8 +50,12 @@ namespace MarkdownStudio.Uwp
             narrow = model.GetNamedBoolean("narrow", false);
             CloseButton.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed;
             CloseButton.Content = Read(model, "closeLabel");
-            SearchButton.Content = Read(model, "searchLabel");
-            ReferencesButton.Content = Read(model, "referencesLabel");
+            var searchLabel = Read(model, "searchLabel");
+            SearchButtonText.Text = searchLabel;
+            AutomationProperties.SetName(SearchButton, searchLabel);
+            var referencesLabel = Read(model, "referencesLabel");
+            ReferencesButtonText.Text = referencesLabel;
+            AutomationProperties.SetName(ReferencesButton, referencesLabel);
             RecentHeading.Text = Read(model, "recentLabel");
             RecentEmpty.Text = Read(model, "recentEmpty");
             MetadataHeading.Text = Read(model, "metadataLabel");
@@ -111,6 +116,7 @@ namespace MarkdownStudio.Uwp
             recentButtons.Clear();
             RecentEmpty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             ClearButton.IsEnabled = items.Count != 0;
+            var ghostStyle = (Style)Application.Current.Resources["TypelleGhostButtonStyle"];
             foreach (var value in items)
             {
                 var item = value.GetObject();
@@ -118,17 +124,36 @@ namespace MarkdownStudio.Uwp
                 var name = Read(item, "name");
                 var date = Read(item, "date");
                 var removeLabel = Read(item, "removeLabel");
-                var row = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+                var row = new Grid { Margin = new Thickness(0, 0, 0, 2) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                var itemGrid = new Grid();
+                itemGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                itemGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var docIcon = new FontIcon
+                {
+                    Glyph = "\uE8A5",
+                    FontSize = 12,
+                    Foreground = muted,
+                    Margin = new Thickness(0, 3, 8, 0),
+                    VerticalAlignment = VerticalAlignment.Top
+                };
                 var text = new StackPanel();
-                text.Children.Add(new TextBlock { Text = name, Foreground = ink, FontSize = 13, TextWrapping = TextWrapping.Wrap });
-                text.Children.Add(new TextBlock { Text = date, Foreground = muted, FontSize = 11 });
+                text.Children.Add(new TextBlock { Text = name, Foreground = ink, FontSize = 12.5, TextWrapping = TextWrapping.Wrap });
+                text.Children.Add(new TextBlock { Text = date, Foreground = muted, FontSize = 11, Margin = new Thickness(0, 2, 0, 0) });
+                itemGrid.Children.Add(docIcon);
+                Grid.SetColumn(text, 1);
+                itemGrid.Children.Add(text);
+
                 var open = new Button
                 {
-                    Content = text, Tag = token, HorizontalAlignment = HorizontalAlignment.Stretch,
-                    HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(8, 4, 8, 4),
-                    Background = new SolidColorBrush(Colors.Transparent), BorderThickness = new Thickness(0),
+                    Style = ghostStyle,
+                    Content = itemGrid,
+                    Tag = token,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    Padding = new Thickness(6, 5, 6, 5)
                 };
                 AutomationProperties.SetAutomationId(open, "NativeRecentOpen");
                 AutomationProperties.SetName(open, name);
@@ -139,10 +164,15 @@ namespace MarkdownStudio.Uwp
 
                 var remove = new Button
                 {
-                    Content = new FontIcon { Glyph = "\uE711", FontSize = 12 }, Tag = token,
-                    MinWidth = 32, Margin = new Thickness(4, 0, 0, 0), Padding = new Thickness(6),
-                    VerticalAlignment = VerticalAlignment.Stretch,
-                    Background = new SolidColorBrush(Colors.Transparent), BorderThickness = new Thickness(0), Foreground = muted,
+                    Style = ghostStyle,
+                    Content = new FontIcon { Glyph = "\uE711", FontSize = 11 },
+                    Tag = token,
+                    MinWidth = 28,
+                    MinHeight = 28,
+                    Margin = new Thickness(4, 0, 0, 0),
+                    Padding = new Thickness(5),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Foreground = muted
                 };
                 AutomationProperties.SetAutomationId(remove, "NativeRecentRemove");
                 AutomationProperties.SetName(remove, removeLabel);
@@ -165,19 +195,42 @@ namespace MarkdownStudio.Uwp
         {
             MetadataRows.Children.Clear();
             MetadataEmpty.Visibility = fields.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            foreach (var value in fields)
+            var consolas = new FontFamily("Consolas");
+            for (var index = 0; index < fields.Count; index++)
             {
-                var field = value.GetObject();
-                var row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+                var field = fields[index].GetObject();
+                var row = new Grid();
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
-                var key = new TextBlock { Text = Read(field, "key"), Foreground = muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 8, 0) };
-                var text = new TextBlock { Text = Read(field, "value"), Foreground = ink, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
+                var key = new TextBlock
+                {
+                    Text = Read(field, "key"),
+                    FontFamily = consolas,
+                    FontSize = 11.5,
+                    Foreground = muted,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 1, 8, 0)
+                };
+                var text = new TextBlock
+                {
+                    Text = Read(field, "value"),
+                    FontSize = 12.5,
+                    Foreground = ink,
+                    TextWrapping = TextWrapping.Wrap,
+                    IsTextSelectionEnabled = true
+                };
                 AutomationProperties.SetAutomationId(text, "NativeMetadataValue");
                 row.Children.Add(key);
                 Grid.SetColumn(text, 1);
                 row.Children.Add(text);
-                MetadataRows.Children.Add(row);
+                var wrapper = new Border
+                {
+                    BorderThickness = new Thickness(0, index > 0 ? 1 : 0, 0, 0),
+                    BorderBrush = lineSoftBrush,
+                    Padding = new Thickness(2, 6, 2, 6),
+                    Child = row
+                };
+                MetadataRows.Children.Add(wrapper);
             }
         }
 
@@ -185,24 +238,31 @@ namespace MarkdownStudio.Uwp
         {
             RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
             var background = ReadColor(palette, "panelAlt", dark ? Colors.Black : Colors.White);
+            var surface = ReadColor(palette, "panel", background);
             var foreground = ReadColor(palette, "ink", dark ? Colors.White : Colors.Black);
             var subtle = ReadColor(palette, "muted", foreground);
             var separator = ReadColor(palette, "lineSoft", subtle);
+            var border = ReadColor(palette, "line", separator);
             if (new AccessibilitySettings().HighContrast)
             {
                 var system = new UISettings();
-                background = system.UIElementColor(UIElementType.Window);
-                foreground = subtle = separator = system.UIElementColor(UIElementType.WindowText);
+                background = surface = system.UIElementColor(UIElementType.Window);
+                foreground = subtle = separator = border = system.UIElementColor(UIElementType.WindowText);
             }
+            var surfaceBrush = new SolidColorBrush(surface);
+            var borderBrush = new SolidColorBrush(border);
+            lineSoftBrush = new SolidColorBrush(separator);
             PaneBorder.Background = new SolidColorBrush(background);
             PaneBorder.BorderBrush = RecentSeparator.BorderBrush = MetadataSeparator.BorderBrush =
-                ReferencesSeparator.BorderBrush = new SolidColorBrush(separator);
-            SearchButton.BorderBrush = ReferencesButton.BorderBrush = PaneBorder.BorderBrush;
+                ReferencesSeparator.BorderBrush = lineSoftBrush;
+            SearchButton.Background = CloseButton.Background = surfaceBrush;
+            SearchButton.BorderBrush = CloseButton.BorderBrush = borderBrush;
             ink = new SolidColorBrush(foreground);
             muted = new SolidColorBrush(subtle);
-            RecentHeading.Foreground = MetadataHeading.Foreground = ink;
+            RecentHeading.Foreground = MetadataHeading.Foreground = muted;
             RecentEmpty.Foreground = MetadataEmpty.Foreground = muted;
-            SearchButton.Foreground = ReferencesButton.Foreground = ink;
+            SearchButton.Foreground = CloseButton.Foreground = ReferencesButton.Foreground = ink;
+            SearchIcon.Foreground = ReferencesIcon.Foreground = ReferencesChevron.Foreground = muted;
             ClearButton.Foreground = muted;
         }
 

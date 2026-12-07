@@ -32,7 +32,11 @@ namespace MarkdownStudio.Uwp
         private readonly SolidColorBrush ink = new SolidColorBrush();
         private readonly SolidColorBrush muted = new SolidColorBrush();
         private readonly SolidColorBrush line = new SolidColorBrush();
+        private readonly SolidColorBrush lineSoft = new SolidColorBrush();
+        private readonly SolidColorBrush surface = new SolidColorBrush();
+        private readonly SolidColorBrush surfaceAlt = new SolidColorBrush();
         private readonly Dictionary<string, Button> aboutButtons = new Dictionary<string, Button>(StringComparer.Ordinal);
+        private readonly List<Button> actionButtonList = new List<Button>();
         private readonly Dictionary<string, string> bodies = new Dictionary<string, string>(StringComparer.Ordinal);
         private JsonObject about = new JsonObject();
         private JsonObject licenses = new JsonObject();
@@ -42,6 +46,9 @@ namespace MarkdownStudio.Uwp
         private string currentPage;
         private string returnAction;
         private double aboutOffset;
+        private double lastActionLayoutWidth;
+        private bool? lastFactsTwoCol;
+        private bool highContrast;
         private string componentSource;
         private bool selecting;
         private bool resetScrollOnFocus;
@@ -56,6 +63,7 @@ namespace MarkdownStudio.Uwp
             ProductSubtitle.Foreground = AboutStatus.Foreground = AboutAffiliation.Foreground = muted;
             LicenseIntro.Foreground = ComponentMeta.Foreground = muted;
             HeaderBorder.BorderBrush = LicenseTextBorder.BorderBrush = EngineCard.BorderBrush = line;
+            HeroDivider.Background = lineSoft;
             EngineName.Foreground = ink;
             EngineDescription.Foreground = muted;
         }
@@ -156,7 +164,11 @@ namespace MarkdownStudio.Uwp
             ProductName.Text = Read(about, "product");
             ProductSubtitle.Text = Read(about, "subtitle");
             AboutAffiliation.Text = Read(about, "affiliation");
-            DiagnosticsButton.Content = Read(about, "diagnosticsLabel");
+            var diagnosticsLabel = Read(about, "diagnosticsLabel");
+            DiagnosticsButton.Content = CreateActionContent("diagnostics", diagnosticsLabel);
+            AutomationProperties.SetName(DiagnosticsButton, diagnosticsLabel);
+            ApplyButtonChrome(DiagnosticsButton);
+
             BuildFacts(AboutFacts, about.GetNamedArray("facts", new JsonArray()));
             var engine = about.GetNamedObject("engine", new JsonObject());
             EngineName.Text = Read(engine, "name");
@@ -165,26 +177,32 @@ namespace MarkdownStudio.Uwp
             BuildFacts(AboutDiagnostics, about.GetNamedArray("diagnostics", new JsonArray()));
             BuildSections(AboutSections, about.GetNamedArray("sections", new JsonArray()));
 
-            AboutActions.Children.Clear();
+            ClearActionRows();
+            actionButtonList.Clear();
             aboutButtons.Clear();
+            var buttonStyle = FindAppStyle("TypelleSecondaryButtonStyle");
             foreach (var value in about.GetNamedArray("actions", new JsonArray()))
             {
                 var action = value.GetObject();
                 var id = Read(action, "id");
+                var actionValue = Read(action, "value");
                 var label = Read(action, "label");
                 var button = new Button
                 {
-                    Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap },
-                    MinHeight = 40,
-                    Margin = new Thickness(0, 0, 0, 6),
+                    Style = buttonStyle,
+                    Content = CreateActionContent(id, label),
+                    MinHeight = 34,
+                    Padding = new Thickness(12, 6, 12, 6),
                     HorizontalAlignment = HorizontalAlignment.Left,
                 };
+                ApplyButtonChrome(button);
                 AutomationProperties.SetName(button, label);
                 AutomationProperties.SetAutomationId(button, "NativeProductInfoAction-" + id);
-                button.Click += (sender, args) => InvokeAboutAction(id, Read(action, "value"));
+                button.Click += (sender, args) => InvokeAboutAction(id, actionValue);
                 aboutButtons[id] = button;
-                AboutActions.Children.Add(button);
+                actionButtonList.Add(button);
             }
+            RebuildActionRows();
         }
 
         private void InvokeAboutAction(string id, string value)
@@ -313,31 +331,102 @@ namespace MarkdownStudio.Uwp
         private void BuildFacts(StackPanel target, JsonArray facts)
         {
             target.Children.Clear();
-            foreach (var item in facts)
+            var twoCol = AvailableContentWidth() >= 520;
+            lastFactsTwoCol = twoCol;
+            if (!twoCol)
             {
-                var fact = item.GetObject();
-                AddText(target, Read(fact, "label"), 0, true, true);
-                AddText(target, Read(fact, "value"), 0, false, false);
+                foreach (var item in facts)
+                {
+                    var fact = item.GetObject();
+                    target.Children.Add(WrapFactBorder(CreateFactCell(fact)));
+                }
+                return;
             }
+
+            for (var index = 0; index < facts.Count; index += 2)
+            {
+                if (index + 1 >= facts.Count)
+                {
+                    target.Children.Add(WrapFactBorder(CreateFactCell(facts[index].GetObject())));
+                    continue;
+                }
+
+                var row = new Grid();
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+                var left = CreateFactCell(facts[index].GetObject());
+                var right = CreateFactCell(facts[index + 1].GetObject());
+                Grid.SetColumn(right, 2);
+                row.Children.Add(left);
+                row.Children.Add(right);
+                target.Children.Add(WrapFactBorder(row));
+            }
+        }
+
+        private StackPanel CreateFactCell(JsonObject fact)
+        {
+            var cell = new StackPanel();
+            cell.Children.Add(new TextBlock
+            {
+                Text = Read(fact, "label"),
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = muted,
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                CharacterSpacing = 45,
+                Margin = new Thickness(0, 0, 0, 2),
+            });
+            cell.Children.Add(new TextBlock
+            {
+                Text = Read(fact, "value"),
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = ink,
+                FontSize = 13.5,
+            });
+            return cell;
+        }
+
+        private Border WrapFactBorder(UIElement content)
+        {
+            return new Border
+            {
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                BorderBrush = lineSoft,
+                Padding = new Thickness(0, 8, 0, 8),
+                Child = content,
+            };
         }
 
         private void BuildSections(StackPanel target, JsonArray sections)
         {
             target.Children.Clear();
+            var index = 0;
             foreach (var item in sections)
             {
                 var section = item.GetObject();
-                AddText(target, Read(section, "title"), 12, true, false);
+                if (index > 0)
+                {
+                    target.Children.Add(new Border
+                    {
+                        Height = 1,
+                        Background = lineSoft,
+                        Margin = new Thickness(0, 14, 0, 4),
+                    });
+                }
+                AddText(target, Read(section, "title"), index == 0 ? 8 : 10, true, false);
                 foreach (var paragraph in section.GetNamedArray("paragraphs", new JsonArray()))
                     AddText(target, paragraph.GetString(), 0, false, false);
                 foreach (var value in section.GetNamedArray("links", new JsonArray()))
                 {
                     var link = value.GetObject();
                     var url = Read(link, "url");
-                    var button = new HyperlinkButton { Content = Read(link, "title"), Padding = new Thickness(0, 8, 0, 8) };
+                    var button = new HyperlinkButton { Content = Read(link, "title"), Padding = new Thickness(0, 6, 0, 6) };
                     button.Click += (sender, args) => OpenSource(url);
                     target.Children.Add(button);
                 }
+                index++;
             }
         }
 
@@ -349,10 +438,115 @@ namespace MarkdownStudio.Uwp
                 Text = text,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = isMuted ? muted : ink,
-                FontSize = heading && !isMuted ? 18 : 14,
+                FontSize = heading && !isMuted ? 15 : 13.5,
+                LineHeight = heading ? 0 : 22,
                 FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal,
-                Margin = new Thickness(0, top, 0, heading ? 4 : 8),
+                Margin = new Thickness(0, top, 0, heading ? 6 : 8),
             });
+        }
+
+        private StackPanel CreateActionContent(string id, string label)
+        {
+            var stack = new StackPanel { Orientation = Orientation.Horizontal };
+            stack.Children.Add(new FontIcon
+            {
+                FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                Glyph = ActionGlyph(id),
+                FontSize = 13,
+                Margin = new Thickness(0, 0, 8, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            stack.Children.Add(new TextBlock
+            {
+                Text = label,
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 13,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            return stack;
+        }
+
+        private static string ActionGlyph(string id)
+        {
+            switch (id)
+            {
+                case "guide": return "\uE82D";
+                case "licenses": return "\uE8F1";
+                case "copy": return "\uE8C8";
+                case "support": return "\uE74E";
+                case "contact": return "\uE715";
+                case "diagnostics": return "\uE9D9";
+                default: return "\uE946";
+            }
+        }
+
+        private void ClearActionRows()
+        {
+            foreach (var child in AboutActionRows.Children)
+            {
+                var row = child as StackPanel;
+                if (row != null) row.Children.Clear();
+            }
+            AboutActionRows.Children.Clear();
+        }
+
+        private void RebuildActionRows()
+        {
+            ClearActionRows();
+            if (actionButtonList.Count == 0) return;
+
+            var maxWidth = AvailableContentWidth();
+            lastActionLayoutWidth = maxWidth;
+            const double gap = 8;
+            StackPanel row = null;
+            double rowWidth = 0;
+            foreach (var button in actionButtonList)
+            {
+                button.MaxWidth = maxWidth;
+                button.Measure(new Windows.Foundation.Size(maxWidth, double.PositiveInfinity));
+                var width = Math.Ceiling(button.DesiredSize.Width);
+                if (row != null && row.Children.Count > 0 && rowWidth + gap + width > maxWidth)
+                {
+                    row = null;
+                    rowWidth = 0;
+                }
+                if (row == null)
+                {
+                    row = new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal,
+                        Margin = new Thickness(0, 0, 0, 8),
+                    };
+                    AboutActionRows.Children.Add(row);
+                }
+                button.Margin = new Thickness(0, 0, gap, 0);
+                row.Children.Add(button);
+                rowWidth += (row.Children.Count > 1 ? gap : 0) + width;
+            }
+        }
+
+        private double AvailableContentWidth()
+        {
+            var viewport = ContentScroll.ViewportWidth;
+            if (viewport > 40) return viewport;
+            if (ActualWidth > 40) return Math.Min(760, Math.Max(280, ActualWidth - 32));
+            return 720;
+        }
+
+        private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (currentPage != "about") return;
+            var width = AvailableContentWidth();
+            var twoCol = width >= 520;
+            if (lastFactsTwoCol != twoCol)
+            {
+                BuildFacts(AboutFacts, about.GetNamedArray("facts", new JsonArray()));
+                BuildFacts(AboutDiagnostics, about.GetNamedArray("diagnostics", new JsonArray()));
+            }
+            if (Math.Abs(width - lastActionLayoutWidth) >= 24)
+            {
+                RebuildActionRows();
+            }
         }
 
         private bool BodyChanged(string page, JsonObject model)
@@ -424,19 +618,52 @@ namespace MarkdownStudio.Uwp
             var panelAlt = ReadColor(palette, "panelAlt", panel);
             var text = ReadColor(palette, "ink", dark ? Colors.White : Colors.Black);
             var subdued = ReadColor(palette, "muted", text);
-            var border = ReadColor(palette, "lineSoft", Color.FromArgb(0x44, text.R, text.G, text.B));
-            if (new AccessibilitySettings().HighContrast)
+            var border = ReadColor(palette, "line", Color.FromArgb(0x44, text.R, text.G, text.B));
+            var softBorder = ReadColor(palette, "lineSoft", Color.FromArgb(0x22, text.R, text.G, text.B));
+            highContrast = new AccessibilitySettings().HighContrast;
+            if (highContrast)
             {
                 var settings = new UISettings();
                 background = panel = panelAlt = settings.UIElementColor(UIElementType.Window);
-                text = subdued = border = settings.UIElementColor(UIElementType.WindowText);
+                text = subdued = border = softBorder = settings.UIElementColor(UIElementType.WindowText);
             }
             RootGrid.Background = new SolidColorBrush(background);
-            HeaderBorder.Background = LicenseTextBorder.Background = new SolidColorBrush(panel);
-            EngineCard.Background = new SolidColorBrush(panelAlt);
+            HeaderBorder.Background = new SolidColorBrush(panel);
+            EngineCard.Background = LicenseTextBorder.Background = new SolidColorBrush(panelAlt);
             ink.Color = text;
             muted.Color = subdued;
             line.Color = border;
+            lineSoft.Color = softBorder;
+            surface.Color = panel;
+            surfaceAlt.Color = panelAlt;
+            ApplyButtonChrome(CloseButton);
+            ApplyButtonChrome(DiagnosticsButton);
+            foreach (var button in actionButtonList) ApplyButtonChrome(button);
+        }
+
+        private void ApplyButtonChrome(Control button)
+        {
+            if (button == null) return;
+            if (highContrast)
+            {
+                button.ClearValue(Control.BackgroundProperty);
+                button.ClearValue(Control.BorderBrushProperty);
+                button.ClearValue(Control.ForegroundProperty);
+            }
+            else
+            {
+                button.Background = surface;
+                button.BorderBrush = line;
+                button.Foreground = ink;
+            }
+        }
+
+        private static Style FindAppStyle(string key)
+        {
+            object style;
+            return Application.Current != null && Application.Current.Resources.TryGetValue(key, out style)
+                ? style as Style
+                : null;
         }
 
         private static Color ReadColor(JsonObject palette, string name, Color fallback)

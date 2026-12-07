@@ -36,12 +36,14 @@ namespace MarkdownStudio.Uwp
             public Button Button;
             public TextBlock Label;
             public TextBlock Key;
+            public Border KeyBadge;
         }
 
         private sealed class ShortcutGroup
         {
             public StackPanel Panel;
             public TextBlock Label;
+            public Border HeaderDivider;
             public readonly List<ShortcutRow> Rows = new List<ShortcutRow>();
         }
 
@@ -184,6 +186,7 @@ namespace MarkdownStudio.Uwp
             groups.Clear();
             rows.Clear();
             GroupContent.Children.Clear();
+            var ghostStyle = FindAppStyle("TypelleGhostButtonStyle");
             foreach (var groupValue in specs)
             {
                 var group = new ShortcutGroup
@@ -191,16 +194,23 @@ namespace MarkdownStudio.Uwp
                     Panel = new StackPanel { Margin = new Thickness(0, 0, 0, 14) },
                     Label = new TextBlock
                     {
-                        FontSize = 14,
+                        FontSize = 11.5,
                         FontWeight = FontWeights.SemiBold,
+                        CharacterSpacing = 55,
                         TextWrapping = TextWrapping.Wrap,
-                        Margin = new Thickness(0, 6, 0, 6)
+                        Margin = new Thickness(0, 10, 0, 6)
+                    },
+                    HeaderDivider = new Border
+                    {
+                        Height = 1,
+                        Margin = new Thickness(0, 0, 0, 4)
                     }
                 };
                 group.Panel.Children.Add(group.Label);
+                group.Panel.Children.Add(group.HeaderDivider);
                 foreach (var command in groupValue.GetObject().GetNamedArray("commands"))
                 {
-                    var row = CreateRow(Read(command.GetObject(), "id"));
+                    var row = CreateRow(Read(command.GetObject(), "id"), ghostStyle);
                     rows.Add(row.Id, row);
                     group.Rows.Add(row);
                     group.Panel.Children.Add(row.Button);
@@ -210,34 +220,50 @@ namespace MarkdownStudio.Uwp
             }
         }
 
-        private ShortcutRow CreateRow(string id)
+        private ShortcutRow CreateRow(string id, Style ghostStyle)
         {
-            var label = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            var label = new TextBlock
+            {
+                FontSize = 13.5,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Center
+            };
             var key = new TextBlock
             {
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
-                TextAlignment = TextAlignment.Right,
+                TextAlignment = TextAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var keyBadge = new Border
+            {
+                CornerRadius = new CornerRadius(4),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(8, 3, 8, 3),
+                Margin = new Thickness(12, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                MaxWidth = 140,
-                Margin = new Thickness(12, 0, 0, 0)
+                MaxWidth = 170,
+                Child = key
             };
             var content = new Grid();
             content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             content.Children.Add(label);
-            Grid.SetColumn(key, 1);
-            content.Children.Add(key);
+            Grid.SetColumn(keyBadge, 1);
+            content.Children.Add(keyBadge);
             var button = new Button
             {
+                Style = ghostStyle,
                 Content = content,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                MinHeight = 44,
-                Padding = new Thickness(12, 8, 12, 8),
-                Margin = new Thickness(0, 0, 0, 4)
+                MinHeight = 38,
+                Padding = new Thickness(10, 6, 10, 6),
+                Margin = new Thickness(0, 0, 0, 2)
             };
             AutomationProperties.SetAutomationId(button, "NativeShortcutsRow-" + id);
-            var row = new ShortcutRow { Id = id, Button = button, Label = label, Key = key };
+            var row = new ShortcutRow { Id = id, Button = button, Label = label, Key = key, KeyBadge = keyBadge };
             button.Click += (sender, args) => BeginCapture(row);
             return row;
         }
@@ -374,33 +400,86 @@ namespace MarkdownStudio.Uwp
             var panelAlt = ReadColor(palette, "panelAlt", panel);
             var ink = ReadColor(palette, "ink", dark ? Colors.White : Colors.Black);
             var muted = ReadColor(palette, "muted", ink);
-            var line = ReadColor(palette, "lineSoft", Color.FromArgb(0x44, ink.R, ink.G, ink.B));
-            if (new AccessibilitySettings().HighContrast)
+            var line = ReadColor(palette, "line", Color.FromArgb(0x44, ink.R, ink.G, ink.B));
+            var lineSoft = ReadColor(palette, "lineSoft", Color.FromArgb(0x22, ink.R, ink.G, ink.B));
+            var highContrast = new AccessibilitySettings().HighContrast;
+            if (highContrast)
             {
                 var settings = new UISettings();
                 bg = panel = panelAlt = settings.UIElementColor(UIElementType.Window);
-                ink = muted = line = settings.UIElementColor(UIElementType.WindowText);
+                ink = muted = line = lineSoft = settings.UIElementColor(UIElementType.WindowText);
             }
             var inkBrush = new SolidColorBrush(ink);
             var mutedBrush = new SolidColorBrush(muted);
             var panelBrush = new SolidColorBrush(panel);
             var rowBrush = new SolidColorBrush(panelAlt);
             var lineBrush = new SolidColorBrush(line);
+            var softLineBrush = new SolidColorBrush(lineSoft);
+            var transparentBrush = new SolidColorBrush(Colors.Transparent);
+
             RootGrid.Background = new SolidColorBrush(bg);
-            HeaderBorder.Background = FooterBorder.Background = panelBrush;
-            HeaderBorder.BorderBrush = FooterBorder.BorderBrush = lineBrush;
-            PaneTitle.Foreground = CaptureTitle.Foreground = CaptureCommand.Foreground = inkBrush;
-            NoResults.Foreground = CaptureShortcut.Foreground = mutedBrush;
+            HeaderBorder.Background = FooterBorder.Background = CaptureCard.Background = panelBrush;
+            HeaderBorder.BorderBrush = FooterBorder.BorderBrush = CaptureCard.BorderBrush = lineBrush;
+            CaptureKeyBadge.Background = rowBrush;
+            CaptureKeyBadge.BorderBrush = lineBrush;
+            PaneTitle.Foreground = CaptureTitle.Foreground = CaptureCommand.Foreground = CaptureShortcut.Foreground = inkBrush;
+            NoResults.Foreground = mutedBrush;
+
+            ApplyControlPalette(SearchBox, highContrast, rowBrush, lineBrush, inkBrush);
+            ApplyControlPalette(CloseButton, highContrast, panelBrush, lineBrush, inkBrush);
+            ApplyControlPalette(ResetButton, highContrast, panelBrush, lineBrush, inkBrush);
+            ApplyControlPalette(CaptureTarget, highContrast, rowBrush, lineBrush, inkBrush);
+            ApplyControlPalette(ClearButton, highContrast, rowBrush, lineBrush, inkBrush);
+            ApplyControlPalette(CancelButton, highContrast, rowBrush, lineBrush, inkBrush);
+
             foreach (var group in groups)
             {
-                group.Label.Foreground = inkBrush;
+                group.Label.Foreground = mutedBrush;
+                group.HeaderDivider.Background = softLineBrush;
                 foreach (var row in group.Rows)
                 {
-                    row.Button.Background = rowBrush;
-                    row.Button.Foreground = inkBrush;
-                    row.Key.Foreground = mutedBrush;
+                    if (highContrast)
+                    {
+                        row.Button.ClearValue(Control.BackgroundProperty);
+                        row.Button.ClearValue(Control.ForegroundProperty);
+                        row.KeyBadge.ClearValue(Border.BackgroundProperty);
+                        row.KeyBadge.ClearValue(Border.BorderBrushProperty);
+                    }
+                    else
+                    {
+                        row.Button.Background = transparentBrush;
+                        row.Button.Foreground = inkBrush;
+                        row.KeyBadge.Background = rowBrush;
+                        row.KeyBadge.BorderBrush = lineBrush;
+                    }
+                    row.Key.Foreground = string.IsNullOrEmpty(row.Shortcut) ? mutedBrush : inkBrush;
                 }
             }
+        }
+
+        private static void ApplyControlPalette(Control control, bool highContrast, Brush bg, Brush border, Brush fg)
+        {
+            if (control == null) return;
+            if (highContrast)
+            {
+                control.ClearValue(Control.BackgroundProperty);
+                control.ClearValue(Control.BorderBrushProperty);
+                control.ClearValue(Control.ForegroundProperty);
+            }
+            else
+            {
+                control.Background = bg;
+                control.BorderBrush = border;
+                control.Foreground = fg;
+            }
+        }
+
+        private static Style FindAppStyle(string key)
+        {
+            object style;
+            return Application.Current != null && Application.Current.Resources.TryGetValue(key, out style)
+                ? style as Style
+                : null;
         }
 
         private static Color ReadColor(JsonObject palette, string key, Color fallback)

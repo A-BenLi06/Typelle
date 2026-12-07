@@ -9,16 +9,28 @@
     <Border x:Name="PaneBorder" BorderThickness="1,0,0,0">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled"
                       HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
-            <StackPanel Margin="12,10,12,16">
-                <Grid Margin="0,0,0,10">
+            <StackPanel Margin="14,12,14,16">
+                <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Button x:Name="SearchButton" FontSize="13" Background="Transparent" BorderThickness="1"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                            Click="OnSearchClick" AutomationProperties.AutomationId="NativeInspectorSearch" />
-                    <Button x:Name="CloseButton" Grid.Column="1" Margin="6,0,0,0" Visibility="Collapsed"
+                    <Button x:Name="SearchButton" Style="{StaticResource TypelleSecondaryButtonStyle}"
+                            MinHeight="34" Padding="10,5"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Click="OnSearchClick" AutomationProperties.AutomationId="NativeInspectorSearch">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon x:Name="SearchIcon" Glyph="&#xE721;" FontSize="12" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="SearchButtonText" Grid.Column="1" FontSize="12.5" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="CloseButton" Grid.Column="1" Style="{StaticResource TypelleSecondaryButtonStyle}"
+                            MinHeight="34" Padding="10,5" Margin="8,0,0,0" Visibility="Collapsed"
                             Click="OnCloseClick" AutomationProperties.AutomationId="NativeInspectorClose" />
                 </Grid>
                 <Border x:Name="RecentSeparator" BorderThickness="0,1,0,0" Padding="0,10,0,0">
@@ -28,30 +40,48 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="RecentHeading" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
-                                       TextWrapping="Wrap" AutomationProperties.AutomationId="NativeRecentHeading" />
-                            <Button x:Name="ClearButton" Grid.Column="1" MinWidth="32" MinHeight="32" Padding="6"
-                                    Background="Transparent" BorderThickness="0"
+                            <TextBlock x:Name="RecentHeading" FontSize="11" FontWeight="SemiBold" CharacterSpacing="60"
+                                       VerticalAlignment="Center" TextWrapping="Wrap"
+                                       AutomationProperties.AutomationId="NativeRecentHeading" />
+                            <Button x:Name="ClearButton" Grid.Column="1" Style="{StaticResource TypelleGhostButtonStyle}"
+                                    MinWidth="28" MinHeight="28" Padding="5"
                                     Click="OnClearClick" AutomationProperties.AutomationId="NativeRecentClear">
-                                <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                                <FontIcon Glyph="&#xE74D;" FontSize="13" />
                             </Button>
                         </Grid>
-                        <TextBlock x:Name="RecentEmpty" TextWrapping="Wrap" AutomationProperties.AutomationId="NativeRecentEmpty" />
+                        <TextBlock x:Name="RecentEmpty" FontSize="12" TextWrapping="Wrap"
+                                   AutomationProperties.AutomationId="NativeRecentEmpty" />
                         <StackPanel x:Name="RecentRows" />
                     </StackPanel>
                 </Border>
                 <Border x:Name="MetadataSeparator" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
                     <StackPanel>
-                        <TextBlock x:Name="MetadataHeading" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"
-                                   TextWrapping="Wrap" AutomationProperties.AutomationId="NativeMetadataHeading" />
-                        <TextBlock x:Name="MetadataEmpty" TextWrapping="Wrap" AutomationProperties.AutomationId="NativeMetadataEmpty" />
+                        <TextBlock x:Name="MetadataHeading" FontSize="11" FontWeight="SemiBold" CharacterSpacing="60"
+                                   Margin="0,0,0,6" TextWrapping="Wrap"
+                                   AutomationProperties.AutomationId="NativeMetadataHeading" />
+                        <TextBlock x:Name="MetadataEmpty" FontSize="12" TextWrapping="Wrap"
+                                   AutomationProperties.AutomationId="NativeMetadataEmpty" />
                         <StackPanel x:Name="MetadataRows" />
                     </StackPanel>
                 </Border>
                 <Border x:Name="ReferencesSeparator" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
-                    <Button x:Name="ReferencesButton" FontSize="13" Background="Transparent" BorderThickness="1"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                            Click="OnReferencesClick" AutomationProperties.AutomationId="NativeInspectorReferences" />
+                    <Button x:Name="ReferencesButton" Style="{StaticResource TypelleGhostButtonStyle}"
+                            MinHeight="34" Padding="8,6"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Click="OnReferencesClick" AutomationProperties.AutomationId="NativeInspectorReferences">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon x:Name="ReferencesIcon" Glyph="&#xE71B;" FontSize="12" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ReferencesButtonText" Grid.Column="1" FontSize="12.5" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                            <FontIcon x:Name="ReferencesChevron" Grid.Column="2" Glyph="&#xE76C;" FontSize="10" Margin="8,0,0,0"
+                                      VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
                 </Border>
             </StackPanel>
         </ScrollViewer>

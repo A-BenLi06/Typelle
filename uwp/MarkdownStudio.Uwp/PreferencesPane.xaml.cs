@@ -5,6 +5,7 @@ using System.Linq;
 using Windows.Data.Json;
 using Windows.System;
 using Windows.UI;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Controls;
@@ -54,6 +55,8 @@ namespace MarkdownStudio.Uwp
         private readonly List<TextBlock> inkTexts = new List<TextBlock>();
         private readonly List<TextBlock> mutedTexts = new List<TextBlock>();
         private readonly List<Border> sectionDividers = new List<Border>();
+        private readonly List<Control> themedSurfaceControls = new List<Control>();
+        private readonly List<Border> valueBadges = new List<Border>();
         private string activeCategory;
         private bool updating;
         private bool selectingCategory;
@@ -89,6 +92,8 @@ namespace MarkdownStudio.Uwp
                 inkTexts.Clear();
                 mutedTexts.Clear();
                 sectionDividers.Clear();
+                themedSurfaceControls.Clear();
+                valueBadges.Clear();
                 foreach (var categoryValue in model.GetNamedArray("categories"))
                 {
                     var category = categoryValue.GetObject();
@@ -112,7 +117,7 @@ namespace MarkdownStudio.Uwp
                     var listItem = new ListBoxItem
                     {
                         Tag = id,
-                        Padding = new Thickness(10, 7, 10, 7),
+                        Padding = new Thickness(10, 8, 10, 8),
                         Content = navRow
                     };
                     var title = new TextBlock { Style = (Style)Resources["PreferencesCategoryTitleStyle"] };
@@ -257,23 +262,51 @@ namespace MarkdownStudio.Uwp
             var panelAltColor = ParseColor(Read(palette, "panelAlt"), dark ? Color.FromArgb(0xff, 0x2e, 0x33, 0x38) : Color.FromArgb(0xff, 0xfa, 0xfa, 0xfa));
             var inkColor = ParseColor(Read(palette, "ink"), dark ? Color.FromArgb(0xff, 0xc8, 0xcc, 0xd0) : Color.FromArgb(0xff, 0x33, 0x33, 0x33));
             var mutedColor = ParseColor(Read(palette, "muted"), dark ? Color.FromArgb(0xff, 0x8d, 0x94, 0x9a) : Color.FromArgb(0xff, 0x77, 0x77, 0x77));
+            var lineColor = ParseColor(Read(palette, "line"), Color.FromArgb(0x44, inkColor.R, inkColor.G, inkColor.B));
             var lineSoftColor = ParseColor(Read(palette, "lineSoft"), dark ? Color.FromArgb(0xff, 0x43, 0x49, 0x4f) : Color.FromArgb(0xff, 0xee, 0xee, 0xee));
+            var highContrast = new AccessibilitySettings().HighContrast;
+            if (highContrast)
+            {
+                var settings = new UISettings();
+                bgColor = panelColor = panelAltColor = settings.UIElementColor(UIElementType.Window);
+                inkColor = mutedColor = lineColor = lineSoftColor = settings.UIElementColor(UIElementType.WindowText);
+            }
 
             var bgBrush = new SolidColorBrush(bgColor);
             var panelBrush = new SolidColorBrush(panelColor);
             var panelAltBrush = new SolidColorBrush(panelAltColor);
             var inkBrush = new SolidColorBrush(inkColor);
             var mutedBrush = new SolidColorBrush(mutedColor);
+            var lineBrush = new SolidColorBrush(lineColor);
             var lineSoftBrush = new SolidColorBrush(lineSoftColor);
 
             RootGrid.Background = bgBrush;
             HeaderBorder.Background = panelBrush;
-            HeaderBorder.BorderBrush = lineSoftBrush;
+            HeaderBorder.BorderBrush = lineBrush;
             CategoryRail.Background = panelAltBrush;
-            CategoryRail.BorderBrush = lineSoftBrush;
+            CategoryRail.BorderBrush = lineBrush;
             ContentScroll.Background = bgBrush;
             PreferencesTitle.Foreground = inkBrush;
             NoResults.Foreground = mutedBrush;
+
+            ApplyControlPalette(SearchBox, highContrast, panelAltBrush, lineBrush, inkBrush);
+            ApplyControlPalette(CloseButton, highContrast, panelBrush, lineBrush, inkBrush);
+            ApplyControlPalette(CompactCategories, highContrast, panelAltBrush, lineBrush, inkBrush);
+            foreach (var control in themedSurfaceControls)
+                ApplyControlPalette(control, highContrast, panelAltBrush, lineBrush, inkBrush);
+            foreach (var badge in valueBadges)
+            {
+                if (highContrast)
+                {
+                    badge.ClearValue(Border.BackgroundProperty);
+                    badge.ClearValue(Border.BorderBrushProperty);
+                }
+                else
+                {
+                    badge.Background = panelAltBrush;
+                    badge.BorderBrush = lineSoftBrush;
+                }
+            }
 
             foreach (var category in categories)
             {
@@ -284,6 +317,31 @@ namespace MarkdownStudio.Uwp
             foreach (var text in inkTexts) text.Foreground = inkBrush;
             foreach (var text in mutedTexts) text.Foreground = mutedBrush;
             foreach (var divider in sectionDividers) divider.Background = lineSoftBrush;
+        }
+
+        private static void ApplyControlPalette(Control control, bool highContrast, Brush bg, Brush border, Brush fg)
+        {
+            if (control == null) return;
+            if (highContrast)
+            {
+                control.ClearValue(Control.BackgroundProperty);
+                control.ClearValue(Control.BorderBrushProperty);
+                control.ClearValue(Control.ForegroundProperty);
+            }
+            else
+            {
+                control.Background = bg;
+                control.BorderBrush = border;
+                control.Foreground = fg;
+            }
+        }
+
+        private static Style FindAppStyle(string key)
+        {
+            object style;
+            return Application.Current != null && Application.Current.Resources.TryGetValue(key, out style)
+                ? style as Style
+                : null;
         }
 
         private static Color ParseColor(string hex, Color fallback)
@@ -361,7 +419,14 @@ namespace MarkdownStudio.Uwp
         {
             var label = new TextBlock { TextWrapping = TextWrapping.Wrap };
             inkTexts.Add(label);
-            var combo = new ComboBox { Margin = new Thickness(0, 4, 0, 0), MinWidth = 170, MaxWidth = 480 };
+            var combo = new ComboBox
+            {
+                Style = FindAppStyle("TypelleComboBoxStyle"),
+                Margin = new Thickness(0, 4, 0, 0),
+                MinWidth = 170,
+                MaxWidth = 480
+            };
+            themedSurfaceControls.Add(combo);
             TrackDropDown(combo);
             AutomationProperties.SetAutomationId(combo, "NativePreferenceChoices-" + firstId);
             parent.Children.Add(label);
@@ -414,7 +479,14 @@ namespace MarkdownStudio.Uwp
             }
             else if (kind == "action")
             {
-                var button = new Button { Margin = new Thickness(0, 4, 0, 0) };
+                var button = new Button
+                {
+                    Style = FindAppStyle("TypelleSecondaryButtonStyle"),
+                    MinHeight = 34,
+                    Padding = new Thickness(12, 6, 12, 6),
+                    Margin = new Thickness(0, 4, 0, 0)
+                };
+                themedSurfaceControls.Add(button);
                 var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
                 button.Content = text;
                 button.Click += (sender, args) => ReportChange(button, id, string.Empty);
@@ -430,17 +502,27 @@ namespace MarkdownStudio.Uwp
                     label.Margin = new Thickness(0, 0, 12, 0);
                     rangeValueText = new TextBlock
                     {
-                        FontSize = 12.5,
+                        FontFamily = new FontFamily("Consolas"),
+                        FontSize = 12,
                         VerticalAlignment = VerticalAlignment.Center
                     };
-                    mutedTexts.Add(rangeValueText);
+                    inkTexts.Add(rangeValueText);
+                    var rangeValueBadge = new Border
+                    {
+                        CornerRadius = new CornerRadius(4),
+                        BorderThickness = new Thickness(1),
+                        Padding = new Thickness(7, 2, 7, 2),
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Child = rangeValueText
+                    };
+                    valueBadges.Add(rangeValueBadge);
                     var headerRow = new Grid { MaxWidth = 420, Margin = new Thickness(0, 0, 0, 4) };
                     headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                     headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                     Grid.SetColumn(label, 0);
-                    Grid.SetColumn(rangeValueText, 1);
+                    Grid.SetColumn(rangeValueBadge, 1);
                     headerRow.Children.Add(label);
-                    headerRow.Children.Add(rangeValueText);
+                    headerRow.Children.Add(rangeValueBadge);
                     parent.Children.Add(headerRow);
                 }
                 else
@@ -449,7 +531,13 @@ namespace MarkdownStudio.Uwp
                 }
                 if (kind == "select")
                 {
-                    var combo = new ComboBox { MinWidth = 170, MaxWidth = 480 };
+                    var combo = new ComboBox
+                    {
+                        Style = FindAppStyle("TypelleComboBoxStyle"),
+                        MinWidth = 170,
+                        MaxWidth = 480
+                    };
+                    themedSurfaceControls.Add(combo);
                     TrackDropDown(combo);
                     combo.SelectionChanged += (sender, args) =>
                     {
@@ -502,9 +590,13 @@ namespace MarkdownStudio.Uwp
                 {
                     var box = new TextBox
                     {
-                        IsSpellCheckEnabled = false, MaxWidth = 420, MinWidth = 170,
+                        Style = FindAppStyle("TypelleTextBoxStyle"),
+                        IsSpellCheckEnabled = false,
+                        MaxWidth = 420,
+                        MinWidth = 170,
                         HorizontalAlignment = HorizontalAlignment.Left
                     };
+                    themedSurfaceControls.Add(box);
                     if (kind == "number")
                     {
                         var scope = new InputScope();
