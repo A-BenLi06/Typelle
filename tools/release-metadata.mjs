@@ -74,6 +74,8 @@ export function collectResourceHashes(base = root, overrides = {}) {
   for (const file of ['uwp/MarkdownStudio.Uwp/App.xaml', 'uwp/MarkdownStudio.Uwp/MarkdownStudio.Uwp.csproj',
     'uwp/MarkdownStudio.Uwp/PreferencesPane.xaml', 'uwp/MarkdownStudio.Uwp/PreferencesPane.xaml.cs',
     'uwp/MarkdownStudio.Uwp/ShortcutsPane.xaml', 'uwp/MarkdownStudio.Uwp/ShortcutsPane.xaml.cs',
+    'uwp/MarkdownStudio.Uwp/InspectorSummaryPane.xaml', 'uwp/MarkdownStudio.Uwp/InspectorSummaryPane.xaml.cs',
+    'uwp/MarkdownStudio.Uwp/ProductInfoPane.xaml', 'uwp/MarkdownStudio.Uwp/ProductInfoPane.xaml.cs',
     'uwp/MarkdownStudio.Uwp/project.json', 'uwp/MarkdownStudio.Uwp/project.lock.json',
     'uwp/MarkdownStudio.Uwp/Properties/Default.rd.xml', 'tests/native-debug/NativeDebugHarness.cs',
     'tools/release-metadata.mjs', 'tools/update-editor-version.mjs', 'tools/build-third-party-notices.mjs', 'tools/uwp-build-plan.mjs',

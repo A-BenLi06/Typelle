@@ -688,6 +688,18 @@ select {
   overflow: auto;
 }
 
+#inspectorSummaryBtn,
+[data-inspector-summary="shown"] .right-panel > *,
+[data-inspector-summary="delegated"] [data-native-summary-section] {
+  display: none;
+}
+
+[data-inspector-summary="delegated"] #inspectorSummaryBtn {
+  display: block;
+  margin: 8px 12px 0;
+  align-self: flex-start;
+}
+
 .panel-tabs {
   display: flex;
   padding: 8px 12px 0;

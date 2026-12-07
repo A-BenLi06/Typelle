@@ -108,6 +108,12 @@
     <Compile Include="ShortcutsPane.xaml.cs">
       <DependentUpon>ShortcutsPane.xaml</DependentUpon>
     </Compile>
+    <Compile Include="InspectorSummaryPane.xaml.cs">
+      <DependentUpon>InspectorSummaryPane.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="ProductInfoPane.xaml.cs">
+      <DependentUpon>ProductInfoPane.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="..\..\tests\native-debug\NativeDebugHarness.cs" Condition="'$(Configuration)' == 'Debug'">
       <Link>Diagnostics\NativeDebugHarness.cs</Link>
@@ -127,6 +133,14 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="ShortcutsPane.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="InspectorSummaryPane.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="ProductInfoPane.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
