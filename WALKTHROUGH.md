@@ -1108,3 +1108,9 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - local: 2026-12-07 17:16:37 +0800
 - done: Move Recent Files, read-only Frontmatter, About and Diagnostics, offline licenses, and the user guide onto native XAML. Preserve the existing recent-file and document-open transactions and use the actual WebView inspector slot without resizing the editor. Search and References retain their existing WebView controls and can return to the native slot. Project the original help text, license assets, translations and support-report actions. Restore About focus and disclosure state when nested pages close. Keep the product change isolated from concurrent branding and shared editor changes in the primary checkout. Native-shell integration, browser layout and ESLint checks passed.
 
+### WT-161 · 2026-12-07T09:23:00Z · Retain editor shortcuts and sidebar styling in the native inspector
+- agent: ZCode
+- local: 2026-12-07 17:23:00 +0800
+- commits: 1978602
+- done: The exact signed 0.2.39 x64 preview showed the native inspector inside the original right-hand slot at desktop and compact widths and returned focus to the WebView Search and References controls. The Windows screenshot also showed default button fills where the browser uses lighter sidebar rows. Apply the inspector theme and flat recent-file rows. Route app accelerators while focus is within the native inspector through the existing shell keyboard handler. The compact Inspector control still owns Escape to dismiss its drawer.
+

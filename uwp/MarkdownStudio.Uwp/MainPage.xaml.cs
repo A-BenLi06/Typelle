@@ -1743,6 +1743,12 @@ namespace MarkdownStudio.Uwp
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native command: " + ex.Message); }
         }
 
+        private void OnNativeInspectorSummaryKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == VirtualKey.Escape && inspectorSummaryNarrow) return;
+            OnNativeShellKeyDown(sender, e);
+        }
+
         private async void OnNativeShellKeyDown(object sender, KeyRoutedEventArgs e)
         {
             if (e.Handled || !nativeShellReady) return;

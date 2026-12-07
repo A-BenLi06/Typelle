@@ -43,7 +43,8 @@
         </Border>
         <WebView x:Name="EditorWebView" Grid.Row="1" />
         <local:InspectorSummaryPane x:Name="NativeInspectorSummary" Grid.Row="1" Visibility="Collapsed"
-                                    ActionRequested="OnNativeInspectorSummaryAction" />
+                                    ActionRequested="OnNativeInspectorSummaryAction"
+                                    KeyDown="OnNativeInspectorSummaryKeyDown" />
         <Border x:Name="NativeStatusBar" Grid.Row="2" Visibility="Collapsed"
                 Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
                 BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}"

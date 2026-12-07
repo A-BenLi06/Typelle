@@ -15,7 +15,8 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Button x:Name="SearchButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                    <Button x:Name="SearchButton" FontSize="13" Background="Transparent" BorderThickness="1"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                             Click="OnSearchClick" AutomationProperties.AutomationId="NativeInspectorSearch" />
                     <Button x:Name="CloseButton" Grid.Column="1" Margin="6,0,0,0" Visibility="Collapsed"
                             Click="OnCloseClick" AutomationProperties.AutomationId="NativeInspectorClose" />
@@ -30,6 +31,7 @@
                             <TextBlock x:Name="RecentHeading" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
                                        TextWrapping="Wrap" AutomationProperties.AutomationId="NativeRecentHeading" />
                             <Button x:Name="ClearButton" Grid.Column="1" MinWidth="32" MinHeight="32" Padding="6"
+                                    Background="Transparent" BorderThickness="0"
                                     Click="OnClearClick" AutomationProperties.AutomationId="NativeRecentClear">
                                 <FontIcon Glyph="&#xE74D;" FontSize="14" />
                             </Button>
@@ -47,7 +49,8 @@
                     </StackPanel>
                 </Border>
                 <Border x:Name="ReferencesSeparator" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
-                    <Button x:Name="ReferencesButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                    <Button x:Name="ReferencesButton" FontSize="13" Background="Transparent" BorderThickness="1"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                             Click="OnReferencesClick" AutomationProperties.AutomationId="NativeInspectorReferences" />
                 </Border>
             </StackPanel>

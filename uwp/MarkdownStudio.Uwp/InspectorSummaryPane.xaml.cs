@@ -122,12 +122,13 @@ namespace MarkdownStudio.Uwp
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var text = new StackPanel();
-                text.Children.Add(new TextBlock { Text = name, Foreground = ink, TextWrapping = TextWrapping.Wrap });
+                text.Children.Add(new TextBlock { Text = name, Foreground = ink, FontSize = 13, TextWrapping = TextWrapping.Wrap });
                 text.Children.Add(new TextBlock { Text = date, Foreground = muted, FontSize = 11 });
                 var open = new Button
                 {
                     Content = text, Tag = token, HorizontalAlignment = HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(8, 4, 8, 4),
+                    Background = new SolidColorBrush(Colors.Transparent), BorderThickness = new Thickness(0),
                 };
                 AutomationProperties.SetAutomationId(open, "NativeRecentOpen");
                 AutomationProperties.SetName(open, name);
@@ -141,6 +142,7 @@ namespace MarkdownStudio.Uwp
                     Content = new FontIcon { Glyph = "\uE711", FontSize = 12 }, Tag = token,
                     MinWidth = 32, Margin = new Thickness(4, 0, 0, 0), Padding = new Thickness(6),
                     VerticalAlignment = VerticalAlignment.Stretch,
+                    Background = new SolidColorBrush(Colors.Transparent), BorderThickness = new Thickness(0), Foreground = muted,
                 };
                 AutomationProperties.SetAutomationId(remove, "NativeRecentRemove");
                 AutomationProperties.SetName(remove, removeLabel);
@@ -195,10 +197,13 @@ namespace MarkdownStudio.Uwp
             PaneBorder.Background = new SolidColorBrush(background);
             PaneBorder.BorderBrush = RecentSeparator.BorderBrush = MetadataSeparator.BorderBrush =
                 ReferencesSeparator.BorderBrush = new SolidColorBrush(separator);
+            SearchButton.BorderBrush = ReferencesButton.BorderBrush = PaneBorder.BorderBrush;
             ink = new SolidColorBrush(foreground);
             muted = new SolidColorBrush(subtle);
             RecentHeading.Foreground = MetadataHeading.Foreground = ink;
             RecentEmpty.Foreground = MetadataEmpty.Foreground = muted;
+            SearchButton.Foreground = ReferencesButton.Foreground = ink;
+            ClearButton.Foreground = muted;
         }
 
         private static string Read(JsonObject model, string key)
