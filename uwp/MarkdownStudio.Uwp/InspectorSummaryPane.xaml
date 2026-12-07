@@ -9,14 +9,14 @@
     <Border x:Name="PaneBorder" BorderThickness="1,0,0,0">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled"
                       HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
-            <StackPanel Margin="14,12,14,16">
-                <Grid Margin="0,0,0,12">
+            <StackPanel Margin="12,8,12,14">
+                <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Button x:Name="SearchButton" Style="{StaticResource TypelleSecondaryButtonStyle}"
-                            MinHeight="34" Padding="10,5"
+                            MinHeight="32" Padding="10,4"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                             Click="OnSearchClick" AutomationProperties.AutomationId="NativeInspectorSearch">
                         <Grid>

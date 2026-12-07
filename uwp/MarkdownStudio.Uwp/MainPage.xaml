@@ -40,14 +40,15 @@
                         Style="{StaticResource TypelleGhostButtonStyle}" Padding="9,6" Click="OnCompactMenuClick">
                     <FontIcon Glyph="&#xE700;" FontSize="15" />
                 </Button>
-                <Grid Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
+                <Grid x:Name="NativeTitleContainer" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="NativeDirtyBadge" Text="&#x25CF;" FontSize="9" VerticalAlignment="Center"
-                               Margin="2,0,4,0" Visibility="Collapsed" />
-                    <TextBox x:Name="NativeDocumentTitle" Grid.Column="1" Margin="2,4"
+                    <TextBlock x:Name="NativeDirtyBadge" Text="&#x25CF;" FontSize="8" VerticalAlignment="Center"
+                               Margin="0,1,5,0" Visibility="Collapsed" />
+                    <TextBox x:Name="NativeDocumentTitle" Grid.Column="1" Margin="0,4"
+                             MinWidth="72" MaxWidth="360"
                              Style="{StaticResource TypelleInlineTitleTextBoxStyle}"
                              FontSize="13" TextAlignment="Center" IsSpellCheckEnabled="False"
                              VerticalAlignment="Center"
@@ -60,6 +61,8 @@
         <local:InspectorSummaryPane x:Name="NativeInspectorSummary" Grid.Row="1" Visibility="Collapsed"
                                     ActionRequested="OnNativeInspectorSummaryAction"
                                     KeyDown="OnNativeInspectorSummaryKeyDown" />
+        <Border x:Name="NativeInspectorScrim" Grid.Row="1" Visibility="Collapsed"
+                Background="#59000000" IsHitTestVisible="False" />
         <Border x:Name="NativeStatusBar" Grid.Row="2" Visibility="Collapsed"
                 Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
                 BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}"

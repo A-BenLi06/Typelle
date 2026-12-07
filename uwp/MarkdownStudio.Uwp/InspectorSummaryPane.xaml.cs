@@ -124,7 +124,7 @@ namespace MarkdownStudio.Uwp
                 var name = Read(item, "name");
                 var date = Read(item, "date");
                 var removeLabel = Read(item, "removeLabel");
-                var row = new Grid { Margin = new Thickness(0, 0, 0, 2) };
+                var row = new Grid { Margin = new Thickness(0, 0, 0, 1) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -140,8 +140,17 @@ namespace MarkdownStudio.Uwp
                     VerticalAlignment = VerticalAlignment.Top
                 };
                 var text = new StackPanel();
-                text.Children.Add(new TextBlock { Text = name, Foreground = ink, FontSize = 12.5, TextWrapping = TextWrapping.Wrap });
-                text.Children.Add(new TextBlock { Text = date, Foreground = muted, FontSize = 11, Margin = new Thickness(0, 2, 0, 0) });
+                text.Children.Add(new TextBlock
+                {
+                    Text = name,
+                    Foreground = ink,
+                    FontSize = 12.5,
+                    LineHeight = 17,
+                    MaxLines = 2,
+                    TextWrapping = TextWrapping.Wrap,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                });
+                text.Children.Add(new TextBlock { Text = date, Foreground = muted, FontSize = 11, Margin = new Thickness(0, 1, 0, 0) });
                 itemGrid.Children.Add(docIcon);
                 Grid.SetColumn(text, 1);
                 itemGrid.Children.Add(text);
@@ -153,7 +162,7 @@ namespace MarkdownStudio.Uwp
                     Tag = token,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                    Padding = new Thickness(6, 5, 6, 5)
+                    Padding = new Thickness(6, 4, 6, 4)
                 };
                 AutomationProperties.SetAutomationId(open, "NativeRecentOpen");
                 AutomationProperties.SetName(open, name);
@@ -253,17 +262,20 @@ namespace MarkdownStudio.Uwp
             var borderBrush = new SolidColorBrush(border);
             lineSoftBrush = new SolidColorBrush(separator);
             PaneBorder.Background = new SolidColorBrush(background);
-            PaneBorder.BorderBrush = RecentSeparator.BorderBrush = MetadataSeparator.BorderBrush =
+            PaneBorder.BorderBrush = borderBrush;
+            RecentSeparator.BorderBrush = MetadataSeparator.BorderBrush =
                 ReferencesSeparator.BorderBrush = lineSoftBrush;
             SearchButton.Background = CloseButton.Background = surfaceBrush;
             SearchButton.BorderBrush = CloseButton.BorderBrush = borderBrush;
             ink = new SolidColorBrush(foreground);
             muted = new SolidColorBrush(subtle);
-            RecentHeading.Foreground = MetadataHeading.Foreground = muted;
+            RecentHeading.Foreground = MetadataHeading.Foreground = ink;
             RecentEmpty.Foreground = MetadataEmpty.Foreground = muted;
             SearchButton.Foreground = CloseButton.Foreground = ReferencesButton.Foreground = ink;
-            SearchIcon.Foreground = ReferencesIcon.Foreground = ReferencesChevron.Foreground = muted;
-            ClearButton.Foreground = muted;
+            SearchButtonText.Foreground = muted;
+            SearchIcon.Foreground = ReferencesIcon.Foreground = ink;
+            ReferencesChevron.Foreground = muted;
+            ClearButton.Foreground = ink;
         }
 
         private static string Read(JsonObject model, string key)

@@ -717,6 +717,7 @@ namespace MarkdownStudio.Uwp
             inspectorSummaryModel = string.Empty;
             inspectorSummaryNarrow = false;
             NativeInspectorSummary.Visibility = Visibility.Collapsed;
+            NativeInspectorScrim.Visibility = Visibility.Collapsed;
             if (activeNativeMenu != null) activeNativeMenu.Hide();
             activeNativeMenu = null;
             NativeShell.Visibility = Visibility.Collapsed;
@@ -977,16 +978,27 @@ namespace MarkdownStudio.Uwp
         {
             var visible = model.GetNamedNumber("version", 0) == 1;
             NativeInspectorSummary.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-            if (!visible) return;
+            if (!visible)
+            {
+                NativeInspectorScrim.Visibility = Visibility.Collapsed;
+                return;
+            }
 
+            NativeInspectorScrim.Visibility = enabled ? Visibility.Collapsed : Visibility.Visible;
             NativeInspectorSummary.IsEnabled = enabled;
             var description = model.Stringify();
             if (description == inspectorSummaryModel) return;
 
             inspectorSummaryNarrow = GetBoolean(model, "narrow");
-            NativeInspectorSummary.HorizontalAlignment = inspectorSummaryNarrow ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
-            NativeInspectorSummary.Width = inspectorSummaryNarrow ? double.NaN : Math.Max(0, model.GetNamedNumber("width"));
-            NativeInspectorSummary.Margin = new Thickness(0, Math.Max(0, model.GetNamedNumber("top")), 0, 0);
+            var alignment = inspectorSummaryNarrow ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
+            var width = inspectorSummaryNarrow ? double.NaN : Math.Max(0, model.GetNamedNumber("width"));
+            var margin = new Thickness(0, Math.Max(0, model.GetNamedNumber("top")), 0, 0);
+            NativeInspectorSummary.HorizontalAlignment = alignment;
+            NativeInspectorSummary.Width = width;
+            NativeInspectorSummary.Margin = margin;
+            NativeInspectorScrim.HorizontalAlignment = alignment;
+            NativeInspectorScrim.Width = width;
+            NativeInspectorScrim.Margin = margin;
             NativeInspectorSummary.ApplyModel(model);
             inspectorSummaryModel = description;
         }
@@ -1383,15 +1395,15 @@ namespace MarkdownStudio.Uwp
 
             Background = panelBrush;
             NativeShell.Background = panelBrush;
-            NativeShell.BorderBrush = lineSoftBrush;
+            NativeShell.BorderBrush = lineBrush;
             NativeStatusBar.Background = panelBrush;
-            NativeStatusBar.BorderBrush = lineSoftBrush;
+            NativeStatusBar.BorderBrush = lineBrush;
             NativeStatusDivider.Background = lineBrush;
             NativeModeTrack.Background = panelAltBrush;
-            NativeModeTrack.BorderBrush = lineSoftBrush;
+            NativeModeTrack.BorderBrush = lineBrush;
             NativeDirtyBadge.Foreground = goldBrush;
             NativeStatusDirtyMark.Foreground = goldBrush;
-            NativeDocumentTitle.Foreground = NativeDocumentTitle.FocusState != FocusState.Unfocused ? inkBrush : mutedBrush;
+            NativeDocumentTitle.Foreground = inkBrush;
             CompactMenuButton.Foreground = inkBrush;
 
             foreach (var button in nativeMenuButtons.Values)
@@ -1400,24 +1412,33 @@ namespace MarkdownStudio.Uwp
             }
             foreach (var button in nativeActionButtons.Values)
             {
-                button.Foreground = mutedBrush;
+                button.Foreground = inkBrush;
             }
             foreach (var button in nativeStatusActionButtons.Values)
             {
-                button.Foreground = mutedBrush;
+                button.Foreground = inkBrush;
+            }
+            var highContrast = new AccessibilitySettings().HighContrast;
+            Brush activeModeBg = new SolidColorBrush(accentColor);
+            Brush activeModeFg = new SolidColorBrush(accentInkColor);
+            if (highContrast)
+            {
+                var uiSettings = new UISettings();
+                activeModeBg = new SolidColorBrush(uiSettings.UIElementColor(UIElementType.Highlight));
+                activeModeFg = new SolidColorBrush(uiSettings.UIElementColor(UIElementType.HighlightText));
             }
             foreach (var button in nativeModeButtons.Values)
             {
                 var isActive = button.FontWeight.Weight == FontWeights.SemiBold.Weight;
-                button.Foreground = isActive ? inkBrush : mutedBrush;
-                button.Background = isActive ? panelBrush : transparentBrush;
-                button.BorderBrush = transparentBrush;
+                button.Foreground = isActive ? activeModeFg : inkBrush;
+                button.Background = isActive ? activeModeBg : transparentBrush;
+                button.BorderBrush = isActive ? activeModeBg : transparentBrush;
             }
 
             NativeWordCount.Foreground = mutedBrush;
             NativeCharCount.Foreground = mutedBrush;
             NativeReadTime.Foreground = mutedBrush;
-            NativeCursorButton.Foreground = mutedBrush;
+            NativeCursorButton.Foreground = inkBrush;
             NativeSaveState.Foreground = mutedBrush;
 
             ApplyTitleBarPalette(dark, palette);
@@ -1907,7 +1928,7 @@ namespace MarkdownStudio.Uwp
 
         private async void OnNativeTitleLostFocus(object sender, RoutedEventArgs e)
         {
-            NativeDocumentTitle.Foreground = activeMutedBrush;
+            NativeDocumentTitle.Foreground = activeInkBrush;
             try { await CommitNativeTitleAsync(); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native title: " + ex.Message); }
         }
@@ -1947,6 +1968,8 @@ namespace MarkdownStudio.Uwp
             var compact = menuWidth + NativeQuickActions.DesiredSize.Width + 160 > NativeShell.ActualWidth;
             NativeMenus.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
             CompactMenuButton.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+            NativeTitleContainer.HorizontalAlignment = compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
+            NativeDocumentTitle.MaxWidth = compact ? double.PositiveInfinity : 360;
             NativeDocumentTitle.TextAlignment = compact ? TextAlignment.Left : TextAlignment.Center;
         }
 
