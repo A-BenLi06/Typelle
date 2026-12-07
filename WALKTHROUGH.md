@@ -1091,3 +1091,9 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - commits: d4c3a89
 - done: Physical Windows 10 input opened the shortcut pane from the native title, while the same Ctrl+Shift+/ chord failed in Source. A separate instrumented preview of the exact x64 Debug source captured Unidentified with no code, Windows virtual key 191, and both modifier flags. Use the Win32 OEM slash virtual-key fallback only for unrecognized legacy events with no physical code, preserving the identified browser routes. The new native-shell regression failed with the captured event shape before the fix and passes afterward.
 
+### WT-158 · 2026-12-07T07:16:40Z · Align the native shortcuts list at desktop widths
+- agent: ZCode
+- local: 2026-12-07 15:16:40 +0800
+- commits: b2af4d2
+- done: The signed 0.2.37 preview passed physical shortcut capture, Preferences focus return, Source accelerator and selection restoration, Help, reset, and exact rebound Save bytes. Its local wide-window capture exposed a different issue. Placing a maximum width on the content inside an otherwise full-width ScrollViewer offset the shortcut rows and clipped key labels. Give both native scroll viewports the same width and side margins as the header and search, and stretch their contents within those bounds.
+
