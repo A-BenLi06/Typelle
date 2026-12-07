@@ -1085,3 +1085,9 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - local: 2026-12-07 15:06:40 +0800
 - done: Add a XAML shortcut pane for Preferences, Help and the keyboard. The editor adapter remains the source for localized command groups, effective bindings, conflict resolution and persistence. Keep the browser dialog available and retain the native Preferences category, search and action during the round trip. Direct entry restores the editor bookmark when document and mode match. Handle overrides before built-in editor shortcuts while preserving active composition, and normalize legacy shifted digits and Space consistently. The browser suite reproduced missing native entry and Save during active composition before the fixes. Native-shell and file-lifecycle suites and 764 browser smoke assertions passed.
 
+### WT-157 · 2026-12-07T07:13:51Z · Recognize the shortcut editor chord in EdgeHTML
+- agent: ZCode
+- local: 2026-12-07 15:13:51 +0800
+- commits: d4c3a89
+- done: Physical Windows 10 input opened the shortcut pane from the native title, while the same Ctrl+Shift+/ chord failed in Source. A separate instrumented preview of the exact x64 Debug source captured Unidentified with no code, Windows virtual key 191, and both modifier flags. Use the Win32 OEM slash virtual-key fallback only for unrecognized legacy events with no physical code, preserving the identified browser routes. The new native-shell regression failed with the captured event shape before the fix and passes afterward.
+

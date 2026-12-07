@@ -896,8 +896,8 @@ async function verifyNativeShortcuts({ send, evaluate, model, command, focusEdit
   await evaluate('markdownInput.focus(); markdownInput.setSelectionRange(6, 10, "backward")');
   const selection = ['markdownInput', 6, 10, 'backward'];
   assert.deepEqual(await sourceFocus(), selection);
-  await pressKey(send, '?', 191, 2 | 8);
-  await waitFor('hostShortcuts.length === 1', 'Ctrl+Shift+/ did not request the native shortcut editor');
+  await pressKey(send, 'Unidentified', 191, 2 | 8);
+  await waitFor('hostShortcuts.length === 1', 'The EdgeHTML Ctrl+Shift+/ virtual key did not request the native shortcut editor');
   const first = await latest();
   assert.deepEqual(await read(), first);
   assert.equal(first.version, 1);

@@ -3688,7 +3688,7 @@
     if (key === " " || key === "Spacebar") return "Space";
     if (key === "ArrowUp") return "Up";
     if (key === "ArrowDown") return "Down";
-    if (event.code === "Slash" || key === "?") return "/";
+    if (isShortcutKey(event, "/", "?")) return "/";
     if (/^Digit[0-9]$/.test(event.code || "")) return event.code.slice(5);
     var virtualKey = event.keyCode || event.which;
     if (!event.code && virtualKey >= 48 && virtualKey <= 57) return String.fromCharCode(virtualKey);
@@ -9464,7 +9464,9 @@
   }
 
   function isShortcutKey(event, key, shiftedKey) {
-    if (key === "/" && event.code === "Slash") return true;
+    // EdgeHTML can expose VK_OEM_2 without a usable key or code under modifier chords.
+    if (key === "/" && (event.code === "Slash" ||
+        (!event.code && event.key === "Unidentified" && (event.keyCode || event.which) === 191))) return true;
     return event.key === key || event.key === shiftedKey || event.code === "Digit" + key;
   }
 
