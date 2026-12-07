@@ -347,6 +347,7 @@
     enabled: false,
     preferencesEnabled: false,
     contextMenusEnabled: false,
+    shortcutsEnabled: false,
     timer: null,
     lastState: "",
     selection: null,
@@ -356,6 +357,7 @@
     nextContextMenuId: 1,
   };
   var nativePreferences = null;
+  var nativeShortcuts = null;
 
   var blockCommands = [
     { id: "paragraph", key: "P", label: "Paragraph", run: function () { replaceCurrentLine(""); } },
@@ -478,10 +480,11 @@
     bridgeReadyCheck: bridgeReadyCheck,
     saveForSuspension: saveForSuspension,
     getShellState: function () { return JSON.stringify(buildNativeShellState()); },
-    setShellEnabled: function (enabled, preferencesEnabled, contextMenusEnabled) {
+    setShellEnabled: function (enabled, preferencesEnabled, contextMenusEnabled, shortcutsEnabled) {
       nativeShell.enabled = enabled === "true" && hasNativeBridge();
       nativeShell.preferencesEnabled = nativeShell.enabled && preferencesEnabled === "true";
       nativeShell.contextMenusEnabled = nativeShell.enabled && contextMenusEnabled === "true";
+      nativeShell.shortcutsEnabled = nativeShell.enabled && shortcutsEnabled === "true";
       if (!nativeShell.contextMenusEnabled) nativeShell.contextMenu = null;
       app.setAttribute("data-native-shell", String(nativeShell.enabled));
       nativeShell.lastState = "";
@@ -501,6 +504,10 @@
     getPreferencesState: function () { return nativePreferences ? JSON.stringify(buildNativePreferences()) : "false"; },
     changePreference: changeNativePreference,
     closePreferences: closeNativePreferences,
+    getShortcutsState: function () { return nativeShortcuts ? JSON.stringify(buildNativeShortcuts()) : "false"; },
+    changeShortcut: changeNativeShortcut,
+    resetShortcuts: resetNativeShortcuts,
+    closeShortcuts: closeNativeShortcuts,
     dismissWebModal: dismissWebModal,
     focusPreferencesCompanion: function () {
       if (!nativePreferences || !modalFrames.length) return "false";
@@ -1303,6 +1310,10 @@
       goToLinePrompt: "Go to line (1-",
       shortcutRebindTitle: "Click to change shortcut",
       shortcutCapturing: "Press new shortcut… (Esc to cancel)",
+      shortcutSearch: "Search keyboard shortcuts",
+      shortcutSearchEmpty: "No matching shortcuts",
+      shortcutClear: "Clear shortcut",
+      shortcutUnassigned: "Unassigned",
       strictQuoteHint: "Strict mode: remove existing list marker first",
       strictListHint: "Strict mode: remove existing quote marker first",
       debugDisabledHint: "Debug mode is disabled (enable it in Preferences > General)",
@@ -1364,6 +1375,10 @@
       goToLinePrompt: "跳转到行（1-",
       shortcutRebindTitle: "点击修改快捷键",
       shortcutCapturing: "按下新的快捷键… (Esc 取消)",
+      shortcutSearch: "查找键盘快捷键",
+      shortcutSearchEmpty: "没有匹配的快捷键",
+      shortcutClear: "清除快捷键",
+      shortcutUnassigned: "未分配",
       strictQuoteHint: "严格模式：请先移除现有列表标记",
       strictListHint: "严格模式：请先移除现有引用标记",
       debugDisabledHint: "调试模式未开启（可在偏好设置 → 通用中开启）",
@@ -2032,6 +2047,7 @@
       beginShortcutCapture(button.getAttribute("data-shortcut-id"));
     });
     document.addEventListener("keydown", handleShortcutCaptureKeydown, true);
+    document.addEventListener("keydown", handleShortcutOverride, true);
 
     preview.addEventListener("scroll", syncSourceScroll);
     preview.addEventListener("input", handleVisualInput);
@@ -2459,8 +2475,9 @@
     if (shortcutsResetBtn) {
       shortcutsResetBtn.addEventListener("click", function () {
         shortcutCaptureId = null;
-        updateSetting("shortcuts", {});
+        resetShortcutBindings();
         renderShortcutsList();
+        if (shortcutsResetBtn.disabled) document.getElementById("shortcutsCloseBtn").focus();
       });
     }
     draftResetBtn.addEventListener("click", function () {
@@ -2631,7 +2648,7 @@
       }
       return;
     }
-    if (modalFrames.length || nativePreferences) return;
+    if (nativeEditorBlocked()) return;
     if (nativeShell.enabled && !event.defaultPrevented && event.key === "F10" && !event.shiftKey) {
       event.preventDefault();
       captureNativeShellSelection();
@@ -2862,23 +2879,6 @@
   }
 
   function handleAppShortcut(event) {
-    var custom = state.settings && state.settings.shortcuts;
-    if (custom && shortcutCaptureId === null) {
-      for (var customId in custom) {
-        if (!Object.prototype.hasOwnProperty.call(custom, customId)) continue;
-        if (accelMatches(event, custom[customId])) {
-          var customCommand = commands.filter(function (entry) {
-            return entry && entry.id === customId;
-          })[0];
-          if (customCommand) {
-            event.preventDefault();
-            customCommand.run();
-            return true;
-          }
-        }
-      }
-    }
-    if (shortcutCaptureId !== null) return false;
     var mod = event.ctrlKey || event.metaKey;
     var key = String(event.key || "").toLowerCase();
     if (!mod && !event.altKey && key === "f1") {
@@ -2913,11 +2913,8 @@
       return true;
     }
     if (key === "s") {
-      var saveCommand = commandById(event.shiftKey ? "saveDocumentAs" : "saveDocument");
-      // The custom shortcut pass above owns reassigned and disabled bindings.
-      if (custom && Object.prototype.hasOwnProperty.call(custom, saveCommand.id)) return false;
       event.preventDefault();
-      saveCommand.run();
+      commandById(event.shiftKey ? "saveDocumentAs" : "saveDocument").run();
       return true;
     }
     if (!event.shiftKey && key === "p") {
@@ -3215,6 +3212,7 @@
     if (document.documentElement.lang === getUiLanguage()) return;
     applyUiLanguage();
     if (nativePreferences) callNativeBridge("refreshNativePreferences").catch(function () {});
+    if (nativeShortcuts) callNativeBridge("refreshNativeShortcuts").catch(function () {});
   }
 
   function applyDocumentLanguage() {
@@ -3669,21 +3667,32 @@
   }
 
   function accelFromEvent(event) {
-    var key = String(event.key || "");
-    if (!key || ["Control", "Alt", "Shift", "Meta", "CapsLock"].indexOf(key) !== -1) return "";
+    var key = shortcutEventKey(event).toUpperCase();
+    if (key === "SPACE") key = "Space";
     var parts = [];
     if (event.ctrlKey) parts.push("Ctrl");
     if (event.altKey) parts.push("Alt");
     if (event.shiftKey) parts.push("Shift");
     if (event.metaKey) parts.push("Meta");
-    if (/^[a-z]$/i.test(key)) key = key.toUpperCase();
-    else if (/^F[1-9]$|^F1[0-2]$/.test(key)) { /* keep as-is */ }
-    else if (key === " ") key = "Space";
-    else if (/^Digit[0-9]$/.test(event.code || "")) key = event.code.slice(5);
-    else if (!/^[0-9]$/.test(key)) return "";
     parts.push(key);
-    if (parts.length === 1) return "";  // bare letter keys stay reserved for typing
-    return parts.join("+");
+    var accel = parts.join("+");
+    return isCapturedShortcut(accel) ? accel : "";
+  }
+
+  function isCapturedShortcut(accel) {
+    return accel === accel.trim() && /^(?=.+\+)(?:Ctrl\+)?(?:Alt\+)?(?:Shift\+)?(?:Meta\+)?(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|Space)$/.test(accel);
+  }
+
+  function shortcutEventKey(event) {
+    var key = String(event.key || "");
+    if (key === " " || key === "Spacebar") return "Space";
+    if (key === "ArrowUp") return "Up";
+    if (key === "ArrowDown") return "Down";
+    if (event.code === "Slash" || key === "?") return "/";
+    if (/^Digit[0-9]$/.test(event.code || "")) return event.code.slice(5);
+    var virtualKey = event.keyCode || event.which;
+    if (!event.code && virtualKey >= 48 && virtualKey <= 57) return String.fromCharCode(virtualKey);
+    return key;
   }
 
   function accelMatches(event, accel) {
@@ -3702,7 +3711,33 @@
     if (need.alt !== (event.altKey || false)) return false;
     if (need.shift !== (event.shiftKey || false)) return false;
     if (need.meta !== (event.metaKey || false)) return false;
-    return String(event.key || "").toLowerCase() === key.toLowerCase();
+    return shortcutEventKey(event).toLowerCase() === key.toLowerCase();
+  }
+
+  function overriddenDefaultMatches(event, command) {
+    var binding = command.shortcut;
+    if (accelMatches(event, binding)) return true;
+    if (event.metaKey && !event.ctrlKey && binding.indexOf("Ctrl+") === 0 &&
+        accelMatches(event, binding.replace("Ctrl+", "Meta+"))) return true;
+    if (command.id === "redo") return accelMatches(event, "Ctrl+Shift+Z") || accelMatches(event, "Shift+Meta+Z");
+    if (command.id === "fontLarger" && event.key === "+") return event.ctrlKey || event.metaKey;
+    if (command.id === "shortcuts" && (accelMatches(event, "Ctrl+/") || accelMatches(event, "Meta+/"))) {
+      return event.target !== input && event.target !== preview && !preview.contains(event.target);
+    }
+    return false;
+  }
+
+  function handleShortcutOverride(event) {
+    var custom = state.settings && state.settings.shortcuts;
+    if (!custom || event.defaultPrevented || nativeEditorBlocked() || event.isComposing || event.keyCode === 229) return;
+    var editorCore = event.target === input ? sourceEditorCore : (preview.contains(event.target) ? visualEditorCore : null);
+    if (editorCore && editorCore.isComposing(event)) return;
+    var overridden = Object.keys(custom).map(commandById).filter(Boolean);
+    var match = overridden.find(function (command) { return accelMatches(event, custom[command.id]); });
+    if (!match && !overridden.some(function (command) { return overriddenDefaultMatches(event, command); })) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (match && !(state.mode === "read" && READ_MODE_BLOCKED_COMMANDS[match.id])) match.run();
   }
 
   var shortcutCaptureId = null;
@@ -3710,11 +3745,19 @@
   function beginShortcutCapture(commandId) {
     shortcutCaptureId = commandId;
     renderShortcutsList();
+    focusShortcutRow(commandId);
   }
 
   function cancelShortcutCapture() {
+    var commandId = shortcutCaptureId;
     shortcutCaptureId = null;
     renderShortcutsList();
+    focusShortcutRow(commandId);
+  }
+
+  function focusShortcutRow(commandId) {
+    var row = shortcutsList.querySelector('[data-shortcut-id="' + commandId + '"]');
+    if (row) row.focus();
   }
 
   function handleShortcutCaptureKeydown(event) {
@@ -3729,26 +3772,38 @@
     event.preventDefault();
     event.stopPropagation();
     var targetId = shortcutCaptureId;
-    var next = {};
-    Object.keys(state.settings && state.settings.shortcuts || {}).forEach(function (id) {
-      if (state.settings.shortcuts[id] !== accel) {
-        next[id] = state.settings.shortcuts[id];
-      }
-    });
-    commands.forEach(function (command) {
-      if (command.id !== targetId && command.shortcut === accel && next[command.id] !== "") {
-        next[command.id] = "";
-      }
-    });
-    var targetCommand = commandById(targetId);
-    if (targetCommand && targetCommand.shortcut === accel) {
-      delete next[targetId];
-    } else {
-      next[targetId] = accel;
-    }
     shortcutCaptureId = null;
-    updateSetting("shortcuts", next);
+    setShortcutBinding(commandById(targetId), accel);
     renderShortcutsList();
+    focusShortcutRow(targetId);
+  }
+
+  function setShortcutBinding(target, accel) {
+    var current = state.settings && state.settings.shortcuts || {};
+    var next = {};
+    Object.keys(current).forEach(function (id) { next[id] = current[id]; });
+    if (accel) {
+      var owners = Object.create(null);
+      commands.forEach(function (command) {
+        var effective = commandShortcutText(command).toLowerCase();
+        if (!effective || command === target) return;
+        if (!owners[effective]) owners[effective] = [];
+        owners[effective].push(command);
+      });
+      var binding = accel.toLowerCase();
+      (owners[binding] || []).forEach(function (command) {
+        var defaultBinding = command.shortcut.toLowerCase();
+        if (defaultBinding !== binding && (!defaultBinding || !owners[defaultBinding])) delete next[command.id];
+        else next[command.id] = "";
+      });
+    }
+    if (target.shortcut.toLowerCase() === accel.toLowerCase()) delete next[target.id];
+    else next[target.id] = accel;
+    updateSetting("shortcuts", next);
+  }
+
+  function resetShortcutBindings() {
+    updateSetting("shortcuts", {});
   }
 
   function autolinkEnabled() {
@@ -4171,21 +4226,14 @@
   }
 
   function openSettings() {
-    if (nativePreferences) return;
+    if (nativePreferences || nativeShortcuts) return;
     updateSettingsControls();
     if (!nativeShell.preferencesEnabled || modalFrames.length) {
       openWebSettings();
       return;
     }
-    flushEditorInput();
-    var focus = captureManagedFocus();
-    var session = {
-      focus: focus,
-      epoch: state.documentEpoch,
-      mode: state.mode,
-      visual: focus.active && preview.contains(focus.active) ? window.EditorCore.selection.capture(preview) : null,
-      companionVisible: false,
-    };
+    var session = captureNativePanelFocus();
+    session.companionVisible = false;
     nativePreferences = session;
     updateModalAccessibility();
     function fallback() {
@@ -4292,7 +4340,7 @@
   }
 
   function changeNativePreference(id, value) {
-    if (!nativePreferences || modalFrames.length || nativeShell.dialogDepth) return "false";
+    if (!nativePreferences || nativeShortcuts || modalFrames.length || nativeShell.dialogDepth) return "false";
     var control = document.getElementById(id);
     if (!control || control.disabled || !settingsModal.contains(control) || !control.closest(".prefs-page")) return "false";
     var kind = preferenceControlKind(control);
@@ -4322,15 +4370,11 @@
   }
 
   function closeNativePreferences(restoreFocus) {
-    if (!nativePreferences) return "false";
+    if (!nativePreferences || nativeShortcuts) return "false";
     var session = nativePreferences;
     nativePreferences = null;
     updateModalAccessibility();
-    if (restoreFocus !== "false" && !modalFrames.length) {
-      var sameDocument = session.epoch === state.documentEpoch && session.mode === state.mode;
-      restoreManagedFocus(sameDocument ? session.focus : {}, null);
-      if (sameDocument && session.visual) window.EditorCore.selection.restore(preview, session.visual, true);
-    }
+    if (restoreFocus !== "false" && !modalFrames.length) restoreNativePanelFocus(session);
     return "true";
   }
 
@@ -4475,6 +4519,25 @@
   }
 
   function openShortcuts() {
+    if (nativeShortcuts) return;
+    if (!nativeShell.shortcutsEnabled || modalFrames.length || nativeShell.dialogDepth) {
+      openWebShortcuts();
+      return;
+    }
+    var session = { fromPreferences: Boolean(nativePreferences), focus: nativePreferences ? null : captureNativePanelFocus() };
+    nativeShortcuts = session;
+    updateModalAccessibility();
+    function fallback() {
+      if (nativeShortcuts !== session) return;
+      closeNativeShortcuts("true");
+      openWebShortcuts();
+    }
+    callNativeBridge("showNativeShortcuts", buildNativeShortcuts()).then(function (result) {
+      if (!result || result.shown !== true) fallback();
+    }, fallback);
+  }
+
+  function openWebShortcuts() {
     renderShortcutsList();
     showManagedModal(shortcutsModal, document.getElementById("shortcutsCloseBtn"));
   }
@@ -4482,6 +4545,51 @@
   function closeShortcuts() {
     shortcutCaptureId = null;
     hideManagedModal(shortcutsModal);
+  }
+
+  function buildNativeShortcuts() {
+    return {
+      version: 1,
+      fromPreferences: nativeShortcuts.fromPreferences,
+      title: shortcutsModal.getAttribute("aria-label"),
+      closeLabel: document.getElementById("shortcutsCloseBtn").textContent.trim(),
+      searchLabel: uiDialogText("shortcutSearch"),
+      noResults: uiDialogText("shortcutSearchEmpty"),
+      resetLabel: shortcutsResetBtn.textContent.trim(),
+      canReset: Object.keys(state.settings && state.settings.shortcuts || {}).length > 0,
+      rebindLabel: uiDialogText("shortcutRebindTitle"),
+      capturingLabel: uiDialogText("shortcutCapturing"),
+      cancelLabel: uiDialogText("cancel"),
+      clearLabel: uiDialogText("shortcutClear"),
+      unassignedLabel: uiDialogText("shortcutUnassigned"),
+      language: getUiLanguage(),
+      dark: effectiveTheme() === "night",
+      palette: readNativeThemePalette(),
+      groups: shortcutGroups(),
+    };
+  }
+
+  function changeNativeShortcut(id, binding) {
+    if (!nativeShortcuts || typeof binding !== "string" || (binding && !isCapturedShortcut(binding))) return "false";
+    var command = commandById(id);
+    if (!command || !shortcutIsEditable(command)) return "false";
+    setShortcutBinding(command, binding);
+    return JSON.stringify(buildNativeShortcuts());
+  }
+
+  function resetNativeShortcuts() {
+    if (!nativeShortcuts) return "false";
+    resetShortcutBindings();
+    return JSON.stringify(buildNativeShortcuts());
+  }
+
+  function closeNativeShortcuts(restoreFocus) {
+    if (!nativeShortcuts) return "false";
+    var session = nativeShortcuts;
+    nativeShortcuts = null;
+    updateModalAccessibility();
+    if (restoreFocus !== "false" && session.focus && !modalFrames.length) restoreNativePanelFocus(session.focus);
+    return "true";
   }
 
   function openUserGuide() {
@@ -4525,7 +4633,7 @@
 
   function updateModalAccessibility() {
     var top = modalFrames.length ? modalFrames[modalFrames.length - 1].modal : null;
-    if (top || nativePreferences) app.setAttribute("aria-hidden", "true");
+    if (top || nativePreferences || nativeShortcuts) app.setAttribute("aria-hidden", "true");
     else app.removeAttribute("aria-hidden");
     modalFrames.forEach(function (frame, index) {
       frame.modal.setAttribute("aria-hidden", frame.modal === top ? "false" : "true");
@@ -4546,6 +4654,23 @@
       sourceSelection: active === input ? [input.selectionStart, input.selectionEnd, input.selectionDirection] : null,
       range: active && preview.contains(active) && selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null,
     };
+  }
+
+  function captureNativePanelFocus() {
+    flushEditorInput();
+    var focus = captureManagedFocus();
+    return {
+      focus: focus,
+      epoch: state.documentEpoch,
+      mode: state.mode,
+      visual: focus.active && preview.contains(focus.active) ? window.EditorCore.selection.capture(preview) : null,
+    };
+  }
+
+  function restoreNativePanelFocus(session) {
+    var sameDocument = session.epoch === state.documentEpoch && session.mode === state.mode;
+    restoreManagedFocus(sameDocument ? session.focus : {}, null);
+    if (sameDocument && session.visual) window.EditorCore.selection.restore(preview, session.visual, true);
   }
 
   function showManagedModal(modal, initial) {
@@ -4598,7 +4723,7 @@
   }
 
   function webModalBackTarget() {
-    if (nativeShell.dialogDepth) return "";
+    if (nativeShell.dialogDepth || nativeShortcuts) return "";
     var frame = modalFrames[modalFrames.length - 1];
     if (frame) return frame.backTarget;
     return !nativePreferences && state.sidePanelDrawer ? state.sidePanelDrawer.backTarget : "";
@@ -4638,31 +4763,38 @@
     if (!modal.contains(event.target)) (modalFocusables(modal)[0] || modal).focus();
   }
 
-  function renderShortcutsList() {
+  function shortcutIsEditable(command) {
+    var custom = state.settings && state.settings.shortcuts;
+    return Boolean(command.shortcut || (custom && Object.prototype.hasOwnProperty.call(custom, command.id)));
+  }
+
+  function shortcutGroups() {
     var groups = [];
-    var grouped = {};
+    var grouped = Object.create(null);
     commands.forEach(function (command) {
+      if (!shortcutIsEditable(command)) return;
       var groupName = commandGroup(command);
-      var keyText = commandShortcutText(command);
-      if (!command.shortcut && !keyText) return;
       if (!grouped[groupName]) {
-        grouped[groupName] = [];
-        groups.push(groupName);
+        grouped[groupName] = { label: groupName, commands: [] };
+        groups.push(grouped[groupName]);
       }
-      grouped[groupName].push(command);
+      grouped[groupName].commands.push({ id: command.id, label: commandLabel(command), shortcut: commandShortcutText(command), defaultShortcut: command.shortcut });
     });
+    return groups;
+  }
+
+  function renderShortcutsList() {
     var html = "";
     var rebindTitle = uiDialogText("shortcutRebindTitle");
     var capturingText = uiDialogText("shortcutCapturing");
-    groups.forEach(function (group) {
-      html += '<div class="shortcut-group"><div class="section-title">' + escapeHtml(group) + "</div>";
-      grouped[group].forEach(function (command) {
-        var currentKey = commandShortcutText(command);
+    shortcutGroups().forEach(function (group) {
+      html += '<div class="shortcut-group"><div class="section-title">' + escapeHtml(group.label) + "</div>";
+      group.commands.forEach(function (command) {
         var capturing = shortcutCaptureId === command.id;
-        html += '<div class="shortcut-row"><span class="shortcut-label">' + escapeHtml(commandLabel(command)) +
+        html += '<div class="shortcut-row"><span class="shortcut-label">' + escapeHtml(command.label) +
           '</span><button type="button" class="shortcut-key shortcut-rebind' + (capturing ? " capturing" : "") +
           '" data-shortcut-id="' + escapeAttr(command.id) + '" title="' + escapeAttr(rebindTitle) + '">' +
-          (capturing ? escapeHtml(capturingText) : (currentKey ? escapeHtml(currentKey) : "\u2014")) +
+          (capturing ? escapeHtml(capturingText) : (command.shortcut ? escapeHtml(command.shortcut) : "\u2014")) +
           "</button></div>";
       });
       html += "</div>";
@@ -4994,6 +5126,7 @@
     }).catch(function () {
       state.lastNativeTitleBarTheme = "";
     });
+    if (nativeShortcuts) callNativeBridge("refreshNativeShortcuts").catch(function () {});
   }
 
   function markDocumentPersisted(fileName, token, snapshot) {
@@ -8083,7 +8216,7 @@
     var command = commands.find(function (item) { return item.id === id; });
     if (command) {
       command.run();
-      if (restoreFocus === false || modalFrames.length || nativePreferences) return;
+      if (restoreFocus === false || nativeEditorBlocked()) return;
       if (state.mode === "write") {
         preview.focus();
       } else {
@@ -14566,7 +14699,7 @@
   }
 
   function nativeEditorBlocked() {
-    return Boolean(nativePreferences || modalFrames.length || nativeShell.dialogDepth);
+    return Boolean(nativePreferences || nativeShortcuts || modalFrames.length || nativeShell.dialogDepth);
   }
 
   function buildNativeShellState() {

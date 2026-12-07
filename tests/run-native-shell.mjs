@@ -12,9 +12,9 @@ async function waitForBrowser(evaluate, expression, message) {
   assert.fail(message);
 }
 
-async function pressKey(send, key, code, modifiers = 0) {
+async function pressKey(send, key, windowsVirtualKeyCode, modifiers = 0, code) {
   for (const type of ['keyDown', 'keyUp']) {
-    await send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode: code, modifiers });
+    await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode, modifiers });
   }
 }
 
@@ -27,8 +27,10 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
     window.hostDialogs = [];
     window.hostContextMenus = [];
     window.hostPreferences = [];
+    window.hostShortcuts = [];
     window.preferenceCompanions = [];
     window.__rejectNativePreferences = false;
+    window.__nativeShortcutsResult = { shown: true };
     window.__hostClipboard = '';
     window.__nextNativeDialogResult = null;
     window.__deferNativeDialog = false;
@@ -93,6 +95,12 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
         hostPreferences.push(request.payload);
         var shown = !window.__rejectNativePreferences;
         queueMicrotask(function () { respond(shown ? { shown: true } : { message: 'Preferences unavailable' }, shown); });
+        return;
+      }
+      if (request.action === 'showNativeShortcuts') {
+        hostShortcuts.push(request.payload);
+        var shortcuts = window.__nativeShortcutsResult;
+        queueMicrotask(function () { respond(shortcuts); });
         return;
       }
       if (request.action === 'setNativePreferencesCompanion') {
@@ -591,9 +599,9 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
 
   assert.equal(await command('command:bold'), 'false');
   await verifyNativePreferences({ send, evaluate, model, command });
-  await verifyFileShortcuts({ send, evaluate, command });
+  await verifyFileShortcuts({ send, evaluate, model, command });
   assert.equal(logs.filter(log => log.type === 'exception' || log.level === 'error').length, 0, JSON.stringify(logs));
-  console.log('PASS native shell contract: shared labels/shortcuts, themes/palette, statusbar, Preferences, ContentDialog, MenuFlyout context menus, zh-CN, zoom fallback, F10 and state push');
+  console.log('PASS native shell contract: shared labels/shortcuts, themes/palette, statusbar, Preferences, shortcut editor, ContentDialog, MenuFlyout context menus, zh-CN, zoom fallback, F10 and state push');
 });
 
 async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, command }) {
@@ -813,7 +821,7 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   assert.deepEqual(await visualFocus(), backwardVisualSelection, 'Preferences restores the backward Write selection after rendering the changed syntax');
 }
 
-async function verifyFileShortcuts({ send, evaluate, command }) {
+async function verifyFileShortcuts({ send, evaluate, model, command }) {
   await evaluate('window.__nativeSaveResult = { complete: true, fileName: "shortcut.md", token: "shortcut-test" }');
   assert.equal(await command('command:saveDocument'), 'true');
   await waitForBrowser(evaluate, '!__MarkdownStudioTest.isDirty()', 'The shortcut fixture must be bound to a file');
@@ -841,6 +849,8 @@ async function verifyFileShortcuts({ send, evaluate, command }) {
     await expectShortcut(2 | 1, [], `${id} Ctrl+Alt+S is unassigned by default`);
   }
 
+  await verifyNativeShortcuts({ send, evaluate, model, command, focusEditor, expectShortcut, editorFocus });
+
   await evaluate('__MarkdownStudioTest.openShortcuts()');
   await evaluate('shortcutsModal.querySelector("[data-shortcut-id=saveDocumentAs]").click()');
   await pressKey(send, 's', 83, 2);
@@ -853,4 +863,167 @@ async function verifyFileShortcuts({ send, evaluate, command }) {
     await expectShortcut(2 | 1, ['saveMarkdown'], `${id} remaps Ctrl+Alt+S to Save`);
     await expectShortcut(2 | 8, [], `${id} no longer saves with Ctrl+Shift+S`);
   }
+}
+
+async function verifyNativeShortcuts({ send, evaluate, model, command, focusEditor, expectShortcut, editorFocus }) {
+  const waitFor = (expression, message) => waitForBrowser(evaluate, expression, message);
+  const enable = () => evaluate('MarkdownStudioUwp.setShellEnabled("true", "true", "true", "true")');
+  const latest = () => evaluate('hostShortcuts[hostShortcuts.length - 1]');
+  const read = () => evaluate('JSON.parse(MarkdownStudioUwp.getShortcutsState())');
+  const close = (restoreFocus = 'true') => evaluate(`MarkdownStudioUwp.closeShortcuts(${JSON.stringify(restoreFocus)})`);
+  const change = (id, value) => evaluate(`JSON.parse(MarkdownStudioUwp.changeShortcut(${JSON.stringify(id)}, ${JSON.stringify(value)}))`);
+  const shortcut = (shortcuts, id) => shortcuts.groups.flatMap(group => group.commands).find(item => item.id === id).shortcut;
+  const sourceFocus = () => evaluate('[document.activeElement.id, markdownInput.selectionStart, markdownInput.selectionEnd, markdownInput.selectionDirection]');
+  const enablePrefs = () => evaluate('MarkdownStudioUwp.setShellEnabled("true", "true", "true")');
+
+  assert.equal(await enablePrefs(), 'true');
+  assert.equal(await command('command:shortcuts'), 'true');
+  assert.equal(await evaluate('shortcutsModal.contains(document.activeElement)'), true, 'An older host keeps the browser shortcut editor');
+  assert.equal(await evaluate('hostShortcuts.length'), 0);
+  const browserGroups = await evaluate(`Array.from(shortcutsModal.querySelectorAll('.shortcut-group'), group => ({
+    label: group.querySelector('.section-title').textContent,
+    commands: Array.from(group.querySelectorAll('.shortcut-row'), row => ({
+      id: row.querySelector('.shortcut-rebind').getAttribute('data-shortcut-id'),
+      label: row.querySelector('.shortcut-label').textContent,
+      shortcut: row.querySelector('.shortcut-rebind').textContent.replace(/^—$/, ''),
+    })),
+  }))`);
+  const browserTitle = await evaluate('shortcutsModal.getAttribute("aria-label")');
+  await pressKey(send, 'Escape', 27);
+
+  assert.equal(await enable(), 'true');
+  assert.equal(await command('mode:source'), 'true');
+  await evaluate('markdownInput.focus(); markdownInput.setSelectionRange(6, 10, "backward")');
+  const selection = ['markdownInput', 6, 10, 'backward'];
+  assert.deepEqual(await sourceFocus(), selection);
+  await pressKey(send, '?', 191, 2 | 8);
+  await waitFor('hostShortcuts.length === 1', 'Ctrl+Shift+/ did not request the native shortcut editor');
+  const first = await latest();
+  assert.deepEqual(await read(), first);
+  assert.equal(first.version, 1);
+  assert.equal(first.fromPreferences, false);
+  assert.equal(first.title, browserTitle);
+  assert.equal(first.language, 'zh-CN');
+  assert.equal(first.palette.bg, (await model()).palette.bg);
+  assert.equal(first.canReset, true);
+  for (const label of ['closeLabel', 'searchLabel', 'noResults', 'resetLabel', 'rebindLabel', 'capturingLabel', 'cancelLabel', 'clearLabel', 'unassignedLabel']) {
+    assert.ok(first[label], `Shortcut editor needs localized ${label}`);
+  }
+  assert.deepEqual(first.groups.map(group => ({
+    label: group.label,
+    commands: group.commands.map(({ id, label, shortcut }) => ({ id, label, shortcut })),
+  })), browserGroups, 'The native editor projects the same localized commands and effective bindings');
+  assert.equal(first.groups.flatMap(group => group.commands).find(item => item.id === 'saveDocument').defaultShortcut, 'Ctrl+S');
+  assert.equal(await evaluate('shortcutsModal.classList.contains("hidden")'), true);
+  assert.equal((await model()).enabled, false);
+  assert.equal(await command('command:shortcuts'), 'false', 'The active native editor cannot open twice');
+  assert.equal(await command('command:newDocument'), 'false');
+  assert.equal(await change('unregistered-command', 'Ctrl+Alt+S'), false);
+  assert.equal(await change('saveDocument', 'invalid accelerator'), false);
+  assert.deepEqual(await read(), first, 'Rejected native changes leave the model untouched');
+
+  const takeover = await change('saveDocumentAs', 'Ctrl+S');
+  assert.equal(shortcut(takeover, 'saveDocumentAs'), 'Ctrl+S');
+  assert.equal(shortcut(takeover, 'saveDocument'), '', 'Rebinding takes over the prior command’s default shortcut');
+  assert.equal(shortcut(await change('saveDocument', 'Ctrl+Alt+S'), 'saveDocument'), 'Ctrl+Alt+S');
+  assert.equal(shortcut(await change('saveDocumentAs', ''), 'saveDocumentAs'), '', 'Clear unassigns a shortcut without restoring its default');
+  assert.equal(shortcut(await change('saveDocumentAs', 'Ctrl+S'), 'saveDocument'), 'Ctrl+Alt+S', 'Taking a default preserves a separate custom binding');
+  await change('saveDocumentAs', '');
+  assert.equal(shortcut(await change('bold', 'Ctrl+Shift+1'), 'bold'), 'Ctrl+Shift+1');
+  assert.equal(shortcut(await change('settings', 'Ctrl+Space'), 'settings'), 'Ctrl+Space');
+  assert.equal((await model()).menus.flatMap(menu => menu.items).find(item => item.id === 'command:saveDocument').shortcut, 'Ctrl+Alt+S');
+  await evaluate('markdownInput.blur(); markdownInput.setSelectionRange(0, 0)');
+  assert.equal(await close(), 'true');
+  assert.deepEqual(await sourceFocus(), selection, 'Closing the native editor restores the backward Source selection');
+  assert.equal(await close(), 'false');
+  assert.equal(await read(), false);
+  assert.equal(await change('saveDocument', 'Ctrl+S'), false);
+
+  const originalText = await evaluate('markdownInput.value');
+  const boldText = originalText.replace('beta', '**beta**');
+  for (const [mode, id] of editorFocus) {
+    await focusEditor(mode, id);
+    await expectShortcut(2 | 1, ['saveMarkdown'], `${id} uses the new native shortcut`);
+    await expectShortcut(2, [], `${id} leaves the previously taken-over shortcut unassigned`);
+    await expectShortcut(2 | 8, [], `${id} keeps the cleared default unassigned`);
+
+    await evaluate('document.activeElement.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }))');
+    await expectShortcut(2 | 1, [], `${id} keeps shortcut commands out of an active composition`);
+    await evaluate('document.activeElement.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }))');
+    await evaluate('new Promise(resolve => setTimeout(resolve, 0))');
+
+    await evaluate(mode === 'source' ? 'markdownInput.setSelectionRange(6, 10)' : `(() => {
+      const text = preview.querySelector('p').firstChild;
+      getSelection().setBaseAndExtent(text, 6, text, 10);
+    })()`);
+    await pressKey(send, 'b', 66, 2);
+    assert.equal(await evaluate('markdownInput.value'), originalText, `${id} suppresses the previous built-in Bold shortcut`);
+    // EdgeHTML gives the virtual key without KeyboardEvent.code.
+    await pressKey(send, '!', 49, 2 | 8, mode === 'source' ? undefined : 'Digit1');
+    await waitFor(`markdownInput.value === ${JSON.stringify(boldText)}`, `${id} does not match the rebound shifted digit`);
+    assert.equal(await command('command:undo'), 'true');
+    assert.equal(await evaluate('markdownInput.value'), originalText);
+  }
+
+  const preferencesCount = await evaluate('hostPreferences.length');
+  await pressKey(send, ',', 188, 2, 'Comma');
+  assert.equal(await evaluate('hostPreferences.length'), preferencesCount, 'Rebinding suppresses the default Preferences shortcut');
+  await pressKey(send, ' ', 32, 2, 'Space');
+  await waitFor(`hostPreferences.length === ${preferencesCount + 1}`, 'Ctrl+Space did not open the rebound native Preferences');
+  assert.equal(await evaluate('MarkdownStudioUwp.closePreferences()'), 'true');
+
+  await evaluate('window.__beforeShortcutsReload = true');
+  await send('Page.reload');
+  await waitFor('!window.__beforeShortcutsReload && !!window.__MarkdownStudioTest', 'Shortcut settings did not reload');
+  assert.equal(await enable(), 'true');
+  assert.equal(await command('command:shortcuts'), 'true');
+  await waitFor('hostShortcuts.length === 1', 'The native Help menu did not open the shortcut editor after reload');
+  const persisted = await latest();
+  assert.equal(shortcut(persisted, 'saveDocument'), 'Ctrl+Alt+S');
+  assert.equal(shortcut(persisted, 'saveDocumentAs'), '');
+  const defaults = await evaluate('JSON.parse(MarkdownStudioUwp.resetShortcuts())');
+  assert.equal(defaults.canReset, false);
+  assert.equal(shortcut(defaults, 'saveDocument'), 'Ctrl+S');
+  assert.equal(shortcut(defaults, 'saveDocumentAs'), 'Ctrl+Shift+S');
+  assert.equal(shortcut(defaults, 'bold'), 'Ctrl+B');
+  assert.equal(shortcut(defaults, 'settings'), 'Ctrl+,');
+  await evaluate('document.activeElement.blur()');
+  assert.equal(await close('false'), 'true');
+  assert.equal(await evaluate('document.activeElement === document.body'), true, 'Closing on a touch device can keep focus out of the web editor');
+
+  // The draft restores shortcut settings on reload. Rebind the simulated file
+  // to verify that the reset routes Save and Save As to different host actions.
+  assert.equal(await command('command:saveDocument'), 'true');
+  await waitFor('hostCalls.some(call => call.action === "bindMarkdownFile")', 'The restored fixture did not bind to the simulated file');
+  await evaluate('window.__nativeSaveResult = { canceled: true }');
+  await focusEditor('source', 'markdownInput');
+  await expectShortcut(2, ['saveMarkdown'], 'Reset restores the default save shortcut');
+  await expectShortcut(2 | 8, ['saveMarkdownAs'], 'Reset restores the default Save As shortcut');
+
+  await evaluate('markdownInput.setSelectionRange(6, 10, "backward")');
+  await pressKey(send, ',', 188, 2);
+  await waitFor('hostPreferences.length === 1', 'The shortcut fixture did not open native Preferences');
+  const customize = () => evaluate('MarkdownStudioUwp.changePreference("customShortcutsBtn", "")');
+  assert.notEqual(await customize(), 'false');
+  await waitFor('hostShortcuts.length === 2', 'Native Preferences did not request the native shortcut editor');
+  assert.equal((await latest()).fromPreferences, true);
+  assert.equal(await evaluate('shortcutsModal.classList.contains("hidden")'), true);
+  assert.deepEqual(await evaluate('preferenceCompanions'), [], 'A native shortcut editor does not open a WebView companion');
+  assert.equal(await close(), 'true');
+  assert.equal((await model()).enabled, false, 'Closing shortcuts returns to the active Preferences session');
+  assert.equal(await evaluate('settingsModal.classList.contains("hidden")'), true);
+
+  await evaluate('window.__nativeShortcutsResult = { shown: false }');
+  assert.notEqual(await customize(), 'false');
+  await waitFor('hostShortcuts.length === 3 && !shortcutsModal.classList.contains("hidden")', 'A refused native shortcut editor did not open the browser fallback');
+  assert.equal(await evaluate('shortcutsModal.contains(document.activeElement)'), true);
+  assert.deepEqual(await evaluate('preferenceCompanions'), [true]);
+  const target = (await model()).webModalBackTarget;
+  assert.ok(target);
+  await evaluate(`MarkdownStudioUwp.dismissWebModal(${JSON.stringify(target)})`);
+  assert.equal(await evaluate('shortcutsModal.classList.contains("hidden")'), true);
+  assert.deepEqual(await evaluate('preferenceCompanions'), [true, false]);
+  assert.equal(await evaluate('MarkdownStudioUwp.closePreferences()'), 'true');
+  assert.deepEqual(await sourceFocus(), selection, 'Closing Preferences restores the editor after either shortcut path');
+  assert.equal(await evaluate('MarkdownStudioUwp.setShellEnabled("false")'), 'false');
 }

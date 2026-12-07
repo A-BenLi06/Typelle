@@ -140,10 +140,14 @@ namespace MarkdownStudio.Uwp
         private Style cachedMenuFlyoutPresenterStyle;
         private readonly SemaphoreSlim nativeDialogGate = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim preferenceChanges = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim shortcutChanges = new SemaphoreSlim(1, 1);
         private readonly bool mobileDevice = Windows.System.Profile.AnalyticsInfo.VersionInfo.DeviceFamily == "Windows.Mobile";
         private int preferencesSession;
         private bool preferencesOpen;
         private bool preferencesClosing;
+        private int shortcutsSession;
+        private bool shortcutsFromPreferences;
+        private bool shortcutsClosing;
         private bool lastStatusShowWordCount = true;
         private Color activeAccentColor = ColorFromRgb(0x41, 0x83, 0xc4);
         private Color activeAccentInkColor = ColorFromRgb(0xff, 0xff, 0xff);
@@ -201,6 +205,12 @@ namespace MarkdownStudio.Uwp
             {
                 e.Handled = true;
                 activeNativeMenu.Hide();
+                return;
+            }
+            if (shortcutsClosing || NativeShortcuts.Visibility == Visibility.Visible)
+            {
+                e.Handled = true;
+                if (!shortcutsClosing) NativeShortcuts.RequestBack();
                 return;
             }
             if (NativePreferences.Visibility == Visibility.Visible)
@@ -433,6 +443,13 @@ namespace MarkdownStudio.Uwp
                         await SetNativePreferencesCompanionAsync(GetBoolean(payload, "visible"));
                         responsePayload = CreateReadyResponse();
                         break;
+                    case "showNativeShortcuts":
+                        responsePayload = new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(ShowNativeShortcuts(payload)) };
+                        break;
+                    case "refreshNativeShortcuts":
+                        await UpdateNativeShortcutsAsync("getShortcutsState");
+                        responsePayload = CreateReadyResponse();
+                        break;
                     case "openMarkdown":
                         responsePayload = await OpenMarkdownAsync();
                         break;
@@ -645,6 +662,7 @@ namespace MarkdownStudio.Uwp
             nativeShellReady = false;
             webModalBackTarget = string.Empty;
             nativeContextMenuId = null;
+            ResetNativeShortcuts();
             ResetNativePreferences();
             if (activeNativeMenu != null) activeNativeMenu.Hide();
             activeNativeMenu = null;
@@ -680,7 +698,7 @@ namespace MarkdownStudio.Uwp
             try
             {
                 ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
-                if (await InvokeEditorShellAsync("setShellEnabled", "true", "true", "true") != "true") return;
+                if (await InvokeEditorShellAsync("setShellEnabled", "true", "true", "true", "true") != "true") return;
                 nativeShellReady = true;
                 NativeShell.Visibility = Visibility.Visible;
                 UpdateNativeShellLayout();
@@ -698,7 +716,8 @@ namespace MarkdownStudio.Uwp
 
         private bool ShowNativePreferences(JsonObject model)
         {
-            if (!nativeShellReady || preferencesOpen || model.GetNamedNumber("version", 0) != 1) return false;
+            if (!nativeShellReady || preferencesOpen || shortcutsClosing || NativeShortcuts.Visibility == Visibility.Visible ||
+                model.GetNamedNumber("version", 0) != 1) return false;
             NativePreferences.Open(model);
             if (activeNativeMenu != null) activeNativeMenu.Hide();
             preferencesSession++;
@@ -720,7 +739,7 @@ namespace MarkdownStudio.Uwp
 
         private async Task SetNativePreferencesCompanionAsync(bool visible)
         {
-            if (!preferencesOpen || preferencesClosing) return;
+            if (!preferencesOpen || preferencesClosing || NativeShortcuts.Visibility == Visibility.Visible) return;
             if (visible)
             {
                 EditorWorkspace.Visibility = Visibility.Visible;
@@ -797,6 +816,108 @@ namespace MarkdownStudio.Uwp
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Close native preferences: " + ex.Message); }
             finally { preferenceChanges.Release(); }
+        }
+
+        private bool ShowNativeShortcuts(JsonObject model)
+        {
+            if (!nativeShellReady || shortcutsClosing || NativeShortcuts.Visibility == Visibility.Visible ||
+                model.GetNamedNumber("version", 0) != 1) return false;
+
+            var fromPreferences = GetBoolean(model, "fromPreferences");
+            if (fromPreferences != preferencesOpen || preferencesClosing ||
+                (fromPreferences && NativePreferences.Visibility != Visibility.Visible)) return false;
+
+            NativeShortcuts.Open(model);
+            if (activeNativeMenu != null) activeNativeMenu.Hide();
+            shortcutsSession++;
+            shortcutsFromPreferences = fromPreferences;
+            NativeShortcuts.Visibility = Visibility.Visible;
+            NativePreferences.Visibility = Visibility.Collapsed;
+            EditorWorkspace.Visibility = Visibility.Collapsed;
+            NativeShortcuts.FocusInitialControl();
+            return true;
+        }
+
+        private void ResetNativeShortcuts()
+        {
+            shortcutsSession++;
+            shortcutsClosing = false;
+            shortcutsFromPreferences = false;
+            NativeShortcuts.Visibility = Visibility.Collapsed;
+        }
+
+        private async Task UpdateNativeShortcutsAsync(string command, params string[] arguments)
+        {
+            if (NativeShortcuts.Visibility != Visibility.Visible || shortcutsClosing) return;
+            var session = shortcutsSession;
+            await shortcutChanges.WaitAsync();
+            try
+            {
+                if (session != shortcutsSession) return;
+                var response = await InvokeEditorShellAsync(command, arguments);
+                if (response == "false" && command != "getShortcutsState")
+                    response = await InvokeEditorShellAsync("getShortcutsState");
+                JsonObject model;
+                if (session == shortcutsSession && !shortcutsClosing && JsonObject.TryParse(response, out model))
+                    NativeShortcuts.ApplyModel(model);
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native shortcuts update: " + ex.Message); }
+            finally { shortcutChanges.Release(); }
+        }
+
+        private async void OnNativeShortcutChanged(object sender, ShortcutChangeEventArgs e)
+        {
+            await UpdateNativeShortcutsAsync("changeShortcut", e.Id, e.Shortcut);
+        }
+
+        private async void OnNativeShortcutsReset(object sender, EventArgs e)
+        {
+            await UpdateNativeShortcutsAsync("resetShortcuts");
+        }
+
+        private async void OnNativeShortcutsClose(object sender, EventArgs e)
+        {
+            if (NativeShortcuts.Visibility != Visibility.Visible || shortcutsClosing) return;
+            var session = shortcutsSession;
+            shortcutsClosing = true;
+            await shortcutChanges.WaitAsync();
+            var returnToPreferences = false;
+            try
+            {
+                if (session != shortcutsSession) return;
+                returnToPreferences = shortcutsFromPreferences && preferencesOpen && !preferencesClosing;
+                if (!returnToPreferences)
+                {
+                    NativeShortcuts.Visibility = Visibility.Collapsed;
+                    EditorWorkspace.Visibility = Visibility.Visible;
+                    if (!mobileDevice) EditorWebView.Focus(FocusState.Programmatic);
+                }
+
+                await InvokeEditorShellAsync("closeShortcuts", !returnToPreferences && !mobileDevice ? "true" : "false");
+                if (!returnToPreferences && mobileDevice && session == shortcutsSession)
+                {
+                    var model = await InvokeEditorShellAsync("getShellState");
+                    if (session != shortcutsSession) return;
+                    ApplyNativeShellState(JsonObject.Parse(model));
+                    Button helpButton;
+                    if (CompactMenuButton.Visibility == Visibility.Visible) CompactMenuButton.Focus(FocusState.Programmatic);
+                    else if (nativeMenuButtons.TryGetValue("help", out helpButton)) helpButton.Focus(FocusState.Programmatic);
+                }
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Close native shortcuts: " + ex.Message); }
+            finally
+            {
+                shortcutChanges.Release();
+                if (session == shortcutsSession)
+                {
+                    ResetNativeShortcuts();
+                    if (returnToPreferences && preferencesOpen && !preferencesClosing)
+                    {
+                        NativePreferences.Visibility = Visibility.Visible;
+                        NativePreferences.FocusLastControl();
+                    }
+                }
+            }
         }
 
         private Style GetMenuFlyoutPresenterStyle(ElementTheme theme)
@@ -1490,30 +1611,50 @@ namespace MarkdownStudio.Uwp
                 EditorWebView.Focus(FocusState.Keyboard);
                 return;
             }
-            if (e.Key == VirtualKey.F10)
+            var chord = GetShortcutChord(e.Key);
+            if (chord == "F10")
             {
                 e.Handled = true;
                 var target = CompactMenuButton.Visibility == Visibility.Visible ? CompactMenuButton : nativeMenuButtons.Values.FirstOrDefault();
                 if (target != null) target.Focus(FocusState.Keyboard);
                 return;
             }
-            var window = Windows.UI.Core.CoreWindow.GetForCurrentThread();
-            Func<VirtualKey, bool> down = key => (window.GetKeyState(key) & Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
-            var keyCode = (int)e.Key;
-            var keyName = keyCode >= 48 && keyCode <= 90 ? ((char)keyCode).ToString()
-                : keyCode >= 112 && keyCode <= 123 ? "F" + (keyCode - 111)
-                : keyCode == 188 ? "," : keyCode == 187 ? "=" : keyCode == 189 ? "-" : keyCode == 191 ? "/" : "";
-            if (keyName.Length == 0) return;
-            var chord = (down(VirtualKey.Control) ? "Ctrl+" : "") + (down(VirtualKey.Menu) ? "Alt+" : "")
-                + (down(VirtualKey.Shift) ? "Shift+" : "") + keyName;
+            if (chord.Length == 0) return;
             var match = nativeShellShortcuts.Select(value => value.GetObject()).FirstOrDefault(item =>
                 GetBoolean(item, "enabled") && string.Equals(GetString(item, "shortcut"), chord, StringComparison.OrdinalIgnoreCase));
             if (match == null) return;
             // TextBox retains its own selection, clipboard and undo shortcuts.
-            if (NativeDocumentTitle.FocusState != FocusState.Unfocused && down(VirtualKey.Control)
-                && !down(VirtualKey.Menu) && new[] { VirtualKey.A, VirtualKey.C, VirtualKey.X, VirtualKey.V, VirtualKey.Z, VirtualKey.Y }.Contains(e.Key)) return;
+            var window = CoreWindow.GetForCurrentThread();
+            if (NativeDocumentTitle.FocusState != FocusState.Unfocused && IsKeyDown(window, VirtualKey.Control)
+                && !IsKeyDown(window, VirtualKey.Menu) && !IsMetaKeyDown(window)
+                && new[] { VirtualKey.A, VirtualKey.C, VirtualKey.X, VirtualKey.V, VirtualKey.Z, VirtualKey.Y }.Contains(e.Key)) return;
             e.Handled = true;
             await ExecuteNativeCommandAsync(GetString(match, "id"), true);
+        }
+
+        internal static string GetShortcutChord(VirtualKey key)
+        {
+            var code = (int)key;
+            var keyName = (code >= 48 && code <= 57) || (code >= 65 && code <= 90) ? ((char)code).ToString()
+                : code >= 112 && code <= 123 ? "F" + (code - 111)
+                : key == VirtualKey.Space ? "Space"
+                : code == 188 ? "," : code == 187 ? "=" : code == 189 ? "-" : code == 191 ? "/" : "";
+            if (keyName.Length == 0) return string.Empty;
+            var window = CoreWindow.GetForCurrentThread();
+            return (IsKeyDown(window, VirtualKey.Control) ? "Ctrl+" : "") +
+                (IsKeyDown(window, VirtualKey.Menu) ? "Alt+" : "") +
+                (IsKeyDown(window, VirtualKey.Shift) ? "Shift+" : "") +
+                (IsMetaKeyDown(window) ? "Meta+" : "") + keyName;
+        }
+
+        private static bool IsMetaKeyDown(CoreWindow window)
+        {
+            return IsKeyDown(window, VirtualKey.LeftWindows) || IsKeyDown(window, VirtualKey.RightWindows);
+        }
+
+        private static bool IsKeyDown(CoreWindow window, VirtualKey key)
+        {
+            return (window.GetKeyState(key) & CoreVirtualKeyStates.Down) != 0;
         }
 
         private void OnNativeMenuKeyDown(object sender, KeyRoutedEventArgs e)

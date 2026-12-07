@@ -1080,3 +1080,8 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - commits: 2e283e4
 - done: Built the clean 0.2.35 x64 Debug AppX from 2e283e4 and verified the signature, package verification pass and editor assets. Registered the exact payload in a dedicated local development identity. On Windows 10 22H2, real Ctrl+S wrote the expected Markdown bytes of separate disposable bound files with focus in Source, the native document title, and the Write editor. Native readback reports are under artifacts/zenmd-0.2.35-x64-local-2e283e4. The signed AppX is artifacts/ZenMD-UWP-0.2.35-debug-x64-2e283e4.appx, SHA256 4D2803B3AE9A7BD534555BF5CFA6B046ECDFD6FDE679FF90EFD12C8E005AA6E5. The original package and the previous local preview with user work remained registered.
 
+### WT-156 · 2026-12-07T07:06:40Z · Move the keyboard shortcut editor to native UWP controls
+- agent: ZCode
+- local: 2026-12-07 15:06:40 +0800
+- done: Add a XAML shortcut pane for Preferences, Help and the keyboard. The editor adapter remains the source for localized command groups, effective bindings, conflict resolution and persistence. Keep the browser dialog available and retain the native Preferences category, search and action during the round trip. Direct entry restores the editor bookmark when document and mode match. Handle overrides before built-in editor shortcuts while preserving active composition, and normalize legacy shifted digits and Space consistently. The browser suite reproduced missing native entry and Save during active composition before the fixes. Native-shell and file-lifecycle suites and 764 browser smoke assertions passed.
+

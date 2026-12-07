@@ -83,6 +83,9 @@
       </Grid>
         <local:PreferencesPane x:Name="NativePreferences" Visibility="Collapsed"
                                CloseRequested="OnNativePreferencesClose" PreferenceChanged="OnNativePreferenceChanged" />
+        <local:ShortcutsPane x:Name="NativeShortcuts" Visibility="Collapsed"
+                             CloseRequested="OnNativeShortcutsClose" ShortcutChanged="OnNativeShortcutChanged"
+                             ResetRequested="OnNativeShortcutsReset" />
         <Border x:Name="StatusOverlay"
                 Background="#FFFFFFFF"
                 Padding="16,0">
