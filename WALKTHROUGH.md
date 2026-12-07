@@ -1097,3 +1097,9 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - commits: b2af4d2
 - done: The signed 0.2.37 preview passed physical shortcut capture, Preferences focus return, Source accelerator and selection restoration, Help, reset, and exact rebound Save bytes. Its local wide-window capture exposed a different issue. Placing a maximum width on the content inside an otherwise full-width ScrollViewer offset the shortcut rows and clipped key labels. Give both native scroll viewports the same width and side margins as the header and search, and stretch their contents within those bounds.
 
+### WT-159 · 2026-12-07T07:20:14Z · Verify the local native shortcuts preview on Windows 10
+- agent: ZCode
+- local: 2026-12-07 15:20:14 +0800
+- commits: aff8c79
+- done: The signed clean 0.2.38 x64 Debug AppX from aff8c79 passed SignTool, Install.ps1 VerifyOnly, and packaged resource validation. On Windows 10 build 19045, real Source Ctrl+Shift+/ opened the native pane after the legacy punctuation fix. Escape, editor selection restoration, Preferences search and focus return, Help, and default reset passed. Rebound Save wrote the exact observed 40-byte source after the displaced Ctrl+S left the fixture unchanged. Search, scroll viewport and four shortcut rows aligned at 1216 and 516 DIP. Window placement was restored and the preview remained open on its shortcut pane. Browser native-shell, layout, input, file lifecycle, lint and 764 smoke assertions passed. Device and width evidence is in artifacts/zenmd-0.2.38-x64-local. Signed AppX SHA256 D0AECE0DA06F348C4B55F8C375A383C664E3668F5784751E0C6DC2E45284B2E0. Physical ARM32 testing remains deferred at the user request.
+
