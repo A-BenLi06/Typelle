@@ -509,7 +509,7 @@ namespace MarkdownStudio.Uwp
                     inkTexts.Add(rangeValueText);
                     var rangeValueBadge = new Border
                     {
-                        CornerRadius = new CornerRadius(4),
+                        CornerRadius = new CornerRadius(0),
                         BorderThickness = new Thickness(1),
                         Padding = new Thickness(7, 2, 7, 2),
                         VerticalAlignment = VerticalAlignment.Center,

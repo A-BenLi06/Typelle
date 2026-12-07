@@ -29,8 +29,8 @@
   --code: #f8f8f8;
   --code-bg: #f3f4f4;
   --selection: #b5d6fc;
-  --shadow: 0 4px 16px rgba(24, 30, 36, 0.11);
-  --shadow-soft: 0 1px 3px rgba(24, 30, 36, 0.08);
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.08);
   --mono: Consolas, "Lucida Console", "Courier New", monospace;
   --sans: "Open Sans", "Segoe UI", "Clear Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --serif: var(--sans);
@@ -64,8 +64,8 @@
   --code: #2e3438;
   --code-bg: #31373c;
   --selection: #1d4e79;
-  --shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
-  --shadow-soft: 0 1px 4px rgba(0, 0, 0, 0.3);
+  --shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+  --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.28);
   --md-rule: #4a5157;
   --md-fence-border: #4a5157;
   --md-th-bg: #32383d;
@@ -96,8 +96,8 @@
   --code: #efece4;
   --code-bg: #e9e5da;
   --selection: #d9d0b8;
-  --shadow: 0 5px 18px rgba(60, 50, 30, 0.14);
-  --shadow-soft: 0 1px 4px rgba(60, 50, 30, 0.1);
+  --shadow: 0 2px 6px rgba(60, 50, 30, 0.14);
+  --shadow-soft: 0 1px 2px rgba(60, 50, 30, 0.08);
   --md-rule: #d8d2c2;
   --md-fence-border: #d8d2c2;
   --md-th-bg: #ece9e0;
@@ -128,8 +128,8 @@
   --code: #f8f8f8;
   --code-bg: #f2f2f2;
   --selection: #c9e0f5;
-  --shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-  --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.07);
   --md-rule: #dddddd;
   --md-fence-border: #dddddd;
   --md-th-bg: #f8f8f8;
@@ -263,7 +263,7 @@ select {
   width: 13px;
   height: 11px;
   border: 1px solid currentColor;
-  border-radius: 2px;
+  border-radius: 0;
   position: relative;
 }
 
@@ -337,7 +337,7 @@ select {
   height: 30px;
   padding: 0 10px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink);
   font-family: var(--sans);
@@ -361,7 +361,7 @@ select {
   padding: 4px;
   border: 1px solid ButtonShadow;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 0;
   background: Window;
   background: var(--panel);
   box-shadow: var(--shadow);
@@ -395,7 +395,7 @@ select {
   justify-content: space-between;
   padding: 0 10px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink);
   font-family: var(--sans);
@@ -466,7 +466,7 @@ select {
   margin: 0 14px;
   padding: 0 10px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
   font-family: var(--sans);
@@ -503,7 +503,7 @@ select {
 .icon-button.ghost,
 .status-icon {
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -610,7 +610,7 @@ select {
   align-items: center;
   padding: 2px;
   border: 1px solid var(--line-soft);
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--panel-alt);
 }
 
@@ -623,7 +623,7 @@ select {
   height: 22px;
   padding: 0 9px;
   border: 0;
-  border-radius: 3.5px;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
   font-size: 12px;
@@ -747,7 +747,7 @@ select {
   min-height: 28px;
   padding: 4px 8px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink);
   text-align: left;
@@ -793,7 +793,7 @@ select {
   min-height: 28px;
   padding: 4px 8px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink);
   text-align: left;
@@ -858,7 +858,7 @@ select {
   height: 26px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -887,7 +887,7 @@ select {
   min-width: 0;
   border: 1px solid ButtonShadow;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 0;
   background: Window;
   background: var(--panel);
   color: WindowText;
@@ -899,7 +899,7 @@ select {
 .search-grid button {
   height: 28px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--panel);
   color: var(--ink);
   font-size: 12px;
@@ -929,7 +929,7 @@ select {
   align-items: center;
   padding: 2px 7px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
   font-size: 11.5px;
@@ -987,7 +987,7 @@ select {
   display: grid;
   padding: 5px 6px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 0;
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -1017,7 +1017,7 @@ select {
   height: 26px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -1042,7 +1042,7 @@ select {
   width: 100%;
   padding: 6px 6px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1206,7 +1206,7 @@ select {
 
 .markdown-body mark {
   padding: 0.05em 0.24em;
-  border-radius: 2.5px;
+  border-radius: 0;
 }
 
 /* Frontmatter: quiet gray metadata block (Typora md-meta paradigm) */
@@ -1215,7 +1215,7 @@ select {
   margin: 0 0 1em;
   padding: 10px 14px;
   border: 1px solid var(--line-soft);
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--panel-alt);
   color: var(--muted);
   font-family: var(--mono);
@@ -1274,7 +1274,7 @@ select {
   align-items: center;
   justify-items: center;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   color: inherit;
   font-size: 12px;
   line-height: 1;
@@ -1323,7 +1323,7 @@ select {
   margin: 1em 0;
   padding: 10px 14px;
   border: 1px solid var(--md-fence-border);
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--code);
   font-family: var(--sans);
 }
@@ -1455,13 +1455,13 @@ code.inline-math.inline-math-rendered .katex {
 
 .md-image {
   max-width: 100%;
-  border-radius: 3px;
+  border-radius: 0;
 }
 
 .image-fallback {
   display: inline-block;
   border: 1px dashed var(--line);
-  border-radius: 5px;
+  border-radius: 0;
   padding: 8px 10px;
   color: var(--muted);
   font-size: 0.85em;
@@ -1486,7 +1486,7 @@ code.inline-math.inline-math-rendered .katex {
   padding: 6px 10px;
   border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--panel);
   color: var(--ink);
   cursor: pointer;
@@ -1525,7 +1525,7 @@ code.inline-math.inline-math-rendered .katex {
 mark.search-hit {
   background: #ffe9a8;
   color: var(--ink);
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 :root[data-theme="night"] mark.search-hit {
@@ -1557,7 +1557,7 @@ mark.search-hit {
 .modal-panel {
   border: 1px solid ButtonShadow;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 0;
   background: Window;
   background: var(--panel);
   box-shadow: var(--shadow);
@@ -1585,7 +1585,7 @@ mark.search-hit {
   height: 28px;
   padding: 0 7px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink);
   font-size: 12.5px;
@@ -1677,7 +1677,7 @@ mark.search-hit {
   width: 600px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   font-family: var(--sans);
 }
 
@@ -1691,7 +1691,7 @@ mark.search-hit {
   width: 400px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   font-family: var(--sans);
 }
 
@@ -1705,7 +1705,7 @@ mark.search-hit {
   width: 740px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   font-family: var(--sans);
 }
 
@@ -1719,7 +1719,7 @@ mark.search-hit {
   width: 520px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   font-family: var(--sans);
 }
 
@@ -1733,7 +1733,7 @@ mark.search-hit {
   width: 660px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   font-family: var(--sans);
 }
 
@@ -1747,7 +1747,7 @@ mark.search-hit {
   width: 520px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   font-family: var(--sans);
 }
 
@@ -1761,7 +1761,7 @@ mark.search-hit {
   width: 560px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   font-family: var(--sans);
 }
 
@@ -1779,7 +1779,7 @@ mark.search-hit {
   width: 420px;
   max-width: calc(100% - 16px);
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 0;
   font-family: var(--sans);
 }
 
@@ -1797,7 +1797,7 @@ mark.search-hit {
   width: 520px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   font-family: var(--sans);
 }
 
@@ -1811,7 +1811,7 @@ mark.search-hit {
   width: 560px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   font-family: var(--sans);
 }
 
@@ -1882,7 +1882,7 @@ mark.search-hit {
   min-width: 0;
   border: 1px solid ButtonShadow;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 0;
   background: Window;
   background: var(--panel);
   color: WindowText;
@@ -1967,7 +1967,7 @@ mark.search-hit {
   justify-content: center;
   padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--panel);
   color: var(--ink);
   font-size: 12px;
@@ -2039,7 +2039,7 @@ mark.search-hit {
   text-align: left;
   align-items: center;
   min-height: 36px;
-  border-radius: 5px;
+  border-radius: 0;
   cursor: pointer;
 }
 
@@ -2084,7 +2084,7 @@ mark.search-hit {
   width: 18px;
   height: 18px;
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--panel-alt);
   display: inline-block;
 }
@@ -2132,7 +2132,7 @@ mark.search-hit {
   max-width: 100%;
   max-height: 100%;
   padding: 20px 22px;
-  border-radius: 9px;
+  border-radius: 0;
 }
 
 .settings-panel {
@@ -2180,7 +2180,7 @@ mark.search-hit {
   height: 28px;
   padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--panel);
   font-size: 12.5px;
   cursor: pointer;
@@ -2241,7 +2241,7 @@ mark.search-hit {
   margin: 0 2px 12px;
   padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--bg);
   color: var(--ink);
   font-size: 12.5px;
@@ -2265,7 +2265,7 @@ mark.search-hit {
   padding: 0 12px;
   border: 0;
   border-left: 2.5px solid transparent;
-  border-radius: 5px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink);
   font-size: 13px;
@@ -2292,7 +2292,7 @@ mark.search-hit {
   min-height: 32px;
   padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--panel);
   color: var(--ink);
   font-size: 13px;
@@ -2336,7 +2336,7 @@ mark.search-hit {
   max-width: 100%;
   min-height: 32px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 0;
   padding: 4px 9px;
   background: var(--panel);
   color: var(--ink);
@@ -2352,7 +2352,7 @@ mark.search-hit {
   height: 28px;
   padding: 0 9px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--bg);
   color: var(--ink);
   font-size: 12.5px;
@@ -2450,7 +2450,7 @@ code.inline-math.inline-math-rendered .katex {
   height: 32px;
   border: 1px solid ButtonShadow;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 0;
   background: Window;
   background: var(--panel);
   color: WindowText;
@@ -2471,7 +2471,7 @@ code.inline-math.inline-math-rendered .katex {
   height: 30px;
   padding: 0 14px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--panel);
   color: var(--ink);
   font-size: 13px;
@@ -2524,7 +2524,7 @@ code.inline-math.inline-math-rendered .katex {
   align-items: center;
   min-height: 38px;
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: 0;
 }
 
 .prefs-page .settings-row:hover,
@@ -2602,7 +2602,7 @@ code.inline-math.inline-math-rendered .katex {
   display: flex;
   align-items: center;
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: 0;
 }
 
 .settings-check > * + * {
@@ -2673,7 +2673,7 @@ input[type="range"] {
   display: flex;
   align-items: center;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 0;
 }
 
 .about-hero {
@@ -2694,7 +2694,7 @@ input[type="range"] {
 
 .about-engine .about-mark {
   padding: 4px;
-  border-radius: 6px;
+  border-radius: 0;
   background: #f8f9fd;
 }
 
@@ -2733,7 +2733,7 @@ input[type="range"] {
 
 :root[data-theme="night"] .about-hero .about-mark {
   padding: 4px;
-  border-radius: 9px;
+  border-radius: 0;
   background: #f8f9fd;
 }
 
@@ -2795,7 +2795,7 @@ input[type="range"] {
   height: auto;
   padding: 5px 11px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--panel);
   color: var(--ink);
   font-size: 12.5px;
@@ -2863,7 +2863,7 @@ input[type="range"] {
   padding: 9px 12px;
   margin-bottom: 4px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 0;
   text-align: left;
   background: transparent;
   color: var(--ink);
@@ -2929,7 +2929,7 @@ input[type="range"] {
   background: var(--panel);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 0;
 }
 .license-text, .license-overview {
   flex: 1 1 auto;
@@ -2938,7 +2938,7 @@ input[type="range"] {
   margin: 12px 0 0;
   padding: 16px;
   border: 1px solid var(--line-soft);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--panel-alt);
 }
 .license-text {
@@ -3021,7 +3021,7 @@ input[type="range"] {
   width: 100%;
   height: 36px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--panel);
   color: var(--ink);
   padding: 0 12px;
@@ -3040,7 +3040,7 @@ input[type="range"] {
   flex-direction: column;
   max-height: 100%;
   padding: 10px;
-  border-radius: 9px;
+  border-radius: 0;
 }
 .command-search-row {
   display: flex;
@@ -3056,7 +3056,7 @@ input[type="range"] {
   margin-left: 8px;
   height: 36px;
   padding: 0 12px;
-  border-radius: 6px;
+  border-radius: 0;
   font-size: 12.5px;
 }
 .command-empty {
@@ -3082,7 +3082,7 @@ input[type="range"] {
   padding: 6px 10px;
   min-height: 36px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 0;
 }
 
 .command-description {
@@ -3103,7 +3103,7 @@ input[type="range"] {
   flex: 0 0 auto;
   background: var(--panel-alt);
   border: 1px solid var(--line-soft);
-  border-radius: 4px;
+  border-radius: 0;
   padding: 2px 6px;
   font: 11px var(--mono);
   color: var(--muted);
@@ -3161,7 +3161,7 @@ input[type="range"] {
   align-items: center;
   justify-content: space-between;
   padding: 5px 8px;
-  border-radius: 5px;
+  border-radius: 0;
   font-size: 13px;
 }
 
@@ -3183,7 +3183,7 @@ input[type="range"] {
   color: var(--muted);
   background: var(--panel-alt);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 0;
   padding: 2px 8px;
   white-space: nowrap;
 }
@@ -3236,11 +3236,11 @@ input[type="range"] {
 }
 
 .app-shell[data-ui="obsidian"] .markdown-body code {
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .app-shell[data-ui="obsidian"] .markdown-body pre {
-  border-radius: 6px;
+  border-radius: 0;
   border-color: var(--line);
 }
 
@@ -3305,7 +3305,7 @@ input[type="range"] {
   ::-webkit-scrollbar-thumb {
     background: rgba(140, 148, 154, 0.45);
     border: 2px solid transparent;
-    border-radius: 6px;
+    border-radius: 0;
     background-clip: padding-box;
   }
 
@@ -3508,7 +3508,7 @@ input[type="range"] {
 :root[data-compact="true"] .prefs-nav-item {
   border-left: 0;
   border-bottom: 2px solid transparent;
-  border-radius: 4px 4px 0 0;
+  border-radius: 0;
   padding: 0 12px;
 }
 
@@ -3657,7 +3657,7 @@ input[type="range"] {
   min-width: 28px;
   padding: 0 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink);
   font-size: 12.5px;
@@ -3697,7 +3697,7 @@ input[type="range"] {
   min-height: 26px;
   padding: 0 10px;
   border: 1px solid var(--line-soft);
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink);
   font-size: 12.5px;
@@ -3709,7 +3709,7 @@ input[type="range"] {
 
 .export-format-list {
   border: 1px solid var(--line-soft);
-  border-radius: 6px;
+  border-radius: 0;
   margin: 4px 0 10px;
   overflow: hidden;
 }
@@ -3751,7 +3751,7 @@ input[type="range"] {
   min-height: 24px;
   padding: 2px 8px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--panel-alt);
   color: var(--ink);
   font-family: var(--mono);
@@ -3912,7 +3912,7 @@ textarea:focus {
   font-size: 0.92em;
   white-space: pre-wrap;
   background: rgba(0, 0, 0, 0.05);
-  border-radius: 3px;
+  border-radius: 0;
   padding: 0 2px;
 }
 
@@ -3962,7 +3962,7 @@ textarea:focus {
   bottom: calc(100% + 8px);
   z-index: 60;
   padding: 6px 12px;
-  border-radius: 4px;
+  border-radius: 0;
   background: #262626;
   color: #f5f5f5;
   white-space: nowrap;

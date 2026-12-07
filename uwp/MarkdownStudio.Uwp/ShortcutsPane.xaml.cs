@@ -238,7 +238,7 @@ namespace MarkdownStudio.Uwp
             };
             var keyBadge = new Border
             {
-                CornerRadius = new CornerRadius(4),
+                CornerRadius = new CornerRadius(0),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(8, 3, 8, 3),
                 Margin = new Thickness(12, 0, 0, 0),

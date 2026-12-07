@@ -2634,7 +2634,11 @@ namespace MarkdownStudio.Uwp
             {
                 var extension = new[] { ".md", ".markdown", ".txt" }.Contains(preferredExtension) ? preferredExtension : ".md";
                 file = await PickSaveFileAsync(title, extension, "Markdown document", new[] { ".md", ".markdown", ".txt" });
-                if (file == null) return new JsonObject { ["canceled"] = JsonValue.CreateBooleanValue(true) };
+                if (file == null)
+                {
+                    await CachedFileWrite.LogDiagnosticEventAsync("PickSaveFileAsync returned null (canceled or picker rejected)");
+                    return new JsonObject { ["canceled"] = JsonValue.CreateBooleanValue(true) };
+                }
             }
             else
             {
@@ -2644,13 +2648,33 @@ namespace MarkdownStudio.Uwp
                 if (file == null) throw new InvalidOperationException("No Markdown save target was supplied.");
             }
 
-            var result = await WriteTextToFileAsync(file, text);
+            JsonObject result;
+            try
+            {
+                result = await WriteTextToFileAsync(file, text);
+            }
+            catch (Exception ex)
+            {
+                await CachedFileWrite.LogDiagnosticEventAsync(string.Format(
+                    "SaveMarkdownAsync threw (saveAs={0}, hr=0x{1:X8}): {2}",
+                    saveAs,
+                    ex.HResult,
+                    ex.Message));
+                throw;
+            }
             if (GetBoolean(result, "complete"))
             {
                 var savedToken = await RefreshRecentFileAsync(file, previousToken);
                 result["token"] = JsonValue.CreateStringValue(savedToken);
                 if (pendingSavedFiles.Count > 16) pendingSavedFiles.Clear();
                 pendingSavedFiles[savedToken] = file;
+            }
+            else
+            {
+                await CachedFileWrite.LogDiagnosticEventAsync(string.Format(
+                    "SaveMarkdownAsync incomplete (saveAs={0}, status={1})",
+                    saveAs,
+                    GetString(result, "status")));
             }
             return result;
         }

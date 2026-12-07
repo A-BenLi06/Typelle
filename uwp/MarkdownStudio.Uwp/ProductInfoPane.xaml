@@ -47,7 +47,7 @@
                     </Grid>
                     <Border x:Name="HeroDivider" Height="1" Margin="0,0,0,14" />
                     <StackPanel x:Name="AboutFacts" Margin="0,0,0,4" />
-                    <Border x:Name="EngineCard" Margin="0,12,0,4" Padding="14,11" BorderThickness="1" CornerRadius="8"
+                    <Border x:Name="EngineCard" Margin="0,12,0,4" Padding="14,11" BorderThickness="1" CornerRadius="0"
                             Visibility="Collapsed" AutomationProperties.AutomationId="NativeAboutEngine">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -86,7 +86,7 @@
                               Style="{StaticResource TypelleComboBoxStyle}"
                               SelectionChanged="OnDocumentChanged" AutomationProperties.AutomationId="NativeLicenseDocument" />
                     <StackPanel x:Name="LicenseOverview" />
-                    <Border x:Name="LicenseTextBorder" Padding="16,14" BorderThickness="1" CornerRadius="6" Visibility="Collapsed">
+                    <Border x:Name="LicenseTextBorder" Padding="16,14" BorderThickness="1" CornerRadius="0" Visibility="Collapsed">
                         <TextBlock x:Name="LicenseText" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
                                    IsTextSelectionEnabled="True" AutomationProperties.AutomationId="NativeLicenseText" />
                     </Border>
