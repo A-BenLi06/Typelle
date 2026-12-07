@@ -17,6 +17,15 @@ A recovery draft is stored in application data. It supplements the Markdown file
 
 ## Build and verify
 
+The repository has two product development branches.
+
+| Product | Branch | Working checkout |
+| --- | --- | --- |
+| Typelle | `master` | `obsidian-uwp` |
+| Obsidian UWP Experimental | `obsidian-uwp` | `obsidian-uwp-wt` |
+
+Make app UI, adapter, and packaging changes on the product's branch. Use `tools/sync-editor-core.mjs --target <other-checkout>` to verify the shared Plume package, and add `--write` for intentional Core updates. Merged topics can be recorded with archive tags. Use detached validation checkouts and their packages as evidence for the source revision in their release metadata.
+
 The native host is `uwp/MarkdownStudio.Uwp.sln`. Typelle retains the package name and publisher used by ZenMD UWP so a correctly signed higher-version package can upgrade an existing installation and keep its app data. Display branding and the three-component public version come from `product.json`. Public versions start at `0.2.0`; each changed packaged-source iteration increments only the last component (`0.2.1`, `0.2.2`, …, `0.2.11`). The middle component stays `2`. UWP requires four numeric components, so the physical package and assembly version append `.0` (public `0.2.11` becomes package `0.2.11.0`).
 
 Read [UWP build environment](docs/uwp-build-environment.md) before building. Signing requires an explicitly configured publisher certificate. No private key or machine-specific certificate identity is committed.

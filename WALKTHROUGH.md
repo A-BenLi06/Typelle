@@ -1127,3 +1127,9 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - 坑: Loose AppX ZipFile extraction initially tripped a CorHost2::ExecuteAssembly 0x80070002 failure on first launch until Windows RepairAppRegistrationOption completed; subsequent IApplicationActivationManager activation ran stably (Responding: True).
 - next: User visual review of the running Typelle 0.2.42 native UI; optional signed Release/ARM build.
 
+### WT-164 · 2026-12-07T10:30:15Z · Organize active product branches and archive the merged native work
+- agent: ZCode
+- local: 2026-12-07 18:30:15 +0800
+- commits: ef0214f,5f5b71e
+- done: Confirmed Typelle 0.2.42 on master and Obsidian UWP Experimental 0.2.4 on obsidian-uwp with distinct package identities. They diverged at 31a8902 and Plume files are byte-identical. Archived the two merged native-information branches with annotated tags, detached their clean checkouts at the same commits and marked them as historical worktrees. Preserved all worktree files, builds and installed apps. The 38 registered worktrees now comprise two product checkouts and 36 historical checkouts. Six historical checkouts are source-clean, 16 only change build metadata or cache tokens, and 14 retain other source differences or scratch files. The Obsidian checkout has 24 historical scratch directory entries and no tracked changes after verifying and refreshing Git stat data for one line-ending-only difference. Recorded branch usage in the README and saved the local audit under artifacts/development-worktree-audit-2026-12-07.json. Package metadata and editor asset version verification passed with Typelle still at 0.2.42.
+
