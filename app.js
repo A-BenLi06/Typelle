@@ -2912,14 +2912,12 @@
       handleImportClick();
       return true;
     }
-    if (!event.shiftKey && key === "s") {
+    if (key === "s") {
+      var saveCommand = commandById(event.shiftKey ? "saveDocumentAs" : "saveDocument");
+      // The custom shortcut pass above owns reassigned and disabled bindings.
+      if (custom && Object.prototype.hasOwnProperty.call(custom, saveCommand.id)) return false;
       event.preventDefault();
-      handleSaveClick();
-      return true;
-    }
-    if (event.shiftKey && key === "s") {
-      event.preventDefault();
-      exportMarkdown();
+      saveCommand.run();
       return true;
     }
     if (!event.shiftKey && key === "p") {
@@ -9246,12 +9244,6 @@
     } else if (mod && !event.shiftKey && event.key.toLowerCase() === "o") {
       event.preventDefault();
       handleImportClick();
-    } else if (mod && !event.shiftKey && event.key.toLowerCase() === "s") {
-      event.preventDefault();
-      handleSaveClick();
-    } else if (mod && event.shiftKey && event.key.toLowerCase() === "s") {
-      event.preventDefault();
-      exportMarkdown();
     } else if (mod && !event.shiftKey && event.key.toLowerCase() === "z") {
       event.preventDefault();
       undoHistory();
@@ -11706,16 +11698,6 @@
     if (mod && !event.shiftKey && event.key.toLowerCase() === "o") {
       event.preventDefault();
       handleImportClick();
-      return;
-    }
-    if (mod && !event.shiftKey && event.key.toLowerCase() === "s") {
-      event.preventDefault();
-      handleSaveClick();
-      return;
-    }
-    if (mod && event.shiftKey && event.key.toLowerCase() === "s") {
-      event.preventDefault();
-      exportMarkdown();
       return;
     }
     if (mod && !event.shiftKey && event.key.toLowerCase() === "z") {

@@ -12,6 +12,12 @@ async function waitForBrowser(evaluate, expression, message) {
   assert.fail(message);
 }
 
+async function pressKey(send, key, code, modifiers = 0) {
+  for (const type of ['keyDown', 'keyUp']) {
+    await send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode: code, modifiers });
+  }
+}
+
 // Browser plugin not available. Exercise the product's host contract through
 // the existing CDP harness; XAML input/appearance need a separate device check.
 await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
@@ -585,6 +591,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
 
   assert.equal(await command('command:bold'), 'false');
   await verifyNativePreferences({ send, evaluate, model, command });
+  await verifyFileShortcuts({ send, evaluate, command });
   assert.equal(logs.filter(log => log.type === 'exception' || log.level === 'error').length, 0, JSON.stringify(logs));
   console.log('PASS native shell contract: shared labels/shortcuts, themes/palette, statusbar, Preferences, ContentDialog, MenuFlyout context menus, zh-CN, zoom fallback, F10 and state push');
 });
@@ -597,11 +604,7 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
 
   const waitFor = (expression, message) => waitForBrowser(evaluate, expression, message);
 
-  async function key(key, code, modifiers = 0) {
-    for (const type of ['keyDown', 'keyUp']) {
-      await send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode: code, modifiers });
-    }
-  }
+  const key = (name, code, modifiers) => pressKey(send, name, code, modifiers);
 
   const latest = () => evaluate('hostPreferences[hostPreferences.length - 1]');
   const control = (prefs, id) => prefs.categories.flatMap(category => category.rows.flatMap(row => row.controls || [])).find(item => item.id === id);
@@ -808,4 +811,46 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   assert.equal(await evaluate('preview.querySelector("sup").textContent'), '2');
   assert.equal(await close(), 'true');
   assert.deepEqual(await visualFocus(), backwardVisualSelection, 'Preferences restores the backward Write selection after rendering the changed syntax');
+}
+
+async function verifyFileShortcuts({ send, evaluate, command }) {
+  await evaluate('window.__nativeSaveResult = { complete: true, fileName: "shortcut.md", token: "shortcut-test" }');
+  assert.equal(await command('command:saveDocument'), 'true');
+  await waitForBrowser(evaluate, '!__MarkdownStudioTest.isDirty()', 'The shortcut fixture must be bound to a file');
+  assert.equal(await evaluate('MarkdownStudioUwp.setShellEnabled("false")'), 'false');
+  await evaluate('window.__nativeSaveResult = { canceled: true }');
+
+  async function focusEditor(mode, id) {
+    await evaluate(`document.querySelector('button[data-mode="${mode}"]').click(); document.getElementById('${id}').focus()`);
+    assert.equal(await evaluate('document.activeElement.id'), id);
+  }
+
+  const saveActions = () => evaluate('hostCalls.filter(call => /^saveMarkdown/.test(call.action)).map(call => call.action)');
+  async function expectShortcut(modifiers, expected, label) {
+    const before = (await saveActions()).length;
+    await pressKey(send, modifiers & 8 ? 'S' : 's', 83, modifiers);
+    await evaluate('new Promise(resolve => requestAnimationFrame(resolve))');
+    assert.deepEqual((await saveActions()).slice(before), expected, label);
+  }
+
+  const editorFocus = [['write', 'preview'], ['source', 'markdownInput']];
+  for (const [mode, id] of [...editorFocus, ['source', 'docTitle']]) {
+    await focusEditor(mode, id);
+    await expectShortcut(2, ['saveMarkdown'], `${id} Ctrl+S saves the bound file once`);
+    await expectShortcut(2 | 8, ['saveMarkdownAs'], `${id} Ctrl+Shift+S starts Save As once`);
+    await expectShortcut(2 | 1, [], `${id} Ctrl+Alt+S is unassigned by default`);
+  }
+
+  await evaluate('__MarkdownStudioTest.openShortcuts()');
+  await evaluate('shortcutsModal.querySelector("[data-shortcut-id=saveDocumentAs]").click()');
+  await pressKey(send, 's', 83, 2);
+  await evaluate('shortcutsModal.querySelector("[data-shortcut-id=saveDocument]").click()');
+  await pressKey(send, 's', 83, 2 | 1);
+  await pressKey(send, 'Escape', 27);
+  for (const [mode, id] of editorFocus) {
+    await focusEditor(mode, id);
+    await expectShortcut(2, ['saveMarkdownAs'], `${id} remaps Ctrl+S to Save As`);
+    await expectShortcut(2 | 1, ['saveMarkdown'], `${id} remaps Ctrl+Alt+S to Save`);
+    await expectShortcut(2 | 8, [], `${id} no longer saves with Ctrl+Shift+S`);
+  }
 }
