@@ -1074,3 +1074,9 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - local: 2026-12-07 14:04:50 +0800
 - done: Reproduced two shortcut dispatch faults on 0.2.34. With a bound file, the Source and Write panes treated an unassigned Ctrl+Alt+S as Save. After reassigning Ctrl+S to Save As, both panes still invoked the built-in Save while the title input followed the new binding. The editor panes now let the document shortcut handler route Save and Save As. That handler keeps exact modifier matching for overrides and suppresses the old default when the command is rebound or disabled. The native shell continues using its existing effective shortcut model. The new CDP test failed on the original preview Ctrl+Alt+S behavior and passes default Save and Save As once each in Write, Source and the web title, both remapped commands in the editor, and suppression of the previous key. Native-shell, file-lifecycle, ESLint and all 764 smoke assertions passed.
 
+### WT-155 · 2026-12-07T06:08:52Z · Verify Ctrl+S from all three local Windows focus areas
+- agent: ZCode
+- local: 2026-12-07 14:08:52 +0800
+- commits: 2e283e4
+- done: Built the clean 0.2.35 x64 Debug AppX from 2e283e4 and verified the signature, package verification pass and editor assets. Registered the exact payload in a dedicated local development identity. On Windows 10 22H2, real Ctrl+S wrote the expected Markdown bytes of separate disposable bound files with focus in Source, the native document title, and the Write editor. Native readback reports are under artifacts/zenmd-0.2.35-x64-local-2e283e4. The signed AppX is artifacts/ZenMD-UWP-0.2.35-debug-x64-2e283e4.appx, SHA256 4D2803B3AE9A7BD534555BF5CFA6B046ECDFD6FDE679FF90EFD12C8E005AA6E5. The original package and the previous local preview with user work remained registered.
+
