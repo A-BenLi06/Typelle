@@ -784,6 +784,9 @@ namespace MarkdownStudio.Uwp
             var headerBg = new SolidColorBrush(activePanelAltColor);
             var borderBrush = new SolidColorBrush(activeLineColor);
             var headerBorder = new SolidColorBrush(activeLineSoftColor);
+            var frameBrush = new SolidColorBrush(activeDarkTheme
+                ? Color.FromArgb(0x99, 0x00, 0x00, 0x00)
+                : Color.FromArgb(0x2E, 0x00, 0x00, 0x00));
             var ink = activeInkBrush;
             var muted = activeMutedBrush;
             if (highContrast)
@@ -792,27 +795,29 @@ namespace MarkdownStudio.Uwp
                 var window = uiSettings.UIElementColor(UIElementType.Window);
                 var windowText = uiSettings.UIElementColor(UIElementType.WindowText);
                 cardBg = headerBg = new SolidColorBrush(window);
-                ink = muted = borderBrush = headerBorder = new SolidColorBrush(windowText);
+                ink = muted = borderBrush = headerBorder = frameBrush = new SolidColorBrush(windowText);
             }
 
             NativeCommandPaletteOverlay.RequestedTheme = activeDarkTheme ? ElementTheme.Dark : ElementTheme.Light;
+            NativeCommandPaletteFrame.BorderBrush = frameBrush;
             NativeCommandPaletteCard.Background = cardBg;
             NativeCommandPaletteCard.BorderBrush = borderBrush;
             NativeCommandPaletteHeader.Background = headerBg;
-            NativeCommandPaletteHeader.BorderBrush = headerBorder;
+            NativeCommandPaletteHeader.BorderBrush = borderBrush;
             NativeCommandPaletteSearch.Background = cardBg;
             NativeCommandPaletteSearch.BorderBrush = borderBrush;
             NativeCommandPaletteSearch.Foreground = ink;
-            NativeCommandPaletteClose.Background = cardBg;
-            NativeCommandPaletteClose.BorderBrush = borderBrush;
-            NativeCommandPaletteClose.Foreground = ink;
+            NativeCommandPaletteSearchIcon.Foreground = muted;
+            NativeCommandPaletteCloseIcon.Foreground = muted;
             NativeCommandPaletteEmpty.Foreground = muted;
 
             nativePaletteCommands = model.GetNamedArray("items", new JsonArray())
                 .Select(value => value.GetObject()).ToArray();
             NativeCommandPaletteSearch.PlaceholderText = GetString(model, "placeholder");
             AutomationProperties.SetName(NativeCommandPaletteSearch, NativeCommandPaletteSearch.PlaceholderText);
-            NativeCommandPaletteClose.Content = GetString(model, "close");
+            var closeLabel = GetString(model, "close");
+            AutomationProperties.SetName(NativeCommandPaletteClose, closeLabel);
+            ToolTipService.SetToolTip(NativeCommandPaletteClose, closeLabel);
             NativeCommandPaletteEmpty.Text = GetString(model, "empty");
 
             nativePaletteSyncing = true;
@@ -838,7 +843,6 @@ namespace MarkdownStudio.Uwp
         {
             var highContrast = new AccessibilitySettings().HighContrast;
             var badgeBg = new SolidColorBrush(activePanelAltColor);
-            var badgeSoftBorder = new SolidColorBrush(activeLineSoftColor);
             var badgeBorder = new SolidColorBrush(activeLineColor);
             var ink = activeInkBrush;
             var muted = activeMutedBrush;
@@ -848,7 +852,7 @@ namespace MarkdownStudio.Uwp
                 var window = uiSettings.UIElementColor(UIElementType.Window);
                 var windowText = uiSettings.UIElementColor(UIElementType.WindowText);
                 badgeBg = new SolidColorBrush(window);
-                ink = muted = badgeBorder = badgeSoftBorder = new SolidColorBrush(windowText);
+                ink = muted = badgeBorder = new SolidColorBrush(windowText);
             }
 
             var query = NativeCommandPaletteSearch.Text.Trim().ToLowerInvariant();
@@ -864,7 +868,7 @@ namespace MarkdownStudio.Uwp
                 var row = new Grid
                 {
                     Tag = GetString(command, "id"),
-                    Padding = new Thickness(14, 7, 14, 7)
+                    Padding = new Thickness(14, 7, 24, 7)
                 };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -882,23 +886,17 @@ namespace MarkdownStudio.Uwp
 
                 if (!string.IsNullOrEmpty(groupText))
                 {
-                    var groupTag = new Border
+                    var groupBlock = new TextBlock
                     {
-                        Background = badgeBg,
-                        BorderBrush = badgeSoftBorder,
-                        BorderThickness = new Thickness(1),
-                        Padding = new Thickness(5, 1, 5, 1),
-                        Margin = new Thickness(10, 0, 0, 0),
-                        VerticalAlignment = VerticalAlignment.Center,
-                        Child = new TextBlock
-                        {
-                            Text = groupText,
-                            FontSize = 10.5,
-                            Foreground = muted
-                        }
+                        Text = groupText,
+                        FontSize = 11,
+                        Foreground = muted,
+                        Opacity = 0.85,
+                        Margin = new Thickness(12, 0, 0, 0),
+                        VerticalAlignment = VerticalAlignment.Center
                     };
-                    Grid.SetColumn(groupTag, 1);
-                    row.Children.Add(groupTag);
+                    Grid.SetColumn(groupBlock, 1);
+                    row.Children.Add(groupBlock);
                 }
 
                 if (!string.IsNullOrEmpty(shortcutText))
@@ -909,7 +907,7 @@ namespace MarkdownStudio.Uwp
                         BorderBrush = badgeBorder,
                         BorderThickness = new Thickness(1),
                         Padding = new Thickness(7, 2, 7, 2),
-                        Margin = new Thickness(12, 0, 0, 0),
+                        Margin = new Thickness(10, 0, 0, 0),
                         VerticalAlignment = VerticalAlignment.Center,
                         Child = new TextBlock
                         {
@@ -1288,26 +1286,29 @@ namespace MarkdownStudio.Uwp
             NativeOutlineSidebar.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
 
             var highContrast = new AccessibilitySettings().HighContrast;
-            var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
-            var surface = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x36, 0x3b, 0x40) : Colors.White);
-            var border = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4a, 0x50, 0x55) : ColorFromRgb(0xe5, 0xe5, 0xe5));
+            var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2b, 0x30, 0x35) : ColorFromRgb(0xf4, 0xf5, 0xf6));
+            var surface = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x3b, 0x41, 0x47) : Colors.White);
+            var border = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4b, 0x52, 0x59) : ColorFromRgb(0xd4, 0xd7, 0xdc));
             var soft = ParseColor(GetString(palette, "lineSoft"), border);
             var inkColor = ParseColor(GetString(palette, "ink"), dark ? Colors.White : Colors.Black);
             var mutedColor = ParseColor(GetString(palette, "muted"), inkColor);
+            var accentColor = ParseColor(GetString(palette, "accent"), activeAccentColor);
             if (highContrast)
             {
                 var uiSettings = new UISettings();
                 bg = surface = uiSettings.UIElementColor(UIElementType.Window);
-                border = soft = inkColor = mutedColor = uiSettings.UIElementColor(UIElementType.WindowText);
+                border = soft = inkColor = mutedColor = accentColor = uiSettings.UIElementColor(UIElementType.WindowText);
             }
             var surfaceBrush = new SolidColorBrush(surface);
+            var borderBrush = new SolidColorBrush(border);
             var softBrush = new SolidColorBrush(soft);
             var ink = new SolidColorBrush(inkColor);
             var muted = new SolidColorBrush(mutedColor);
+            var h1Accent = new SolidColorBrush(accentColor);
 
             NativeOutlineSidebar.Background = new SolidColorBrush(bg);
-            NativeOutlineSidebar.BorderBrush = new SolidColorBrush(border);
-            NativeOutlineHeaderBorder.BorderBrush = softBrush;
+            NativeOutlineSidebar.BorderBrush = borderBrush;
+            NativeOutlineHeaderBorder.BorderBrush = borderBrush;
             NativeOutlineEmpty.Foreground = muted;
 
             var activeTab = GetString(model, "tab");
@@ -1346,7 +1347,8 @@ namespace MarkdownStudio.Uwp
                         int parsed;
                         if (int.TryParse(detailText.Substring(1), out parsed) && parsed >= 1 && parsed <= 6) level = parsed;
                     }
-                    row.Padding = new Thickness(10 + (level - 1) * 10, 5, 10, 5);
+                    var indentSteps = Math.Min(level - 1, 4);
+                    row.Padding = new Thickness(12 + indentSteps * 10, level == 1 ? 6 : 5, 16, level == 1 ? 6 : 5);
                     row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
                     row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
@@ -1355,14 +1357,16 @@ namespace MarkdownStudio.Uwp
                         Text = detailText,
                         FontFamily = consolas,
                         FontSize = 10.5,
-                        Foreground = muted,
-                        Opacity = 0.78,
+                        Foreground = level == 1 ? h1Accent : muted,
+                        Opacity = level == 1 ? 0.95 : 0.72,
+                        FontWeight = level == 1 ? FontWeights.SemiBold : FontWeights.Normal,
                         VerticalAlignment = VerticalAlignment.Center
                     };
                     var titleBlock = new TextBlock
                     {
                         Text = labelText,
-                        FontSize = 12.5,
+                        FontSize = level >= 3 ? 12 : 12.5,
+                        FontWeight = level == 1 ? FontWeights.SemiBold : FontWeights.Normal,
                         Foreground = ink,
                         TextTrimming = TextTrimming.CharacterEllipsis,
                         VerticalAlignment = VerticalAlignment.Center
@@ -1373,7 +1377,7 @@ namespace MarkdownStudio.Uwp
                 }
                 else
                 {
-                    row.Padding = new Thickness(12, 5, 10, 5);
+                    row.Padding = new Thickness(12, 5, 16, 5);
                     row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                     row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -1467,9 +1471,9 @@ namespace MarkdownStudio.Uwp
             NativeInspectorDetail.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
 
             var highContrast = new AccessibilitySettings().HighContrast;
-            var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
-            var surface = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x36, 0x3b, 0x40) : Colors.White);
-            var border = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4a, 0x50, 0x55) : ColorFromRgb(0xe5, 0xe5, 0xe5));
+            var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2b, 0x30, 0x35) : ColorFromRgb(0xf4, 0xf5, 0xf6));
+            var surface = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x3b, 0x41, 0x47) : Colors.White);
+            var border = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4b, 0x52, 0x59) : ColorFromRgb(0xd4, 0xd7, 0xdc));
             var soft = ParseColor(GetString(palette, "lineSoft"), border);
             var inkColor = ParseColor(GetString(palette, "ink"), dark ? Colors.White : Colors.Black);
             var mutedColor = ParseColor(GetString(palette, "muted"), inkColor);
@@ -1487,13 +1491,13 @@ namespace MarkdownStudio.Uwp
 
             NativeInspectorDetail.Background = new SolidColorBrush(bg);
             NativeInspectorDetail.BorderBrush = borderBrush;
-            InspectorDetailHeaderBorder.BorderBrush = softBrush;
+            InspectorDetailHeaderBorder.BorderBrush = borderBrush;
             InspectorReferencesSeparator.BorderBrush = softBrush;
 
             var recentLabel = GetString(model, "recent");
             InspectorRecentText.Text = recentLabel;
             InspectorRecentText.Foreground = ink;
-            InspectorRecentIcon.Foreground = ink;
+            InspectorRecentIcon.Foreground = muted;
             AutomationProperties.SetName(InspectorRecent, recentLabel);
             InspectorDetailClose.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed;
             InspectorDetailClose.Foreground = ink;
@@ -1514,8 +1518,13 @@ namespace MarkdownStudio.Uwp
             InspectorPrev.Background = InspectorNext.Background = InspectorReplaceOne.Background = InspectorReplaceAll.Background = surfaceBrush;
             InspectorPrev.BorderBrush = InspectorNext.BorderBrush = InspectorReplaceOne.BorderBrush = InspectorReplaceAll.BorderBrush = borderBrush;
             InspectorPrev.Foreground = InspectorNext.Foreground = InspectorReplaceOne.Foreground = InspectorReplaceAll.Foreground = ink;
-            InspectorPrev.Content = GetString(model, "prev");
-            InspectorNext.Content = GetString(model, "next");
+            var prevLabel = GetString(model, "prev");
+            var nextLabel = GetString(model, "next");
+            InspectorPrevText.Text = prevLabel;
+            InspectorNextText.Text = nextLabel;
+            InspectorPrevIcon.Foreground = InspectorNextIcon.Foreground = muted;
+            AutomationProperties.SetName(InspectorPrev, prevLabel);
+            AutomationProperties.SetName(InspectorNext, nextLabel);
             InspectorReplaceOne.Content = GetString(model, "replaceOne");
             InspectorReplaceAll.Content = GetString(model, "replaceAll");
 
@@ -1530,7 +1539,7 @@ namespace MarkdownStudio.Uwp
             InspectorMatchStatus.Visibility = string.IsNullOrWhiteSpace(statusText) ? Visibility.Collapsed : Visibility.Visible;
 
             InspectorReferencesLabel.Text = GetString(model, "references");
-            InspectorReferencesLabel.Foreground = ink;
+            InspectorReferencesLabel.Foreground = muted;
             InspectorReferencesEmpty.Text = GetString(model, "referencesEmpty");
             InspectorReferencesEmpty.Foreground = muted;
 
@@ -1779,7 +1788,7 @@ namespace MarkdownStudio.Uwp
             }
             var style = new Style(typeof(MenuFlyoutPresenter));
             style.Setters.Add(new Setter(FrameworkElement.RequestedThemeProperty, theme));
-            style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(4)));
+            style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(0, 4, 0, 4)));
             style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1)));
             if (!highContrast)
             {
@@ -1816,8 +1825,8 @@ namespace MarkdownStudio.Uwp
                     var button = new Button {
                         Tag = id,
                         Style = (Style)Application.Current.Resources["TypelleGhostButtonStyle"],
-                        Padding = new Thickness(10, 5, 10, 5),
-                        FontSize = 13
+                        Padding = new Thickness(9, 4, 9, 4),
+                        FontSize = 12.5
                     };
                     AutomationProperties.SetAutomationId(button, "NativeMenu-" + id);
                     button.Click += OnNativeMenuClick;
@@ -1845,7 +1854,8 @@ namespace MarkdownStudio.Uwp
                     ButtonBase button = isToggle ? (ButtonBase)new ToggleButton() : new Button();
                     button.Tag = id;
                     button.Style = (Style)Application.Current.Resources[isToggle ? "TypelleGhostToggleButtonStyle" : "TypelleGhostButtonStyle"];
-                    button.Padding = new Thickness(8, 5, 8, 5);
+                    button.Padding = new Thickness(7, 4, 7, 4);
+                    button.Margin = new Thickness(2, 0, 0, 0);
                     button.Content = new FontIcon { Glyph = GetString(item, "icon"), FontSize = 14 };
                     AutomationProperties.SetAutomationId(button, "NativeAction-" + id);
                     button.Click += OnNativeCommandClick;
@@ -1943,7 +1953,7 @@ namespace MarkdownStudio.Uwp
                     ButtonBase button = isToggle ? (ButtonBase)new ToggleButton() : new Button();
                     button.Tag = id;
                     button.Style = (Style)Application.Current.Resources[isToggle ? "TypelleGhostToggleButtonStyle" : "TypelleGhostButtonStyle"];
-                    button.Padding = new Thickness(7, 4, 7, 4);
+                    button.Padding = new Thickness(6, 3, 6, 3);
                     button.Margin = new Thickness(0, 0, 2, 0);
                     button.Content = new FontIcon { Glyph = GetString(item, "icon"), FontSize = 13 };
                     AutomationProperties.SetAutomationId(button, "NativeStatus-" + id);
@@ -1962,11 +1972,8 @@ namespace MarkdownStudio.Uwp
                     var button = new Button
                     {
                         Tag = id,
-                        Style = (Style)Application.Current.Resources["TypelleGhostButtonStyle"],
-                        MinWidth = 44,
-                        Padding = new Thickness(9, 3, 9, 3),
-                        Margin = modeIdx < statusModes.Count - 1 ? new Thickness(0, 0, 2, 0) : new Thickness(0),
-                        FontSize = 12
+                        Style = (Style)Application.Current.Resources["TypelleModeButtonStyle"],
+                        Margin = modeIdx < statusModes.Count - 1 ? new Thickness(0, 0, 2, 0) : new Thickness(0)
                     };
                     AutomationProperties.SetAutomationId(button, "NativeMode-" + mode);
                     button.Click += OnNativeCommandClick;
@@ -2034,6 +2041,7 @@ namespace MarkdownStudio.Uwp
             var narrow = width > 0 && width <= 820;
             NativeCharCount.Visibility = lastStatusShowWordCount && !narrow ? Visibility.Visible : Visibility.Collapsed;
             NativeReadTime.Visibility = lastStatusShowWordCount && !narrow ? Visibility.Visible : Visibility.Collapsed;
+            NativeStatusSep1.Visibility = lastStatusShowWordCount ? Visibility.Visible : Visibility.Collapsed;
             Grid.SetRow(NativeStatusDetails, compact ? 1 : 0);
             Grid.SetColumn(NativeStatusDetails, compact ? 0 : 1);
             Grid.SetColumnSpan(NativeStatusDetails, compact ? 2 : 1);
@@ -2043,15 +2051,15 @@ namespace MarkdownStudio.Uwp
 
         private void ApplyNativePalette(bool dark, JsonObject palette)
         {
-            var panelColor = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x36, 0x3b, 0x40) : ColorFromRgb(0xff, 0xff, 0xff));
-            var panelAltColor = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
-            var inkColor = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xc8, 0xcc, 0xd0) : ColorFromRgb(0x33, 0x33, 0x33));
-            var mutedColor = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x8d, 0x94, 0x9a) : ColorFromRgb(0x77, 0x77, 0x77));
-            var lineColor = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4a, 0x50, 0x55) : ColorFromRgb(0xe5, 0xe5, 0xe5));
-            var lineSoftColor = ParseColor(GetString(palette, "lineSoft"), dark ? ColorFromRgb(0x43, 0x49, 0x4f) : ColorFromRgb(0xee, 0xee, 0xee));
-            var accentColor = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x4e, 0x9a, 0xcf) : ColorFromRgb(0x41, 0x83, 0xc4));
-            var accentInkColor = ParseColor(GetString(palette, "accentInk"), dark ? ColorFromRgb(0x10, 0x23, 0x1f) : ColorFromRgb(0xff, 0xff, 0xff));
-            var goldColor = ParseColor(GetString(palette, "gold"), dark ? ColorFromRgb(0xc6, 0x90, 0x26) : ColorFromRgb(0xb0, 0x88, 0x00));
+            var panelColor = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x3b, 0x41, 0x47) : ColorFromRgb(0xff, 0xff, 0xff));
+            var panelAltColor = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2b, 0x30, 0x35) : ColorFromRgb(0xf4, 0xf5, 0xf6));
+            var inkColor = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xdc, 0xe0, 0xe5) : ColorFromRgb(0x22, 0x25, 0x2a));
+            var mutedColor = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x93, 0x9b, 0xa4) : ColorFromRgb(0x5c, 0x63, 0x6e));
+            var lineColor = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4b, 0x52, 0x59) : ColorFromRgb(0xd4, 0xd7, 0xdc));
+            var lineSoftColor = ParseColor(GetString(palette, "lineSoft"), dark ? ColorFromRgb(0x40, 0x46, 0x4d) : ColorFromRgb(0xe6, 0xe8, 0xec));
+            var accentColor = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x2b, 0x7f, 0xc2) : ColorFromRgb(0x00, 0x6c, 0xbe));
+            var accentInkColor = ParseColor(GetString(palette, "accentInk"), ColorFromRgb(0xff, 0xff, 0xff));
+            var goldColor = ParseColor(GetString(palette, "gold"), dark ? ColorFromRgb(0xd9, 0xa0, 0x36) : ColorFromRgb(0xb8, 0x7c, 0x00));
 
             activeDarkTheme = dark;
             activeAccentColor = accentColor;
@@ -2073,12 +2081,14 @@ namespace MarkdownStudio.Uwp
             var transparentBrush = new SolidColorBrush(Colors.Transparent);
 
             Background = panelBrush;
-            NativeShell.Background = panelBrush;
+            NativeShell.Background = panelAltBrush;
             NativeShell.BorderBrush = lineBrush;
-            NativeStatusBar.Background = panelBrush;
+            NativeStatusBar.Background = panelAltBrush;
             NativeStatusBar.BorderBrush = lineBrush;
             NativeStatusDivider.Background = lineBrush;
-            NativeModeTrack.Background = panelAltBrush;
+            NativeStatusSep1.Background = lineSoftBrush;
+            NativeStatusSep2.Background = lineSoftBrush;
+            NativeModeTrack.Background = panelBrush;
             NativeModeTrack.BorderBrush = lineBrush;
             NativeDirtyBadge.Foreground = goldBrush;
             NativeStatusDirtyMark.Foreground = goldBrush;
@@ -2109,7 +2119,7 @@ namespace MarkdownStudio.Uwp
             foreach (var button in nativeModeButtons.Values)
             {
                 var isActive = button.FontWeight.Weight == FontWeights.SemiBold.Weight;
-                button.Foreground = isActive ? activeModeFg : inkBrush;
+                button.Foreground = isActive ? activeModeFg : mutedBrush;
                 button.Background = isActive ? activeModeBg : transparentBrush;
                 button.BorderBrush = isActive ? activeModeBg : transparentBrush;
             }
@@ -2848,13 +2858,13 @@ namespace MarkdownStudio.Uwp
         private static void ApplyTitleBarPalette(bool dark, JsonObject palette)
         {
             var titleBar = ApplicationView.GetForCurrentView().TitleBar;
-            var bg = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x36, 0x3b, 0x40) : ColorFromRgb(0xff, 0xff, 0xff));
-            var fg = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xc8, 0xcc, 0xd0) : ColorFromRgb(0x33, 0x33, 0x33));
-            var inactiveBg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
-            var inactiveFg = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x8d, 0x94, 0x9a) : ColorFromRgb(0x77, 0x77, 0x77));
-            var hoverBg = ParseColor(GetString(palette, "hover"), dark ? ColorFromRgb(0x43, 0x49, 0x4f) : ColorFromRgb(0xf2, 0xf2, 0xf2));
-            var accent = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x4e, 0x9a, 0xcf) : ColorFromRgb(0x41, 0x83, 0xc4));
-            var accentInk = ParseColor(GetString(palette, "accentInk"), dark ? ColorFromRgb(0x10, 0x23, 0x1f) : ColorFromRgb(0xff, 0xff, 0xff));
+            var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2b, 0x30, 0x35) : ColorFromRgb(0xf4, 0xf5, 0xf6));
+            var fg = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xdc, 0xe0, 0xe5) : ColorFromRgb(0x22, 0x25, 0x2a));
+            var inactiveBg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2b, 0x30, 0x35) : ColorFromRgb(0xf4, 0xf5, 0xf6));
+            var inactiveFg = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x93, 0x9b, 0xa4) : ColorFromRgb(0x5c, 0x63, 0x6e));
+            var hoverBg = ParseColor(GetString(palette, "hover"), dark ? ColorFromRgb(0x44, 0x4b, 0x52) : ColorFromRgb(0xe8, 0xea, 0xed));
+            var accent = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x2b, 0x7f, 0xc2) : ColorFromRgb(0x00, 0x6c, 0xbe));
+            var accentInk = ParseColor(GetString(palette, "accentInk"), ColorFromRgb(0xff, 0xff, 0xff));
 
             titleBar.BackgroundColor = bg;
             titleBar.ForegroundColor = fg;

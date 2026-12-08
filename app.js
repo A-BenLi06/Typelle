@@ -5171,24 +5171,24 @@
 
   var NATIVE_THEME_FALLBACKS = {
     "typora:github": {
-      panel: "#ffffff", panelAlt: "#fafafa", bg: "#ffffff", hover: "#f2f2f2",
-      ink: "#333333", muted: "#777777", line: "#e5e5e5", lineSoft: "#eeeeee",
-      accent: "#4183c4", accentInk: "#ffffff", gold: "#b08800"
+      panel: "#ffffff", panelAlt: "#f4f5f6", bg: "#ffffff", hover: "#e8eaed",
+      ink: "#22252a", muted: "#5c636e", line: "#d4d7dc", lineSoft: "#e6e8ec",
+      accent: "#006cbe", accentInk: "#ffffff", gold: "#b87c00"
     },
     "typora:night": {
-      panel: "#363b40", panelAlt: "#2e3338", bg: "#363b40", hover: "#43494f",
-      ink: "#c8ccd0", muted: "#8d949a", line: "#4a5055", lineSoft: "#43494f",
-      accent: "#4e9acf", accentInk: "#10231f", gold: "#c69026"
+      panel: "#3b4147", panelAlt: "#2b3035", bg: "#363b40", hover: "#444b52",
+      ink: "#dce0e5", muted: "#939ba4", line: "#4b5259", lineSoft: "#40464d",
+      accent: "#2b7fc2", accentInk: "#ffffff", gold: "#d9a036"
     },
     "typora:newsprint": {
-      panel: "#fdfcf9", panelAlt: "#ece9e2", bg: "#f3f2ee", hover: "#e3dfd5",
-      ink: "#1f0909", muted: "#6b5f52", line: "#d9d4c7", lineSoft: "#e2ddd2",
-      accent: "#7c5c31", accentInk: "#ffffff", gold: "#8a6d2f"
+      panel: "#faf8f4", panelAlt: "#e8e4da", bg: "#f3f2ee", hover: "#dfd9cc",
+      ink: "#241914", muted: "#65594c", line: "#cfc9ba", lineSoft: "#ddd7c9",
+      accent: "#7a582b", accentInk: "#ffffff", gold: "#8a6d2f"
     },
     "typora:pixyll": {
-      panel: "#ffffff", panelAlt: "#f8f8f8", bg: "#ffffff", hover: "#efefef",
-      ink: "#333333", muted: "#8a8a8a", line: "#dddddd", lineSoft: "#ececec",
-      accent: "#4a90d9", accentInk: "#ffffff", gold: "#b07d2b"
+      panel: "#ffffff", panelAlt: "#f5f5f5", bg: "#ffffff", hover: "#eaeaea",
+      ink: "#242424", muted: "#686868", line: "#d6d6d6", lineSoft: "#e6e6e6",
+      accent: "#2c74c2", accentInk: "#ffffff", gold: "#b07d2b"
     },
     "obsidian:github": {
       panel: "#ffffff", panelAlt: "#f2f3f5", bg: "#ffffff", hover: "#ececee",
@@ -5201,13 +5201,13 @@
       accent: "#8b6cef", accentInk: "#ffffff", gold: "#c69026"
     },
     "obsidian:newsprint": {
-      panel: "#fdfcf9", panelAlt: "#ece9e2", bg: "#f3f2ee", hover: "#e3dfd5",
-      ink: "#1f0909", muted: "#6b5f52", line: "#d9d4c7", lineSoft: "#e2ddd2",
+      panel: "#faf8f4", panelAlt: "#e8e4da", bg: "#f3f2ee", hover: "#dfd9cc",
+      ink: "#241914", muted: "#65594c", line: "#cfc9ba", lineSoft: "#ddd7c9",
       accent: "#8b6cef", accentInk: "#ffffff", gold: "#8a6d2f"
     },
     "obsidian:pixyll": {
-      panel: "#ffffff", panelAlt: "#f8f8f8", bg: "#ffffff", hover: "#efefef",
-      ink: "#333333", muted: "#8a8a8a", line: "#dddddd", lineSoft: "#ececec",
+      panel: "#ffffff", panelAlt: "#f5f5f5", bg: "#ffffff", hover: "#eaeaea",
+      ink: "#242424", muted: "#686868", line: "#d6d6d6", lineSoft: "#e6e6e6",
       accent: "#8b6cef", accentInk: "#ffffff", gold: "#b07d2b"
     }
   };

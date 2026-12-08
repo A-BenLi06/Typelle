@@ -259,7 +259,7 @@ namespace MarkdownStudio.Uwp
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 MinHeight = 38,
-                Padding = new Thickness(10, 6, 10, 6),
+                Padding = new Thickness(10, 6, 14, 6),
                 Margin = new Thickness(0, 0, 0, 2)
             };
             AutomationProperties.SetAutomationId(button, "NativeShortcutsRow-" + id);
@@ -418,14 +418,15 @@ namespace MarkdownStudio.Uwp
             var transparentBrush = new SolidColorBrush(Colors.Transparent);
 
             RootGrid.Background = new SolidColorBrush(bg);
-            HeaderBorder.Background = FooterBorder.Background = CaptureCard.Background = panelBrush;
+            HeaderBorder.Background = FooterBorder.Background = rowBrush;
+            CaptureCard.Background = panelBrush;
             HeaderBorder.BorderBrush = FooterBorder.BorderBrush = CaptureCard.BorderBrush = lineBrush;
             CaptureKeyBadge.Background = rowBrush;
             CaptureKeyBadge.BorderBrush = lineBrush;
             PaneTitle.Foreground = CaptureTitle.Foreground = CaptureCommand.Foreground = CaptureShortcut.Foreground = inkBrush;
             NoResults.Foreground = mutedBrush;
 
-            ApplyControlPalette(SearchBox, highContrast, rowBrush, lineBrush, inkBrush);
+            ApplyControlPalette(SearchBox, highContrast, panelBrush, lineBrush, inkBrush);
             ApplyControlPalette(CloseButton, highContrast, panelBrush, lineBrush, inkBrush);
             ApplyControlPalette(ResetButton, highContrast, panelBrush, lineBrush, inkBrush);
             ApplyControlPalette(CaptureTarget, highContrast, rowBrush, lineBrush, inkBrush);

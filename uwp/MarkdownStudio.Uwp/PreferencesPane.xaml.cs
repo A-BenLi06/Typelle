@@ -281,7 +281,7 @@ namespace MarkdownStudio.Uwp
             var lineSoftBrush = new SolidColorBrush(lineSoftColor);
 
             RootGrid.Background = bgBrush;
-            HeaderBorder.Background = panelBrush;
+            HeaderBorder.Background = panelAltBrush;
             HeaderBorder.BorderBrush = lineBrush;
             CategoryRail.Background = panelAltBrush;
             CategoryRail.BorderBrush = lineBrush;
@@ -289,11 +289,11 @@ namespace MarkdownStudio.Uwp
             PreferencesTitle.Foreground = inkBrush;
             NoResults.Foreground = mutedBrush;
 
-            ApplyControlPalette(SearchBox, highContrast, panelAltBrush, lineBrush, inkBrush);
+            ApplyControlPalette(SearchBox, highContrast, panelBrush, lineBrush, inkBrush);
             ApplyControlPalette(CloseButton, highContrast, panelBrush, lineBrush, inkBrush);
-            ApplyControlPalette(CompactCategories, highContrast, panelAltBrush, lineBrush, inkBrush);
+            ApplyControlPalette(CompactCategories, highContrast, panelBrush, lineBrush, inkBrush);
             foreach (var control in themedSurfaceControls)
-                ApplyControlPalette(control, highContrast, panelAltBrush, lineBrush, inkBrush);
+                ApplyControlPalette(control, highContrast, panelBrush, lineBrush, inkBrush);
             foreach (var badge in valueBadges)
             {
                 if (highContrast)
@@ -467,7 +467,7 @@ namespace MarkdownStudio.Uwp
             {
                 var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
                 inkTexts.Add(text);
-                var check = new CheckBox { Content = text };
+                var check = new CheckBox { Style = FindAppStyle("TypelleCheckBoxStyle"), Content = text };
                 check.Checked += (sender, args) => ReportChange(check, id, "true");
                 check.Unchecked += (sender, args) => ReportChange(check, id, "false");
                 widget = check;

@@ -628,7 +628,7 @@ namespace MarkdownStudio.Uwp
                 text = subdued = border = softBorder = settings.UIElementColor(UIElementType.WindowText);
             }
             RootGrid.Background = new SolidColorBrush(background);
-            HeaderBorder.Background = new SolidColorBrush(panel);
+            HeaderBorder.Background = new SolidColorBrush(panelAlt);
             EngineCard.Background = LicenseTextBorder.Background = new SolidColorBrush(panelAlt);
             ink.Color = text;
             muted.Color = subdued;

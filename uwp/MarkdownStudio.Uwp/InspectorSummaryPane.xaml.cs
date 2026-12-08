@@ -150,7 +150,14 @@ namespace MarkdownStudio.Uwp
                     TextWrapping = TextWrapping.Wrap,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 });
-                text.Children.Add(new TextBlock { Text = date, Foreground = muted, FontSize = 11, Margin = new Thickness(0, 1, 0, 0) });
+                text.Children.Add(new TextBlock
+                {
+                    Text = date,
+                    Foreground = muted,
+                    Opacity = 0.85,
+                    FontSize = 11,
+                    Margin = new Thickness(0, 1, 0, 0)
+                });
                 itemGrid.Children.Add(docIcon);
                 Grid.SetColumn(text, 1);
                 itemGrid.Children.Add(text);
@@ -174,14 +181,15 @@ namespace MarkdownStudio.Uwp
                 var remove = new Button
                 {
                     Style = ghostStyle,
-                    Content = new FontIcon { Glyph = "\uE711", FontSize = 11 },
+                    Content = new FontIcon { Glyph = "\uE711", FontSize = 10 },
                     Tag = token,
-                    MinWidth = 28,
-                    MinHeight = 28,
+                    MinWidth = 24,
+                    MinHeight = 24,
                     Margin = new Thickness(4, 0, 0, 0),
-                    Padding = new Thickness(5),
+                    Padding = new Thickness(4),
                     VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = muted
+                    Foreground = muted,
+                    Opacity = 0.58
                 };
                 AutomationProperties.SetAutomationId(remove, "NativeRecentRemove");
                 AutomationProperties.SetName(remove, removeLabel);
@@ -263,19 +271,18 @@ namespace MarkdownStudio.Uwp
             lineSoftBrush = new SolidColorBrush(separator);
             PaneBorder.Background = new SolidColorBrush(background);
             PaneBorder.BorderBrush = borderBrush;
-            RecentSeparator.BorderBrush = MetadataSeparator.BorderBrush =
-                ReferencesSeparator.BorderBrush = lineSoftBrush;
+            SearchHeaderBorder.BorderBrush = borderBrush;
+            MetadataSeparator.BorderBrush = ReferencesSeparator.BorderBrush = lineSoftBrush;
             SearchButton.Background = CloseButton.Background = surfaceBrush;
             SearchButton.BorderBrush = CloseButton.BorderBrush = borderBrush;
             ink = new SolidColorBrush(foreground);
             muted = new SolidColorBrush(subtle);
-            RecentHeading.Foreground = MetadataHeading.Foreground = ink;
+            RecentHeading.Foreground = MetadataHeading.Foreground = muted;
             RecentEmpty.Foreground = MetadataEmpty.Foreground = muted;
             SearchButton.Foreground = CloseButton.Foreground = ReferencesButton.Foreground = ink;
             SearchButtonText.Foreground = muted;
-            SearchIcon.Foreground = ReferencesIcon.Foreground = ink;
+            SearchIcon.Foreground = ClearButton.Foreground = ReferencesIcon.Foreground = muted;
             ReferencesChevron.Foreground = muted;
-            ClearButton.Foreground = ink;
         }
 
         private static string Read(JsonObject model, string key)
