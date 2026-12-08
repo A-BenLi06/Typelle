@@ -1286,9 +1286,9 @@ namespace MarkdownStudio.Uwp
             NativeOutlineSidebar.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
 
             var highContrast = new AccessibilitySettings().HighContrast;
-            var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2b, 0x30, 0x35) : ColorFromRgb(0xf4, 0xf5, 0xf6));
-            var surface = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x3b, 0x41, 0x47) : Colors.White);
-            var border = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4b, 0x52, 0x59) : ColorFromRgb(0xd4, 0xd7, 0xdc));
+            var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
+            var surface = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x36, 0x3b, 0x40) : Colors.White);
+            var border = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4a, 0x50, 0x55) : ColorFromRgb(0xe5, 0xe5, 0xe5));
             var soft = ParseColor(GetString(palette, "lineSoft"), border);
             var inkColor = ParseColor(GetString(palette, "ink"), dark ? Colors.White : Colors.Black);
             var mutedColor = ParseColor(GetString(palette, "muted"), inkColor);
@@ -1471,9 +1471,9 @@ namespace MarkdownStudio.Uwp
             NativeInspectorDetail.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
 
             var highContrast = new AccessibilitySettings().HighContrast;
-            var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2b, 0x30, 0x35) : ColorFromRgb(0xf4, 0xf5, 0xf6));
-            var surface = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x3b, 0x41, 0x47) : Colors.White);
-            var border = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4b, 0x52, 0x59) : ColorFromRgb(0xd4, 0xd7, 0xdc));
+            var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
+            var surface = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x36, 0x3b, 0x40) : Colors.White);
+            var border = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4a, 0x50, 0x55) : ColorFromRgb(0xe5, 0xe5, 0xe5));
             var soft = ParseColor(GetString(palette, "lineSoft"), border);
             var inkColor = ParseColor(GetString(palette, "ink"), dark ? Colors.White : Colors.Black);
             var mutedColor = ParseColor(GetString(palette, "muted"), inkColor);
@@ -2051,15 +2051,15 @@ namespace MarkdownStudio.Uwp
 
         private void ApplyNativePalette(bool dark, JsonObject palette)
         {
-            var panelColor = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x3b, 0x41, 0x47) : ColorFromRgb(0xff, 0xff, 0xff));
-            var panelAltColor = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2b, 0x30, 0x35) : ColorFromRgb(0xf4, 0xf5, 0xf6));
-            var inkColor = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xdc, 0xe0, 0xe5) : ColorFromRgb(0x22, 0x25, 0x2a));
-            var mutedColor = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x93, 0x9b, 0xa4) : ColorFromRgb(0x5c, 0x63, 0x6e));
-            var lineColor = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4b, 0x52, 0x59) : ColorFromRgb(0xd4, 0xd7, 0xdc));
-            var lineSoftColor = ParseColor(GetString(palette, "lineSoft"), dark ? ColorFromRgb(0x40, 0x46, 0x4d) : ColorFromRgb(0xe6, 0xe8, 0xec));
-            var accentColor = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x2b, 0x7f, 0xc2) : ColorFromRgb(0x00, 0x6c, 0xbe));
-            var accentInkColor = ParseColor(GetString(palette, "accentInk"), ColorFromRgb(0xff, 0xff, 0xff));
-            var goldColor = ParseColor(GetString(palette, "gold"), dark ? ColorFromRgb(0xd9, 0xa0, 0x36) : ColorFromRgb(0xb8, 0x7c, 0x00));
+            var panelColor = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x36, 0x3b, 0x40) : ColorFromRgb(0xff, 0xff, 0xff));
+            var panelAltColor = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
+            var inkColor = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xc8, 0xcc, 0xd0) : ColorFromRgb(0x33, 0x33, 0x33));
+            var mutedColor = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x8d, 0x94, 0x9a) : ColorFromRgb(0x77, 0x77, 0x77));
+            var lineColor = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4a, 0x50, 0x55) : ColorFromRgb(0xe5, 0xe5, 0xe5));
+            var lineSoftColor = ParseColor(GetString(palette, "lineSoft"), dark ? ColorFromRgb(0x43, 0x49, 0x4f) : ColorFromRgb(0xee, 0xee, 0xee));
+            var accentColor = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x4e, 0x9a, 0xcf) : ColorFromRgb(0x41, 0x83, 0xc4));
+            var accentInkColor = ParseColor(GetString(palette, "accentInk"), dark ? ColorFromRgb(0x10, 0x23, 0x1f) : ColorFromRgb(0xff, 0xff, 0xff));
+            var goldColor = ParseColor(GetString(palette, "gold"), dark ? ColorFromRgb(0xc6, 0x90, 0x26) : ColorFromRgb(0xb0, 0x88, 0x00));
 
             activeDarkTheme = dark;
             activeAccentColor = accentColor;
@@ -2858,13 +2858,13 @@ namespace MarkdownStudio.Uwp
         private static void ApplyTitleBarPalette(bool dark, JsonObject palette)
         {
             var titleBar = ApplicationView.GetForCurrentView().TitleBar;
-            var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2b, 0x30, 0x35) : ColorFromRgb(0xf4, 0xf5, 0xf6));
-            var fg = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xdc, 0xe0, 0xe5) : ColorFromRgb(0x22, 0x25, 0x2a));
-            var inactiveBg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2b, 0x30, 0x35) : ColorFromRgb(0xf4, 0xf5, 0xf6));
-            var inactiveFg = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x93, 0x9b, 0xa4) : ColorFromRgb(0x5c, 0x63, 0x6e));
-            var hoverBg = ParseColor(GetString(palette, "hover"), dark ? ColorFromRgb(0x44, 0x4b, 0x52) : ColorFromRgb(0xe8, 0xea, 0xed));
-            var accent = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x2b, 0x7f, 0xc2) : ColorFromRgb(0x00, 0x6c, 0xbe));
-            var accentInk = ParseColor(GetString(palette, "accentInk"), ColorFromRgb(0xff, 0xff, 0xff));
+            var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
+            var fg = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xc8, 0xcc, 0xd0) : ColorFromRgb(0x33, 0x33, 0x33));
+            var inactiveBg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
+            var inactiveFg = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x8d, 0x94, 0x9a) : ColorFromRgb(0x77, 0x77, 0x77));
+            var hoverBg = ParseColor(GetString(palette, "hover"), dark ? ColorFromRgb(0x43, 0x49, 0x4f) : ColorFromRgb(0xf2, 0xf2, 0xf2));
+            var accent = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x4e, 0x9a, 0xcf) : ColorFromRgb(0x41, 0x83, 0xc4));
+            var accentInk = ParseColor(GetString(palette, "accentInk"), dark ? ColorFromRgb(0x10, 0x23, 0x1f) : ColorFromRgb(0xff, 0xff, 0xff));
 
             titleBar.BackgroundColor = bg;
             titleBar.ForegroundColor = fg;
