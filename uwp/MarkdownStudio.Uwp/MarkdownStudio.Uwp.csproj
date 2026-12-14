@@ -199,6 +199,9 @@
     <Content Include="Assets\*.png" />
   </ItemGroup>
   <ItemGroup>
+    <SDKReference Include="WindowsMobile, Version=10.0.14393.0" />
+  </ItemGroup>
+  <ItemGroup>
     <PRIResource Include="Strings\**\*.resw" />
   </ItemGroup>
   <PropertyGroup Condition=" '$(VisualStudioVersion)' == '' or '$(VisualStudioVersion)' &lt; '14.0' ">

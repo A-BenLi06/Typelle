@@ -52,6 +52,7 @@ namespace MarkdownStudio.Uwp
         private string componentSource;
         private bool selecting;
         private bool resetScrollOnFocus;
+        private bool touchDensity;
 
         public event EventHandler CloseRequested;
         public event EventHandler<ProductInfoActionEventArgs> ActionRequested;
@@ -80,6 +81,27 @@ namespace MarkdownStudio.Uwp
             UpdateDiagnosticsVisibility();
             if (currentPage == "licenses") SelectInitialComponent();
             resetScrollOnFocus = true;
+            SetTouchDensity(touchDensity);
+            UpdateResponsiveLayout(ActualWidth);
+        }
+
+        public void SetTouchDensity(bool touch)
+        {
+            touchDensity = touch;
+            CloseButton.MinHeight = touch ? 40 : 32;
+            DiagnosticsButton.MinHeight = touch ? 40 : 34;
+            foreach (var button in actionButtonList)
+            {
+                if (button != null) button.MinHeight = touch ? 40 : 34;
+            }
+        }
+
+        private void UpdateResponsiveLayout(double width)
+        {
+            var narrow = width > 0 && width < 540;
+            HeaderBorder.Padding = narrow ? new Thickness(12, 8, 12, 8) : new Thickness(20, 10, 20, 10);
+            ContentScroll.Margin = narrow ? new Thickness(12, 0, 12, 0) : new Thickness(16, 0, 16, 0);
+            LicenseTextBorder.Padding = narrow ? new Thickness(10, 10, 10, 10) : new Thickness(16, 14, 16, 14);
         }
 
         public void ApplyModel(JsonObject model)
@@ -191,7 +213,7 @@ namespace MarkdownStudio.Uwp
                 {
                     Style = buttonStyle,
                     Content = CreateActionContent(id, label),
-                    MinHeight = 34,
+                    MinHeight = touchDensity ? 40 : 34,
                     Padding = new Thickness(12, 6, 12, 6),
                     HorizontalAlignment = HorizontalAlignment.Left,
                 };
@@ -535,6 +557,7 @@ namespace MarkdownStudio.Uwp
 
         private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e)
         {
+            UpdateResponsiveLayout(e.NewSize.Width);
             if (currentPage != "about") return;
             var width = AvailableContentWidth();
             var twoCol = width >= 520;

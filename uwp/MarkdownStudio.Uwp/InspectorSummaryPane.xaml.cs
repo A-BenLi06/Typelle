@@ -36,10 +36,28 @@ namespace MarkdownStudio.Uwp
         private string metadataState;
         private string colors;
         private bool narrow;
+        private bool touchDensity;
+        private JsonArray recentItemsCache = new JsonArray();
 
         public InspectorSummaryPane()
         {
             InitializeComponent();
+        }
+
+        public void SetTouchDensity(bool touch)
+        {
+            var changed = touchDensity != touch;
+            touchDensity = touch;
+            SearchHeaderBorder.MinHeight = touch ? 44 : 36;
+            SearchButton.MinHeight = touch ? 36 : 28;
+            CloseButton.MinHeight = touch ? 36 : 28;
+            ClearButton.MinWidth = touch ? 36 : 26;
+            ClearButton.MinHeight = touch ? 36 : 26;
+            ReferencesButton.MinHeight = touch ? 42 : 32;
+            if (changed && ink != null && muted != null && recentItemsCache.Count > 0)
+            {
+                ApplyRecent(recentItemsCache);
+            }
         }
 
         public event EventHandler<InspectorSummaryActionEventArgs> ActionRequested;
@@ -77,6 +95,7 @@ namespace MarkdownStudio.Uwp
             }
 
             var items = model.GetNamedArray("items", new JsonArray());
+            recentItemsCache = items;
             var itemState = items.Stringify();
             if (colorsChanged || recentState != itemState)
             {
@@ -169,7 +188,7 @@ namespace MarkdownStudio.Uwp
                     Tag = token,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                    Padding = new Thickness(6, 4, 6, 4)
+                    Padding = touchDensity ? new Thickness(8, 9, 8, 9) : new Thickness(6, 4, 6, 4)
                 };
                 AutomationProperties.SetAutomationId(open, "NativeRecentOpen");
                 AutomationProperties.SetName(open, name);
@@ -181,10 +200,10 @@ namespace MarkdownStudio.Uwp
                 var remove = new Button
                 {
                     Style = ghostStyle,
-                    Content = new FontIcon { Glyph = "\uE711", FontSize = 10 },
+                    Content = new FontIcon { Glyph = "\uE711", FontSize = touchDensity ? 11 : 10 },
                     Tag = token,
-                    MinWidth = 24,
-                    MinHeight = 24,
+                    MinWidth = touchDensity ? 36 : 24,
+                    MinHeight = touchDensity ? 36 : 24,
                     Margin = new Thickness(4, 0, 0, 0),
                     Padding = new Thickness(4),
                     VerticalAlignment = VerticalAlignment.Center,

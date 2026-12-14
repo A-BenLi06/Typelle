@@ -52,6 +52,7 @@ namespace MarkdownStudio.Uwp
         private string unassignedLabel;
         private string capturingId;
         private double returnScrollOffset;
+        private bool touchDensity;
 
         public event EventHandler CloseRequested;
         public event EventHandler ResetRequested;
@@ -74,7 +75,37 @@ namespace MarkdownStudio.Uwp
             GroupContent.Children.Clear();
             SearchBox.Text = string.Empty;
             ApplyModel(model);
+            SetTouchDensity(touchDensity);
+            UpdateResponsiveLayout(ActualWidth);
             ContentScroll.ChangeView(null, 0, null, true);
+        }
+
+        public void SetTouchDensity(bool touch)
+        {
+            touchDensity = touch;
+            CloseButton.MinHeight = touch ? 40 : 32;
+            SearchBox.MinHeight = touch ? 40 : 32;
+            ResetButton.MinHeight = touch ? 40 : 34;
+            foreach (var row in rows.Values)
+            {
+                row.Button.MinHeight = touch ? 44 : 38;
+            }
+        }
+
+        private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            UpdateResponsiveLayout(e.NewSize.Width);
+        }
+
+        private void UpdateResponsiveLayout(double width)
+        {
+            var narrow = width > 0 && width < 540;
+            HeaderBorder.Padding = narrow ? new Thickness(12, 8, 12, 8) : new Thickness(20, 10, 20, 10);
+            SearchBox.Margin = narrow ? new Thickness(12, 10, 12, 6) : new Thickness(16, 12, 16, 8);
+            ContentScroll.Margin = narrow ? new Thickness(8, 0, 8, 0) : new Thickness(16, 0, 16, 0);
+            FooterBorder.Padding = narrow ? new Thickness(12, 8, 12, 8) : new Thickness(20, 10, 20, 10);
+            CaptureScroll.Margin = narrow ? new Thickness(10, 0, 10, 0) : new Thickness(16, 0, 16, 0);
+            CaptureCard.Padding = narrow ? new Thickness(14) : new Thickness(20);
         }
 
         public void ApplyModel(JsonObject model)
@@ -258,7 +289,7 @@ namespace MarkdownStudio.Uwp
                 Content = content,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                MinHeight = 38,
+                MinHeight = touchDensity ? 44 : 38,
                 Padding = new Thickness(10, 6, 14, 6),
                 Margin = new Thickness(0, 0, 0, 2)
             };

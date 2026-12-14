@@ -522,9 +522,9 @@
       setPanel(tab);
       return "true";
     },
-    navigateNativeOutline: function (line) {
+    navigateNativeOutline: function (line, restoreFocus) {
       if (nativeEditorBlocked() || !sidePanelVisible("outline") || !/^\d+$/.test(line)) return "false";
-      focusLine(Number(line));
+      focusLine(Number(line), { skipFocus: restoreFocus === "false" });
       return "true";
     },
     closeNativeOutline: function () {
@@ -532,6 +532,7 @@
       setSidePanelOpen("outline", false);
       return "true";
     },
+    setHostInteractionMode: setHostInteractionMode,
     executeNativeInspectorDetail: executeNativeInspectorDetail,
     executeInspectorSummaryAction: executeInspectorSummaryAction,
     invokeProductInfoAction: invokeProductInfoAction,
@@ -3314,6 +3315,30 @@
     applySidePanelVisibility();
     positionMenuBarPanel();
     queueTypewriterScroll();
+  }
+
+  function setHostInteractionMode(mode, continuum, inputPaneOpen) {
+    var interaction = mode === "touch" ? "touch" : "mouse";
+    var isTouch = interaction === "touch";
+    var isContinuum = continuum === "true";
+    var isSipOpen = inputPaneOpen === "true";
+    var root = document.documentElement;
+    root.setAttribute("data-interaction", interaction);
+    root.setAttribute("data-touch", String(isTouch));
+    root.setAttribute("data-continuum", String(isContinuum));
+    root.setAttribute("data-input-pane", String(isSipOpen));
+    window.clearTimeout(hostResizeTimer);
+    hostResizeTimer = null;
+    handleHostResize();
+    updateLineGutter();
+    return JSON.stringify({
+      interaction: interaction,
+      touch: isTouch,
+      continuum: isContinuum,
+      inputPane: isSipOpen,
+      compact: root.getAttribute("data-compact") === "true",
+      narrow: root.getAttribute("data-narrow") === "true"
+    });
   }
 
   var hostResizeTimer = null;
@@ -9402,7 +9427,8 @@
     setInputValue(nextValue, nextStart, nextEnd);
   }
 
-  function focusLine(lineNumber) {
+  function focusLine(lineNumber, options) {
+    var skipFocus = Boolean(options && options.skipFocus);
     var lines = input.value.split("\n");
     var pos = 0;
     for (var i = 0; i < lineNumber && i < lines.length; i += 1) pos += lines[i].length + 1;
@@ -9415,9 +9441,12 @@
         placeCaretAtTextOffset(targetBlock, 0);
         state.visualBlock = targetBlock;
       }
-      preview.focus();
+      if (!skipFocus) preview.focus();
+    } else if (state.mode === "read") {
+      markSourceLine(lineNumber);
+      scrollPreviewToActiveBlock();
     } else {
-      input.focus();
+      if (!skipFocus) input.focus();
       markSourceLine(lineNumber);
       scrollPreviewToActiveBlock();
     }
@@ -15090,6 +15119,8 @@
     var panel = blocksPanel.classList.contains("hidden") ? outlinePanel : blocksPanel;
     return {
       visible: true,
+      narrow: document.documentElement.getAttribute("data-narrow") === "true",
+      closeLabel: document.getElementById("aboutCloseBtn").textContent.trim(),
       width: bounds.width,
       top: Math.max(0, bounds.top),
       tab: panel === outlinePanel ? "outline" : "blocks",

@@ -1138,6 +1138,41 @@ async function verifyNativeInformation({ send, evaluate, model, command, baseUrl
   assert.equal((await model()).outlineSidebar.tab, 'blocks');
   assert.equal(await evaluate('MarkdownStudioUwp.closeNativeOutline()'), 'true');
   assert.equal((await model()).outlineSidebar, null);
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 1, mobile: false });
+  await waitForBrowser(evaluate, 'window.innerWidth === 360', 'Viewport width did not update to 360px');
+  const touchEnv = JSON.parse(await evaluate('MarkdownStudioUwp.setHostInteractionMode("touch", "false", "true")'));
+  assert.deepEqual(touchEnv, {
+    interaction: 'touch',
+    touch: true,
+    continuum: false,
+    inputPane: true,
+    compact: true,
+    narrow: true,
+  }, 'Phone touch host mode synchronizes viewport and interaction attributes immediately');
+  assert.equal(await command('panel:outline'), 'true');
+  const phoneOutline = (await model()).outlineSidebar;
+  assert.equal(phoneOutline.narrow, true);
+  assert.ok(phoneOutline.closeLabel && phoneOutline.closeLabel.length > 0);
+  await evaluate('document.activeElement && document.activeElement.blur && document.activeElement.blur()');
+  assert.equal(await evaluate('MarkdownStudioUwp.navigateNativeOutline("4", "false")'), 'true');
+  assert.equal(await evaluate('document.activeElement === document.body'), true, 'Phone outline navigation avoids forcing focus into the editor SIP');
+  assert.equal(await evaluate('getComputedStyle(document.getElementById("editorToolbar")).flexWrap'), 'nowrap', 'Phone toolbar stays a single scrollable row');
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await waitForBrowser(evaluate, 'window.innerWidth === 1280', 'Viewport width did not update to 1280px');
+  const continuumEnv = JSON.parse(await evaluate('MarkdownStudioUwp.setHostInteractionMode("mouse", "true", "false")'));
+  assert.deepEqual(continuumEnv, {
+    interaction: 'mouse',
+    touch: false,
+    continuum: true,
+    inputPane: false,
+    compact: false,
+    narrow: false,
+  }, 'Continuum dock transition immediately switches back to desktop viewport mode');
+  assert.equal((await model()).outlineSidebar.narrow, false, 'Continuum restores the docked desktop outline');
+  assert.equal(await evaluate('MarkdownStudioUwp.closeNativeOutline()'), 'true');
+  await evaluate('MarkdownStudioUwp.setHostInteractionMode("mouse", "false", "false")');
   await send('Emulation.clearDeviceMetricsOverride');
 }
 

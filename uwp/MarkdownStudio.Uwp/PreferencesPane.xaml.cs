@@ -63,6 +63,7 @@ namespace MarkdownStudio.Uwp
         private Control lastControl;
         private ComboBox openDropDown;
         private Control initialFocus;
+        private bool touchDensity;
 
         public event EventHandler CloseRequested;
         public event EventHandler<PreferenceChangeEventArgs> PreferenceChanged;
@@ -155,8 +156,22 @@ namespace MarkdownStudio.Uwp
             }
             finally { updating = false; }
             ApplyModel(model);
+            SetTouchDensity(touchDensity);
             UpdateResponsiveLayout(ActualWidth);
             ContentScroll.ChangeView(null, 0, null, true);
+        }
+
+        public void SetTouchDensity(bool touch)
+        {
+            touchDensity = touch;
+            var height = touch ? 38 : 32;
+            CloseButton.MinHeight = height;
+            SearchBox.MinHeight = height;
+            CompactCategories.MinHeight = height;
+            foreach (var control in themedSurfaceControls)
+            {
+                if (control != null) control.MinHeight = height;
+            }
         }
 
         private void AddCompactCategory(CategoryView view, string label)
@@ -760,6 +775,9 @@ namespace MarkdownStudio.Uwp
             var compact = width > 0 && width < 660;
             if (compact)
             {
+                HeaderBorder.Padding = new Thickness(12, 8, 12, 10);
+                CategoryContent.Margin = new Thickness(14, 14, 14, 24);
+                CategoryContent.HorizontalAlignment = HorizontalAlignment.Stretch;
                 Grid.SetRow(SearchBox, 1);
                 Grid.SetColumn(SearchBox, 0);
                 Grid.SetColumnSpan(SearchBox, 3);
@@ -769,6 +787,9 @@ namespace MarkdownStudio.Uwp
             }
             else
             {
+                HeaderBorder.Padding = new Thickness(20, 10, 20, 10);
+                CategoryContent.Margin = new Thickness(28, 18, 32, 32);
+                CategoryContent.HorizontalAlignment = HorizontalAlignment.Left;
                 Grid.SetRow(SearchBox, 0);
                 Grid.SetColumn(SearchBox, 1);
                 Grid.SetColumnSpan(SearchBox, 1);

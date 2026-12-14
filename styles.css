@@ -880,6 +880,7 @@ select {
   grid-template-columns: 1fr 1fr;
   gap: 6px;
   grid-gap: 6px;
+  grid-gap: 6px;
 }
 
 .search-grid input {
@@ -1675,6 +1676,7 @@ mark.search-hit {
   grid-template-columns: 1fr 170px auto;
   gap: 8px;
   grid-gap: 8px;
+  grid-gap: 8px;
   width: 600px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
@@ -1688,6 +1690,7 @@ mark.search-hit {
   align-items: end;
   grid-template-columns: 1fr auto;
   gap: 8px;
+  grid-gap: 8px;
   grid-gap: 8px;
   width: 400px;
   max-width: calc(100% - 16px);
@@ -1703,6 +1706,7 @@ mark.search-hit {
   grid-template-columns: 100px 90px 1fr 120px auto;
   gap: 8px;
   grid-gap: 8px;
+  grid-gap: 8px;
   width: 740px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
@@ -1716,6 +1720,7 @@ mark.search-hit {
   align-items: start;
   grid-template-columns: 1fr;
   gap: 10px;
+  grid-gap: 10px;
   grid-gap: 10px;
   width: 520px;
   max-width: calc(100% - 16px);
@@ -1731,6 +1736,7 @@ mark.search-hit {
   grid-template-columns: 120px 1fr 120px auto;
   gap: 8px;
   grid-gap: 8px;
+  grid-gap: 8px;
   width: 660px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
@@ -1745,6 +1751,7 @@ mark.search-hit {
   grid-template-columns: 1fr;
   gap: 10px;
   grid-gap: 10px;
+  grid-gap: 10px;
   width: 520px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
@@ -1758,6 +1765,7 @@ mark.search-hit {
   align-items: start;
   grid-template-columns: 120px 1fr 110px;
   gap: 10px;
+  grid-gap: 10px;
   grid-gap: 10px;
   width: 560px;
   max-width: calc(100% - 16px);
@@ -1795,6 +1803,7 @@ mark.search-hit {
   grid-template-columns: 1fr;
   gap: 10px;
   grid-gap: 10px;
+  grid-gap: 10px;
   width: 520px;
   max-width: calc(100% - 16px);
   padding: 12px 14px;
@@ -1808,6 +1817,7 @@ mark.search-hit {
   align-items: start;
   grid-template-columns: 1fr;
   gap: 10px;
+  grid-gap: 10px;
   grid-gap: 10px;
   width: 560px;
   max-width: calc(100% - 16px);
@@ -3674,6 +3684,7 @@ input[type="range"] {
   align-items: center;
   gap: 0;
   grid-gap: 0;
+  grid-gap: 0;
   flex-wrap: wrap;
   min-height: 36px;
   padding: 4px 10px;
@@ -3721,6 +3732,7 @@ input[type="range"] {
 .settings-actions {
   display: flex;
   gap: 0;
+  grid-gap: 0;
   grid-gap: 0;
   flex-wrap: wrap;
   margin: 6px 0;
@@ -4141,3 +4153,145 @@ code.inline-math.inline-math-rendered .katex {
 [data-native-workspace="true"][data-inspector-summary="delegated"] .right-panel > * {
   visibility: hidden;
 }
+
+/* ==========================================================================
+   Mobile Touch & Continuum Responsive Adjustments
+   ========================================================================== */
+
+:root[data-touch="true"] .preview-pane,
+:root[data-touch="true"] #markdownInput,
+:root[data-touch="true"] .side-panel,
+:root[data-touch="true"] .editor-toolbar {
+  -ms-overflow-style: -ms-autohiding-scrollbar;
+}
+
+:root[data-compact="true"] .editor-toolbar,
+:root[data-touch="true"] .editor-toolbar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 6px;
+}
+
+:root[data-compact="true"] .editor-toolbar > *,
+:root[data-touch="true"] .editor-toolbar > * {
+  flex: 0 0 auto;
+}
+
+:root[data-touch="true"] .editor-toolbar button {
+  min-width: 36px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 9px;
+  font-size: 13.5px;
+}
+
+:root[data-touch="true"] .visual-inline-toolbar button,
+:root[data-touch="true"] .visual-block-toolbar button,
+:root[data-touch="true"] .visual-table-toolbar button {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+:root[data-narrow="true"] .visual-inline-toolbar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: calc(100% - 16px);
+}
+
+:root[data-narrow="true"] .visual-block-toolbar,
+:root[data-narrow="true"] .visual-table-toolbar {
+  width: auto;
+  max-width: calc(100% - 16px);
+}
+
+:root[data-narrow="true"] .visual-wiki-popover,
+:root[data-narrow="true"] .visual-kbd-popover,
+:root[data-narrow="true"] .visual-reference-popover,
+:root[data-narrow="true"] .visual-frontmatter-popover,
+:root[data-narrow="true"] .visual-footnote-popover,
+:root[data-narrow="true"] .visual-callout-popover,
+:root[data-narrow="true"] .visual-image-popover,
+:root[data-narrow="true"] .visual-code-toolbar,
+:root[data-narrow="true"] .visual-math-popover,
+:root[data-narrow="true"] .visual-diagram-popover {
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+}
+
+:root[data-compact="true"] #markdownInput,
+:root[data-compact="true"] .markdown-body {
+  padding-left: 16px;
+  padding-right: 16px;
+  padding-top: 16px;
+}
+
+:root[data-input-pane="true"] #markdownInput,
+:root[data-input-pane="true"] .markdown-body {
+  padding-bottom: 28px;
+}
+
+
+/* --- EdgeHTML fallbacks: flex gap, place-items, line width ------------ */
+
+/* EdgeHTML ignores flexbox gap; adjacent margins take over, and the trailing
+   gap:0 keeps engines that support flex gap from doubling the spacing. */
+.topbar > * + * { margin-left: 8px; }
+.brand > * + * { margin-left: 10px; }
+.top-actions > * + * { margin-left: 6px; }
+.formatbar > * + * { margin-left: 6px; }
+.inline-toolbar > * + * { margin-left: 5px; }
+.settings-header > * + * { margin-left: 12px; }
+.inspector-header > * + * { margin-left: 6px; }
+.ui-style-row > * + * { margin-left: 10px; }
+.settings-row > * + * { margin-left: 10px; }
+.settings-check > * + * { margin-left: 9px; }
+.search-option > * + * { margin-left: 6px; }
+.command-item > * + * { margin-left: 8px; }
+.recent-row > * + * { margin-left: 6px; }
+.recent-open > * + * { margin-left: 2px; }
+.shortcut-row > * + * { margin-left: 14px; }
+.about-hero > * + * { margin-left: 12px; }
+.callout-title > * + * { margin-left: 6px; }
+.footnote-backrefs > * + * { margin-left: 6px; }
+.wiki-embed > * + * { margin-left: 8px; }
+.kbd-popover-actions > * + * { margin-left: 4px; }
+.reference-popover-actions > * + * { margin-left: 4px; }
+.frontmatter-popover-actions > * + * { margin-left: 4px; }
+.footnote-popover-actions > * + * { margin-left: 4px; }
+.callout-popover-actions > * + * { margin-left: 4px; }
+.image-popover-actions > * + * { margin-left: 4px; }
+.math-popover-actions > * + * { margin-left: 4px; }
+.diagram-popover-actions > * + * { margin-left: 4px; }
+.search-options > * + * { margin-left: 8px; }
+
+.topbar { gap: 0; }
+.brand { gap: 0; }
+.top-actions { gap: 0; }
+.formatbar { gap: 0; }
+.inline-toolbar { gap: 0; }
+.settings-header { gap: 0; }
+.inspector-header { gap: 0; }
+.ui-style-row { gap: 0; }
+.settings-row { gap: 0; }
+.settings-check { gap: 0; }
+.search-option { gap: 0; }
+.command-item { gap: 0; }
+.recent-row { gap: 0; }
+.recent-open { gap: 0; }
+.shortcut-row { gap: 0; }
+.about-hero { gap: 0; }
+.callout-title { gap: 0; }
+.footnote-backrefs { gap: 0; }
+.wiki-embed { gap: 0; }
+.kbd-popover-actions { gap: 0; }
+.reference-popover-actions { gap: 0; }
+.frontmatter-popover-actions { gap: 0; }
+.footnote-popover-actions { gap: 0; }
+.callout-popover-actions { gap: 0; }
+.image-popover-actions { gap: 0; }
+.math-popover-actions { gap: 0; }
+.diagram-popover-actions { gap: 0; }
+.search-options { gap: 0; }

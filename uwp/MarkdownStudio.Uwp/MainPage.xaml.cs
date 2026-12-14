@@ -157,6 +157,23 @@ namespace MarkdownStudio.Uwp
         private readonly SemaphoreSlim preferenceChanges = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim shortcutChanges = new SemaphoreSlim(1, 1);
         private readonly bool mobileDevice = Windows.System.Profile.AnalyticsInfo.VersionInfo.DeviceFamily == "Windows.Mobile";
+        private ApplicationView applicationView;
+        private InputPane inputPane;
+        private UserInteractionMode currentInteractionMode = UserInteractionMode.Mouse;
+        private bool currentContinuumDesktop;
+        private double inputPaneHeight;
+        private bool inputPaneVisible;
+        private bool statusBarModelVisible;
+        private bool nativeOutlineNarrow;
+        private bool inspectorDetailNarrow;
+        private JsonObject lastThemePalette;
+        private bool lastThemeDark;
+        private string lastHostInteractionKey = string.Empty;
+        private bool hostInteractionSyncQueued;
+        private bool IsTouchInteraction => currentInteractionMode == UserInteractionMode.Touch;
+        private bool ShouldAvoidAutoSip => IsTouchInteraction;
+        private bool IsCompactPhoneViewport => ActualWidth > 0 && ActualWidth <= 540;
+        private bool UseTouchDensity => IsTouchInteraction || (mobileDevice && IsCompactPhoneViewport);
         private int preferencesSession;
         private bool preferencesOpen;
         private bool preferencesClosing;
@@ -198,6 +215,15 @@ namespace MarkdownStudio.Uwp
             base.OnNavigatedTo(e);
             systemNavigation = SystemNavigationManager.GetForCurrentView();
             systemNavigation.BackRequested += OnSystemBackRequested;
+            Window.Current.SizeChanged += OnWindowSizeChanged;
+            SizeChanged += OnPageSizeChanged;
+            applicationView = ApplicationView.GetForCurrentView();
+            applicationView.SetDesiredBoundsMode(ApplicationViewBoundsMode.UseVisible);
+            applicationView.VisibleBoundsChanged += OnVisibleBoundsChanged;
+            inputPane = InputPane.GetForCurrentView();
+            inputPane.Showing += OnInputPaneShowing;
+            inputPane.Hiding += OnInputPaneHiding;
+            RefreshHostEnvironment(false);
             pendingActivatedFile = e.Parameter as StorageFile ?? App.TakePendingActivatedFile();
             pendingSharedDocument = e.Parameter as App.PendingSharedDocument ?? App.TakePendingSharedDocument();
 #if DEBUG
@@ -218,7 +244,182 @@ namespace MarkdownStudio.Uwp
                 systemNavigation.BackRequested -= OnSystemBackRequested;
                 systemNavigation = null;
             }
+            Window.Current.SizeChanged -= OnWindowSizeChanged;
+            SizeChanged -= OnPageSizeChanged;
+            if (applicationView != null)
+            {
+                applicationView.VisibleBoundsChanged -= OnVisibleBoundsChanged;
+                applicationView = null;
+            }
+            if (inputPane != null)
+            {
+                inputPane.Showing -= OnInputPaneShowing;
+                inputPane.Hiding -= OnInputPaneHiding;
+                inputPane = null;
+            }
+            inputPaneHeight = 0;
+            inputPaneVisible = false;
+            UpdateInputPaneInsets();
             base.OnNavigatedFrom(e);
+        }
+
+        private void OnWindowSizeChanged(object sender, WindowSizeChangedEventArgs e)
+        {
+            RefreshHostEnvironment(true);
+        }
+
+        private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            RefreshHostEnvironment(true);
+        }
+
+        private void OnVisibleBoundsChanged(ApplicationView sender, object args)
+        {
+            RefreshHostEnvironment(true);
+        }
+
+        private void OnInputPaneShowing(InputPane sender, InputPaneVisibilityEventArgs args)
+        {
+            args.EnsuredFocusedElementInView = true;
+            inputPaneHeight = Math.Max(0, args.OccludedRect.Height);
+            inputPaneVisible = inputPaneHeight > 0;
+            RefreshHostEnvironment(true);
+        }
+
+        private void OnInputPaneHiding(InputPane sender, InputPaneVisibilityEventArgs args)
+        {
+            inputPaneHeight = 0;
+            inputPaneVisible = false;
+            RefreshHostEnvironment(true);
+        }
+
+        private void UpdateInputPaneInsets()
+        {
+            RootLayout.Margin = new Thickness(0, 0, 0, inputPaneVisible ? inputPaneHeight : 0);
+        }
+
+        private void RefreshHostEnvironment(bool notifyWeb)
+        {
+            var previousInteraction = currentInteractionMode;
+            var previousContinuum = currentContinuumDesktop;
+            try
+            {
+                currentInteractionMode = UIViewSettings.GetForCurrentView().UserInteractionMode;
+            }
+            catch (Exception)
+            {
+                currentInteractionMode = mobileDevice ? UserInteractionMode.Touch : UserInteractionMode.Mouse;
+            }
+            currentContinuumDesktop = mobileDevice &&
+                currentInteractionMode == UserInteractionMode.Mouse &&
+                (ActualWidth <= 0 || ActualWidth > 540);
+
+            UpdateInputPaneInsets();
+            ApplyAdaptiveShellDensity();
+            UpdateNativeShellLayout();
+            UpdateNativeStatusBarLayout();
+            UpdateCommandPaletteBounds();
+
+            if (previousInteraction != currentInteractionMode || previousContinuum != currentContinuumDesktop)
+            {
+                if (lastThemePalette != null || nativeShellReady)
+                {
+                    ApplyTitleBarPalette(lastThemeDark, lastThemePalette);
+                }
+                else
+                {
+                    ApplyInitialOverlayTheme();
+                }
+            }
+
+            if (notifyWeb && editorReady && nativeShellReady)
+            {
+                SyncHostInteractionModeToWebAsync();
+            }
+        }
+
+        private async void SyncHostInteractionModeToWebAsync()
+        {
+            var key = (IsTouchInteraction ? "touch" : "mouse") + "|" +
+                (currentContinuumDesktop ? "1" : "0") + "|" +
+                (inputPaneVisible ? "1" : "0") + "|" +
+                Math.Round(ActualWidth) + "x" + Math.Round(ActualHeight) + "|" +
+                Math.Round(inputPaneHeight);
+            if (key == lastHostInteractionKey && hostInteractionSyncQueued) return;
+            lastHostInteractionKey = key;
+            if (hostInteractionSyncQueued) return;
+            hostInteractionSyncQueued = true;
+            try
+            {
+                while (editorReady && nativeShellReady)
+                {
+                    var currentKey = lastHostInteractionKey;
+                    var mode = IsTouchInteraction ? "touch" : "mouse";
+                    var continuum = currentContinuumDesktop ? "true" : "false";
+                    var sip = inputPaneVisible ? "true" : "false";
+                    await InvokeEditorShellAsync("setHostInteractionMode", mode, continuum, sip);
+                    if (currentKey == lastHostInteractionKey) break;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Host interaction sync: " + ex.Message);
+            }
+            finally
+            {
+                hostInteractionSyncQueued = false;
+            }
+        }
+
+        private void ApplyAdaptiveShellDensity()
+        {
+            var touch = UseTouchDensity;
+            NativeShellGrid.MinHeight = touch ? 42 : 36;
+            CompactMenuButton.MinWidth = touch ? 38 : 0;
+            CompactMenuButton.MinHeight = touch ? 36 : 0;
+            CompactMenuButton.Padding = touch ? new Thickness(10, 8, 10, 8) : new Thickness(9, 5, 9, 5);
+            foreach (var actionButton in nativeActionButtons.Values)
+            {
+                actionButton.MinWidth = touch ? 36 : 0;
+                actionButton.MinHeight = touch ? 36 : 0;
+                actionButton.Padding = touch ? new Thickness(8, 7, 8, 7) : new Thickness(7, 4, 7, 4);
+            }
+
+            NativeStatusBarGrid.MinHeight = touch ? 38 : 30;
+            foreach (var statusButton in nativeStatusActionButtons.Values)
+            {
+                statusButton.MinWidth = touch ? 34 : 0;
+                statusButton.MinHeight = touch ? 34 : 0;
+                statusButton.Padding = touch ? new Thickness(7, 6, 7, 6) : new Thickness(6, 3, 6, 3);
+            }
+            foreach (var modeButton in nativeModeButtons.Values)
+            {
+                modeButton.Height = touch ? 28 : 22;
+            }
+
+            NativeOutlineHeaderGrid.Height = touch ? 42 : 36;
+            NativeOutlineTab.Height = touch ? 42 : 36;
+            NativeBlocksTab.Height = touch ? 42 : 36;
+            NativeOutlineClose.MinWidth = touch ? 38 : 28;
+            NativeOutlineClose.MinHeight = touch ? 38 : 28;
+
+            InspectorDetailHeaderGrid.Height = touch ? 42 : 36;
+            InspectorDetailClose.MinWidth = touch ? 38 : 28;
+            InspectorDetailClose.MinHeight = touch ? 38 : 28;
+            InspectorFind.MinHeight = touch ? 38 : 30;
+            InspectorReplace.MinHeight = touch ? 38 : 30;
+            InspectorMatchCase.MinHeight = touch ? 34 : 25;
+            InspectorWholeWord.MinHeight = touch ? 34 : 25;
+            InspectorRegex.MinHeight = touch ? 34 : 25;
+            InspectorPrev.MinHeight = touch ? 38 : 28;
+            InspectorNext.MinHeight = touch ? 38 : 28;
+            InspectorReplaceOne.MinHeight = touch ? 38 : 28;
+            InspectorReplaceAll.MinHeight = touch ? 38 : 28;
+
+            NativeInspectorSummary.SetTouchDensity(touch);
+            NativePreferences.SetTouchDensity(touch);
+            NativeShortcuts.SetTouchDensity(touch);
+            NativeProductInfo.SetTouchDensity(touch);
         }
 
         private async void OnSystemBackRequested(object sender, BackRequestedEventArgs e)
@@ -252,6 +453,25 @@ namespace MarkdownStudio.Uwp
             {
                 e.Handled = true;
                 if (!preferencesClosing && !NativePreferences.TryDismissDropDown()) NativePreferences.RequestClose();
+                return;
+            }
+            if (nativeShellReady && inspectorDetailNarrow && NativeInspectorDetail.Visibility == Visibility.Visible)
+            {
+                e.Handled = true;
+                await RunInspectorDetailAsync("close");
+                return;
+            }
+            if (nativeShellReady && inspectorSummaryNarrow && NativeInspectorSummary.Visibility == Visibility.Visible)
+            {
+                e.Handled = true;
+                NativeInspectorSummary.RequestBack();
+                return;
+            }
+            if (nativeShellReady && nativeOutlineNarrow && NativeOutlineSidebar.Visibility == Visibility.Visible)
+            {
+                e.Handled = true;
+                try { await InvokeEditorShellAsync("closeNativeOutline"); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Close native outline back: " + ex.Message); }
                 return;
             }
             if (!nativeShellReady || webModalBackTarget.Length == 0) return;
@@ -714,6 +934,7 @@ namespace MarkdownStudio.Uwp
             {
                 background = uiSettings.UIElementColor(UIElementType.Window);
                 ink = muted = accent = uiSettings.UIElementColor(UIElementType.WindowText);
+                ApplyMobileStatusBarPalette(dark, null, true);
             }
             else
             {
@@ -744,10 +965,15 @@ namespace MarkdownStudio.Uwp
             CompleteNativeCommandPalette(string.Empty);
             inspectorSummaryModel = string.Empty;
             inspectorSummaryNarrow = false;
+            inspectorDetailNarrow = false;
+            nativeOutlineNarrow = false;
+            statusBarModelVisible = false;
+            lastHostInteractionKey = string.Empty;
             inspectorReferencesDescription = null;
             NativeInspectorDetail.Visibility = Visibility.Collapsed;
             NativeOutlineSidebar.Visibility = Visibility.Collapsed;
             NativeOutlineScrim.Visibility = Visibility.Collapsed;
+            NativeOutlineBackdrop.Visibility = Visibility.Collapsed;
             nativeOutlineDescription = null;
             NativeInspectorSummary.Visibility = Visibility.Collapsed;
             NativeInspectorScrim.Visibility = Visibility.Collapsed;
@@ -824,6 +1050,7 @@ namespace MarkdownStudio.Uwp
             try { NativeCommandPaletteSearch.Text = string.Empty; }
             finally { nativePaletteSyncing = false; }
             RefreshNativeCommandPalette();
+            UpdateCommandPaletteBounds();
 
             var tcs = new TaskCompletionSource<string>();
             nativePaletteCompletion = tcs;
@@ -831,12 +1058,23 @@ namespace MarkdownStudio.Uwp
             NativeCommandPaletteSearch.Focus(FocusState.Keyboard);
 
             var selection = await tcs.Task;
-            EditorWebView.Focus(FocusState.Programmatic);
+            if (!ShouldAvoidAutoSip) EditorWebView.Focus(FocusState.Programmatic);
             return new JsonObject
             {
                 ["shown"] = JsonValue.CreateBooleanValue(true),
                 ["command"] = JsonValue.CreateStringValue(selection ?? string.Empty)
             };
+        }
+
+        private void UpdateCommandPaletteBounds()
+        {
+            var width = ActualWidth;
+            var compact = width > 0 && width <= 540;
+            NativeCommandPaletteFrame.Margin = compact ? new Thickness(8, 8, 8, 8) : new Thickness(20, 44, 20, 24);
+            NativeCommandPaletteHeader.Padding = compact ? new Thickness(8, 8, 8, 8) : new Thickness(12, 9, 12, 9);
+            var availableHeight = ActualHeight > 0 ? Math.Max(0, ActualHeight - (inputPaneVisible ? inputPaneHeight : 0)) : 700;
+            var chrome = compact ? 92.0 : 148.0;
+            NativeCommandPaletteList.MaxHeight = Math.Max(120, Math.Min(408, availableHeight - chrome));
         }
 
         private void RefreshNativeCommandPalette()
@@ -858,6 +1096,8 @@ namespace MarkdownStudio.Uwp
             var query = NativeCommandPaletteSearch.Text.Trim().ToLowerInvariant();
             NativeCommandPaletteList.Items.Clear();
             var consolas = new FontFamily("Consolas");
+            var touch = UseTouchDensity;
+            var hideKeycap = touch && ActualWidth > 0 && ActualWidth <= 480;
             foreach (var command in nativePaletteCommands.Where(item => string.IsNullOrEmpty(query) ||
                 GetString(item, "search").Contains(query)))
             {
@@ -868,7 +1108,7 @@ namespace MarkdownStudio.Uwp
                 var row = new Grid
                 {
                     Tag = GetString(command, "id"),
-                    Padding = new Thickness(14, 7, 24, 7)
+                    Padding = touch ? new Thickness(12, 10, 20, 10) : new Thickness(14, 7, 24, 7)
                 };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -877,7 +1117,7 @@ namespace MarkdownStudio.Uwp
                 var labelBlock = new TextBlock
                 {
                     Text = labelText,
-                    FontSize = 13,
+                    FontSize = touch ? 14 : 13,
                     Foreground = ink,
                     TextTrimming = TextTrimming.CharacterEllipsis,
                     VerticalAlignment = VerticalAlignment.Center
@@ -899,7 +1139,7 @@ namespace MarkdownStudio.Uwp
                     row.Children.Add(groupBlock);
                 }
 
-                if (!string.IsNullOrEmpty(shortcutText))
+                if (!string.IsNullOrEmpty(shortcutText) && !hideKeycap)
                 {
                     var keycap = new Border
                     {
@@ -1042,8 +1282,7 @@ namespace MarkdownStudio.Uwp
                 if (await InvokeEditorShellAsync("setShellEnabled", "true", "true", "true", "true", "true", "true", "true") != "true") return;
                 nativeShellReady = true;
                 NativeShell.Visibility = Visibility.Visible;
-                UpdateNativeShellLayout();
-                UpdateNativeStatusBarLayout();
+                RefreshHostEnvironment(true);
             }
             catch (Exception ex)
             {
@@ -1065,7 +1304,7 @@ namespace MarkdownStudio.Uwp
             preferencesOpen = true;
             NativePreferences.Visibility = Visibility.Visible;
             EditorWorkspace.Visibility = Visibility.Collapsed;
-            NativePreferences.FocusInitialControl(!mobileDevice);
+            NativePreferences.FocusInitialControl(!ShouldAvoidAutoSip);
             return true;
         }
 
@@ -1143,7 +1382,7 @@ namespace MarkdownStudio.Uwp
             {
                 if (session != preferencesSession) return;
                 ResetNativePreferences();
-                if (mobileDevice)
+                if (ShouldAvoidAutoSip)
                 {
                     // Leave the editor ready for a tap without opening its input pane.
                     ButtonBase settingsButton;
@@ -1153,7 +1392,7 @@ namespace MarkdownStudio.Uwp
                         CompactMenuButton.Focus(FocusState.Programmatic);
                 }
                 else EditorWebView.Focus(FocusState.Programmatic);
-                await InvokeEditorShellAsync("closePreferences", mobileDevice ? "false" : "true");
+                await InvokeEditorShellAsync("closePreferences", ShouldAvoidAutoSip ? "false" : "true");
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Close native preferences: " + ex.Message); }
             finally { preferenceChanges.Release(); }
@@ -1231,11 +1470,11 @@ namespace MarkdownStudio.Uwp
                 {
                     NativeShortcuts.Visibility = Visibility.Collapsed;
                     EditorWorkspace.Visibility = Visibility.Visible;
-                    if (!mobileDevice) EditorWebView.Focus(FocusState.Programmatic);
+                    if (!ShouldAvoidAutoSip) EditorWebView.Focus(FocusState.Programmatic);
                 }
 
-                await InvokeEditorShellAsync("closeShortcuts", !returnToPreferences && !mobileDevice ? "true" : "false");
-                if (!returnToPreferences && mobileDevice && session == shortcutsSession)
+                await InvokeEditorShellAsync("closeShortcuts", !returnToPreferences && !ShouldAvoidAutoSip ? "true" : "false");
+                if (!returnToPreferences && ShouldAvoidAutoSip && session == shortcutsSession)
                 {
                     var model = await InvokeEditorShellAsync("getShellState");
                     if (session != shortcutsSession) return;
@@ -1269,9 +1508,12 @@ namespace MarkdownStudio.Uwp
             NativeOutlineSidebar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             if (!visible)
             {
+                nativeOutlineNarrow = false;
                 NativeOutlineScrim.Visibility = Visibility.Collapsed;
+                NativeOutlineBackdrop.Visibility = Visibility.Collapsed;
                 return;
             }
+            nativeOutlineNarrow = GetBoolean(model, "narrow");
             var width = Math.Max(0, model.GetNamedNumber("width"));
             var margin = new Thickness(0, Math.Max(0, model.GetNamedNumber("top")), 0, 0);
             NativeOutlineSidebar.Width = width;
@@ -1279,9 +1521,18 @@ namespace MarkdownStudio.Uwp
             NativeOutlineScrim.Width = width;
             NativeOutlineScrim.Margin = margin;
             NativeOutlineScrim.Visibility = enabled ? Visibility.Collapsed : Visibility.Visible;
+            NativeOutlineBackdrop.Margin = margin;
+            NativeOutlineBackdrop.Visibility = nativeOutlineNarrow && enabled ? Visibility.Visible : Visibility.Collapsed;
             NativeOutlineRows.IsEnabled = enabled;
             NativeOutlineTab.IsEnabled = enabled;
             NativeBlocksTab.IsEnabled = enabled;
+            NativeOutlineClose.Visibility = nativeOutlineNarrow ? Visibility.Visible : Visibility.Collapsed;
+            var closeLabel = GetString(model, "closeLabel");
+            if (closeLabel.Length > 0)
+            {
+                AutomationProperties.SetName(NativeOutlineClose, closeLabel);
+                ToolTipService.SetToolTip(NativeOutlineClose, closeLabel);
+            }
             NativeOutlineSidebar.Opacity = 1;
             NativeOutlineSidebar.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
 
@@ -1310,6 +1561,7 @@ namespace MarkdownStudio.Uwp
             NativeOutlineSidebar.BorderBrush = borderBrush;
             NativeOutlineHeaderBorder.BorderBrush = borderBrush;
             NativeOutlineEmpty.Foreground = muted;
+            NativeOutlineClose.Foreground = ink;
 
             var activeTab = GetString(model, "tab");
             var outlineActive = activeTab == "outline";
@@ -1322,7 +1574,8 @@ namespace MarkdownStudio.Uwp
             NativeOutlineTab.Foreground = outlineActive ? ink : muted;
             NativeBlocksTab.Foreground = !outlineActive ? ink : muted;
 
-            var description = model.Stringify() + "|" + dark + "|" + palette.Stringify() + "|" + highContrast;
+            var touch = UseTouchDensity;
+            var description = model.Stringify() + "|" + dark + "|" + palette.Stringify() + "|" + highContrast + "|" + touch;
             if (description == nativeOutlineDescription) return;
             nativeOutlineDescription = description;
 
@@ -1348,7 +1601,8 @@ namespace MarkdownStudio.Uwp
                         if (int.TryParse(detailText.Substring(1), out parsed) && parsed >= 1 && parsed <= 6) level = parsed;
                     }
                     var indentSteps = Math.Min(level - 1, 4);
-                    row.Padding = new Thickness(12 + indentSteps * 10, level == 1 ? 6 : 5, 16, level == 1 ? 6 : 5);
+                    var vPad = touch ? 10 : (level == 1 ? 6 : 5);
+                    row.Padding = new Thickness(12 + indentSteps * 10, vPad, 16, vPad);
                     row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
                     row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
@@ -1356,7 +1610,7 @@ namespace MarkdownStudio.Uwp
                     {
                         Text = detailText,
                         FontFamily = consolas,
-                        FontSize = 10.5,
+                        FontSize = touch ? 11 : 10.5,
                         Foreground = level == 1 ? h1Accent : muted,
                         Opacity = level == 1 ? 0.95 : 0.72,
                         FontWeight = level == 1 ? FontWeights.SemiBold : FontWeights.Normal,
@@ -1365,7 +1619,7 @@ namespace MarkdownStudio.Uwp
                     var titleBlock = new TextBlock
                     {
                         Text = labelText,
-                        FontSize = level >= 3 ? 12 : 12.5,
+                        FontSize = touch ? 13.5 : (level >= 3 ? 12 : 12.5),
                         FontWeight = level == 1 ? FontWeights.SemiBold : FontWeights.Normal,
                         Foreground = ink,
                         TextTrimming = TextTrimming.CharacterEllipsis,
@@ -1377,14 +1631,15 @@ namespace MarkdownStudio.Uwp
                 }
                 else
                 {
-                    row.Padding = new Thickness(12, 5, 16, 5);
+                    var vPad = touch ? 10 : 5;
+                    row.Padding = new Thickness(12, vPad, 16, vPad);
                     row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                     row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
                     var titleBlock = new TextBlock
                     {
                         Text = labelText,
-                        FontSize = 12.5,
+                        FontSize = touch ? 13.5 : 12.5,
                         Foreground = ink,
                         TextTrimming = TextTrimming.CharacterEllipsis,
                         VerticalAlignment = VerticalAlignment.Center
@@ -1428,8 +1683,25 @@ namespace MarkdownStudio.Uwp
         {
             var row = e.ClickedItem as FrameworkElement;
             if (row == null) return;
-            EditorWebView.Focus(FocusState.Programmatic);
-            try { await InvokeEditorShellAsync("navigateNativeOutline", (string)row.Tag); }
+            var restoreFocus = !ShouldAvoidAutoSip;
+            if (restoreFocus) EditorWebView.Focus(FocusState.Programmatic);
+            try
+            {
+                await InvokeEditorShellAsync("navigateNativeOutline", (string)row.Tag, restoreFocus ? "true" : "false");
+                if (nativeOutlineNarrow) await InvokeEditorShellAsync("closeNativeOutline");
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+        }
+
+        private async void OnNativeOutlineCloseClick(object sender, RoutedEventArgs e)
+        {
+            try { await InvokeEditorShellAsync("closeNativeOutline"); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+        }
+
+        private async void OnNativeOutlineBackdropTapped(object sender, TappedRoutedEventArgs e)
+        {
+            try { await InvokeEditorShellAsync("closeNativeOutline"); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
         }
 
@@ -1453,9 +1725,14 @@ namespace MarkdownStudio.Uwp
             var visible = GetBoolean(model, "visible");
             var opening = visible && NativeInspectorDetail.Visibility != Visibility.Visible;
             NativeInspectorDetail.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-            if (!visible) return;
+            if (!visible)
+            {
+                inspectorDetailNarrow = false;
+                return;
+            }
 
             var narrow = GetBoolean(model, "narrow");
+            inspectorDetailNarrow = narrow;
             var alignment = narrow ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
             var width = narrow ? double.NaN : Math.Max(0, model.GetNamedNumber("width"));
             var margin = new Thickness(0, Math.Max(0, model.GetNamedNumber("top")), 0, 0);
@@ -1560,7 +1837,8 @@ namespace MarkdownStudio.Uwp
 
             var rows = model.GetNamedArray("rows", new JsonArray());
             InspectorReferencesEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            var description = rows.Stringify() + "|" + dark + "|" + palette.Stringify() + "|" + highContrast;
+            var touch = UseTouchDensity;
+            var description = rows.Stringify() + "|" + dark + "|" + palette.Stringify() + "|" + highContrast + "|" + touch;
             if (description == inspectorReferencesDescription) return;
             inspectorReferencesDescription = description;
             InspectorReferences.Children.Clear();
@@ -1576,7 +1854,7 @@ namespace MarkdownStudio.Uwp
                 contentGrid.Children.Add(new FontIcon
                 {
                     Glyph = "\uE71B",
-                    FontSize = 12,
+                    FontSize = touch ? 13 : 12,
                     Foreground = muted,
                     Margin = new Thickness(0, 2, 8, 0),
                     VerticalAlignment = VerticalAlignment.Top
@@ -1584,7 +1862,7 @@ namespace MarkdownStudio.Uwp
                 var labelText = new TextBlock
                 {
                     Text = label,
-                    FontSize = 12.5,
+                    FontSize = touch ? 13.5 : 12.5,
                     Foreground = ink,
                     TextWrapping = TextWrapping.Wrap,
                     MaxLines = 2,
@@ -1597,8 +1875,8 @@ namespace MarkdownStudio.Uwp
                 {
                     Style = ghostStyle,
                     Content = contentGrid,
-                    Padding = new Thickness(6, 5, 6, 5),
-                    Margin = new Thickness(0, 0, 0, 1),
+                    Padding = touch ? new Thickness(8, 9, 8, 9) : new Thickness(6, 5, 6, 5),
+                    Margin = new Thickness(0, 0, 0, touch ? 2 : 1),
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Stretch,
                     IsEnabled = line.Length != 0
@@ -1607,8 +1885,9 @@ namespace MarkdownStudio.Uwp
                 ToolTipService.SetToolTip(link, label);
                 link.Click += async (sender, args) =>
                 {
-                    EditorWebView.Focus(FocusState.Programmatic);
+                    if (!ShouldAvoidAutoSip) EditorWebView.Focus(FocusState.Programmatic);
                     await RunInspectorDetailAsync("reference", line);
+                    if (inspectorDetailNarrow) await RunInspectorDetailAsync("close");
                 };
                 InspectorReferences.Children.Add(link);
             }
@@ -1699,7 +1978,7 @@ namespace MarkdownStudio.Uwp
             if (!nativeShellReady || NativeInspectorSummary.Visibility != Visibility.Visible || !NativeInspectorSummary.IsEnabled) return;
             try
             {
-                if (e.Id == "search" || (e.Id == "references" && !mobileDevice))
+                if (e.Id == "search" || (e.Id == "references" && !ShouldAvoidAutoSip))
                     EditorWebView.Focus(FocusState.Programmatic);
                 await InvokeEditorShellAsync("executeInspectorSummaryAction", e.Id, e.Value);
             }
@@ -1757,12 +2036,12 @@ namespace MarkdownStudio.Uwp
             productInfoClosing = true;
             NativeProductInfo.Visibility = Visibility.Collapsed;
             EditorWorkspace.Visibility = Visibility.Visible;
-            if (!mobileDevice) EditorWebView.Focus(FocusState.Programmatic);
+            if (!ShouldAvoidAutoSip) EditorWebView.Focus(FocusState.Programmatic);
 
             try
             {
-                await InvokeEditorShellAsync("closeProductInfo", mobileDevice ? "false" : "true");
-                if (mobileDevice && generation == productInfoGeneration)
+                await InvokeEditorShellAsync("closeProductInfo", ShouldAvoidAutoSip ? "false" : "true");
+                if (ShouldAvoidAutoSip && generation == productInfoGeneration)
                 {
                     var model = await InvokeEditorShellAsync("getShellState");
                     if (generation != productInfoGeneration) return;
@@ -1928,6 +2207,7 @@ namespace MarkdownStudio.Uwp
             var presenterStyle = GetMenuFlyoutPresenterStyle(theme, activePanelColor, activeLineColor, highContrast);
             compactMenu.MenuFlyoutPresenterStyle = presenterStyle;
             foreach (var flyout in nativeMenuFlyouts.Values) flyout.MenuFlyoutPresenterStyle = presenterStyle;
+            ApplyAdaptiveShellDensity();
             UpdateNativeShellLayout();
             UpdateNativeStatusBarLayout();
         }
@@ -1936,11 +2216,11 @@ namespace MarkdownStudio.Uwp
         {
             if (status == null || !status.ContainsKey("visible"))
             {
+                statusBarModelVisible = false;
                 NativeStatusBar.Visibility = Visibility.Collapsed;
                 return;
             }
-            var visible = GetBoolean(status, "visible");
-            NativeStatusBar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            statusBarModelVisible = GetBoolean(status, "visible");
             var statusActions = status.GetNamedArray("actions", new JsonArray());
             var statusModes = status.GetNamedArray("modes", new JsonArray());
             if (nativeStatusActionButtons.Count == 0 && statusActions.Count > 0)
@@ -2035,18 +2315,65 @@ namespace MarkdownStudio.Uwp
 
         private void UpdateNativeStatusBarLayout()
         {
-            if (NativeStatusBar.Visibility != Visibility.Visible) return;
-            var width = NativeStatusBar.ActualWidth;
-            var compact = width > 0 && width <= 700;
+            if (!statusBarModelVisible)
+            {
+                NativeStatusBar.Visibility = Visibility.Collapsed;
+                return;
+            }
+            var availableHeight = ActualHeight > 0 ? Math.Max(0, ActualHeight - (inputPaneVisible ? inputPaneHeight : 0)) : 600;
+            if (inputPaneVisible && IsTouchInteraction && availableHeight < 240)
+            {
+                NativeStatusBar.Visibility = Visibility.Collapsed;
+                return;
+            }
+            NativeStatusBar.Visibility = Visibility.Visible;
+
+            var width = NativeStatusBar.ActualWidth > 0 ? NativeStatusBar.ActualWidth : ActualWidth;
+            var phoneCompact = width > 0 && width <= 540;
+            var mediumWrap = !phoneCompact && width > 0 && width <= 700;
             var narrow = width > 0 && width <= 820;
+
             NativeCharCount.Visibility = lastStatusShowWordCount && !narrow ? Visibility.Visible : Visibility.Collapsed;
             NativeReadTime.Visibility = lastStatusShowWordCount && !narrow ? Visibility.Visible : Visibility.Collapsed;
-            NativeStatusSep1.Visibility = lastStatusShowWordCount ? Visibility.Visible : Visibility.Collapsed;
-            Grid.SetRow(NativeStatusDetails, compact ? 1 : 0);
-            Grid.SetColumn(NativeStatusDetails, compact ? 0 : 1);
-            Grid.SetColumnSpan(NativeStatusDetails, compact ? 2 : 1);
-            NativeStatusDetails.HorizontalAlignment = compact ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-            NativeStatusDetails.Margin = compact ? new Thickness(0, 4, 0, 2) : new Thickness(12, 0, 0, 0);
+
+            if (phoneCompact)
+            {
+                NativeStatusBar.Padding = new Thickness(6, 0, 6, 0);
+                NativeStatusDivider.Margin = new Thickness(5, 0, 5, 0);
+                NativeWordCount.Visibility = lastStatusShowWordCount && width >= 340 ? Visibility.Visible : Visibility.Collapsed;
+                NativeWordCount.Margin = new Thickness(0, 0, 2, 0);
+                NativeStatusSep1.Visibility = Visibility.Collapsed;
+                NativeCursorButton.Visibility = Visibility.Collapsed;
+                NativeStatusSep2.Visibility = Visibility.Collapsed;
+                NativeSaveState.Visibility = Visibility.Collapsed;
+                Grid.SetRow(NativeStatusDetails, 0);
+                Grid.SetColumn(NativeStatusDetails, 1);
+                Grid.SetColumnSpan(NativeStatusDetails, 1);
+                NativeStatusDetails.HorizontalAlignment = HorizontalAlignment.Right;
+                NativeStatusDetails.Margin = new Thickness(6, 0, 0, 0);
+            }
+            else
+            {
+                NativeStatusBar.Padding = new Thickness(8, 0, 10, 0);
+                NativeStatusDivider.Margin = new Thickness(8, 0, 8, 0);
+                NativeWordCount.Visibility = lastStatusShowWordCount ? Visibility.Visible : Visibility.Collapsed;
+                NativeWordCount.Margin = new Thickness(0, 0, 12, 0);
+                NativeStatusSep1.Visibility = lastStatusShowWordCount ? Visibility.Visible : Visibility.Collapsed;
+                NativeCursorButton.Visibility = Visibility.Visible;
+                NativeStatusSep2.Visibility = Visibility.Visible;
+                NativeSaveState.Visibility = Visibility.Visible;
+                Grid.SetRow(NativeStatusDetails, mediumWrap ? 1 : 0);
+                Grid.SetColumn(NativeStatusDetails, mediumWrap ? 0 : 1);
+                Grid.SetColumnSpan(NativeStatusDetails, mediumWrap ? 2 : 1);
+                NativeStatusDetails.HorizontalAlignment = mediumWrap ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+                NativeStatusDetails.Margin = mediumWrap ? new Thickness(0, 4, 0, 2) : new Thickness(12, 0, 0, 0);
+            }
+
+            foreach (var modeButton in nativeModeButtons.Values)
+            {
+                modeButton.MinWidth = phoneCompact ? 38 : 46;
+                modeButton.Padding = phoneCompact ? new Thickness(7, 0, 7, 0) : new Thickness(10, 0, 10, 0);
+            }
         }
 
         private void ApplyNativePalette(bool dark, JsonObject palette)
@@ -2061,6 +2388,8 @@ namespace MarkdownStudio.Uwp
             var accentInkColor = ParseColor(GetString(palette, "accentInk"), dark ? ColorFromRgb(0x10, 0x23, 0x1f) : ColorFromRgb(0xff, 0xff, 0xff));
             var goldColor = ParseColor(GetString(palette, "gold"), dark ? ColorFromRgb(0xc6, 0x90, 0x26) : ColorFromRgb(0xb0, 0x88, 0x00));
 
+            lastThemeDark = dark;
+            lastThemePalette = palette;
             activeDarkTheme = dark;
             activeAccentColor = accentColor;
             activeAccentInkColor = accentInkColor;
@@ -2318,7 +2647,7 @@ namespace MarkdownStudio.Uwp
                 if (NativePreferences.Visibility == Visibility.Visible) NativePreferences.FocusLastControl();
                 else if (NativeProductInfo.Visibility == Visibility.Visible) NativeProductInfo.FocusInitialControl();
                 else if (inspectorSummaryNarrow && NativeInspectorSummary.Visibility == Visibility.Visible) NativeInspectorSummary.FocusRecent();
-                else EditorWebView.Focus(FocusState.Programmatic);
+                else if (!ShouldAvoidAutoSip) EditorWebView.Focus(FocusState.Programmatic);
                 nativeDialogGate.Release();
             }
         }
@@ -2384,7 +2713,7 @@ namespace MarkdownStudio.Uwp
                 {
                     var cleared = await InvokeEditorShellAsync("clearContextMenu", contextId);
                     if (cleared == "true" && nativeContextMenuId == contextId && activeNativeMenu == null &&
-                        !openingNativeMenu && nativeDialogGate.CurrentCount > 0 && EditorWorkspace.Visibility == Visibility.Visible)
+                        !openingNativeMenu && nativeDialogGate.CurrentCount > 0 && EditorWorkspace.Visibility == Visibility.Visible && !ShouldAvoidAutoSip)
                         EditorWebView.Focus(FocusState.Programmatic);
                 }
                 catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Close native context menu: " + ex.Message); }
@@ -2411,7 +2740,7 @@ namespace MarkdownStudio.Uwp
             {
                 await CommitNativeTitleAsync();
                 if (!nativeShellReady || nativeContextMenuId != contextId) return;
-                EditorWebView.Focus(FocusState.Programmatic);
+                if (!ShouldAvoidAutoSip) EditorWebView.Focus(FocusState.Programmatic);
                 await InvokeEditorShellAsync("executeContextMenuItem", contextId, id);
                 ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
             }
@@ -2493,7 +2822,7 @@ namespace MarkdownStudio.Uwp
                     id.StartsWith("theme:", StringComparison.Ordinal) || id.StartsWith("uiStyle:", StringComparison.Ordinal);
                 var staysInShell = changesAppearance || id == "command:settings" || id == "command:recentFiles" ||
                     id == "command:about" || id == "command:licenses" || id == "command:userGuide" || id.StartsWith("panel:", StringComparison.Ordinal);
-                var restoreEditorFocus = !mobileDevice || !staysInShell;
+                var restoreEditorFocus = !ShouldAvoidAutoSip || !staysInShell;
                 if (restoreEditorFocus) EditorWebView.Focus(FocusState.Programmatic);
                 await InvokeEditorShellAsync("executeMenuItem", id, restoreEditorFocus ? "true" : "false");
                 ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
@@ -2655,9 +2984,13 @@ namespace MarkdownStudio.Uwp
             }
             NativeQuickActions.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
             var compact = menuWidth + NativeQuickActions.DesiredSize.Width + 160 > NativeShell.ActualWidth;
+            var ultraCompact = compact && NativeShell.ActualWidth <= 420;
             NativeMenus.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
             CompactMenuButton.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+            NativeShell.Padding = ultraCompact ? new Thickness(4, 0, 4, 0) : new Thickness(6, 0, 6, 0);
+            NativeTitleContainer.Margin = ultraCompact ? new Thickness(4, 0, 4, 0) : new Thickness(8, 0, 8, 0);
             NativeTitleContainer.HorizontalAlignment = compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
+            NativeDocumentTitle.MinWidth = ultraCompact ? 48 : 72;
             NativeDocumentTitle.MaxWidth = compact ? double.PositiveInfinity : 360;
             NativeDocumentTitle.TextAlignment = compact ? TextAlignment.Left : TextAlignment.Center;
         }
@@ -2878,6 +3211,34 @@ namespace MarkdownStudio.Uwp
             titleBar.ButtonPressedForegroundColor = accentInk;
             titleBar.ButtonInactiveBackgroundColor = inactiveBg;
             titleBar.ButtonInactiveForegroundColor = inactiveFg;
+            ApplyMobileStatusBarPalette(dark, palette, new AccessibilitySettings().HighContrast);
+        }
+
+        private static void ApplyMobileStatusBarPalette(bool dark, JsonObject palette, bool highContrast)
+        {
+            if (!Windows.Foundation.Metadata.ApiInformation.IsTypePresent("Windows.UI.ViewManagement.StatusBar")) return;
+            try
+            {
+                var statusBar = StatusBar.GetForCurrentView();
+                if (statusBar == null) return;
+                if (highContrast)
+                {
+                    var uiSettings = new UISettings();
+                    statusBar.BackgroundColor = uiSettings.UIElementColor(UIElementType.Window);
+                    statusBar.ForegroundColor = uiSettings.UIElementColor(UIElementType.WindowText);
+                    statusBar.BackgroundOpacity = 1.0;
+                    return;
+                }
+                var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
+                var fg = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xc8, 0xcc, 0xd0) : ColorFromRgb(0x33, 0x33, 0x33));
+                statusBar.BackgroundColor = bg;
+                statusBar.ForegroundColor = fg;
+                statusBar.BackgroundOpacity = 1.0;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Mobile status bar palette: " + ex.Message);
+            }
         }
 
         private static bool TryParseHexColor(string value, out Color color)

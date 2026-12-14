@@ -5,6 +5,7 @@
     HorizontalContentAlignment="Stretch"
     VerticalContentAlignment="Stretch"
     TabNavigation="Cycle"
+    SizeChanged="OnPaneSizeChanged"
     AutomationProperties.AutomationId="NativeShortcuts">
     <Grid x:Name="RootGrid" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <Grid.RowDefinitions>

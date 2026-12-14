@@ -18,7 +18,7 @@
                              From="1" To="0" Duration="0:0:0.16" />
         </Storyboard>
     </Page.Resources>
-    <Grid>
+    <Grid x:Name="RootLayout">
       <Grid x:Name="EditorWorkspace">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -29,7 +29,7 @@
                 Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
                 BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1" Padding="6,0" SizeChanged="OnNativeShellSizeChanged" KeyDown="OnNativeShellKeyDown">
-            <Grid MinHeight="36">
+            <Grid x:Name="NativeShellGrid" MinHeight="36">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -58,6 +58,8 @@
             </Grid>
         </Border>
         <WebView x:Name="EditorWebView" Grid.Row="1" />
+        <Border x:Name="NativeOutlineBackdrop" Grid.Row="1" Visibility="Collapsed"
+                Background="#4D000000" Tapped="OnNativeOutlineBackdropTapped" />
         <Border x:Name="NativeOutlineSidebar" Grid.Row="1" Visibility="Collapsed"
                 HorizontalAlignment="Left" BorderThickness="0,0,1,0"
                 AutomationProperties.AutomationId="NativeOutlineSidebar" KeyDown="OnNativeOutlineKeyDown">
@@ -67,13 +69,22 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <Border x:Name="NativeOutlineHeaderBorder" BorderThickness="0,0,0,1" Padding="12,0,12,0">
-                    <Grid Height="36">
+                    <Grid x:Name="NativeOutlineHeaderGrid" Height="36">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch">
                             <ToggleButton x:Name="NativeOutlineTab" Tag="outline" Height="36" Margin="0,0,16,0" Click="OnNativeOutlineTabClick"
                                           Style="{StaticResource TypelleTabToggleButtonStyle}" />
                             <ToggleButton x:Name="NativeBlocksTab" Tag="blocks" Height="36" Click="OnNativeOutlineTabClick"
                                           Style="{StaticResource TypelleTabToggleButtonStyle}" />
                         </StackPanel>
+                        <Button x:Name="NativeOutlineClose" Grid.Column="1" Style="{StaticResource TypelleGhostButtonStyle}"
+                                MinWidth="28" MinHeight="28" Padding="5" VerticalAlignment="Center" Visibility="Collapsed"
+                                Click="OnNativeOutlineCloseClick" AutomationProperties.AutomationId="NativeOutlineClose">
+                            <FontIcon Glyph="&#xE711;" FontSize="11" />
+                        </Button>
                     </Grid>
                 </Border>
                 <ListView x:Name="NativeOutlineRows" Grid.Row="1" Padding="0,4,0,8" IsItemClickEnabled="True"
@@ -97,7 +108,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <Border x:Name="InspectorDetailHeaderBorder" BorderThickness="0,0,0,1" Padding="8,0">
-                    <Grid Height="36">
+                    <Grid x:Name="InspectorDetailHeaderGrid" Height="36">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -188,7 +199,7 @@
                 BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,1,0,0" Padding="8,0,10,0"
                 SizeChanged="OnNativeStatusBarSizeChanged" KeyDown="OnNativeShellKeyDown">
-            <Grid MinHeight="30">
+            <Grid x:Name="NativeStatusBarGrid" MinHeight="30">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -206,7 +217,8 @@
                 </StackPanel>
                 <StackPanel x:Name="NativeStatusDetails" Grid.Row="0" Grid.Column="1" Orientation="Horizontal"
                             HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0">
-                    <TextBlock x:Name="NativeWordCount" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock x:Name="NativeWordCount" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,12,0"
+                               TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="NativeCharCount" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <TextBlock x:Name="NativeReadTime" FontSize="11.5" VerticalAlignment="Center" Margin="0" />
                     <Border x:Name="NativeStatusSep1" Width="1" Height="12" Margin="10,0" VerticalAlignment="Center" />
