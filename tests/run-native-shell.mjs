@@ -1173,6 +1173,46 @@ async function verifyNativeInformation({ send, evaluate, model, command, baseUrl
   assert.equal((await model()).outlineSidebar.narrow, false, 'Continuum restores the docked desktop outline');
   assert.equal(await evaluate('MarkdownStudioUwp.closeNativeOutline()'), 'true');
   await evaluate('MarkdownStudioUwp.setHostInteractionMode("mouse", "false", "false")');
+
+  // Verify full-canvas right-click coverage, link actions, glyph icons, and native sidebar context labels
+  assert.equal((await model()).inspectorSummary === null, true);
+  assert.equal(await command('command:recentFiles'), 'true');
+  const summaryCtx = (await model()).inspectorSummary;
+  assert.ok(summaryCtx.openLabel && summaryCtx.copyNameLabel && summaryCtx.copyValueLabel && summaryCtx.copyFieldLabel, 'Inspector summary exports localized context labels');
+  assert.equal(await command('panel:inspector'), 'true');
+
+  assert.equal(await command('panel:outline'), 'true');
+  const outlineCtx = (await model()).outlineSidebar;
+  assert.ok(outlineCtx.jumpLabel && outlineCtx.copyLabel, 'Outline sidebar exports localized context labels');
+  assert.equal(await evaluate('MarkdownStudioUwp.closeNativeOutline()'), 'true');
+
+  await command('command:find');
+  const detailCtx = (await model()).inspectorDetail;
+  assert.ok(detailCtx.jumpLabel && detailCtx.copyLabel, 'Inspector detail exports localized context labels');
+  assert.equal(await evaluate('MarkdownStudioUwp.executeNativeInspectorDetail("close", "", "", "000", "")'), 'true');
+
+  await command('mode:write');
+  await evaluate('markdownInput.value = "Visit [Guide](https://example.com/guide) today."; markdownInput.dispatchEvent(new Event("input", { bubbles: true }));');
+  await sleep(30);
+  await evaluate('window.hostContextMenus.length = 0; window.__hostClipboard = "";');
+  await evaluate('document.querySelector(".preview-pane").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }))');
+  await sleep(20);
+  const blankMarginMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
+  assert.ok(blankMarginMenu && blankMarginMenu.items.some(i => i.label === 'Paste' && i.icon) && blankMarginMenu.items.some(i => i.label === 'Select all' && i.icon),
+    'Blank margin right-click opens native Paste/Select all menu with icons');
+  await evaluate(`MarkdownStudioUwp.clearContextMenu(${JSON.stringify(blankMarginMenu.contextId)})`);
+
+  await evaluate('document.querySelector("#preview a[href]").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 60, clientY: 60 }))');
+  await sleep(20);
+  const linkMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
+  const copyLinkItem = linkMenu && linkMenu.items.find(i => i.label === 'Copy link address');
+  assert.ok(linkMenu && linkMenu.items.some(i => i.label === 'Open link' && i.icon) && copyLinkItem && copyLinkItem.icon, 'Link right-click exposes Open link and Copy link address with icons');
+  assert.equal(await evaluate(`MarkdownStudioUwp.executeContextMenuItem(${JSON.stringify(linkMenu.contextId)}, ${JSON.stringify(copyLinkItem.id)})`), 'true');
+  assert.equal(await evaluate('window.__hostClipboard'), 'https://example.com/guide');
+
+  assert.equal(await evaluate('!document.getElementById("editorToolbar").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }))'), true,
+    'Document guard blocks native browser menu on editor toolbar');
+
   await send('Emulation.clearDeviceMetricsOverride');
 }
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Data.Json;
 using Windows.System;
 using Windows.UI;
@@ -38,6 +39,17 @@ namespace MarkdownStudio.Uwp
         private bool narrow;
         private bool touchDensity;
         private JsonArray recentItemsCache = new JsonArray();
+        private string openLabel = string.Empty;
+        private string copyNameLabel = string.Empty;
+        private string clearLabel = string.Empty;
+        private string copyValueLabel = string.Empty;
+        private string copyFieldLabel = string.Empty;
+        private Color menuBg = Colors.White;
+        private Color menuBorder = Colors.Gray;
+        private Color menuInk = Colors.Black;
+        private Color menuSep = Colors.LightGray;
+        private bool menuDark;
+        private bool menuHighContrast;
 
         public InspectorSummaryPane()
         {
@@ -78,7 +90,12 @@ namespace MarkdownStudio.Uwp
             RecentEmpty.Text = Read(model, "recentEmpty");
             MetadataHeading.Text = Read(model, "metadataLabel");
             MetadataEmpty.Text = Read(model, "metadataEmpty");
+            openLabel = Read(model, "openLabel");
+            copyNameLabel = Read(model, "copyNameLabel");
+            copyValueLabel = Read(model, "copyValueLabel");
+            copyFieldLabel = Read(model, "copyFieldLabel");
             var clear = Read(model, "clearLabel");
+            clearLabel = clear;
             AutomationProperties.SetName(ClearButton, clear);
             ToolTipService.SetToolTip(ClearButton, clear);
             var language = Read(model, "language");
@@ -143,7 +160,7 @@ namespace MarkdownStudio.Uwp
                 var name = Read(item, "name");
                 var date = Read(item, "date");
                 var removeLabel = Read(item, "removeLabel");
-                var row = new Grid { Margin = new Thickness(0, 0, 0, 1) };
+                var row = new Grid { Margin = new Thickness(0, 0, 0, 1), Background = new SolidColorBrush(Colors.Transparent) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -217,6 +234,11 @@ namespace MarkdownStudio.Uwp
                 Grid.SetColumn(remove, 1);
                 row.Children.Add(remove);
                 recentButtons.Add(remove);
+                row.RightTapped += (sender, args) =>
+                {
+                    args.Handled = true;
+                    ShowRecentRowContextMenu(row, args.GetPosition(row), token, name, removeLabel);
+                };
                 RecentRows.Children.Add(row);
             }
             if (index >= 0 && recentButtons.Count > 0)
@@ -238,9 +260,11 @@ namespace MarkdownStudio.Uwp
                 var row = new Grid();
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+                var fieldKey = Read(field, "key");
+                var fieldValue = Read(field, "value");
                 var key = new TextBlock
                 {
-                    Text = Read(field, "key"),
+                    Text = fieldKey,
                     FontFamily = consolas,
                     FontSize = 11.5,
                     Foreground = muted,
@@ -249,7 +273,7 @@ namespace MarkdownStudio.Uwp
                 };
                 var text = new TextBlock
                 {
-                    Text = Read(field, "value"),
+                    Text = fieldValue,
                     FontSize = 12.5,
                     Foreground = ink,
                     TextWrapping = TextWrapping.Wrap,
@@ -261,10 +285,16 @@ namespace MarkdownStudio.Uwp
                 row.Children.Add(text);
                 var wrapper = new Border
                 {
+                    Background = new SolidColorBrush(Colors.Transparent),
                     BorderThickness = new Thickness(0, index > 0 ? 1 : 0, 0, 0),
                     BorderBrush = lineSoftBrush,
                     Padding = new Thickness(2, 6, 2, 6),
                     Child = row
+                };
+                wrapper.RightTapped += (sender, args) =>
+                {
+                    args.Handled = true;
+                    ShowMetadataRowContextMenu(wrapper, args.GetPosition(wrapper), fieldKey, fieldValue);
                 };
                 MetadataRows.Children.Add(wrapper);
             }
@@ -279,12 +309,19 @@ namespace MarkdownStudio.Uwp
             var subtle = ReadColor(palette, "muted", foreground);
             var separator = ReadColor(palette, "lineSoft", subtle);
             var border = ReadColor(palette, "line", separator);
-            if (new AccessibilitySettings().HighContrast)
+            var highContrast = new AccessibilitySettings().HighContrast;
+            if (highContrast)
             {
                 var system = new UISettings();
                 background = surface = system.UIElementColor(UIElementType.Window);
                 foreground = subtle = separator = border = system.UIElementColor(UIElementType.WindowText);
             }
+            menuDark = dark;
+            menuHighContrast = highContrast;
+            menuBg = surface;
+            menuBorder = border;
+            menuInk = foreground;
+            menuSep = separator;
             var surfaceBrush = new SolidColorBrush(surface);
             var borderBrush = new SolidColorBrush(border);
             lineSoftBrush = new SolidColorBrush(separator);
@@ -302,6 +339,83 @@ namespace MarkdownStudio.Uwp
             SearchButtonText.Foreground = muted;
             SearchIcon.Foreground = ClearButton.Foreground = ReferencesIcon.Foreground = muted;
             ReferencesChevron.Foreground = muted;
+        }
+
+        private static void CopyPlainText(string text)
+        {
+            var data = new DataPackage();
+            data.SetText(text ?? string.Empty);
+            Clipboard.SetContent(data);
+            Clipboard.Flush();
+        }
+
+        private MenuFlyout CreateStyledFlyout()
+        {
+            return new MenuFlyout
+            {
+                MenuFlyoutPresenterStyle = NativeMenuStyling.BuildPresenterStyle(
+                    menuDark ? ElementTheme.Dark : ElementTheme.Light,
+                    menuBg,
+                    menuBorder,
+                    menuHighContrast)
+            };
+        }
+
+        private void ShowRecentRowContextMenu(FrameworkElement anchor, Windows.Foundation.Point pos, string token, string fileName, string removeLabel)
+        {
+            if (string.IsNullOrEmpty(token)) return;
+            var flyout = CreateStyledFlyout();
+            var hideShortcut = true;
+            if (!string.IsNullOrEmpty(openLabel))
+            {
+                flyout.Items.Add(NativeMenuStyling.CreateContextItem(
+                    openLabel, "\uE8E5", string.Empty, true, touchDensity, hideShortcut, menuInk, menuSep, menuHighContrast,
+                    (s, e) => InvokeAction("open", token)));
+            }
+            if (!string.IsNullOrEmpty(copyNameLabel) && !string.IsNullOrEmpty(fileName))
+            {
+                flyout.Items.Add(NativeMenuStyling.CreateContextItem(
+                    copyNameLabel, "\uE8C8", string.Empty, true, touchDensity, hideShortcut, menuInk, menuSep, menuHighContrast,
+                    (s, e) => CopyPlainText(fileName)));
+            }
+            if (flyout.Items.Count > 0)
+            {
+                var sep = new MenuFlyoutSeparator();
+                NativeMenuStyling.ApplyItemChrome(sep, string.Empty, string.Empty, touchDensity, true, menuInk, menuSep, menuHighContrast);
+                flyout.Items.Add(sep);
+            }
+            if (!string.IsNullOrEmpty(removeLabel))
+            {
+                flyout.Items.Add(NativeMenuStyling.CreateContextItem(
+                    removeLabel, "\uE711", string.Empty, true, touchDensity, hideShortcut, menuInk, menuSep, menuHighContrast,
+                    (s, e) => InvokeAction("remove", token)));
+            }
+            if (!string.IsNullOrEmpty(clearLabel))
+            {
+                flyout.Items.Add(NativeMenuStyling.CreateContextItem(
+                    clearLabel, "\uE74D", string.Empty, recentItemsCache.Count > 0, touchDensity, hideShortcut, menuInk, menuSep, menuHighContrast,
+                    (s, e) => InvokeAction("clear", string.Empty)));
+            }
+            if (flyout.Items.Count > 0) flyout.ShowAt(anchor, pos);
+        }
+
+        private void ShowMetadataRowContextMenu(FrameworkElement anchor, Windows.Foundation.Point pos, string fieldKey, string fieldValue)
+        {
+            if (string.IsNullOrEmpty(fieldKey) && string.IsNullOrEmpty(fieldValue)) return;
+            var flyout = CreateStyledFlyout();
+            if (!string.IsNullOrEmpty(copyValueLabel) && !string.IsNullOrEmpty(fieldValue))
+            {
+                flyout.Items.Add(NativeMenuStyling.CreateContextItem(
+                    copyValueLabel, "\uE8C8", string.Empty, true, touchDensity, true, menuInk, menuSep, menuHighContrast,
+                    (s, e) => CopyPlainText(fieldValue)));
+            }
+            if (!string.IsNullOrEmpty(copyFieldLabel) && !string.IsNullOrEmpty(fieldKey))
+            {
+                flyout.Items.Add(NativeMenuStyling.CreateContextItem(
+                    copyFieldLabel, "\uE8C8", string.Empty, true, touchDensity, true, menuInk, menuSep, menuHighContrast,
+                    (s, e) => CopyPlainText(fieldKey + ": " + fieldValue)));
+            }
+            if (flyout.Items.Count > 0) flyout.ShowAt(anchor, pos);
         }
 
         private static string Read(JsonObject model, string key)

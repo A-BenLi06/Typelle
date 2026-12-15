@@ -1462,7 +1462,16 @@
       bullet: "Convert to bullet list",
       ordered: "Convert to ordered list",
       codeblock: "Convert to code block",
-      callout: "Convert to callout"
+      callout: "Convert to callout",
+      openLink: "Open link",
+      copyLink: "Copy link address",
+      open: "Open",
+      copyName: "Copy file name",
+      copyText: "Copy text",
+      copyValue: "Copy value",
+      copyField: "Copy field",
+      jumpTo: "Go to location",
+      switchTab: "Switch tab"
     },
     "zh-CN": {
       cut: "剪切",
@@ -1497,8 +1506,83 @@
       bullet: "无序列表",
       ordered: "有序列表",
       codeblock: "代码块",
-      callout: "提示框"
+      callout: "提示框",
+      openLink: "打开链接",
+      copyLink: "复制链接地址",
+      open: "打开",
+      copyName: "复制文件名",
+      copyText: "复制文本",
+      copyValue: "复制值",
+      copyField: "复制字段",
+      jumpTo: "跳转到位置",
+      switchTab: "切换标签页"
     }
+  };
+
+  var MENU_GLYPHS = {
+    newDocument: "\uE8A5",
+    openDocument: "\uE8E5",
+    reloadFromDisk: "\uE72C",
+    saveDocument: "\uE74E",
+    saveAs: "\uE792",
+    revealLocation: "\uED25",
+    copyPath: "\uE8C8",
+    exportHtml: "\uEDE1",
+    exportWord: "\uE8A5",
+    exportPlain: "\uE8A5",
+    copyMarkdown: "\uE8C8",
+    copyHtml: "\uE943",
+    copyPlain: "\uE8C8",
+    shareDocument: "\uE72D",
+    exportBackup: "\uE74E",
+    importBackup: "\uE8E5",
+    print: "\uE749",
+    settings: "\uE713",
+    undo: "\uE7A7",
+    redo: "\uE7A6",
+    cut: "\uE8C6",
+    copy: "\uE8C8",
+    paste: "\uE77F",
+    pastePlainText: "\uE77F",
+    selectAll: "\uE8B3",
+    find: "\uE721",
+    replace: "\uE8AC",
+    goToLine: "\uE75F",
+    bold: "\uE8DD",
+    italic: "\uE8DB",
+    underline: "\uE8DC",
+    strike: "\uEDE0",
+    mark: "\uE7E6",
+    code: "\uE943",
+    clearFormat: "\uE75C",
+    link: "\uE71B",
+    openLink: "\uE8A7",
+    copyLink: "\uE8C8",
+    image: "\uEB9F",
+    table: "\uE80A",
+    turnInto: "\uE8AB",
+    codeblock: "\uE943",
+    codeLanguage: "\uE943",
+    copyCode: "\uE8C8",
+    convertToText: "\uE8A5",
+    insertBlockBelow: "\uE710",
+    moveUp: "\uE70E",
+    moveDown: "\uE70D",
+    duplicate: "\uE8C8",
+    deleteBlock: "\uE74D",
+    removeHeading: "\uE894",
+    toggleList: "\uE8FD",
+    removeQuote: "\uE894",
+    focus: "\uE740",
+    typewriter: "\uE765",
+    fullScreen: "\uE740",
+    palette: "\uE756",
+    shortcuts: "\uE765",
+    userGuide: "\uE82D",
+    about: "\uE946",
+    licenses: "\uE8F1",
+    supportReport: "\uE9D9",
+    recentFiles: "\uE81C"
   };
 
   function contextText(key) {
@@ -2115,8 +2199,9 @@
         handleSelectionChange();
       }, 0);
     });
-    preview.addEventListener("contextmenu", handleVisualContextMenu);
-    input.addEventListener("contextmenu", handleSourceContextMenu);
+    (preview.parentElement || preview).addEventListener("contextmenu", handleVisualContextMenu);
+    (input.parentElement || input).addEventListener("contextmenu", handleSourceContextMenu);
+    document.addEventListener("contextmenu", handleDocumentContextMenuGuard);
     preview.addEventListener("keyup", updateVisualInlineToolbar);
     preview.addEventListener("click", function (event) {
       if (handleExternalLinkClick(event)) return;
@@ -8136,6 +8221,10 @@
       recentEmpty: recentEmptyText(),
       clearLabel: recentClearBtn.getAttribute("aria-label"),
       closeLabel: document.getElementById("aboutCloseBtn").textContent.trim(),
+      openLabel: contextText("open"),
+      copyNameLabel: contextText("copyName"),
+      copyValueLabel: contextText("copyValue"),
+      copyFieldLabel: contextText("copyField"),
       items: state.recentDocuments.map(function (item) {
         return {
           key: item.token,
@@ -8159,6 +8248,8 @@
     return {
       visible: true, width: bounds.width, top: Math.max(0, bounds.top),
       narrow: document.documentElement.getAttribute("data-narrow") === "true",
+      jumpLabel: contextText("jumpTo"),
+      copyLabel: contextText("copyText"),
       recent: uiMarkupText("panel.recent"), references: uiMarkupText("panel.references"),
       search: searchInput.placeholder, replace: replaceInput.placeholder,
       matchCase: searchCaseToggle.parentNode.title, wholeWord: searchWholeWordToggle.parentNode.title,
@@ -15097,7 +15188,7 @@
     if (entry.command === "undo") enabled = enabled && Boolean(state.historyIndex > 0 || state.historyPending);
     if (entry.command === "redo") enabled = enabled && state.historyIndex >= 0 && state.historyIndex < state.history.length - 1;
     if (state.mode === "read" && READ_MODE_BLOCKED_COMMANDS[entry.command]) enabled = false;
-    var item = { id: menuEntryId(entry), label: menuEntryLabel(entry), shortcut: command ? commandShortcutText(command) : "", enabled: Boolean(enabled) };
+    var item = { id: menuEntryId(entry), label: menuEntryLabel(entry), icon: (entry.command && MENU_GLYPHS[entry.command]) || "", shortcut: command ? commandShortcutText(command) : "", enabled: Boolean(enabled) };
     if (entry.mode) item.checked = entry.mode === state.mode;
     else if (entry.theme) item.checked = entry.theme === effectiveTheme();
     else if (entry.uiStyle) item.checked = entry.uiStyle === state.uiStyle;
@@ -15121,6 +15212,8 @@
       visible: true,
       narrow: document.documentElement.getAttribute("data-narrow") === "true",
       closeLabel: document.getElementById("aboutCloseBtn").textContent.trim(),
+      jumpLabel: contextText("jumpTo"),
+      copyLabel: contextText("copyText"),
       width: bounds.width,
       top: Math.max(0, bounds.top),
       tab: panel === outlinePanel ? "outline" : "blocks",
@@ -15614,11 +15707,12 @@
       if (Array.isArray(entry.children)) {
         var children = normalizeContextMenuItems(entry.children);
         if (!children.length) return;
-        result.push({ label: entry.label, enabled: entry.enabled !== false, children: children });
+        result.push({ label: entry.label, icon: entry.icon || "", enabled: entry.enabled !== false, children: children });
         return;
       }
       result.push({
         label: entry.label || "",
+        icon: entry.icon || "",
         shortcut: entry.shortcut || "",
         enabled: entry.enabled !== false,
         action: entry.action,
@@ -15635,6 +15729,7 @@
     var blocked = state.mode === "read" && Boolean(READ_MODE_BLOCKED_COMMANDS[commandId]);
     return {
       label: commandLabel(cmd),
+      icon: MENU_GLYPHS[commandId] || "",
       shortcut: commandShortcutText(cmd),
       enabled: !blocked,
       action: overrideAction || function () { dispatchCommand(commandId); },
@@ -15736,6 +15831,7 @@
           if (Array.isArray(entry.children)) {
             return {
               label: entry.label,
+              icon: entry.icon || "",
               enabled: entry.enabled !== false,
               items: serialize(entry.children),
             };
@@ -15746,6 +15842,7 @@
           return {
             id: id,
             label: entry.label,
+            icon: entry.icon || "",
             shortcut: entry.shortcut || "",
             enabled: entry.enabled !== false,
           };
@@ -15811,6 +15908,16 @@
     flushHistory("visual-cut");
   }
 
+  function handleDocumentContextMenuGuard(event) {
+    if (!nativeShell.contextMenusEnabled || event.defaultPrevented) return;
+    var rawTarget = event.target;
+    var target = rawTarget && rawTarget.nodeType === 3 ? rawTarget.parentElement : rawTarget;
+    if (target && target.closest && target.closest("input, textarea") && !preview.contains(target) && target !== input) {
+      return;
+    }
+    event.preventDefault();
+  }
+
   function handleVisualContextMenu(event) {
     if (nativeEditorBlocked()) return;
     if (state.mode !== "write" && state.mode !== "read") return;
@@ -15826,32 +15933,50 @@
     hideVisualKbdPopover();
     hideVisualMathPopover();
     hideVisualDiagramPopover();
+    var rawTarget = event.target;
+    var target = rawTarget && rawTarget.nodeType === 3 ? rawTarget.parentElement : rawTarget;
+    var linkEl = target && target.closest ? target.closest("a[href]") : null;
+    var rawHref = linkEl && preview.contains(linkEl) ? linkEl.getAttribute("href") : "";
+    var safeHref = rawHref ? sanitizeExternalUrl(rawHref) : "";
     var selectionObj = window.getSelection ? window.getSelection() : null;
     var selectedRaw = selectionObj ? String(selectionObj) : "";
     var selectionText = selectedRaw.trim();
     if (state.mode === "read") {
       var readItems = [];
+      if (safeHref) {
+        readItems.push(
+          { label: contextText("openLink"), icon: MENU_GLYPHS.openLink, enabled: true, action: function () { openExternalLink(safeHref); } },
+          { label: contextText("copyLink"), icon: MENU_GLYPHS.copyLink, enabled: true, action: function () { copyTextToClipboard(safeHref, "copied"); } },
+          null
+        );
+      }
       if (selectedRaw) {
-        readItems.push({ label: contextText("copy"), shortcut: "Ctrl+C", enabled: true, action: copyVisualSelection });
+        readItems.push({ label: contextText("copy"), icon: MENU_GLYPHS.copy, shortcut: "Ctrl+C", enabled: true, action: copyVisualSelection });
         readItems.push(null);
       }
-      readItems.push({ label: contextText("selectAll"), shortcut: "Ctrl+A", enabled: true, action: selectAllVisualContent });
+      readItems.push({ label: contextText("selectAll"), icon: MENU_GLYPHS.selectAll, shortcut: "Ctrl+A", enabled: true, action: selectAllVisualContent });
       openContextMenuAt(event.clientX, event.clientY, readItems);
       return;
     }
     var items = [];
+    if (safeHref) {
+      items.push(
+        { label: contextText("openLink"), icon: MENU_GLYPHS.openLink, enabled: true, action: function () { openExternalLink(safeHref); } },
+        { label: contextText("copyLink"), icon: MENU_GLYPHS.copyLink, enabled: true, action: function () { copyTextToClipboard(safeHref, "copied"); } },
+        null
+      );
+    }
     if (selectedRaw) {
       items.push(
-        { label: contextText("cut"), shortcut: "Ctrl+X", enabled: true, action: cutVisualSelection },
-        { label: contextText("copy"), shortcut: "Ctrl+C", enabled: true, action: copyVisualSelection }
+        { label: contextText("cut"), icon: MENU_GLYPHS.cut, shortcut: "Ctrl+X", enabled: true, action: cutVisualSelection },
+        { label: contextText("copy"), icon: MENU_GLYPHS.copy, shortcut: "Ctrl+C", enabled: true, action: copyVisualSelection }
       );
     }
     items.push(
-      { label: contextText("paste"), shortcut: "Ctrl+V", enabled: true, action: pasteAsPlainText },
+      { label: contextText("paste"), icon: MENU_GLYPHS.paste, shortcut: "Ctrl+V", enabled: true, action: pasteAsPlainText },
       null
     );
-    var target = event.target;
-    var block = getVisualTopBlock(target);
+    var block = target && preview.contains(target) ? getVisualTopBlock(target) : null;
     state.visualBlock = block || state.visualBlock;
     if (selectionText) {
       items.push(
@@ -15871,18 +15996,19 @@
       state.visualTableCell = cell;
       items.push({
         label: contextText("table"),
+        icon: MENU_GLYPHS.table,
         children: [
           { label: contextText("rowAbove"), action: function () { dispatchTableContextAction("row-above"); } },
           { label: contextText("rowBelow"), action: function () { dispatchTableContextAction("row-below"); } },
           { label: contextText("colLeft"), action: function () { dispatchTableContextAction("col-left"); } },
           { label: contextText("colRight"), action: function () { dispatchTableContextAction("col-right"); } },
           null,
-          { label: contextText("alignLeft"), action: function () { dispatchTableContextAction("align-left"); } },
-          { label: contextText("alignCenter"), action: function () { dispatchTableContextAction("align-center"); } },
-          { label: contextText("alignRight"), action: function () { dispatchTableContextAction("align-right"); } },
+          { label: contextText("alignLeft"), icon: "\uE8E4", action: function () { dispatchTableContextAction("align-left"); } },
+          { label: contextText("alignCenter"), icon: "\uE8E3", action: function () { dispatchTableContextAction("align-center"); } },
+          { label: contextText("alignRight"), icon: "\uE8E2", action: function () { dispatchTableContextAction("align-right"); } },
           null,
-          { label: contextText("deleteRow"), action: function () { dispatchTableContextAction("delete-row"); } },
-          { label: contextText("deleteCol"), action: function () { dispatchTableContextAction("delete-col"); } },
+          { label: contextText("deleteRow"), icon: MENU_GLYPHS.deleteBlock, action: function () { dispatchTableContextAction("delete-row"); } },
+          { label: contextText("deleteCol"), icon: MENU_GLYPHS.deleteBlock, action: function () { dispatchTableContextAction("delete-col"); } },
         ],
       }, null);
     }
@@ -15891,15 +16017,15 @@
       state.visualCodeBlock = pre;
       visualCodeLang.value = pre.getAttribute("data-lang") || "text";
       items.push(
-        { label: contextText("codeLanguage"), action: function () {
+        { label: contextText("codeLanguage"), icon: MENU_GLYPHS.codeLanguage, action: function () {
           state.visualCodeBlock = pre;
           visualCodeLang.value = pre.getAttribute("data-lang") || "text";
           positionVisualCodeToolbar(pre);
           visualCodeToolbar.classList.remove("hidden");
           visualCodeLang.focus();
         } },
-        { label: contextText("copyCode"), action: function () { copyVisualCodeBlock(); } },
-        { label: contextText("convertToText"), action: function () { convertVisualCodeToParagraph(); } },
+        { label: contextText("copyCode"), icon: MENU_GLYPHS.copyCode, action: function () { copyVisualCodeBlock(); } },
+        { label: contextText("convertToText"), icon: MENU_GLYPHS.convertToText, action: function () { convertVisualCodeToParagraph(); } },
         null
       );
     }
@@ -15911,22 +16037,22 @@
             action: function () { runVisualBlockTransform(type, block); },
           };
         });
-        items.push({ label: contextText("turnInto"), children: transformChildren }, null);
+        items.push({ label: contextText("turnInto"), icon: MENU_GLYPHS.turnInto, children: transformChildren }, null);
       }
       var moveUpCmd = commandById("moveUp");
       var moveDownCmd = commandById("moveDown");
       var dupCmd = commandById("duplicate");
       var delCmd = commandById("deleteBlock");
       items.push(
-        { label: contextText("insertBlockBelow"), action: function () { runVisualBlockAction("insert", block); } },
-        { label: contextText("moveUp"), shortcut: moveUpCmd ? commandShortcutText(moveUpCmd) : "Alt+Up", action: function () { runVisualBlockAction("up", block); } },
-        { label: contextText("moveDown"), shortcut: moveDownCmd ? commandShortcutText(moveDownCmd) : "Alt+Down", action: function () { runVisualBlockAction("down", block); } },
-        { label: contextText("duplicate"), shortcut: dupCmd ? commandShortcutText(dupCmd) : "Ctrl+Shift+D", action: function () { runVisualBlockAction("duplicate", block); } },
-        { label: contextText("deleteBlock"), shortcut: delCmd ? commandShortcutText(delCmd) : "Ctrl+Shift+Backspace", action: function () { runVisualBlockAction("delete", block); } },
+        { label: contextText("insertBlockBelow"), icon: MENU_GLYPHS.insertBlockBelow, action: function () { runVisualBlockAction("insert", block); } },
+        { label: contextText("moveUp"), icon: MENU_GLYPHS.moveUp, shortcut: moveUpCmd ? commandShortcutText(moveUpCmd) : "Alt+Up", action: function () { runVisualBlockAction("up", block); } },
+        { label: contextText("moveDown"), icon: MENU_GLYPHS.moveDown, shortcut: moveDownCmd ? commandShortcutText(moveDownCmd) : "Alt+Down", action: function () { runVisualBlockAction("down", block); } },
+        { label: contextText("duplicate"), icon: MENU_GLYPHS.duplicate, shortcut: dupCmd ? commandShortcutText(dupCmd) : "Ctrl+Shift+D", action: function () { runVisualBlockAction("duplicate", block); } },
+        { label: contextText("deleteBlock"), icon: MENU_GLYPHS.deleteBlock, shortcut: delCmd ? commandShortcutText(delCmd) : "Ctrl+Shift+Backspace", action: function () { runVisualBlockAction("delete", block); } },
         null
       );
     }
-    items.push({ label: contextText("selectAll"), shortcut: "Ctrl+A", action: selectAllVisualContent });
+    items.push({ label: contextText("selectAll"), icon: MENU_GLYPHS.selectAll, shortcut: "Ctrl+A", action: selectAllVisualContent });
     openContextMenuAt(event.clientX, event.clientY, items);
   }
 
@@ -15973,12 +16099,12 @@
     closeMenuBarMenus();
     hideContextMenu();
     var items = [
-      { label: contextText("cut"), shortcut: "Ctrl+X", enabled: hasSelection, action: cutSourceSelection },
-      { label: contextText("copy"), shortcut: "Ctrl+C", enabled: hasSelection, action: copySourceSelection },
-      { label: contextText("paste"), shortcut: "Ctrl+V", enabled: true, action: pasteClipboardIntoInput },
+      { label: contextText("cut"), icon: MENU_GLYPHS.cut, shortcut: "Ctrl+X", enabled: hasSelection, action: cutSourceSelection },
+      { label: contextText("copy"), icon: MENU_GLYPHS.copy, shortcut: "Ctrl+C", enabled: hasSelection, action: copySourceSelection },
+      { label: contextText("paste"), icon: MENU_GLYPHS.paste, shortcut: "Ctrl+V", enabled: true, action: pasteClipboardIntoInput },
       commandContextItem("pastePlainText"),
       null,
-      { label: contextText("selectAll"), shortcut: "Ctrl+A", enabled: true, action: function () { input.focus(); input.select(); } }
+      { label: contextText("selectAll"), icon: MENU_GLYPHS.selectAll, shortcut: "Ctrl+A", enabled: true, action: function () { input.focus(); input.select(); } }
     ];
     if (hasSelection) {
       items.push(
@@ -15997,13 +16123,13 @@
     var quoteCmd = commandById("quote");
     var lineItems = [];
     if (/^\s*#{1,6}\s/.test(lineText)) {
-      lineItems.push({ label: contextText("removeHeading"), shortcut: paragraphCmd ? commandShortcutText(paragraphCmd) : "Ctrl+0", action: function () { dispatchCommand("paragraph"); } });
+      lineItems.push({ label: contextText("removeHeading"), icon: MENU_GLYPHS.removeHeading, shortcut: paragraphCmd ? commandShortcutText(paragraphCmd) : "Ctrl+0", action: function () { dispatchCommand("paragraph"); } });
     }
     if (/^([-+*]|\d+[.)])\s/.test(lineText.trim())) {
-      lineItems.push({ label: contextText("toggleList"), action: function () { dispatchCommand("bullet"); } });
+      lineItems.push({ label: contextText("toggleList"), icon: MENU_GLYPHS.toggleList, action: function () { dispatchCommand("bullet"); } });
     }
     if (/^>\s?/.test(lineText.trim())) {
-      lineItems.push({ label: contextText("removeQuote"), shortcut: quoteCmd ? commandShortcutText(quoteCmd) : "Ctrl+Shift+Q", action: function () { dispatchCommand("quote"); } });
+      lineItems.push({ label: contextText("removeQuote"), icon: MENU_GLYPHS.removeQuote, shortcut: quoteCmd ? commandShortcutText(quoteCmd) : "Ctrl+Shift+Q", action: function () { dispatchCommand("quote"); } });
     }
     if (lineItems.length) {
       items.push(null);

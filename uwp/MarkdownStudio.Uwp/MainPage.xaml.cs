@@ -132,6 +132,14 @@ namespace MarkdownStudio.Uwp
         private bool nativeTitleDirty;
         private readonly Dictionary<string, StorageFile> pendingSavedFiles = new Dictionary<string, StorageFile>(StringComparer.Ordinal);
         private readonly Dictionary<string, List<MenuFlyoutItem>> nativeMenuItems = new Dictionary<string, List<MenuFlyoutItem>>();
+        private readonly List<MenuFlyoutSeparator> nativeMenuSeparators = new List<MenuFlyoutSeparator>();
+        private readonly Dictionary<string, string> nativeMenuItemIcons = new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> nativeMenuItemShortcuts = new Dictionary<string, string>(StringComparer.Ordinal);
+        private string outlineJumpLabel = string.Empty;
+        private string outlineCopyLabel = string.Empty;
+        private string outlineCloseLabel = string.Empty;
+        private string inspectorJumpLabel = string.Empty;
+        private string inspectorCopyLabel = string.Empty;
         private readonly Dictionary<string, Button> nativeMenuButtons = new Dictionary<string, Button>();
         private readonly Dictionary<string, MenuFlyout> nativeMenuFlyouts = new Dictionary<string, MenuFlyout>();
         private readonly Dictionary<string, MenuFlyoutSubItem> nativeCompactGroups = new Dictionary<string, MenuFlyoutSubItem>();
@@ -420,6 +428,7 @@ namespace MarkdownStudio.Uwp
             NativePreferences.SetTouchDensity(touch);
             NativeShortcuts.SetTouchDensity(touch);
             NativeProductInfo.SetTouchDensity(touch);
+            ApplyNativeMenuItemsChrome();
         }
 
         private async void OnSystemBackRequested(object sender, BackRequestedEventArgs e)
@@ -986,6 +995,14 @@ namespace MarkdownStudio.Uwp
             NativeStatusActions.Children.Clear();
             NativeModeSwitch.Children.Clear();
             nativeMenuItems.Clear();
+            nativeMenuSeparators.Clear();
+            nativeMenuItemIcons.Clear();
+            nativeMenuItemShortcuts.Clear();
+            outlineJumpLabel = string.Empty;
+            outlineCopyLabel = string.Empty;
+            outlineCloseLabel = string.Empty;
+            inspectorJumpLabel = string.Empty;
+            inspectorCopyLabel = string.Empty;
             nativeMenuButtons.Clear();
             nativeMenuFlyouts.Clear();
             nativeCompactGroups.Clear();
@@ -1528,6 +1545,9 @@ namespace MarkdownStudio.Uwp
             NativeBlocksTab.IsEnabled = enabled;
             NativeOutlineClose.Visibility = nativeOutlineNarrow ? Visibility.Visible : Visibility.Collapsed;
             var closeLabel = GetString(model, "closeLabel");
+            outlineCloseLabel = closeLabel;
+            outlineJumpLabel = GetString(model, "jumpLabel");
+            outlineCopyLabel = GetString(model, "copyLabel");
             if (closeLabel.Length > 0)
             {
                 AutomationProperties.SetName(NativeOutlineClose, closeLabel);
@@ -1591,7 +1611,7 @@ namespace MarkdownStudio.Uwp
                 var detailText = GetString(item, "detail");
                 var lineTag = GetString(item, "line");
 
-                var row = new Grid { Tag = lineTag };
+                var row = new Grid { Tag = lineTag, Background = new SolidColorBrush(Colors.Transparent) };
                 if (outlineActive)
                 {
                     var level = 1;
@@ -1667,6 +1687,11 @@ namespace MarkdownStudio.Uwp
 
                 AutomationProperties.SetName(row, string.IsNullOrEmpty(detailText) ? labelText : detailText + " " + labelText);
                 ToolTipService.SetToolTip(row, labelText);
+                row.RightTapped += (sender, args) =>
+                {
+                    args.Handled = true;
+                    ShowOutlineRowContextMenu(row, args.GetPosition(row), lineTag, labelText);
+                };
                 NativeOutlineRows.Items.Add(row);
             }
         }
@@ -1679,18 +1704,118 @@ namespace MarkdownStudio.Uwp
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
         }
 
-        private async void OnNativeOutlineItemClick(object sender, ItemClickEventArgs e)
+        private async Task NavigateOutlineLineAsync(string lineTag)
         {
-            var row = e.ClickedItem as FrameworkElement;
-            if (row == null) return;
             var restoreFocus = !ShouldAvoidAutoSip;
             if (restoreFocus) EditorWebView.Focus(FocusState.Programmatic);
             try
             {
-                await InvokeEditorShellAsync("navigateNativeOutline", (string)row.Tag, restoreFocus ? "true" : "false");
+                await InvokeEditorShellAsync("navigateNativeOutline", lineTag, restoreFocus ? "true" : "false");
                 if (nativeOutlineNarrow) await InvokeEditorShellAsync("closeNativeOutline");
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+        }
+
+        private async void OnNativeOutlineItemClick(object sender, ItemClickEventArgs e)
+        {
+            var row = e.ClickedItem as FrameworkElement;
+            if (row == null) return;
+            await NavigateOutlineLineAsync((string)row.Tag);
+        }
+
+        private void ShowOutlineRowContextMenu(FrameworkElement anchor, Windows.Foundation.Point pos, string lineTag, string labelText)
+        {
+            if (!nativeShellReady || !NativeOutlineRows.IsEnabled || activeNativeMenu != null) return;
+            var flyout = CreateThemedSidebarFlyout();
+            var touch = UseTouchDensity;
+            var highContrast = new AccessibilitySettings().HighContrast;
+            var ink = activeInkBrush.Color;
+            var sepColor = activeLineSoftColor;
+
+            if (!string.IsNullOrEmpty(lineTag) && !string.IsNullOrEmpty(outlineJumpLabel))
+            {
+                flyout.Items.Add(NativeMenuStyling.CreateContextItem(
+                    outlineJumpLabel, "\uE75F", string.Empty, true, touch, true, ink, sepColor, highContrast,
+                    async (s, args) => await NavigateOutlineLineAsync(lineTag)));
+            }
+            if (!string.IsNullOrEmpty(labelText) && !string.IsNullOrEmpty(outlineCopyLabel))
+            {
+                flyout.Items.Add(NativeMenuStyling.CreateContextItem(
+                    outlineCopyLabel, "\uE8C8", string.Empty, true, touch, true, ink, sepColor, highContrast,
+                    (s, args) => CopyTextToClipboard(labelText)));
+            }
+            AppendOutlineSidebarCommonItems(flyout, flyout.Items.Count > 0);
+            if (flyout.Items.Count > 0) flyout.ShowAt(anchor, pos);
+        }
+
+        private void OnNativeOutlineSidebarRightTapped(object sender, RightTappedRoutedEventArgs e)
+        {
+            if (e.Handled || !nativeShellReady || !NativeOutlineRows.IsEnabled || activeNativeMenu != null) return;
+            e.Handled = true;
+            var flyout = CreateThemedSidebarFlyout();
+            AppendOutlineSidebarCommonItems(flyout, false);
+            if (flyout.Items.Count > 0) flyout.ShowAt(NativeOutlineSidebar, e.GetPosition(NativeOutlineSidebar));
+        }
+
+        private void AppendOutlineSidebarCommonItems(MenuFlyout flyout, bool prependSeparator)
+        {
+            var touch = UseTouchDensity;
+            var highContrast = new AccessibilitySettings().HighContrast;
+            var ink = activeInkBrush.Color;
+            var sepColor = activeLineSoftColor;
+
+            if (prependSeparator)
+            {
+                var sep = new MenuFlyoutSeparator();
+                NativeMenuStyling.ApplyItemChrome(sep, string.Empty, string.Empty, touch, true, ink, sepColor, highContrast);
+                flyout.Items.Add(sep);
+            }
+            foreach (var tab in new[] { NativeOutlineTab, NativeBlocksTab })
+            {
+                var tabText = tab.Content as string;
+                var tabTag = tab.Tag as string;
+                if (string.IsNullOrEmpty(tabText) || string.IsNullOrEmpty(tabTag)) continue;
+                var toggle = new ToggleMenuFlyoutItem
+                {
+                    Text = tabText,
+                    IsChecked = tab.IsChecked == true,
+                    IsEnabled = tab.IsEnabled
+                };
+                toggle.Click += async (s, args) =>
+                {
+                    try { await InvokeEditorShellAsync("selectNativeOutlineTab", tabTag); }
+                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+                };
+                NativeMenuStyling.ApplyItemChrome(toggle, string.Empty, string.Empty, touch, true, ink, sepColor, highContrast);
+                flyout.Items.Add(toggle);
+            }
+            if (nativeOutlineNarrow && !string.IsNullOrEmpty(outlineCloseLabel))
+            {
+                var sepClose = new MenuFlyoutSeparator();
+                NativeMenuStyling.ApplyItemChrome(sepClose, string.Empty, string.Empty, touch, true, ink, sepColor, highContrast);
+                flyout.Items.Add(sepClose);
+                flyout.Items.Add(NativeMenuStyling.CreateContextItem(
+                    outlineCloseLabel, "\uE711", string.Empty, true, touch, true, ink, sepColor, highContrast,
+                    async (s, args) =>
+                    {
+                        try { await InvokeEditorShellAsync("closeNativeOutline"); }
+                        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+                    }));
+            }
+        }
+
+        private MenuFlyout CreateThemedSidebarFlyout()
+        {
+            var flyout = new MenuFlyout
+            {
+                MenuFlyoutPresenterStyle = GetMenuFlyoutPresenterStyle(
+                    activeDarkTheme ? ElementTheme.Dark : ElementTheme.Light,
+                    activePanelColor,
+                    activeLineColor,
+                    new AccessibilitySettings().HighContrast)
+            };
+            TrackNativeFlyout(flyout);
+            return flyout;
         }
 
         private async void OnNativeOutlineCloseClick(object sender, RoutedEventArgs e)
@@ -1772,6 +1897,8 @@ namespace MarkdownStudio.Uwp
             InspectorReferencesSeparator.BorderBrush = softBrush;
 
             var recentLabel = GetString(model, "recent");
+            inspectorJumpLabel = GetString(model, "jumpLabel");
+            inspectorCopyLabel = GetString(model, "copyLabel");
             InspectorRecentText.Text = recentLabel;
             InspectorRecentText.Foreground = ink;
             InspectorRecentIcon.Foreground = muted;
@@ -1883,14 +2010,45 @@ namespace MarkdownStudio.Uwp
                 };
                 AutomationProperties.SetName(link, label);
                 ToolTipService.SetToolTip(link, label);
-                link.Click += async (sender, args) =>
+                link.Click += async (sender, args) => await JumpToInspectorReferenceAsync(line);
+                link.RightTapped += (sender, args) =>
                 {
-                    if (!ShouldAvoidAutoSip) EditorWebView.Focus(FocusState.Programmatic);
-                    await RunInspectorDetailAsync("reference", line);
-                    if (inspectorDetailNarrow) await RunInspectorDetailAsync("close");
+                    args.Handled = true;
+                    ShowInspectorRefContextMenu(link, args.GetPosition(link), line, label);
                 };
                 InspectorReferences.Children.Add(link);
             }
+        }
+
+        private async Task JumpToInspectorReferenceAsync(string line)
+        {
+            if (!ShouldAvoidAutoSip) EditorWebView.Focus(FocusState.Programmatic);
+            await RunInspectorDetailAsync("reference", line);
+            if (inspectorDetailNarrow) await RunInspectorDetailAsync("close");
+        }
+
+        private void ShowInspectorRefContextMenu(FrameworkElement anchor, Windows.Foundation.Point pos, string line, string label)
+        {
+            if (!nativeShellReady || !NativeInspectorDetail.IsHitTestVisible || activeNativeMenu != null) return;
+            var flyout = CreateThemedSidebarFlyout();
+            var touch = UseTouchDensity;
+            var highContrast = new AccessibilitySettings().HighContrast;
+            var ink = activeInkBrush.Color;
+            var sepColor = activeLineSoftColor;
+
+            if (!string.IsNullOrEmpty(inspectorJumpLabel))
+            {
+                flyout.Items.Add(NativeMenuStyling.CreateContextItem(
+                    inspectorJumpLabel, "\uE75F", string.Empty, line.Length != 0, touch, true, ink, sepColor, highContrast,
+                    async (s, args) => await JumpToInspectorReferenceAsync(line)));
+            }
+            if (!string.IsNullOrEmpty(inspectorCopyLabel) && !string.IsNullOrEmpty(label))
+            {
+                flyout.Items.Add(NativeMenuStyling.CreateContextItem(
+                    inspectorCopyLabel, "\uE8C8", string.Empty, true, touch, true, ink, sepColor, highContrast,
+                    (s, args) => CopyTextToClipboard(label)));
+            }
+            if (flyout.Items.Count > 0) flyout.ShowAt(anchor, pos);
         }
 
         private async Task RunInspectorDetailAsync(string action, string line = "")
@@ -2065,15 +2223,7 @@ namespace MarkdownStudio.Uwp
             {
                 return cachedMenuFlyoutPresenterStyle;
             }
-            var style = new Style(typeof(MenuFlyoutPresenter));
-            style.Setters.Add(new Setter(FrameworkElement.RequestedThemeProperty, theme));
-            style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(0, 4, 0, 4)));
-            style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1)));
-            if (!highContrast)
-            {
-                style.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(panelColor)));
-                style.Setters.Add(new Setter(Control.BorderBrushProperty, new SolidColorBrush(borderColor)));
-            }
+            var style = NativeMenuStyling.BuildPresenterStyle(theme, panelColor, borderColor, highContrast);
             cachedMenuFlyoutPresenterStyle = style;
             lastMenuFlyoutKey = key;
             return style;
@@ -2176,9 +2326,12 @@ namespace MarkdownStudio.Uwp
                 {
                     var item = itemValue.GetObject();
                     if (GetBoolean(item, "separator")) continue;
-                    foreach (var control in nativeMenuItems[GetString(item, "id")])
+                    var itemId = GetString(item, "id");
+                    nativeMenuItemIcons[itemId] = GetString(item, "icon");
+                    nativeMenuItemShortcuts[itemId] = GetString(item, "shortcut");
+                    foreach (var control in nativeMenuItems[itemId])
                     {
-                        control.Text = NativeMenuText(item);
+                        control.Text = GetString(item, "label");
                         control.IsEnabled = GetBoolean(item, "enabled");
                         var toggle = control as ToggleMenuFlyoutItem;
                         if (toggle != null) toggle.IsChecked = GetBoolean(item, "checked");
@@ -2210,6 +2363,36 @@ namespace MarkdownStudio.Uwp
             ApplyAdaptiveShellDensity();
             UpdateNativeShellLayout();
             UpdateNativeStatusBarLayout();
+        }
+
+        private void ApplyNativeMenuItemsChrome()
+        {
+            if (nativeMenuItems.Count == 0 && nativeCompactGroups.Count == 0) return;
+            var touch = UseTouchDensity;
+            var hideShortcut = touch && ActualWidth > 0 && ActualWidth <= 480;
+            var highContrast = new AccessibilitySettings().HighContrast;
+            var ink = activeInkBrush.Color;
+            var sep = activeLineSoftColor;
+
+            foreach (var pair in nativeMenuItems)
+            {
+                string glyph;
+                if (!nativeMenuItemIcons.TryGetValue(pair.Key, out glyph)) glyph = string.Empty;
+                string shortcut;
+                if (!nativeMenuItemShortcuts.TryGetValue(pair.Key, out shortcut)) shortcut = string.Empty;
+                foreach (var control in pair.Value)
+                {
+                    NativeMenuStyling.ApplyItemChrome(control, glyph, shortcut, touch, hideShortcut, ink, sep, highContrast);
+                }
+            }
+            foreach (var groupItem in nativeCompactGroups.Values)
+            {
+                NativeMenuStyling.ApplyItemChrome(groupItem, string.Empty, string.Empty, touch, true, ink, sep, highContrast);
+            }
+            foreach (var separator in nativeMenuSeparators)
+            {
+                NativeMenuStyling.ApplyItemChrome(separator, string.Empty, string.Empty, touch, true, ink, sep, highContrast);
+            }
         }
 
         private void UpdateNativeStatusBar(JsonObject status)
@@ -2661,17 +2844,27 @@ namespace MarkdownStudio.Uwp
 
             var flyout = new MenuFlyout();
             var dark = GetBoolean(payload, "dark");
+            var highContrast = new AccessibilitySettings().HighContrast;
+            var touch = UseTouchDensity;
+            var hideShortcut = touch && ActualWidth > 0 && ActualWidth <= 480;
+            var inkColor = activeInkBrush.Color;
+            var sepColor = activeLineSoftColor;
             flyout.MenuFlyoutPresenterStyle = GetMenuFlyoutPresenterStyle(
                 dark ? ElementTheme.Dark : ElementTheme.Light,
                 activePanelColor,
                 activeLineColor,
-                new AccessibilitySettings().HighContrast);
+                highContrast);
             var invoked = false;
 
             Func<JsonObject, MenuFlyoutItemBase> buildItem = null;
             buildItem = entry =>
             {
-                if (GetBoolean(entry, "separator")) return new MenuFlyoutSeparator();
+                if (GetBoolean(entry, "separator"))
+                {
+                    var sep = new MenuFlyoutSeparator();
+                    NativeMenuStyling.ApplyItemChrome(sep, string.Empty, string.Empty, touch, true, inkColor, sepColor, highContrast);
+                    return sep;
+                }
                 if (entry.ContainsKey("items"))
                 {
                     var sub = new MenuFlyoutSubItem
@@ -2679,6 +2872,7 @@ namespace MarkdownStudio.Uwp
                         Text = GetString(entry, "label"),
                         IsEnabled = GetBoolean(entry, "enabled")
                     };
+                    NativeMenuStyling.ApplyItemChrome(sub, GetString(entry, "icon"), string.Empty, touch, true, inkColor, sepColor, highContrast);
                     foreach (var childValue in entry.GetNamedArray("items"))
                     {
                         sub.Items.Add(buildItem(childValue.GetObject()));
@@ -2688,9 +2882,10 @@ namespace MarkdownStudio.Uwp
                 var itemId = GetString(entry, "id");
                 var control = new MenuFlyoutItem
                 {
-                    Text = NativeMenuText(entry),
+                    Text = GetString(entry, "label"),
                     IsEnabled = GetBoolean(entry, "enabled")
                 };
+                NativeMenuStyling.ApplyItemChrome(control, GetString(entry, "icon"), GetString(entry, "shortcut"), touch, hideShortcut, inkColor, sepColor, highContrast);
                 AutomationProperties.SetAutomationId(control, "NativeContext-" + itemId);
                 control.Click += async (sender, args) =>
                 {
@@ -2721,16 +2916,76 @@ namespace MarkdownStudio.Uwp
 
             nativeContextMenuId = contextId;
             if (activeNativeMenu != null) activeNativeMenu.Hide();
-            var vx = payload.GetNamedNumber("x", 0);
-            var vy = payload.GetNamedNumber("y", 0);
             var vw = Math.Max(1.0, payload.GetNamedNumber("viewportWidth", EditorWebView.ActualWidth));
             var vh = Math.Max(1.0, payload.GetNamedNumber("viewportHeight", EditorWebView.ActualHeight));
+            var vx = Math.Max(0.0, Math.Min(vw, payload.GetNamedNumber("x", 0)));
+            var vy = Math.Max(0.0, Math.Min(vh, payload.GetNamedNumber("y", 0)));
             var hostW = Math.Max(16.0, EditorWebView.ActualWidth);
             var hostH = Math.Max(16.0, EditorWebView.ActualHeight);
             var px = Math.Max(4.0, Math.Min(hostW - 4.0, (vx / vw) * hostW));
             var py = Math.Max(4.0, Math.Min(hostH - 4.0, (vy / vh) * hostH));
             flyout.ShowAt(EditorWebView, new Windows.Foundation.Point(px, py));
             return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(true) };
+        }
+
+        private void OnNativeStatusBarRightTapped(object sender, RightTappedRoutedEventArgs e)
+        {
+            if (e.Handled || !nativeShellReady || activeNativeMenu != null || NativeStatusBar.Visibility != Visibility.Visible) return;
+            e.Handled = true;
+            var flyout = CreateThemedSidebarFlyout();
+            var touch = UseTouchDensity;
+            var highContrast = new AccessibilitySettings().HighContrast;
+            var ink = activeInkBrush.Color;
+            var sepColor = activeLineSoftColor;
+
+            foreach (var modeButton in nativeModeButtons.Values)
+            {
+                var cmdId = modeButton.Tag as string;
+                var label = modeButton.Content as string;
+                if (string.IsNullOrEmpty(cmdId) || string.IsNullOrEmpty(label)) continue;
+                var toggle = new ToggleMenuFlyoutItem
+                {
+                    Text = label,
+                    IsChecked = modeButton.FontWeight.Weight == FontWeights.SemiBold.Weight,
+                    IsEnabled = modeButton.IsEnabled
+                };
+                toggle.Click += async (s, args) => await ExecuteNativeCommandAsync(cmdId, true);
+                NativeMenuStyling.ApplyItemChrome(toggle, string.Empty, string.Empty, touch, true, ink, sepColor, highContrast);
+                flyout.Items.Add(toggle);
+            }
+            if (flyout.Items.Count > 0 && nativeStatusActionButtons.Count > 0)
+            {
+                var sep = new MenuFlyoutSeparator();
+                NativeMenuStyling.ApplyItemChrome(sep, string.Empty, string.Empty, touch, true, ink, sepColor, highContrast);
+                flyout.Items.Add(sep);
+            }
+            foreach (var statusButton in nativeStatusActionButtons.Values)
+            {
+                var cmdId = statusButton.Tag as string;
+                var label = AutomationProperties.GetName(statusButton);
+                if (string.IsNullOrEmpty(cmdId) || string.IsNullOrEmpty(label)) continue;
+                var glyph = (statusButton.Content as FontIcon)?.Glyph ?? string.Empty;
+                var toggleBtn = statusButton as ToggleButton;
+                if (toggleBtn != null)
+                {
+                    var item = new ToggleMenuFlyoutItem
+                    {
+                        Text = label,
+                        IsChecked = toggleBtn.IsChecked == true,
+                        IsEnabled = statusButton.IsEnabled
+                    };
+                    item.Click += async (s, args) => await ExecuteNativeCommandAsync(cmdId, true);
+                    NativeMenuStyling.ApplyItemChrome(item, glyph, string.Empty, touch, true, ink, sepColor, highContrast);
+                    flyout.Items.Add(item);
+                }
+                else
+                {
+                    flyout.Items.Add(NativeMenuStyling.CreateContextItem(
+                        label, glyph, string.Empty, statusButton.IsEnabled, touch, true, ink, sepColor, highContrast,
+                        async (s, args) => await ExecuteNativeCommandAsync(cmdId, true)));
+                }
+            }
+            if (flyout.Items.Count > 0) flyout.ShowAt(NativeStatusBar, e.GetPosition(NativeStatusBar));
         }
 
         private async Task ExecuteNativeContextItemAsync(string contextId, string id)
@@ -2755,7 +3010,12 @@ namespace MarkdownStudio.Uwp
 
         private MenuFlyoutItemBase CreateNativeMenuItem(JsonObject item, string menuId)
         {
-            if (GetBoolean(item, "separator")) return new MenuFlyoutSeparator();
+            if (GetBoolean(item, "separator"))
+            {
+                var sep = new MenuFlyoutSeparator();
+                nativeMenuSeparators.Add(sep);
+                return sep;
+            }
             var id = GetString(item, "id");
             MenuFlyoutItem control = item.ContainsKey("checked") ? new ToggleMenuFlyoutItem() : new MenuFlyoutItem();
             control.Tag = id;

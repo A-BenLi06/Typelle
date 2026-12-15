@@ -62,7 +62,8 @@
                 Background="#4D000000" Tapped="OnNativeOutlineBackdropTapped" />
         <Border x:Name="NativeOutlineSidebar" Grid.Row="1" Visibility="Collapsed"
                 HorizontalAlignment="Left" BorderThickness="0,0,1,0"
-                AutomationProperties.AutomationId="NativeOutlineSidebar" KeyDown="OnNativeOutlineKeyDown">
+                AutomationProperties.AutomationId="NativeOutlineSidebar"
+                KeyDown="OnNativeOutlineKeyDown" RightTapped="OnNativeOutlineSidebarRightTapped">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -198,7 +199,8 @@
                 Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
                 BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,1,0,0" Padding="8,0,10,0"
-                SizeChanged="OnNativeStatusBarSizeChanged" KeyDown="OnNativeShellKeyDown">
+                SizeChanged="OnNativeStatusBarSizeChanged" KeyDown="OnNativeShellKeyDown"
+                RightTapped="OnNativeStatusBarRightTapped">
             <Grid x:Name="NativeStatusBarGrid" MinHeight="30">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
