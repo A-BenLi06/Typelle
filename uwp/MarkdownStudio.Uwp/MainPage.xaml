@@ -58,6 +58,12 @@
             </Grid>
         </Border>
         <WebView x:Name="EditorWebView" Grid.Row="1" />
+        <Border x:Name="NativeInlineToolbar" Grid.Row="1" Visibility="Collapsed"
+                HorizontalAlignment="Left" VerticalAlignment="Top"
+                BorderThickness="1" CornerRadius="0" Padding="2"
+                AutomationProperties.AutomationId="NativeInlineToolbar">
+            <StackPanel x:Name="NativeInlineToolbarButtons" Orientation="Horizontal" />
+        </Border>
         <Border x:Name="NativeOutlineBackdrop" Grid.Row="1" Visibility="Collapsed"
                 Background="#4D000000" Tapped="OnNativeOutlineBackdropTapped" />
         <Border x:Name="NativeOutlineSidebar" Grid.Row="1" Visibility="Collapsed"

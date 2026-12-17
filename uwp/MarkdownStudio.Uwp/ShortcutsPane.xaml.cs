@@ -85,8 +85,7 @@ namespace MarkdownStudio.Uwp
         public void SetTouchDensity(bool touch)
         {
             touchDensity = touch;
-            CloseButton.MinHeight = touch ? 40 : 32;
-            SearchBox.MinHeight = touch ? 40 : 32;
+            SearchBox.MinHeight = touch ? 40 : 34;
             ResetButton.MinHeight = touch ? 40 : 34;
             foreach (var row in rows.Values)
             {
@@ -102,7 +101,7 @@ namespace MarkdownStudio.Uwp
         private void UpdateResponsiveLayout(double width)
         {
             var narrow = width > 0 && width < 540;
-            HeaderBorder.Padding = narrow ? new Thickness(12, 8, 12, 8) : new Thickness(20, 10, 20, 10);
+            HeaderBorder.Padding = narrow ? new Thickness(4, 4, 12, 4) : new Thickness(8, 4, 20, 4);
             SearchBox.Margin = narrow ? new Thickness(12, 10, 12, 6) : new Thickness(16, 12, 16, 8);
             ContentScroll.Margin = narrow ? new Thickness(8, 0, 8, 0) : new Thickness(16, 0, 16, 0);
             FooterBorder.Padding = narrow ? new Thickness(12, 8, 12, 8) : new Thickness(20, 10, 20, 10);
@@ -118,7 +117,9 @@ namespace MarkdownStudio.Uwp
             Language = Read(model, "language");
             PaneTitle.Text = Read(model, "title");
             AutomationProperties.SetName(this, PaneTitle.Text);
-            CloseButton.Content = Read(model, "closeLabel");
+            var closeLabel = Read(model, "closeLabel");
+            AutomationProperties.SetName(CloseButton, closeLabel);
+            ToolTipService.SetToolTip(CloseButton, closeLabel);
             SearchBox.PlaceholderText = Read(model, "searchLabel");
             AutomationProperties.SetName(SearchBox, SearchBox.PlaceholderText);
             ResetText.Text = Read(model, "resetLabel");
@@ -332,7 +333,7 @@ namespace MarkdownStudio.Uwp
             return value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        private void OnSearchChanged(object sender, TextChangedEventArgs e)
+        private void OnSearchChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs e)
         {
             FilterGroups();
             ContentScroll.ChangeView(null, 0, null, true);
@@ -466,8 +467,16 @@ namespace MarkdownStudio.Uwp
             PaneTitle.Foreground = CaptureTitle.Foreground = CaptureCommand.Foreground = CaptureShortcut.Foreground = inkBrush;
             NoResults.Foreground = mutedBrush;
 
-            ApplyControlPalette(SearchBox, highContrast, panelBrush, lineBrush, inkBrush);
-            ApplyControlPalette(CloseButton, highContrast, panelBrush, lineBrush, inkBrush);
+            if (highContrast)
+            {
+                SearchBox.ClearValue(Control.ForegroundProperty);
+                CloseButton.ClearValue(Control.ForegroundProperty);
+            }
+            else
+            {
+                SearchBox.Foreground = inkBrush;
+                CloseButton.Foreground = inkBrush;
+            }
             ApplyControlPalette(ResetButton, highContrast, panelBrush, lineBrush, inkBrush);
             ApplyControlPalette(CaptureTarget, highContrast, rowBrush, lineBrush, inkBrush);
             ApplyControlPalette(ClearButton, highContrast, rowBrush, lineBrush, inkBrush);

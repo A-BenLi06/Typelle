@@ -37,7 +37,6 @@ namespace MarkdownStudio.Uwp
             public ListBoxItem ListItem;
             public FontIcon NavIcon;
             public TextBlock NavLabel;
-            public ComboBoxItem CompactItem;
             public readonly List<RowView> Rows = new List<RowView>();
         }
 
@@ -56,6 +55,7 @@ namespace MarkdownStudio.Uwp
         private readonly List<TextBlock> mutedTexts = new List<TextBlock>();
         private readonly List<Border> sectionDividers = new List<Border>();
         private readonly List<Control> themedSurfaceControls = new List<Control>();
+        private readonly List<HyperlinkButton> linkButtons = new List<HyperlinkButton>();
         private readonly List<Border> valueBadges = new List<Border>();
         private readonly List<ToggleSwitch> toggleSwitches = new List<ToggleSwitch>();
         private readonly List<Slider> sliders = new List<Slider>();
@@ -77,7 +77,6 @@ namespace MarkdownStudio.Uwp
         public PreferencesPane()
         {
             InitializeComponent();
-            TrackDropDown(CompactCategories);
         }
 
         public void Open(JsonObject model)
@@ -91,7 +90,6 @@ namespace MarkdownStudio.Uwp
                 if (activeCategory == null) activeCategory = Read(model, "activeCategory");
                 SearchBox.Text = string.Empty;
                 CategoriesList.Items.Clear();
-                CompactCategories.Items.Clear();
                 CategoryContent.Children.Clear();
                 CategoryContent.Children.Add(NoResults);
                 categories.Clear();
@@ -100,6 +98,7 @@ namespace MarkdownStudio.Uwp
                 mutedTexts.Clear();
                 sectionDividers.Clear();
                 themedSurfaceControls.Clear();
+                linkButtons.Clear();
                 valueBadges.Clear();
                 toggleSwitches.Clear();
                 sliders.Clear();
@@ -111,13 +110,13 @@ namespace MarkdownStudio.Uwp
                     {
                         FontFamily = new FontFamily("Segoe MDL2 Assets"),
                         Glyph = CategoryGlyph(id),
-                        FontSize = 14,
-                        Margin = new Thickness(0, 0, 10, 0),
+                        FontSize = 15,
+                        Margin = new Thickness(0, 0, 12, 0),
                         VerticalAlignment = VerticalAlignment.Center
                     };
                     var navLabel = new TextBlock
                     {
-                        FontSize = 13.5,
+                        FontSize = 14,
                         VerticalAlignment = VerticalAlignment.Center
                     };
                     var navRow = new StackPanel { Orientation = Orientation.Horizontal };
@@ -126,7 +125,7 @@ namespace MarkdownStudio.Uwp
                     var listItem = new ListBoxItem
                     {
                         Tag = id,
-                        Padding = new Thickness(10, 8, 10, 8),
+                        Padding = new Thickness(14, 10, 14, 10),
                         Content = navRow
                     };
                     var title = new TextBlock { Style = (Style)Resources["PreferencesCategoryTitleStyle"] };
@@ -154,7 +153,6 @@ namespace MarkdownStudio.Uwp
                     }
                     categories.Add(view);
                     CategoriesList.Items.Add(view.ListItem);
-                    AddCompactCategory(view, Read(category, "label"));
                     CategoryContent.Children.Add(view.Panel);
                 }
                 if (!categories.Any(category => category.Id == activeCategory))
@@ -173,9 +171,7 @@ namespace MarkdownStudio.Uwp
         {
             touchDensity = touch;
             var height = touch ? 38 : 32;
-            CloseButton.MinHeight = height;
-            SearchBox.MinHeight = height;
-            CompactCategories.MinHeight = height;
+            SearchBox.MinHeight = touch ? 40 : 34;
             foreach (var control in themedSurfaceControls)
             {
                 if (control != null) control.MinHeight = height;
@@ -186,17 +182,8 @@ namespace MarkdownStudio.Uwp
             }
             foreach (var toggle in toggleSwitches)
             {
-                if (toggle != null) toggle.Margin = touch ? new Thickness(0, 4, 0, 4) : new Thickness(0, 1, 0, 1);
+                if (toggle != null) toggle.Margin = touch ? new Thickness(0, 4, 0, 12) : new Thickness(0, 2, 0, 10);
             }
-        }
-
-        private void AddCompactCategory(CategoryView view, string label)
-        {
-            var item = new ComboBoxItem { Tag = view.Id, Content = label };
-            AutomationProperties.SetAutomationId(item, "NativePreferenceCompactCategory-" + view.Id);
-            AutomationProperties.SetName(item, label);
-            view.CompactItem = item;
-            CompactCategories.Items.Add(item);
         }
 
         public void ApplyModel(JsonObject model)
@@ -210,11 +197,17 @@ namespace MarkdownStudio.Uwp
                 Language = Read(model, "language");
                 PreferencesTitle.Text = Read(model, "title");
                 AutomationProperties.SetName(this, PreferencesTitle.Text);
-                CloseButton.Content = Read(model, "closeLabel");
+                var closeLabel = Read(model, "closeLabel");
+                AutomationProperties.SetName(CloseButton, closeLabel);
+                ToolTipService.SetToolTip(CloseButton, closeLabel);
+                AutomationProperties.SetName(CompactCloseButton, closeLabel);
+                ToolTipService.SetToolTip(CompactCloseButton, closeLabel);
+                var categoryLabel = Read(model, "categoryLabel");
+                AutomationProperties.SetName(PaneToggleButton, categoryLabel);
+                ToolTipService.SetToolTip(PaneToggleButton, categoryLabel);
                 SearchBox.PlaceholderText = Read(model, "searchPlaceholder");
                 AutomationProperties.SetName(SearchBox, Read(model, "searchLabel"));
-                AutomationProperties.SetName(CategoriesList, Read(model, "categoryLabel"));
-                AutomationProperties.SetName(CompactCategories, Read(model, "categoryLabel"));
+                AutomationProperties.SetName(CategoriesList, categoryLabel);
                 NoResults.Text = Read(model, "noResults");
                 toggleOnLabel = Read(model, "toggleOnLabel");
                 toggleOffLabel = Read(model, "toggleOffLabel");
@@ -224,7 +217,6 @@ namespace MarkdownStudio.Uwp
                     toggle.OffContent = toggleOffLabel;
                 }
 
-                var compactLabelsChanged = false;
                 foreach (var categoryValue in model.GetNamedArray("categories"))
                 {
                     var category = categoryValue.GetObject();
@@ -233,22 +225,12 @@ namespace MarkdownStudio.Uwp
                     view.Title.Text = label;
                     view.NavLabel.Text = label;
                     AutomationProperties.SetName(view.ListItem, label);
-                    compactLabelsChanged |= (view.CompactItem.Content as string) != label;
                     var rows = category.GetNamedArray("rows");
                     for (var index = 0; index < rows.Count; index++)
                     {
                         var row = rows[index].GetObject();
                         view.Rows[index].Search = Read(row, "search");
                         view.Rows[index].Update(row);
-                    }
-                }
-                if (compactLabelsChanged)
-                {
-                    // The collapsed selector caches the selected item's content.
-                    CompactCategories.Items.Clear();
-                    foreach (var view in categories)
-                    {
-                        AddCompactCategory(view, view.Title.Text);
                     }
                 }
                 ApplyPalette(dark, model.ContainsKey("palette") && model.GetNamedValue("palette").ValueType == JsonValueType.Object
@@ -260,7 +242,14 @@ namespace MarkdownStudio.Uwp
 
         public void FocusInitialControl(bool focusSearch)
         {
-            initialFocus = focusSearch ? (Control)SearchBox : CloseButton;
+            if (SettingsSplitView.DisplayMode == SplitViewDisplayMode.Overlay && !SettingsSplitView.IsPaneOpen)
+            {
+                initialFocus = CompactCloseButton;
+            }
+            else
+            {
+                initialFocus = focusSearch ? (Control)SearchBox : CloseButton;
+            }
             initialFocus.Focus(FocusState.Programmatic);
         }
 
@@ -321,19 +310,36 @@ namespace MarkdownStudio.Uwp
             var lineSoftBrush = new SolidColorBrush(lineSoftColor);
 
             RootGrid.Background = bgBrush;
-            HeaderBorder.Background = panelAltBrush;
-            HeaderBorder.BorderBrush = lineBrush;
+            SettingsSplitView.PaneBackground = panelAltBrush;
             CategoryRail.Background = panelAltBrush;
             CategoryRail.BorderBrush = lineBrush;
+            CompactHeader.Background = panelAltBrush;
+            CompactHeader.BorderBrush = lineBrush;
             ContentScroll.Background = bgBrush;
             PreferencesTitle.Foreground = inkBrush;
+            CompactCategoryTitle.Foreground = inkBrush;
             NoResults.Foreground = mutedBrush;
 
-            ApplyControlPalette(SearchBox, highContrast, panelBrush, lineBrush, inkBrush);
-            ApplyControlPalette(CloseButton, highContrast, panelBrush, lineBrush, inkBrush);
-            ApplyControlPalette(CompactCategories, highContrast, panelBrush, lineBrush, inkBrush);
+            if (highContrast)
+            {
+                CloseButton.ClearValue(Control.ForegroundProperty);
+                CompactCloseButton.ClearValue(Control.ForegroundProperty);
+                PaneToggleButton.ClearValue(Control.ForegroundProperty);
+                SearchBox.ClearValue(Control.ForegroundProperty);
+            }
+            else
+            {
+                CloseButton.Foreground = inkBrush;
+                CompactCloseButton.Foreground = inkBrush;
+                PaneToggleButton.Foreground = inkBrush;
+                SearchBox.Foreground = inkBrush;
+            }
             foreach (var control in themedSurfaceControls)
                 ApplyControlPalette(control, highContrast, panelBrush, lineBrush, inkBrush);
+            foreach (var link in linkButtons)
+            {
+                link.ClearValue(Control.ForegroundProperty);
+            }
             foreach (var toggle in toggleSwitches)
             {
                 if (highContrast) toggle.ClearValue(Control.ForegroundProperty);
@@ -416,17 +422,8 @@ namespace MarkdownStudio.Uwp
                 if (heading)
                 {
                     inkTexts.Add(text);
-                    if (firstHeading)
-                    {
-                        text.Margin = new Thickness(0, 4, 0, 6);
-                        return new RowView { Element = text, Heading = true, Update = row => text.Text = Read(row, "label") };
-                    }
-                    var divider = new Border { Height = 1, Margin = new Thickness(0, 14, 0, 12) };
-                    sectionDividers.Add(divider);
-                    var container = new StackPanel();
-                    container.Children.Add(divider);
-                    container.Children.Add(text);
-                    return new RowView { Element = container, Divider = divider, Heading = true, Update = row => text.Text = Read(row, "label") };
+                    if (firstHeading) text.Margin = new Thickness(0, 2, 0, 10);
+                    return new RowView { Element = text, Heading = true, Update = row => text.Text = Read(row, "label") };
                 }
                 mutedTexts.Add(text);
                 text.Margin = new Thickness(0, 2, 0, 10);
@@ -460,6 +457,11 @@ namespace MarkdownStudio.Uwp
             };
         }
 
+        private static bool IsLinkAction(string id)
+        {
+            return id == "customShortcutsBtn" || id == "zoomResetBtn" || id == "wpmResetBtn";
+        }
+
         private Action<JsonObject> CreateChoices(Panel parent, string firstId)
         {
             var label = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -468,8 +470,8 @@ namespace MarkdownStudio.Uwp
             {
                 Style = FindAppStyle("TypelleComboBoxStyle"),
                 Margin = new Thickness(0, 4, 0, 0),
-                MinWidth = 170,
-                MaxWidth = 480
+                MinWidth = 240,
+                MaxWidth = 380
             };
             themedSurfaceControls.Add(combo);
             TrackDropDown(combo);
@@ -543,19 +545,37 @@ namespace MarkdownStudio.Uwp
             }
             else if (kind == "action")
             {
-                var button = new Button
+                if (IsLinkAction(id))
                 {
-                    Style = FindAppStyle("TypelleSecondaryButtonStyle"),
-                    MinHeight = 34,
-                    Padding = new Thickness(12, 6, 12, 6),
-                    Margin = new Thickness(0, 4, 0, 0)
-                };
-                themedSurfaceControls.Add(button);
-                var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
-                button.Content = text;
-                button.Click += (sender, args) => ReportChange(button, id, string.Empty);
-                widget = button;
-                update = control => text.Text = Read(control, "label");
+                    var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
+                    var link = new HyperlinkButton
+                    {
+                        Style = FindAppStyle("TypelleHyperlinkButtonStyle"),
+                        Content = text,
+                        Padding = new Thickness(0, 4, 0, 4),
+                        Margin = new Thickness(0, 2, 0, 2)
+                    };
+                    linkButtons.Add(link);
+                    link.Click += (sender, args) => ReportChange(link, id, string.Empty);
+                    widget = link;
+                    update = control => text.Text = Read(control, "label");
+                }
+                else
+                {
+                    var button = new Button
+                    {
+                        Style = FindAppStyle("TypelleSecondaryButtonStyle"),
+                        MinHeight = 32,
+                        Padding = new Thickness(14, 6, 14, 6),
+                        Margin = new Thickness(0, 4, 0, 0)
+                    };
+                    themedSurfaceControls.Add(button);
+                    var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
+                    button.Content = text;
+                    button.Click += (sender, args) => ReportChange(button, id, string.Empty);
+                    widget = button;
+                    update = control => text.Text = Read(control, "label");
+                }
             }
             else
             {
@@ -580,7 +600,7 @@ namespace MarkdownStudio.Uwp
                         Child = rangeValueText
                     };
                     valueBadges.Add(rangeValueBadge);
-                    var headerRow = new Grid { MaxWidth = 420, Margin = new Thickness(0, 0, 0, 4) };
+                    var headerRow = new Grid { MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 0, 0, 4) };
                     headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                     headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                     Grid.SetColumn(label, 0);
@@ -598,8 +618,8 @@ namespace MarkdownStudio.Uwp
                     var combo = new ComboBox
                     {
                         Style = FindAppStyle("TypelleComboBoxStyle"),
-                        MinWidth = 170,
-                        MaxWidth = 480
+                        MinWidth = 240,
+                        MaxWidth = 360
                     };
                     themedSurfaceControls.Add(combo);
                     TrackDropDown(combo);
@@ -633,7 +653,7 @@ namespace MarkdownStudio.Uwp
                         Minimum = spec.GetNamedNumber("minimum"),
                         StepFrequency = spec.GetNamedNumber("step"),
                         SnapsTo = SliderSnapsTo.StepValues,
-                        MinWidth = 170, MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left
+                        MinWidth = 170, MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Stretch
                     };
                     sliders.Add(slider);
                     slider.ValueChanged += (sender, args) =>
@@ -783,12 +803,15 @@ namespace MarkdownStudio.Uwp
                 matchFound |= showCategory;
             }
             NoResults.Visibility = searching && !matchFound ? Visibility.Visible : Visibility.Collapsed;
+            var currentCategory = categories.FirstOrDefault(category => category.Id == activeCategory);
+            CompactCategoryTitle.Text = searching
+                ? PreferencesTitle.Text
+                : (currentCategory != null ? currentCategory.Title.Text : PreferencesTitle.Text);
             var selected = searching ? -1 : categories.FindIndex(category => category.Id == activeCategory);
             selectingCategory = true;
             try
             {
                 CategoriesList.SelectedIndex = selected;
-                CompactCategories.SelectedIndex = selected;
             }
             finally { selectingCategory = false; }
         }
@@ -798,7 +821,7 @@ namespace MarkdownStudio.Uwp
             return value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        private void OnSearchChanged(object sender, TextChangedEventArgs e)
+        private void OnSearchChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs e)
         {
             if (updating) return;
             UpdateVisibility();
@@ -813,7 +836,16 @@ namespace MarkdownStudio.Uwp
             activeCategory = (string)item.Tag;
             if (SearchBox.Text.Length == 0) UpdateVisibility();
             else SearchBox.Text = string.Empty;
+            if (SettingsSplitView.DisplayMode == SplitViewDisplayMode.Overlay)
+            {
+                SettingsSplitView.IsPaneOpen = false;
+            }
             ContentScroll.ChangeView(null, 0, null, true);
+        }
+
+        private void OnTogglePaneClick(object sender, RoutedEventArgs e)
+        {
+            SettingsSplitView.IsPaneOpen = !SettingsSplitView.IsPaneOpen;
         }
 
         private void OnSizeChanged(object sender, SizeChangedEventArgs e)
@@ -823,41 +855,12 @@ namespace MarkdownStudio.Uwp
 
         private void UpdateResponsiveLayout(double width)
         {
-            var compact = width > 0 && width < 660;
-            if (compact)
-            {
-                HeaderBorder.Padding = new Thickness(12, 8, 12, 10);
-                CategoryContent.Margin = new Thickness(14, 14, 14, 24);
-                CategoryContent.HorizontalAlignment = HorizontalAlignment.Stretch;
-                Grid.SetRow(SearchBox, 1);
-                Grid.SetColumn(SearchBox, 0);
-                Grid.SetColumnSpan(SearchBox, 3);
-                SearchBox.Width = double.NaN;
-                SearchBox.HorizontalAlignment = HorizontalAlignment.Stretch;
-                SearchBox.Margin = new Thickness(0, 10, 0, 0);
-            }
-            else
-            {
-                HeaderBorder.Padding = new Thickness(20, 10, 20, 10);
-                CategoryContent.Margin = new Thickness(28, 18, 32, 32);
-                CategoryContent.HorizontalAlignment = HorizontalAlignment.Left;
-                Grid.SetRow(SearchBox, 0);
-                Grid.SetColumn(SearchBox, 1);
-                Grid.SetColumnSpan(SearchBox, 1);
-                SearchBox.Width = 260;
-                SearchBox.HorizontalAlignment = HorizontalAlignment.Right;
-                SearchBox.Margin = new Thickness(0, 0, 12, 0);
-            }
-            if (compact == (CompactCategories.Visibility == Visibility.Visible)) return;
-            var categoryHadFocus = CompactCategories.FocusState != FocusState.Unfocused ||
-                CategoriesList.FocusState != FocusState.Unfocused || categories.Any(category => category.ListItem.FocusState != FocusState.Unfocused);
-            CategoryRail.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-            CompactCategories.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-            if (categoryHadFocus)
-            {
-                if (compact) CompactCategories.Focus(FocusState.Programmatic);
-                else CategoriesList.Focus(FocusState.Programmatic);
-            }
+            var compact = width > 0 && width < 720;
+            SettingsSplitView.DisplayMode = compact ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
+            SettingsSplitView.IsPaneOpen = !compact;
+            CompactHeader.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+            CategoryContent.Margin = compact ? new Thickness(16, 16, 16, 28) : new Thickness(36, 24, 40, 40);
+            CategoryContent.HorizontalAlignment = compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         }
 
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)

@@ -90,7 +90,6 @@ namespace MarkdownStudio.Uwp
         public void SetTouchDensity(bool touch)
         {
             touchDensity = touch;
-            CloseButton.MinHeight = touch ? 40 : 32;
             DiagnosticsButton.MinHeight = touch ? 40 : 34;
             foreach (var button in actionButtonList)
             {
@@ -101,7 +100,7 @@ namespace MarkdownStudio.Uwp
         private void UpdateResponsiveLayout(double width)
         {
             var narrow = width > 0 && width < 540;
-            HeaderBorder.Padding = narrow ? new Thickness(12, 8, 12, 8) : new Thickness(20, 10, 20, 10);
+            HeaderBorder.Padding = narrow ? new Thickness(4, 4, 12, 4) : new Thickness(8, 4, 20, 4);
             ContentScroll.Margin = narrow ? new Thickness(12, 0, 12, 0) : new Thickness(16, 0, 16, 0);
             LicenseTextBorder.Padding = narrow ? new Thickness(10, 10, 10, 10) : new Thickness(16, 14, 16, 14);
         }
@@ -115,7 +114,9 @@ namespace MarkdownStudio.Uwp
             RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
             var language = Read(model, "language");
             if (!string.IsNullOrEmpty(language)) Language = language;
-            CloseButton.Content = Read(model, "closeLabel");
+            var closeLabel = Read(model, "closeLabel");
+            AutomationProperties.SetName(CloseButton, closeLabel);
+            ToolTipService.SetToolTip(CloseButton, closeLabel);
             ApplyPalette(dark, model.GetNamedObject("palette", new JsonObject()));
 
             about = model.GetNamedObject("about", new JsonObject());
@@ -673,7 +674,8 @@ namespace MarkdownStudio.Uwp
             lineSoft.Color = softBorder;
             surface.Color = panel;
             surfaceAlt.Color = panelAlt;
-            ApplyButtonChrome(CloseButton);
+            if (highContrast) CloseButton.ClearValue(Control.ForegroundProperty);
+            else CloseButton.Foreground = new SolidColorBrush(text);
             ApplyButtonChrome(DiagnosticsButton);
             ApplyButtonChrome(ComponentSelector);
             ApplyButtonChrome(DocumentSelector);

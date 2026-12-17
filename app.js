@@ -355,6 +355,9 @@
     lastState: "",
     selection: null,
     menuSelection: null,
+    inlineSelection: null,
+    inlineToolbarVisible: false,
+    inlineToolbarKey: "",
     dialogDepth: 0,
     contextMenu: null,
     nextContextMenuId: 1,
@@ -511,6 +514,7 @@
     executeMenuItem: executeNativeMenuItem,
     executeContextMenuItem: executeNativeContextMenuItem,
     clearContextMenu: clearNativeContextMenu,
+    executeInlineToolbarAction: executeNativeInlineToolbarAction,
     getPreferencesState: function () { return nativePreferences ? JSON.stringify(buildNativePreferences()) : "false"; },
     changePreference: changeNativePreference,
     closePreferences: closeNativePreferences,
@@ -2208,6 +2212,9 @@
       }, 0);
     });
     (preview.parentElement || preview).addEventListener("contextmenu", handleVisualContextMenu);
+    (preview.parentElement || preview).addEventListener("scroll", function () {
+      if (nativeShell.enabled && nativeShell.inlineToolbarVisible) hideVisualInlineToolbar();
+    });
     (input.parentElement || input).addEventListener("contextmenu", handleSourceContextMenu);
     document.addEventListener("contextmenu", handleDocumentContextMenuGuard);
     preview.addEventListener("keyup", updateVisualInlineToolbar);
@@ -8556,20 +8563,73 @@
     return range;
   }
 
+  function executeNativeInlineToolbarAction(action) {
+    if (!nativeShell.enabled || nativeEditorBlocked() || state.mode !== "write") return "false";
+    var saved = nativeShell.inlineSelection;
+    if (saved && saved.epoch === state.documentEpoch && saved.visual) {
+      preview.focus();
+      window.EditorCore.selection.restore(preview, saved.visual, true);
+      state.visualSelectionRange = getVisualSelectionRange();
+    }
+    if (!state.visualSelectionRange) {
+      hideVisualInlineToolbar();
+      return "false";
+    }
+    runVisualInlineAction(String(action || ""));
+    scheduleNativeShellSync();
+    return "true";
+  }
+
   function updateVisualInlineToolbar() {
     if (state.sourceBlock || state.sourceInline) {
       hideVisualInlineToolbar();
       return;
     }
-    if (state.mode !== "write" || visualInlineToolbar.matches(":hover")) return;
+    if (state.mode !== "write" || (!nativeShell.enabled && visualInlineToolbar.matches(":hover"))) return;
     var range = getVisualSelectionRange();
     if (!range) {
       hideVisualInlineToolbar();
       return;
     }
     state.visualSelectionRange = range.cloneRange();
-    positionVisualInlineToolbar(range);
-    visualInlineToolbar.classList.remove("hidden");
+    if (nativeShell.enabled) {
+      visualInlineToolbar.classList.add("hidden");
+      nativeShell.inlineSelection = { epoch: state.documentEpoch, visual: window.EditorCore.selection.capture(preview) };
+      var rect = range.getBoundingClientRect();
+      var actionIds = ["bold", "italic", "strike", "code", "mark", "link"];
+      var items = actionIds.map(function (id) {
+        var cmd = commandById(id);
+        return {
+          id: id,
+          label: cmd ? commandLabel(cmd) : id,
+          shortcut: cmd ? commandShortcutText(cmd) : "",
+          icon: MENU_GLYPHS[id] || ""
+        };
+      });
+      var nextKey = [
+        Math.round(rect.left), Math.round(rect.top), Math.round(rect.right), Math.round(rect.bottom),
+        Math.round(window.innerWidth), Math.round(window.innerHeight),
+        effectiveTheme(), getUiLanguage()
+      ].join("|");
+      if (!nativeShell.inlineToolbarVisible || nativeShell.inlineToolbarKey !== nextKey) {
+        nativeShell.inlineToolbarVisible = true;
+        nativeShell.inlineToolbarKey = nextKey;
+        callNativeBridge("updateNativeInlineToolbar", {
+          visible: true,
+          left: Number(rect.left) || 0,
+          top: Number(rect.top) || 0,
+          right: Number(rect.right) || 0,
+          bottom: Number(rect.bottom) || 0,
+          viewportWidth: window.innerWidth,
+          viewportHeight: window.innerHeight,
+          dark: effectiveTheme() === "night",
+          items: items
+        }).catch(function () {});
+      }
+    } else {
+      positionVisualInlineToolbar(range);
+      visualInlineToolbar.classList.remove("hidden");
+    }
     hideVisualBlockToolbar();
     hideVisualTableToolbar();
     hideVisualWikiPopover();
@@ -8597,6 +8657,14 @@
   function hideVisualInlineToolbar() {
     visualInlineToolbar.classList.add("hidden");
     state.visualSelectionRange = null;
+    nativeShell.inlineSelection = null;
+    if (nativeShell.inlineToolbarVisible) {
+      nativeShell.inlineToolbarVisible = false;
+      nativeShell.inlineToolbarKey = "";
+      if (nativeShell.enabled) {
+        callNativeBridge("updateNativeInlineToolbar", { visible: false }).catch(function () {});
+      }
+    }
   }
 
   function restoreVisualSelection() {
@@ -11821,6 +11889,10 @@
 
 
   function updateVisualCodeToolbar(event) {
+    if (nativeShell.enabled) {
+      hideVisualCodeToolbar();
+      return;
+    }
     if (state.mode !== "write" || !event || !event.target || visualCodeToolbar.contains(event.target)) return;
     var pre = event.target.closest ? event.target.closest("pre") : null;
     if (!pre || !preview.contains(pre) || pre.closest(".md-math, .md-diagram") || pre.classList.contains("inline-math")) {
@@ -15950,6 +16022,7 @@
     event.preventDefault();
     closeMenuBarMenus();
     hideContextMenu();
+    hideVisualInlineToolbar();
     hideVisualFrontmatterPopover();
     hideVisualFootnotePopover();
     hideVisualCalloutPopover();
@@ -16045,7 +16118,17 @@
       items.push(
         { label: contextText("codeLanguage"), icon: MENU_GLYPHS.codeLanguage, action: function () {
           state.visualCodeBlock = pre;
-          visualCodeLang.value = pre.getAttribute("data-lang") || "text";
+          var currentLang = pre.getAttribute("data-lang") || "";
+          if (nativeShell.enabled) {
+            showPromptDialog(contextText("codeLanguage"), currentLang, contextText("codeLanguage")).then(function (nextLang) {
+              if (nextLang === null) return;
+              state.visualCodeBlock = pre;
+              visualCodeLang.value = nextLang;
+              applyVisualCodeLanguage();
+            });
+            return;
+          }
+          visualCodeLang.value = currentLang || "text";
           positionVisualCodeToolbar(pre);
           visualCodeToolbar.classList.remove("hidden");
           visualCodeLang.focus();
@@ -16124,6 +16207,7 @@
     event.preventDefault();
     closeMenuBarMenus();
     hideContextMenu();
+    hideVisualInlineToolbar();
     var items = [
       { label: contextText("cut"), icon: MENU_GLYPHS.cut, shortcut: "Ctrl+X", enabled: hasSelection, action: cutSourceSelection },
       { label: contextText("copy"), icon: MENU_GLYPHS.copy, shortcut: "Ctrl+C", enabled: hasSelection, action: copySourceSelection },

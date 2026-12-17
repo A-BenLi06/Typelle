@@ -10,76 +10,123 @@
     AutomationProperties.AutomationId="NativePreferences">
     <UserControl.Resources>
         <Style x:Key="PreferencesCategoryTitleStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="20" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="28" />
+            <Setter Property="FontWeight" Value="SemiLight" />
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,0,0,14" />
+            <Setter Property="Margin" Value="0,0,0,22" />
         </Style>
         <Style x:Key="PreferencesSectionStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontSize" Value="16" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Margin" Value="0,24,0,10" />
         </Style>
         <Style x:Key="PreferencesCaptionStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{ThemeResource SystemControlForegroundBaseMediumBrush}" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="12.5" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </UserControl.Resources>
     <Grid x:Name="RootGrid" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Border x:Name="HeaderBorder" Padding="20,10,20,10" BorderThickness="0,0,0,1"
-                BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Name="PreferencesTitle" FontSize="18" FontWeight="SemiBold"
-                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBox x:Name="SearchBox" Grid.Row="0" Grid.Column="1" Width="260"
-                         Style="{StaticResource TypelleTextBoxStyle}"
-                         VerticalAlignment="Center" Margin="0,0,12,0"
-                         IsSpellCheckEnabled="False" TextChanged="OnSearchChanged"
-                         AutomationProperties.AutomationId="NativePreferencesSearch" />
-                <Button x:Name="CloseButton" Grid.Column="2" VerticalAlignment="Center"
-                        Style="{StaticResource TypelleSecondaryButtonStyle}" MinHeight="32" Padding="14,6"
-                        Click="OnCloseClick" AutomationProperties.AutomationId="NativePreferencesClose" />
-                <ComboBox x:Name="CompactCategories" Grid.Row="2" Grid.ColumnSpan="3" Margin="0,10,0,0"
-                          Style="{StaticResource TypelleComboBoxStyle}"
-                          HorizontalAlignment="Stretch" Visibility="Collapsed"
-                          SelectionChanged="OnCategoryChanged" AutomationProperties.AutomationId="NativePreferencesCompactCategories" />
-            </Grid>
-        </Border>
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Border x:Name="CategoryRail" Width="204" Padding="10,12" BorderThickness="0,0,1,0"
-                    BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}">
-                <ListBox x:Name="CategoriesList" Background="Transparent" BorderThickness="0"
-                         ItemContainerStyle="{StaticResource TypelleNavListBoxItemStyle}"
-                         SelectionChanged="OnCategoryChanged" AutomationProperties.AutomationId="NativePreferencesCategories" />
-            </Border>
-            <ScrollViewer x:Name="ContentScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
-                          AutomationProperties.AutomationId="NativePreferencesContent">
-                <StackPanel Margin="28,18,32,32" MaxWidth="760" HorizontalAlignment="Left"
-                            x:Name="CategoryContent">
-                    <TextBlock x:Name="NoResults" Style="{StaticResource PreferencesCaptionStyle}" Visibility="Collapsed" />
-                </StackPanel>
-            </ScrollViewer>
-        </Grid>
+        <SplitView x:Name="SettingsSplitView"
+                   DisplayMode="Inline"
+                   IsPaneOpen="True"
+                   OpenPaneLength="276">
+            <SplitView.Pane>
+                <Border x:Name="CategoryRail" BorderThickness="0,0,1,0"
+                        BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid x:Name="HeaderBorder" MinHeight="44" Padding="4,4,12,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="CloseButton"
+                                    Style="{StaticResource TypelleGhostButtonStyle}"
+                                    Width="44" Height="40" Padding="0"
+                                    VerticalAlignment="Center"
+                                    Click="OnCloseClick"
+                                    AutomationProperties.AutomationId="NativePreferencesClose">
+                                <FontIcon Glyph="&#xE72B;" FontSize="14" />
+                            </Button>
+                            <TextBlock x:Name="PreferencesTitle" Grid.Column="1"
+                                       FontSize="15" FontWeight="SemiBold"
+                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" Margin="6,0,0,0" />
+                        </Grid>
+                        <AutoSuggestBox x:Name="SearchBox" Grid.Row="1"
+                                        Margin="14,6,14,12"
+                                        QueryIcon="Find"
+                                        TextBoxStyle="{StaticResource TypelleAutoSuggestBoxTextBoxStyle}"
+                                        TextChanged="OnSearchChanged"
+                                        AutomationProperties.AutomationId="NativePreferencesSearch" />
+                        <ListBox x:Name="CategoriesList" Grid.Row="2"
+                                 Background="Transparent" BorderThickness="0"
+                                 Padding="0,4,0,12"
+                                 ItemContainerStyle="{StaticResource TypelleNavListBoxItemStyle}"
+                                 SelectionChanged="OnCategoryChanged"
+                                 AutomationProperties.AutomationId="NativePreferencesCategories" />
+                    </Grid>
+                </Border>
+            </SplitView.Pane>
+            <SplitView.Content>
+                <Grid x:Name="ContentHost">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border x:Name="CompactHeader" Visibility="Collapsed" BorderThickness="0,0,0,1"
+                            Padding="4,4,12,4">
+                        <Grid MinHeight="40">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="CompactCloseButton"
+                                    Style="{StaticResource TypelleGhostButtonStyle}"
+                                    Width="40" Height="38" Padding="0"
+                                    VerticalAlignment="Center"
+                                    Click="OnCloseClick"
+                                    AutomationProperties.AutomationId="NativePreferencesCompactClose">
+                                <FontIcon Glyph="&#xE72B;" FontSize="14" />
+                            </Button>
+                            <Button x:Name="PaneToggleButton" Grid.Column="1"
+                                    Style="{StaticResource TypelleGhostButtonStyle}"
+                                    Width="40" Height="38" Padding="0"
+                                    VerticalAlignment="Center"
+                                    Click="OnTogglePaneClick"
+                                    AutomationProperties.AutomationId="NativePreferencesPaneToggle">
+                                <FontIcon Glyph="&#xE700;" FontSize="15" />
+                            </Button>
+                            <TextBlock x:Name="CompactCategoryTitle" Grid.Column="2"
+                                       FontSize="16" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" Margin="8,0,0,0" />
+                        </Grid>
+                    </Border>
+                    <ScrollViewer x:Name="ContentScroll" Grid.Row="1"
+                                  HorizontalContentAlignment="Stretch"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollMode="Disabled"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  AutomationProperties.AutomationId="NativePreferencesContent">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MaxWidth="760" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel x:Name="CategoryContent" Margin="36,24,40,40">
+                                <TextBlock x:Name="NoResults" Style="{StaticResource PreferencesCaptionStyle}" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+            </SplitView.Content>
+        </SplitView>
     </Grid>
 </UserControl>

@@ -12,17 +12,19 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Border x:Name="HeaderBorder" Padding="20,10" BorderThickness="0,0,0,1">
-            <Grid MaxWidth="760">
+        <Border x:Name="HeaderBorder" Padding="8,4,20,4" BorderThickness="0,0,0,1">
+            <Grid MaxWidth="760" MinHeight="40">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="PaneTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
-                           VerticalAlignment="Center" Margin="0,0,12,0" />
-                <Button x:Name="CloseButton" Grid.Column="1" VerticalAlignment="Center"
-                        Style="{StaticResource TypelleSecondaryButtonStyle}" MinHeight="32" Padding="14,6"
-                        Click="OnCloseClick" AutomationProperties.AutomationId="NativeShortcutsClose" />
+                <Button x:Name="CloseButton" VerticalAlignment="Center"
+                        Style="{StaticResource TypelleGhostButtonStyle}" Width="44" Height="40" Padding="0"
+                        Click="OnCloseClick" AutomationProperties.AutomationId="NativeShortcutsClose">
+                    <FontIcon Glyph="&#xE72B;" FontSize="14" />
+                </Button>
+                <TextBlock x:Name="PaneTitle" Grid.Column="1" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                           VerticalAlignment="Center" Margin="8,0,0,0" />
             </Grid>
         </Border>
         <Grid x:Name="BrowseGrid" Grid.Row="1">
@@ -31,10 +33,11 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBox x:Name="SearchBox" Margin="16,12,16,8" MaxWidth="760"
-                     Style="{StaticResource TypelleTextBoxStyle}"
-                     IsSpellCheckEnabled="False" TextChanged="OnSearchChanged"
-                     AutomationProperties.AutomationId="NativeShortcutsSearch" />
+            <AutoSuggestBox x:Name="SearchBox" Margin="16,12,16,8" MaxWidth="760"
+                            QueryIcon="Find"
+                            TextBoxStyle="{StaticResource TypelleAutoSuggestBoxTextBoxStyle}"
+                            TextChanged="OnSearchChanged"
+                            AutomationProperties.AutomationId="NativeShortcutsSearch" />
             <ScrollViewer x:Name="ContentScroll" Grid.Row="1" Margin="16,0" MaxWidth="760"
                           HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto"
                           HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"

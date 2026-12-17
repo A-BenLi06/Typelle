@@ -134,7 +134,9 @@ namespace MarkdownStudio.Uwp
         private readonly Dictionary<string, List<MenuFlyoutItem>> nativeMenuItems = new Dictionary<string, List<MenuFlyoutItem>>();
         private readonly List<MenuFlyoutSeparator> nativeMenuSeparators = new List<MenuFlyoutSeparator>();
         private readonly Dictionary<string, string> nativeMenuItemIcons = new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> nativeMenuItemLabels = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> nativeMenuItemShortcuts = new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, AppBarButton> nativeInlineToolbarButtons = new Dictionary<string, AppBarButton>(StringComparer.Ordinal);
         private string outlineJumpLabel = string.Empty;
         private string outlineCopyLabel = string.Empty;
         private string outlineCloseLabel = string.Empty;
@@ -836,6 +838,9 @@ namespace MarkdownStudio.Uwp
                     case "showNativeContextMenu":
                         responsePayload = ShowNativeContextMenu(payload);
                         break;
+                    case "updateNativeInlineToolbar":
+                        responsePayload = UpdateNativeInlineToolbar(payload);
+                        break;
                     case "revealCurrentFile":
                         responsePayload = await RevealCurrentFileAsync();
                         break;
@@ -1053,7 +1058,11 @@ namespace MarkdownStudio.Uwp
             nativeMenuItems.Clear();
             nativeMenuSeparators.Clear();
             nativeMenuItemIcons.Clear();
+            nativeMenuItemLabels.Clear();
             nativeMenuItemShortcuts.Clear();
+            nativeInlineToolbarButtons.Clear();
+            NativeInlineToolbarButtons.Children.Clear();
+            NativeInlineToolbar.Visibility = Visibility.Collapsed;
             outlineJumpLabel = string.Empty;
             outlineCopyLabel = string.Empty;
             outlineCloseLabel = string.Empty;
@@ -1077,6 +1086,7 @@ namespace MarkdownStudio.Uwp
 
             if (nativePaletteCompletion != null) CompleteNativeCommandPalette(string.Empty);
             if (activeNativeMenu != null) activeNativeMenu.Hide();
+            NativeInlineToolbar.Visibility = Visibility.Collapsed;
 
             var highContrast = new AccessibilitySettings().HighContrast;
             var cardBg = new SolidColorBrush(activePanelColor);
@@ -1373,6 +1383,7 @@ namespace MarkdownStudio.Uwp
                 productInfoSession.Length != 0 || model.GetNamedNumber("version", 0) != 1) return false;
             NativePreferences.Open(model);
             if (activeNativeMenu != null) activeNativeMenu.Hide();
+            NativeInlineToolbar.Visibility = Visibility.Collapsed;
             preferencesSession++;
             preferencesOpen = true;
             NativePreferences.Visibility = Visibility.Visible;
@@ -1482,6 +1493,7 @@ namespace MarkdownStudio.Uwp
 
             NativeShortcuts.Open(model);
             if (activeNativeMenu != null) activeNativeMenu.Hide();
+            NativeInlineToolbar.Visibility = Visibility.Collapsed;
             shortcutsSession++;
             shortcutsFromPreferences = fromPreferences;
             NativeShortcuts.Visibility = Visibility.Visible;
@@ -2211,6 +2223,7 @@ namespace MarkdownStudio.Uwp
 
             NativeProductInfo.Open(model);
             if (activeNativeMenu != null) activeNativeMenu.Hide();
+            NativeInlineToolbar.Visibility = Visibility.Collapsed;
             productInfoGeneration++;
             productInfoSession = session;
             NativeProductInfo.Visibility = Visibility.Visible;
@@ -2384,11 +2397,14 @@ namespace MarkdownStudio.Uwp
                     var item = itemValue.GetObject();
                     if (GetBoolean(item, "separator")) continue;
                     var itemId = GetString(item, "id");
+                    var itemLabel = GetString(item, "label");
+                    var itemShortcut = GetString(item, "shortcut");
                     nativeMenuItemIcons[itemId] = GetString(item, "icon");
-                    nativeMenuItemShortcuts[itemId] = GetString(item, "shortcut");
+                    nativeMenuItemLabels[itemId] = itemLabel;
+                    nativeMenuItemShortcuts[itemId] = itemShortcut;
                     foreach (var control in nativeMenuItems[itemId])
                     {
-                        control.Text = GetString(item, "label");
+                        control.Text = NativeMenuStyling.FormatMenuLabel(itemLabel, itemShortcut, UseTouchDensity && ActualWidth > 0 && ActualWidth <= 480);
                         control.IsEnabled = GetBoolean(item, "enabled");
                         var toggle = control as ToggleMenuFlyoutItem;
                         if (toggle != null) toggle.IsChecked = GetBoolean(item, "checked");
@@ -2435,10 +2451,14 @@ namespace MarkdownStudio.Uwp
             {
                 string glyph;
                 if (!nativeMenuItemIcons.TryGetValue(pair.Key, out glyph)) glyph = string.Empty;
+                string label;
+                if (!nativeMenuItemLabels.TryGetValue(pair.Key, out label)) label = string.Empty;
                 string shortcut;
                 if (!nativeMenuItemShortcuts.TryGetValue(pair.Key, out shortcut)) shortcut = string.Empty;
+                var formattedLabel = NativeMenuStyling.FormatMenuLabel(label, shortcut, hideShortcut);
                 foreach (var control in pair.Value)
                 {
+                    if (!string.IsNullOrEmpty(label)) control.Text = formattedLabel;
                     NativeMenuStyling.ApplyItemChrome(control, glyph, shortcut, touch, hideShortcut, ink, sep, highContrast);
                 }
             }
@@ -2773,6 +2793,7 @@ namespace MarkdownStudio.Uwp
             NativeSaveState.Foreground = mutedBrush;
 
             ApplyTitleBarPalette(dark, palette, effectiveAccent, effectiveAccentInk, highContrast);
+            if (NativeInlineToolbar.Visibility == Visibility.Visible) ApplyNativeInlineToolbarPalette(dark);
         }
 
         private async Task<JsonObject> ShowNativeDialogAsync(JsonObject payload)
@@ -3085,12 +3106,14 @@ namespace MarkdownStudio.Uwp
                     return sub;
                 }
                 var itemId = GetString(entry, "id");
+                var itemLabel = GetString(entry, "label");
+                var itemShortcut = GetString(entry, "shortcut");
                 var control = new MenuFlyoutItem
                 {
-                    Text = GetString(entry, "label"),
+                    Text = NativeMenuStyling.FormatMenuLabel(itemLabel, itemShortcut, hideShortcut),
                     IsEnabled = GetBoolean(entry, "enabled")
                 };
-                NativeMenuStyling.ApplyItemChrome(control, GetString(entry, "icon"), GetString(entry, "shortcut"), touch, hideShortcut, inkColor, sepColor, highContrast);
+                NativeMenuStyling.ApplyItemChrome(control, GetString(entry, "icon"), itemShortcut, touch, hideShortcut, inkColor, sepColor, highContrast);
                 AutomationProperties.SetAutomationId(control, "NativeContext-" + itemId);
                 control.Click += async (sender, args) =>
                 {
@@ -3121,6 +3144,7 @@ namespace MarkdownStudio.Uwp
 
             nativeContextMenuId = contextId;
             if (activeNativeMenu != null) activeNativeMenu.Hide();
+            NativeInlineToolbar.Visibility = Visibility.Collapsed;
             var vw = Math.Max(1.0, payload.GetNamedNumber("viewportWidth", EditorWebView.ActualWidth));
             var vh = Math.Max(1.0, payload.GetNamedNumber("viewportHeight", EditorWebView.ActualHeight));
             var vx = Math.Max(0.0, Math.Min(vw, payload.GetNamedNumber("x", 0)));
@@ -3129,8 +3153,166 @@ namespace MarkdownStudio.Uwp
             var hostH = Math.Max(16.0, EditorWebView.ActualHeight);
             var px = Math.Max(4.0, Math.Min(hostW - 4.0, (vx / vw) * hostW));
             var py = Math.Max(4.0, Math.Min(hostH - 4.0, (vy / vh) * hostH));
-            flyout.ShowAt(EditorWebView, new Windows.Foundation.Point(px, py));
+            var workspacePoint = EditorWebView.TransformToVisual(EditorWorkspace).TransformPoint(new Windows.Foundation.Point(px, py));
+            try
+            {
+                flyout.ShowAt(EditorWorkspace, workspacePoint);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("ShowAt(EditorWorkspace) failed: " + ex.Message);
+                var windowPoint = EditorWebView.TransformToVisual(Window.Current.Content).TransformPoint(new Windows.Foundation.Point(px, py));
+                flyout.ShowAt(null, windowPoint);
+            }
             return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(true) };
+        }
+
+        private JsonObject UpdateNativeInlineToolbar(JsonObject payload)
+        {
+            if (!nativeShellReady || !GetBoolean(payload, "visible"))
+            {
+                NativeInlineToolbar.Visibility = Visibility.Collapsed;
+                return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(false) };
+            }
+
+            var items = payload.GetNamedArray("items", new JsonArray());
+            if (items.Count == 0)
+            {
+                NativeInlineToolbar.Visibility = Visibility.Collapsed;
+                return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(false) };
+            }
+
+            var dark = GetBoolean(payload, "dark");
+            var touch = UseTouchDensity;
+            var btnWidth = touch ? 42.0 : 38.0;
+            var btnHeight = touch ? 42.0 : 40.0;
+
+            var rebuild = NativeInlineToolbarButtons.Children.Count != items.Count;
+            if (!rebuild)
+            {
+                for (var i = 0; i < items.Count; i++)
+                {
+                    var expectedId = GetString(items[i].GetObject(), "id");
+                    var existing = NativeInlineToolbarButtons.Children[i] as FrameworkElement;
+                    if (existing == null || (existing.Tag as string) != expectedId)
+                    {
+                        rebuild = true;
+                        break;
+                    }
+                }
+            }
+
+            if (rebuild)
+            {
+                NativeInlineToolbarButtons.Children.Clear();
+                nativeInlineToolbarButtons.Clear();
+                foreach (var value in items)
+                {
+                    var entry = value.GetObject();
+                    var actionId = GetString(entry, "id");
+                    var glyph = GetString(entry, "icon");
+                    var button = new AppBarButton
+                    {
+                        Tag = actionId,
+                        IsCompact = true,
+                        AllowFocusOnInteraction = false,
+                        Background = new SolidColorBrush(Colors.Transparent),
+                        BorderThickness = new Thickness(0),
+                        Padding = new Thickness(0),
+                        Icon = new FontIcon
+                        {
+                            FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                            Glyph = string.IsNullOrEmpty(glyph) ? "\uE8DD" : glyph,
+                            FontSize = 14
+                        }
+                    };
+                    AutomationProperties.SetAutomationId(button, "NativeInline-" + actionId);
+                    button.Click += OnNativeInlineToolbarButtonClick;
+                    NativeInlineToolbarButtons.Children.Add(button);
+                    nativeInlineToolbarButtons[actionId] = button;
+                }
+            }
+
+            foreach (var value in items)
+            {
+                var entry = value.GetObject();
+                var actionId = GetString(entry, "id");
+                AppBarButton button;
+                if (!nativeInlineToolbarButtons.TryGetValue(actionId, out button)) continue;
+                button.Width = btnWidth;
+                button.Height = btnHeight;
+                var label = GetString(entry, "label");
+                var shortcut = GetString(entry, "shortcut");
+                button.Label = label;
+                AutomationProperties.SetName(button, label);
+                ToolTipService.SetToolTip(button, NativeMenuStyling.FormatMenuLabel(label, shortcut, false));
+                var glyph = GetString(entry, "icon");
+                var fontIcon = button.Icon as FontIcon;
+                if (fontIcon != null && !string.IsNullOrEmpty(glyph) && fontIcon.Glyph != glyph) fontIcon.Glyph = glyph;
+            }
+
+            ApplyNativeInlineToolbarPalette(dark);
+
+            var vw = Math.Max(1.0, payload.GetNamedNumber("viewportWidth", EditorWebView.ActualWidth));
+            var vh = Math.Max(1.0, payload.GetNamedNumber("viewportHeight", EditorWebView.ActualHeight));
+            var hostW = Math.Max(16.0, EditorWebView.ActualWidth);
+            var hostH = Math.Max(16.0, EditorWebView.ActualHeight);
+            var selLeft = (payload.GetNamedNumber("left", 0) / vw) * hostW;
+            var selTop = (payload.GetNamedNumber("top", 0) / vh) * hostH;
+            var selRight = (payload.GetNamedNumber("right", selLeft) / vw) * hostW;
+            var selBottom = (payload.GetNamedNumber("bottom", selTop) / vh) * hostH;
+            var barWidth = items.Count * btnWidth + 6.0;
+            var barHeight = btnHeight + 6.0;
+            var leftInset = (NativeOutlineSidebar.Visibility == Visibility.Visible && NativeOutlineBackdrop.Visibility != Visibility.Visible) ? NativeOutlineSidebar.ActualWidth : 0.0;
+            var rightInset = (NativeInspectorDetail.Visibility == Visibility.Visible && NativeInspectorScrim.Visibility != Visibility.Visible)
+                ? NativeInspectorDetail.ActualWidth
+                : ((NativeInspectorSummary.Visibility == Visibility.Visible && NativeInspectorScrim.Visibility != Visibility.Visible) ? NativeInspectorSummary.ActualWidth : 0.0);
+            var minLeft = leftInset + 8.0;
+            var maxLeft = Math.Max(minLeft, hostW - rightInset - barWidth - 8.0);
+            var barLeft = Math.Max(minLeft, Math.Min(maxLeft, (selLeft + selRight - barWidth) / 2.0));
+            var barTop = selTop - barHeight - 8.0;
+            if (barTop < 8.0) barTop = selBottom + 8.0;
+            barTop = Math.Max(8.0, Math.Min(Math.Max(8.0, hostH - barHeight - 8.0), barTop));
+            NativeInlineToolbar.Margin = new Thickness(barLeft, barTop, 0, 0);
+            NativeInlineToolbar.Visibility = Visibility.Visible;
+            return new JsonObject { ["shown"] = JsonValue.CreateBooleanValue(true) };
+        }
+
+        private void ApplyNativeInlineToolbarPalette(bool dark)
+        {
+            var highContrast = new AccessibilitySettings().HighContrast;
+            Brush bg = new SolidColorBrush(activePanelColor);
+            Brush border = new SolidColorBrush(activeLineColor);
+            Brush fg = new SolidColorBrush(activeInkBrush.Color);
+            if (highContrast)
+            {
+                var uiSettings = new UISettings();
+                bg = new SolidColorBrush(uiSettings.UIElementColor(UIElementType.Window));
+                border = fg = new SolidColorBrush(uiSettings.UIElementColor(UIElementType.WindowText));
+            }
+            NativeInlineToolbar.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
+            NativeInlineToolbar.Background = bg;
+            NativeInlineToolbar.BorderBrush = border;
+            foreach (var button in nativeInlineToolbarButtons.Values)
+            {
+                if (highContrast) button.ClearValue(Control.ForegroundProperty);
+                else button.Foreground = fg;
+            }
+        }
+
+        private async void OnNativeInlineToolbarButtonClick(object sender, RoutedEventArgs e)
+        {
+            var button = sender as FrameworkElement;
+            var action = button != null ? button.Tag as string : null;
+            if (string.IsNullOrEmpty(action) || !nativeShellReady) return;
+            NativeInlineToolbar.Visibility = Visibility.Collapsed;
+            try
+            {
+                await CommitNativeTitleAsync();
+                await InvokeEditorShellAsync("executeInlineToolbarAction", action);
+                ApplyNativeShellState(JsonObject.Parse(await InvokeEditorShellAsync("getShellState")));
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Native inline toolbar: " + ex.Message); }
         }
 
         private void OnNativeStatusBarRightTapped(object sender, RightTappedRoutedEventArgs e)
@@ -3692,6 +3874,7 @@ namespace MarkdownStudio.Uwp
             activeAccentInkColor = effectiveAccentInk;
             SyncSharedThemeBrushes(panelColor, panelAltColor, lineColor, lineSoftColor, inkColor, mutedColor, effectiveAccent, effectiveAccentInk);
             ApplyTitleBarPalette(dark, palette, effectiveAccent, effectiveAccentInk, highContrast);
+            if (NativeInlineToolbar.Visibility == Visibility.Visible) ApplyNativeInlineToolbarPalette(dark);
         }
 
         private static void ApplyTitleBarPalette(bool dark, JsonObject palette, Color effectiveAccent, Color effectiveAccentInk, bool highContrast)

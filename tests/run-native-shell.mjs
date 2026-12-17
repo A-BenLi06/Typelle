@@ -541,19 +541,45 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   assert.equal(await executeCtx(activeContext, 'Copy'), 'true');
   assert.equal(await evaluate('__hostClipboard'), 'gamma', 'The active menu restores only its own selection');
 
-  // Write mode: backward selection formatting + Table submenu + Code block actions
+  // Write mode: native inline selection toolbar + suppressed Web code toolbar + backward selection formatting + Table submenu + Code block actions
   await evaluate('markdownInput.value = "alpha beta\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\\n```js\\nlet x = 1;\\n```"; markdownInput.dispatchEvent(new Event("input", {bubbles:true}));');
   await command('mode:write');
   await sleep(40);
   await evaluate(`(() => {
+    hostCalls.length = 0;
+    var preview = document.getElementById('preview');
+    preview.focus();
+    var p = preview.querySelector('p');
+    var t = p.firstChild;
+    getSelection().setBaseAndExtent(t, 6, t, 10);
+    preview.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+  })()`);
+  await sleep(30);
+  assert.equal(await evaluate('document.getElementById("visualInlineToolbar").classList.contains("hidden")'), true, 'UWP mode must keep Web visualInlineToolbar hidden');
+  const shownInline = await evaluate('hostCalls.filter(c => c.action === "updateNativeInlineToolbar").pop()?.payload');
+  assert.equal(shownInline && shownInline.visible, true, 'Selection in Write mode emits updateNativeInlineToolbar');
+  assert.deepEqual(shownInline.items.map(i => i.id), ['bold', 'italic', 'strike', 'code', 'mark', 'link']);
+  await evaluate('getSelection().removeAllRanges()');
+  assert.equal(await evaluate('MarkdownStudioUwp.executeInlineToolbarAction("italic")'), 'true');
+  for (let n = 0; n < 60 && !(await text()).includes('alpha _beta_'); n++) await sleep(20);
+  assert.ok((await text()).includes('alpha _beta_'));
+  const hiddenInline = await evaluate('hostCalls.filter(c => c.action === "updateNativeInlineToolbar").pop()?.payload');
+  assert.equal(hiddenInline && hiddenInline.visible, false, 'Executing inline action dismisses native inline toolbar');
+
+  await evaluate('markdownInput.value = "alpha beta\\n\\n| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n\\n```js\\nlet x = 1;\\n```"; markdownInput.dispatchEvent(new Event("input", {bubbles:true}));');
+  await sleep(40);
+  await evaluate(`(() => {
+    hostCalls.length = 0;
     var preview = document.getElementById('preview');
     preview.focus();
     var p = preview.querySelector('p');
     var t = p.firstChild;
     getSelection().setBaseAndExtent(t, 10, t, 6);
+    preview.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
     p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 140, clientY: 150 }));
   })()`);
   await sleep(20);
+  assert.equal(await evaluate('hostCalls.filter(c => c.action === "updateNativeInlineToolbar").pop()?.payload.visible'), false, 'Context menu hides native inline toolbar');
   const writeMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
   assert.ok(writeMenu.items.some(i => i.label === 'Turn into' && Array.isArray(i.items)));
   assert.equal(await executeCtx(writeMenu, 'Bold'), 'true');
@@ -569,6 +595,13 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   const tableMenu = await evaluate('hostContextMenus[hostContextMenus.length - 1]');
   assert.ok(tableMenu.items.some(i => i.label === 'Table' && Array.isArray(i.items) && i.items.some(c => c.label === 'Insert row below')));
 
+  await evaluate(`(() => {
+    var code = document.querySelector('#preview pre code');
+    getSelection().collapse(code.firstChild, 0);
+    code.click();
+  })()`);
+  await sleep(20);
+  assert.equal(await evaluate('document.getElementById("visualCodeToolbar").classList.contains("hidden")'), true, 'UWP mode suppresses Web visualCodeToolbar');
   await evaluate(`(() => {
     var code = document.querySelector('#preview pre code');
     getSelection().collapse(code.firstChild, 0);
