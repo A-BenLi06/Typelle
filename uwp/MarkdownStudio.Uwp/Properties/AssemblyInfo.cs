@@ -9,5 +9,5 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyCopyright("")]
 [assembly: AssemblyTrademark("")]
 [assembly: ComVisible(false)]
-[assembly: AssemblyVersion("0.2.58.0")]
-[assembly: AssemblyFileVersion("0.2.58.0")]
+[assembly: AssemblyVersion("0.2.59.0")]
+[assembly: AssemblyFileVersion("0.2.59.0")]

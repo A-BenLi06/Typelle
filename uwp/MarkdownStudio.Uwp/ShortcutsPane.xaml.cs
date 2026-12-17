@@ -33,10 +33,13 @@ namespace MarkdownStudio.Uwp
             public string Id;
             public string Shortcut;
             public string DefaultShortcut;
+            public bool Customized;
             public Button Button;
             public TextBlock Label;
             public TextBlock Key;
             public Border KeyBadge;
+            public TextBlock CustomTag;
+            public Border CustomBadge;
         }
 
         private sealed class ShortcutGroup
@@ -50,6 +53,7 @@ namespace MarkdownStudio.Uwp
         private readonly List<ShortcutGroup> groups = new List<ShortcutGroup>();
         private readonly Dictionary<string, ShortcutRow> rows = new Dictionary<string, ShortcutRow>(StringComparer.Ordinal);
         private string unassignedLabel;
+        private string customizedLabel;
         private string capturingId;
         private double returnScrollOffset;
         private bool touchDensity;
@@ -135,6 +139,7 @@ namespace MarkdownStudio.Uwp
             AutomationProperties.SetName(ClearButton, ClearText.Text);
             AutomationProperties.SetName(CancelButton, CancelText.Text);
             unassignedLabel = Read(model, "unassignedLabel");
+            customizedLabel = Read(model, "customizedLabel");
 
             var specs = model.GetNamedArray("groups");
             string focusedRowId = null;
@@ -161,8 +166,16 @@ namespace MarkdownStudio.Uwp
                     row.Label.Text = Read(command, "label");
                     row.Shortcut = Read(command, "shortcut");
                     row.DefaultShortcut = Read(command, "defaultShortcut");
+                    row.Customized = command.GetNamedBoolean("customized",
+                        !string.Equals(row.Shortcut, row.DefaultShortcut, StringComparison.OrdinalIgnoreCase));
                     row.Key.Text = DisplayShortcut(row);
-                    AutomationProperties.SetName(row.Button, row.Label.Text + " " + row.Key.Text);
+                    row.CustomTag.Text = customizedLabel ?? string.Empty;
+                    row.CustomBadge.Visibility = row.Customized && !string.IsNullOrEmpty(customizedLabel)
+                        ? Visibility.Visible
+                        : Visibility.Collapsed;
+                    var aria = row.Label.Text + " " + row.Key.Text;
+                    if (row.Customized && !string.IsNullOrEmpty(customizedLabel)) aria += " " + customizedLabel;
+                    AutomationProperties.SetName(row.Button, aria);
                     AutomationProperties.SetHelpText(row.Button, CaptureTitle.Text);
                 }
             }
@@ -262,6 +275,22 @@ namespace MarkdownStudio.Uwp
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            var customTag = new TextBlock
+            {
+                FontSize = 10.5,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var customBadge = new Border
+            {
+                CornerRadius = new CornerRadius(0),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(5, 1, 5, 1),
+                Margin = new Thickness(8, 0, 6, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Visibility = Visibility.Collapsed,
+                Child = customTag
+            };
             var key = new TextBlock
             {
                 FontFamily = new FontFamily("Consolas"),
@@ -275,17 +304,25 @@ namespace MarkdownStudio.Uwp
                 CornerRadius = new CornerRadius(0),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(8, 3, 8, 3),
-                Margin = new Thickness(12, 0, 0, 0),
+                Margin = new Thickness(0),
                 VerticalAlignment = VerticalAlignment.Center,
                 MaxWidth = 170,
                 Child = key
             };
+            var badges = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0, 0, 0)
+            };
+            badges.Children.Add(customBadge);
+            badges.Children.Add(keyBadge);
             var content = new Grid();
             content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             content.Children.Add(label);
-            Grid.SetColumn(keyBadge, 1);
-            content.Children.Add(keyBadge);
+            Grid.SetColumn(badges, 1);
+            content.Children.Add(badges);
             var button = new Button
             {
                 Style = ghostStyle,
@@ -297,7 +334,16 @@ namespace MarkdownStudio.Uwp
                 Margin = new Thickness(0, 0, 0, 2)
             };
             AutomationProperties.SetAutomationId(button, "NativeShortcutsRow-" + id);
-            var row = new ShortcutRow { Id = id, Button = button, Label = label, Key = key, KeyBadge = keyBadge };
+            var row = new ShortcutRow
+            {
+                Id = id,
+                Button = button,
+                Label = label,
+                Key = key,
+                KeyBadge = keyBadge,
+                CustomTag = customTag,
+                CustomBadge = customBadge
+            };
             button.Click += (sender, args) => BeginCapture(row);
             return row;
         }
@@ -482,6 +528,19 @@ namespace MarkdownStudio.Uwp
             ApplyControlPalette(ClearButton, highContrast, rowBrush, lineBrush, inkBrush);
             ApplyControlPalette(CancelButton, highContrast, rowBrush, lineBrush, inkBrush);
 
+            var accentColor = ReadColor(palette, "accent", dark ? Color.FromArgb(0xff, 0x4e, 0x9a, 0xcf) : Color.FromArgb(0xff, 0x41, 0x83, 0xc4));
+            var appAccent = Application.Current != null && Application.Current.Resources.ContainsKey("TypelleAccentBrush")
+                ? Application.Current.Resources["TypelleAccentBrush"] as SolidColorBrush
+                : null;
+            if (appAccent != null) accentColor = appAccent.Color;
+            var accentBrush = new SolidColorBrush(accentColor);
+            var accentTintBrush = new SolidColorBrush(Color.FromArgb(dark ? (byte)0x26 : (byte)0x16, accentColor.R, accentColor.G, accentColor.B));
+            SolidColorBrush highlightBrush = null;
+            if (highContrast)
+            {
+                highlightBrush = new SolidColorBrush(new UISettings().UIElementColor(UIElementType.Highlight));
+            }
+
             foreach (var group in groups)
             {
                 group.Label.Foreground = mutedBrush;
@@ -493,16 +552,48 @@ namespace MarkdownStudio.Uwp
                         row.Button.ClearValue(Control.BackgroundProperty);
                         row.Button.ClearValue(Control.ForegroundProperty);
                         row.KeyBadge.ClearValue(Border.BackgroundProperty);
-                        row.KeyBadge.ClearValue(Border.BorderBrushProperty);
+                        row.CustomBadge.ClearValue(Border.BackgroundProperty);
+                        if (row.Customized)
+                        {
+                            row.KeyBadge.BorderBrush = highlightBrush;
+                            row.CustomBadge.BorderBrush = highlightBrush;
+                            row.CustomTag.Foreground = highlightBrush;
+                            row.Key.FontWeight = FontWeights.SemiBold;
+                        }
+                        else
+                        {
+                            row.KeyBadge.ClearValue(Border.BorderBrushProperty);
+                            row.CustomBadge.ClearValue(Border.BorderBrushProperty);
+                            row.CustomTag.ClearValue(TextBlock.ForegroundProperty);
+                            row.Key.FontWeight = FontWeights.Normal;
+                        }
+                        row.Key.Foreground = string.IsNullOrEmpty(row.Shortcut) ? mutedBrush : inkBrush;
                     }
                     else
                     {
                         row.Button.Background = transparentBrush;
                         row.Button.Foreground = inkBrush;
-                        row.KeyBadge.Background = rowBrush;
-                        row.KeyBadge.BorderBrush = lineBrush;
+                        if (row.Customized)
+                        {
+                            row.KeyBadge.BorderBrush = accentBrush;
+                            row.KeyBadge.Background = accentTintBrush;
+                            row.Key.FontWeight = FontWeights.SemiBold;
+                            row.Key.Foreground = string.IsNullOrEmpty(row.Shortcut) ? accentBrush : inkBrush;
+                            row.CustomBadge.BorderBrush = accentBrush;
+                            row.CustomBadge.Background = accentTintBrush;
+                            row.CustomTag.Foreground = accentBrush;
+                        }
+                        else
+                        {
+                            row.KeyBadge.BorderBrush = lineBrush;
+                            row.KeyBadge.Background = rowBrush;
+                            row.Key.FontWeight = FontWeights.Normal;
+                            row.Key.Foreground = string.IsNullOrEmpty(row.Shortcut) ? mutedBrush : inkBrush;
+                            row.CustomBadge.BorderBrush = lineBrush;
+                            row.CustomBadge.Background = rowBrush;
+                            row.CustomTag.Foreground = mutedBrush;
+                        }
                     }
-                    row.Key.Foreground = string.IsNullOrEmpty(row.Shortcut) ? mutedBrush : inkBrush;
                 }
             }
         }

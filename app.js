@@ -289,6 +289,7 @@
     sidePanelDrawer: null,
     matches: [],
     matchIndex: -1,
+    activeSourceLine: 0,
     lastParse: null,
     saveTimer: null,
     visualTimer: null,
@@ -1369,7 +1370,14 @@
       unsavedChangesTitle: "Unsaved file changes",
       savedChangesTitle: "No unsaved file changes",
       toggleOn: "On",
-      toggleOff: "Off"
+      toggleOff: "Off",
+      paletteHint: "\u2191\u2193 Select \u00B7 Enter Run \u00B7 Esc Close",
+      paletteCount: "{n} commands",
+      paletteMatches: "{n} / {total} matches",
+      outlineFilter: "Filter outline\u2026",
+      blocksFilter: "Filter blocks\u2026",
+      outlineFilterEmpty: "No matching items",
+      shortcutCustomized: "Custom"
     },
     "zh-CN": {
       ok: "确定",
@@ -1436,7 +1444,14 @@
       unsavedChangesTitle: "未保存的文件更改",
       savedChangesTitle: "没有未保存的更改",
       toggleOn: "开",
-      toggleOff: "关"
+      toggleOff: "关",
+      paletteHint: "\u2191\u2193 选择 \u00B7 Enter 执行 \u00B7 Esc 关闭",
+      paletteCount: "{n} 条命令",
+      paletteMatches: "{n} / {total} 条匹配",
+      outlineFilter: "筛选大纲\u2026",
+      blocksFilter: "筛选区块\u2026",
+      outlineFilterEmpty: "没有匹配项",
+      shortcutCustomized: "自定义"
     }
   };
 
@@ -1537,18 +1552,34 @@
     reloadFromDisk: "\uE72C",
     saveDocument: "\uE74E",
     saveAs: "\uE792",
+    saveDocumentAs: "\uE792",
     revealLocation: "\uED25",
+    revealCurrentFile: "\uED25",
     copyPath: "\uE8C8",
+    copyCurrentFilePath: "\uE8C8",
     exportHtml: "\uEDE1",
+    exportHtmlBare: "\uEDE1",
     exportWord: "\uE8A5",
     exportPlain: "\uE8A5",
+    exportPlainText: "\uE8A5",
     copyMarkdown: "\uE8C8",
     copyHtml: "\uE943",
     copyPlain: "\uE8C8",
+    copyPlainText: "\uE8C8",
     shareDocument: "\uE72D",
     exportBackup: "\uE74E",
+    exportWorkspaceBackup: "\uE74E",
     importBackup: "\uE8E5",
+    importWorkspaceBackup: "\uE8E5",
     print: "\uE749",
+    printDocument: "\uE749",
+    clearRecentFiles: "\uE74D",
+    resetWorkspace: "\uE777",
+    insertToc: "\uE8FD",
+    copyToc: "\uE8C8",
+    refreshMath: "\uE72C",
+    mathblock: "\uE943",
+    inlineMath: "\uE943",
     settings: "\uE713",
     undo: "\uE7A7",
     redo: "\uE7A6",
@@ -1559,6 +1590,8 @@
     selectAll: "\uE8B3",
     find: "\uE721",
     replace: "\uE8AC",
+    findNext: "\uE70D",
+    findPrevious: "\uE70E",
     goToLine: "\uE75F",
     bold: "\uE8DD",
     italic: "\uE8DB",
@@ -1566,12 +1599,36 @@
     strike: "\uEDE0",
     mark: "\uE7E6",
     code: "\uE943",
+    superscript: "\uE8D3",
+    subscript: "\uE8D3",
     clearFormat: "\uE75C",
+    comment: "\uE8BD",
     link: "\uE71B",
     openLink: "\uE8A7",
     copyLink: "\uE8C8",
     image: "\uEB9F",
+    authorizeDocumentImages: "\uEB9F",
     table: "\uE80A",
+    paragraph: "\uE8A5",
+    h1: "\uE8D2",
+    h2: "\uE8D2",
+    h3: "\uE8D2",
+    h4: "\uE8D2",
+    h5: "\uE8D2",
+    h6: "\uE8D2",
+    headingLevelUp: "\uE70E",
+    headingLevelDown: "\uE70D",
+    quote: "\uE9B7",
+    bullet: "\uE8FD",
+    ordered: "\uE8FD",
+    task: "\uE73A",
+    toggleTaskStatus: "\uE73A",
+    indentLines: "\uE8E4",
+    outdentLines: "\uE8E3",
+    callout: "\uE946",
+    footnote: "\uE70B",
+    frontmatter: "\uE8A5",
+    hr: "\uE949",
     turnInto: "\uE8AB",
     codeblock: "\uE943",
     codeLanguage: "\uE943",
@@ -1589,6 +1646,11 @@
     typewriter: "\uE765",
     fullScreen: "\uE740",
     palette: "\uE756",
+    toggleTheme: "\uE793",
+    toggleUiStyle: "\uE790",
+    fontLarger: "\uE8E8",
+    fontSmaller: "\uE8E7",
+    fontReset: "\uE8E9",
     shortcuts: "\uE765",
     userGuide: "\uE82D",
     about: "\uE946",
@@ -1596,6 +1658,21 @@
     supportReport: "\uE9D9",
     recentFiles: "\uE81C"
   };
+
+  var GROUP_GLYPHS = {
+    File: "\uE8A5",
+    Edit: "\uE70F",
+    Paragraph: "\uE8FD",
+    Format: "\uE8D3",
+    View: "\uE7B3",
+    Themes: "\uE790",
+    Help: "\uE946"
+  };
+
+  function commandGlyph(command) {
+    if (!command) return "\uE756";
+    return MENU_GLYPHS[command.id] || GROUP_GLYPHS[command.group] || "\uE756";
+  }
 
   function contextText(key) {
     var lang = getUiLanguage();
@@ -4755,6 +4832,7 @@
       language: getUiLanguage(),
       toggleOnLabel: uiDialogText("toggleOn"),
       toggleOffLabel: uiDialogText("toggleOff"),
+      customizedLabel: uiDialogText("shortcutCustomized"),
       dark: effectiveTheme() === "night",
       palette: readNativeThemePalette(),
       groups: shortcutGroups(),
@@ -5128,6 +5206,7 @@
   function shortcutGroups() {
     var groups = [];
     var grouped = Object.create(null);
+    var custom = state.settings && state.settings.shortcuts;
     commands.forEach(function (command) {
       if (!shortcutIsEditable(command)) return;
       var groupName = commandGroup(command);
@@ -5135,7 +5214,13 @@
         grouped[groupName] = { label: groupName, commands: [] };
         groups.push(grouped[groupName]);
       }
-      grouped[groupName].commands.push({ id: command.id, label: commandLabel(command), shortcut: commandShortcutText(command), defaultShortcut: command.shortcut });
+      grouped[groupName].commands.push({
+        id: command.id,
+        label: commandLabel(command),
+        shortcut: commandShortcutText(command),
+        defaultShortcut: command.shortcut,
+        customized: Boolean(custom && Object.prototype.hasOwnProperty.call(custom, command.id))
+      });
     });
     return groups;
   }
@@ -8287,6 +8372,8 @@
       search: searchInput.placeholder, replace: replaceInput.placeholder,
       matchCase: searchCaseToggle.parentNode.title, wholeWord: searchWholeWordToggle.parentNode.title,
       regex: searchRegexToggle.parentNode.title, status: matchStatus.textContent,
+      matchCount: state.matches ? state.matches.length : 0,
+      hasError: Boolean(createSearchPattern(searchInput.value).error),
       prev: document.getElementById("prevMatchBtn").textContent,
       next: document.getElementById("nextMatchBtn").textContent,
       replaceOne: document.getElementById("replaceBtn").textContent,
@@ -9688,17 +9775,15 @@
     var block = findPreviewBlockForLine(line);
     if (block) block.classList.add("is-source-active");
     var activeLine = block ? Number(block.getAttribute("data-md-line")) : line;
-    outlinePanel.querySelectorAll("[data-line].active").forEach(function (button) {
-      button.classList.remove("active");
-    });
-    blocksPanel.querySelectorAll("[data-line].active").forEach(function (button) {
-      button.classList.remove("active");
-    });
-    outlinePanel.querySelectorAll("[data-line=\"" + activeLine + "\"]").forEach(function (button) {
-      button.classList.add("active");
-    });
-    blocksPanel.querySelectorAll("[data-line=\"" + activeLine + "\"]").forEach(function (button) {
-      button.classList.add("active");
+    state.activeSourceLine = activeLine;
+    [outlinePanel, blocksPanel].forEach(function (panel) {
+      var activeButton = null;
+      panel.querySelectorAll("[data-line]").forEach(function (button) {
+        button.classList.remove("active");
+        var btnLine = Number(button.getAttribute("data-line"));
+        if (isFinite(btnLine) && btnLine <= activeLine) activeButton = button;
+      });
+      if (activeButton) activeButton.classList.add("active");
     });
   }
 
@@ -9809,9 +9894,18 @@
       placeholder: commandSearch.placeholder,
       empty: document.getElementById("commandEmpty").textContent,
       close: document.getElementById("commandCloseBtn").textContent,
+      hint: uiDialogText("paletteHint"),
+      countTemplate: uiDialogText("paletteCount"),
+      matchesTemplate: uiDialogText("paletteMatches"),
       items: commands.map(function (command) {
-        return { id: command.id, label: commandLabel(command), group: commandGroup(command),
-          shortcut: commandShortcutText(command), search: commandSearchText(command) };
+        return {
+          id: command.id,
+          label: commandLabel(command),
+          group: commandGroup(command),
+          icon: commandGlyph(command),
+          shortcut: commandShortcutText(command),
+          search: commandSearchText(command)
+        };
       })
     }).then(finish, function () { finish(null); });
 
@@ -15306,24 +15400,34 @@
     var bounds = document.getElementById("outlineSidebar").getBoundingClientRect();
     if (bounds.width <= 0) return null;
     var panel = blocksPanel.classList.contains("hidden") ? outlinePanel : blocksPanel;
+    var items = Array.prototype.map.call(panel.querySelectorAll("[data-line]"), function (row) {
+      return {
+        line: row.getAttribute("data-line"),
+        label: row.querySelector(".outline-text, .block-text").textContent,
+        detail: row.querySelector(".outline-level, .block-type").textContent
+      };
+    });
+    var activeRefLine = Number(state.activeSourceLine || 0);
+    var activeLine = "";
+    items.forEach(function (item) {
+      var itemLine = Number(item.line);
+      if (isFinite(itemLine) && itemLine <= activeRefLine) activeLine = String(item.line);
+    });
     return {
       visible: true,
       narrow: document.documentElement.getAttribute("data-narrow") === "true",
       closeLabel: document.getElementById("aboutCloseBtn").textContent.trim(),
       jumpLabel: contextText("jumpTo"),
       copyLabel: contextText("copyText"),
+      filterLabel: panel === outlinePanel ? uiDialogText("outlineFilter") : uiDialogText("blocksFilter"),
+      filterEmpty: uiDialogText("outlineFilterEmpty"),
+      activeLine: activeLine,
       width: bounds.width,
       top: Math.max(0, bounds.top),
       tab: panel === outlinePanel ? "outline" : "blocks",
       outlineLabel: uiMarkupText("panel.outline"),
       blocksLabel: uiMarkupText("panel.blocks"),
-      items: Array.prototype.map.call(panel.querySelectorAll("[data-line]"), function (row) {
-        return {
-          line: row.getAttribute("data-line"),
-          label: row.querySelector(".outline-text, .block-text").textContent,
-          detail: row.querySelector(".outline-level, .block-type").textContent
-        };
-      }),
+      items: items,
       empty: panel.querySelector(".outline-empty, .block-empty") ? panel.textContent : ""
     };
   }

@@ -20,8 +20,10 @@ using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Automation;
+using Windows.UI.Xaml.Documents;
 using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Media.Animation;
 using Windows.UI.Xaml.Media.Imaging;
 using Windows.UI.Xaml.Navigation;
 
@@ -150,6 +152,7 @@ namespace MarkdownStudio.Uwp
         private readonly Dictionary<string, Button> nativeModeButtons = new Dictionary<string, Button>();
         private MenuFlyout compactMenu;
         private MenuFlyout activeNativeMenu;
+        private Button activeMenuAnchorButton;
         private string nativeContextMenuId;
         private bool openingNativeMenu;
         private JsonArray nativeShellShortcuts = new JsonArray();
@@ -163,6 +166,14 @@ namespace MarkdownStudio.Uwp
         private TaskCompletionSource<string> nativePaletteCompletion;
         private JsonObject[] nativePaletteCommands = new JsonObject[0];
         private bool nativePaletteSyncing;
+        private string nativePaletteCountTemplate = string.Empty;
+        private string nativePaletteMatchesTemplate = string.Empty;
+        private JsonObject lastOutlineModel;
+        private JsonObject lastOutlinePalette;
+        private bool lastOutlineDark;
+        private string lastOutlineTab;
+        private string lastOutlineActiveLine;
+        private bool syncingOutlineFilter;
         private readonly SemaphoreSlim nativeDialogGate = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim preferenceChanges = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim shortcutChanges = new SemaphoreSlim(1, 1);
@@ -474,9 +485,12 @@ namespace MarkdownStudio.Uwp
             InspectorDetailClose.MinHeight = touch ? 38 : 28;
             InspectorFind.MinHeight = touch ? 38 : 30;
             InspectorReplace.MinHeight = touch ? 38 : 30;
-            InspectorMatchCase.MinHeight = touch ? 34 : 25;
-            InspectorWholeWord.MinHeight = touch ? 34 : 25;
-            InspectorRegex.MinHeight = touch ? 34 : 25;
+            InspectorMatchCase.MinWidth = touch ? 38 : 32;
+            InspectorWholeWord.MinWidth = touch ? 38 : 32;
+            InspectorRegex.MinWidth = touch ? 38 : 32;
+            InspectorMatchCase.MinHeight = touch ? 36 : 28;
+            InspectorWholeWord.MinHeight = touch ? 36 : 28;
+            InspectorRegex.MinHeight = touch ? 36 : 28;
             InspectorPrev.MinHeight = touch ? 38 : 28;
             InspectorNext.MinHeight = touch ? 38 : 28;
             InspectorReplaceOne.MinHeight = touch ? 38 : 28;
@@ -996,10 +1010,18 @@ namespace MarkdownStudio.Uwp
                 // Fall back to Application.RequestedTheme when UISettings is unavailable.
             }
 
-            var background = dark ? ColorFromRgb(0x1c, 0x20, 0x2b) : ColorFromRgb(0xf8, 0xf9, 0xfd);
-            var ink = dark ? ColorFromRgb(0xf2, 0xf4, 0xfa) : ColorFromRgb(0x28, 0x2e, 0x39);
-            var muted = dark ? ColorFromRgb(0xb6, 0xbf, 0xd2) : ColorFromRgb(0x58, 0x61, 0x74);
-            var accent = dark ? ColorFromRgb(0xa2, 0xac, 0xff) : ColorFromRgb(0x58, 0x6a, 0xf4);
+            var background = dark ? ColorFromRgb(0x1f, 0x1f, 0x1f) : ColorFromRgb(0xff, 0xff, 0xff);
+            var ink = dark ? ColorFromRgb(0xf2, 0xf2, 0xf2) : ColorFromRgb(0x1f, 0x1f, 0x1f);
+            var muted = dark ? ColorFromRgb(0xa6, 0xa6, 0xa6) : ColorFromRgb(0x66, 0x66, 0x66);
+            var accent = dark ? ColorFromRgb(0x4e, 0x9a, 0xcf) : ColorFromRgb(0x00, 0x78, 0xd7);
+            try
+            {
+                accent = uiSettings.GetColorValue(UIColorType.Accent);
+            }
+            catch (Exception)
+            {
+                // Fall back to neutral Win10 blue when UIColorType.Accent is unavailable.
+            }
             if (highContrast)
             {
                 background = uiSettings.UIElementColor(UIElementType.Window);
@@ -1017,8 +1039,98 @@ namespace MarkdownStudio.Uwp
             StatusPulseFirst.Fill = new SolidColorBrush(accent);
             if (dark || highContrast)
             {
-                StatusMarkPlate.Background = new SolidColorBrush(ColorFromRgb(0xf0, 0xf2, 0xff));
+                StatusMarkPlate.Background = new SolidColorBrush(ColorFromRgb(0xf2, 0xf2, 0xf2));
             }
+            else
+            {
+                StatusMarkPlate.Background = new SolidColorBrush(Colors.Transparent);
+            }
+        }
+
+        private static bool ShouldAnimateMotion()
+        {
+            try
+            {
+                return !new AccessibilitySettings().HighContrast && new UISettings().AnimationsEnabled;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static void PlayEntranceMotion(UIElement element, TranslateTransform transform, double fromX, double fromY)
+        {
+            if (element == null) return;
+            if (!ShouldAnimateMotion())
+            {
+                element.Opacity = 1;
+                if (transform != null)
+                {
+                    transform.X = 0;
+                    transform.Y = 0;
+                }
+                return;
+            }
+
+            var duration = new Duration(TimeSpan.FromMilliseconds(120));
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var storyboard = new Storyboard();
+
+            element.Opacity = 0;
+            var fade = new DoubleAnimation
+            {
+                From = 0,
+                To = 1,
+                Duration = duration,
+                EasingFunction = ease
+            };
+            Storyboard.SetTarget(fade, element);
+            Storyboard.SetTargetProperty(fade, "Opacity");
+            storyboard.Children.Add(fade);
+
+            if (transform != null)
+            {
+                if (Math.Abs(fromX) > 0.1)
+                {
+                    transform.X = fromX;
+                    var slideX = new DoubleAnimation
+                    {
+                        From = fromX,
+                        To = 0,
+                        Duration = duration,
+                        EasingFunction = ease
+                    };
+                    Storyboard.SetTarget(slideX, transform);
+                    Storyboard.SetTargetProperty(slideX, "X");
+                    storyboard.Children.Add(slideX);
+                }
+                else
+                {
+                    transform.X = 0;
+                }
+
+                if (Math.Abs(fromY) > 0.1)
+                {
+                    transform.Y = fromY;
+                    var slideY = new DoubleAnimation
+                    {
+                        From = fromY,
+                        To = 0,
+                        Duration = duration,
+                        EasingFunction = ease
+                    };
+                    Storyboard.SetTarget(slideY, transform);
+                    Storyboard.SetTargetProperty(slideY, "Y");
+                    storyboard.Children.Add(slideY);
+                }
+                else
+                {
+                    transform.Y = 0;
+                }
+            }
+
+            storyboard.Begin();
         }
 
         private void ResetNativeShell()
@@ -1049,6 +1161,18 @@ namespace MarkdownStudio.Uwp
             NativeInspectorScrim.Visibility = Visibility.Collapsed;
             if (activeNativeMenu != null) activeNativeMenu.Hide();
             activeNativeMenu = null;
+            SetActiveMenuAnchor(null);
+            lastOutlineModel = null;
+            lastOutlinePalette = null;
+            lastOutlineTab = null;
+            lastOutlineActiveLine = null;
+            syncingOutlineFilter = true;
+            try { NativeOutlineFilter.Text = string.Empty; }
+            finally { syncingOutlineFilter = false; }
+            NativeOutlineFilterBorder.Visibility = Visibility.Collapsed;
+            NativeOutlineEmptyState.Visibility = Visibility.Collapsed;
+            nativePaletteCountTemplate = string.Empty;
+            nativePaletteMatchesTemplate = string.Empty;
             NativeShell.Visibility = Visibility.Collapsed;
             NativeStatusBar.Visibility = Visibility.Collapsed;
             NativeMenus.Children.Clear();
@@ -1113,12 +1237,16 @@ namespace MarkdownStudio.Uwp
             NativeCommandPaletteCard.BorderBrush = borderBrush;
             NativeCommandPaletteHeader.Background = headerBg;
             NativeCommandPaletteHeader.BorderBrush = borderBrush;
+            NativeCommandPaletteFooter.Background = headerBg;
+            NativeCommandPaletteFooter.BorderBrush = borderBrush;
             NativeCommandPaletteSearch.Background = cardBg;
             NativeCommandPaletteSearch.BorderBrush = borderBrush;
             NativeCommandPaletteSearch.Foreground = ink;
             NativeCommandPaletteSearchIcon.Foreground = muted;
             NativeCommandPaletteCloseIcon.Foreground = muted;
             NativeCommandPaletteEmpty.Foreground = muted;
+            NativeCommandPaletteCount.Foreground = muted;
+            NativeCommandPaletteHint.Foreground = muted;
 
             nativePaletteCommands = model.GetNamedArray("items", new JsonArray())
                 .Select(value => value.GetObject()).ToArray();
@@ -1128,6 +1256,9 @@ namespace MarkdownStudio.Uwp
             AutomationProperties.SetName(NativeCommandPaletteClose, closeLabel);
             ToolTipService.SetToolTip(NativeCommandPaletteClose, closeLabel);
             NativeCommandPaletteEmpty.Text = GetString(model, "empty");
+            NativeCommandPaletteHint.Text = GetString(model, "hint");
+            nativePaletteCountTemplate = GetString(model, "countTemplate");
+            nativePaletteMatchesTemplate = GetString(model, "matchesTemplate");
 
             nativePaletteSyncing = true;
             try { NativeCommandPaletteSearch.Text = string.Empty; }
@@ -1138,6 +1269,7 @@ namespace MarkdownStudio.Uwp
             var tcs = new TaskCompletionSource<string>();
             nativePaletteCompletion = tcs;
             NativeCommandPaletteOverlay.Visibility = Visibility.Visible;
+            PlayEntranceMotion(NativeCommandPaletteFrame, NativeCommandPaletteTransform, 0, -10);
             NativeCommandPaletteSearch.Focus(FocusState.Keyboard);
 
             var selection = await tcs.Task;
@@ -1155,8 +1287,10 @@ namespace MarkdownStudio.Uwp
             var compact = width > 0 && width <= 540;
             NativeCommandPaletteFrame.Margin = compact ? new Thickness(8, 8, 8, 8) : new Thickness(20, 44, 20, 24);
             NativeCommandPaletteHeader.Padding = compact ? new Thickness(8, 8, 8, 8) : new Thickness(12, 9, 12, 9);
+            NativeCommandPaletteFooter.Padding = compact ? new Thickness(10, 5, 10, 5) : new Thickness(12, 6, 12, 6);
+            NativeCommandPaletteHint.Visibility = (width > 0 && width < 460) ? Visibility.Collapsed : Visibility.Visible;
             var availableHeight = ActualHeight > 0 ? Math.Max(0, ActualHeight - (inputPaneVisible ? inputPaneHeight : 0)) : 700;
-            var chrome = compact ? 92.0 : 148.0;
+            var chrome = compact ? 120.0 : 178.0;
             NativeCommandPaletteList.MaxHeight = Math.Max(120, Math.Min(408, availableHeight - chrome));
         }
 
@@ -1167,25 +1301,30 @@ namespace MarkdownStudio.Uwp
             var badgeBorder = new SolidColorBrush(activeLineColor);
             var ink = activeInkBrush;
             var muted = activeMutedBrush;
+            var highlightBrush = new SolidColorBrush(activeAccentColor);
             if (highContrast)
             {
                 var uiSettings = new UISettings();
-                var window = uiSettings.UIElementColor(UIElementType.Window);
+                var windowColor = uiSettings.UIElementColor(UIElementType.Window);
                 var windowText = uiSettings.UIElementColor(UIElementType.WindowText);
-                badgeBg = new SolidColorBrush(window);
+                badgeBg = new SolidColorBrush(windowColor);
                 ink = muted = badgeBorder = new SolidColorBrush(windowText);
+                highlightBrush = new SolidColorBrush(uiSettings.UIElementColor(UIElementType.Highlight));
             }
 
             var query = NativeCommandPaletteSearch.Text.Trim().ToLowerInvariant();
             NativeCommandPaletteList.Items.Clear();
             var consolas = new FontFamily("Consolas");
+            var mdl2 = new FontFamily("Segoe MDL2 Assets");
             var touch = UseTouchDensity;
             var hideKeycap = touch && ActualWidth > 0 && ActualWidth <= 480;
+            var totalCount = nativePaletteCommands.Length;
             foreach (var command in nativePaletteCommands.Where(item => string.IsNullOrEmpty(query) ||
                 GetString(item, "search").Contains(query)))
             {
                 var labelText = GetString(command, "label");
                 var groupText = GetString(command, "group");
+                var iconGlyph = GetString(command, "icon");
                 var shortcutText = GetString(command, "shortcut");
 
                 var row = new Grid
@@ -1193,18 +1332,31 @@ namespace MarkdownStudio.Uwp
                     Tag = GetString(command, "id"),
                     Padding = touch ? new Thickness(12, 10, 20, 10) : new Thickness(14, 7, 24, 7)
                 };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
+                var iconBlock = new FontIcon
+                {
+                    FontFamily = mdl2,
+                    Glyph = string.IsNullOrEmpty(iconGlyph) ? "\uE756" : iconGlyph,
+                    FontSize = 14,
+                    Foreground = muted,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                row.Children.Add(iconBlock);
+
                 var labelBlock = new TextBlock
                 {
-                    Text = labelText,
                     FontSize = touch ? 14 : 13,
                     Foreground = ink,
                     TextTrimming = TextTrimming.CharacterEllipsis,
                     VerticalAlignment = VerticalAlignment.Center
                 };
+                PopulateHighlightedInlines(labelBlock, labelText, query, ink, highlightBrush);
+                Grid.SetColumn(labelBlock, 1);
                 row.Children.Add(labelBlock);
 
                 if (!string.IsNullOrEmpty(groupText))
@@ -1218,7 +1370,7 @@ namespace MarkdownStudio.Uwp
                         Margin = new Thickness(12, 0, 0, 0),
                         VerticalAlignment = VerticalAlignment.Center
                     };
-                    Grid.SetColumn(groupBlock, 1);
+                    Grid.SetColumn(groupBlock, 2);
                     row.Children.Add(groupBlock);
                 }
 
@@ -1240,7 +1392,7 @@ namespace MarkdownStudio.Uwp
                             Foreground = ink
                         }
                     };
-                    Grid.SetColumn(keycap, 2);
+                    Grid.SetColumn(keycap, 3);
                     row.Children.Add(keycap);
                 }
 
@@ -1250,8 +1402,103 @@ namespace MarkdownStudio.Uwp
                 NativeCommandPaletteList.Items.Add(row);
             }
 
-            NativeCommandPaletteList.SelectedIndex = NativeCommandPaletteList.Items.Count == 0 ? -1 : 0;
-            NativeCommandPaletteEmpty.Visibility = NativeCommandPaletteList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            var matchCount = NativeCommandPaletteList.Items.Count;
+            if (string.IsNullOrEmpty(query))
+            {
+                NativeCommandPaletteCount.Text = string.IsNullOrEmpty(nativePaletteCountTemplate)
+                    ? matchCount.ToString()
+                    : nativePaletteCountTemplate.Replace("{n}", matchCount.ToString());
+            }
+            else
+            {
+                NativeCommandPaletteCount.Text = string.IsNullOrEmpty(nativePaletteMatchesTemplate)
+                    ? matchCount + " / " + totalCount
+                    : nativePaletteMatchesTemplate.Replace("{n}", matchCount.ToString()).Replace("{total}", totalCount.ToString());
+            }
+
+            NativeCommandPaletteList.SelectedIndex = matchCount == 0 ? -1 : 0;
+            NativeCommandPaletteEmpty.Visibility = matchCount == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private static void PopulateHighlightedInlines(TextBlock target, string text, string query, Brush normalBrush, Brush highlightBrush)
+        {
+            target.Inlines.Clear();
+            if (string.IsNullOrEmpty(text)) return;
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                target.Inlines.Add(new Run { Text = text, Foreground = normalBrush });
+                return;
+            }
+
+            var ranges = new List<KeyValuePair<int, int>>();
+            var directIdx = text.IndexOf(query, StringComparison.OrdinalIgnoreCase);
+            if (directIdx >= 0)
+            {
+                ranges.Add(new KeyValuePair<int, int>(directIdx, directIdx + query.Length));
+            }
+            else
+            {
+                var tokens = query.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (var token in tokens)
+                {
+                    var pos = 0;
+                    while (pos < text.Length)
+                    {
+                        var idx = text.IndexOf(token, pos, StringComparison.OrdinalIgnoreCase);
+                        if (idx < 0) break;
+                        ranges.Add(new KeyValuePair<int, int>(idx, idx + token.Length));
+                        pos = idx + token.Length;
+                    }
+                }
+            }
+
+            if (ranges.Count == 0)
+            {
+                target.Inlines.Add(new Run { Text = text, Foreground = normalBrush });
+                return;
+            }
+
+            ranges.Sort((a, b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Value.CompareTo(b.Value));
+            var merged = new List<KeyValuePair<int, int>>();
+            foreach (var range in ranges)
+            {
+                if (merged.Count == 0 || range.Key > merged[merged.Count - 1].Value)
+                {
+                    merged.Add(range);
+                }
+                else if (range.Value > merged[merged.Count - 1].Value)
+                {
+                    merged[merged.Count - 1] = new KeyValuePair<int, int>(merged[merged.Count - 1].Key, range.Value);
+                }
+            }
+
+            var cursor = 0;
+            foreach (var span in merged)
+            {
+                if (span.Key > cursor)
+                {
+                    target.Inlines.Add(new Run
+                    {
+                        Text = text.Substring(cursor, span.Key - cursor),
+                        Foreground = normalBrush
+                    });
+                }
+                target.Inlines.Add(new Run
+                {
+                    Text = text.Substring(span.Key, span.Value - span.Key),
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = highlightBrush
+                });
+                cursor = span.Value;
+            }
+            if (cursor < text.Length)
+            {
+                target.Inlines.Add(new Run
+                {
+                    Text = text.Substring(cursor),
+                    Foreground = normalBrush
+                });
+            }
         }
 
         private void CompleteNativeCommandPalette(string commandId)
@@ -1590,12 +1837,24 @@ namespace MarkdownStudio.Uwp
         private void UpdateNativeOutlineSidebar(JsonObject model, JsonObject palette, bool dark, bool enabled)
         {
             var visible = GetBoolean(model, "visible");
+            var wasVisible = NativeOutlineSidebar.Visibility == Visibility.Visible;
             NativeOutlineSidebar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             if (!visible)
             {
                 nativeOutlineNarrow = false;
                 NativeOutlineScrim.Visibility = Visibility.Collapsed;
                 NativeOutlineBackdrop.Visibility = Visibility.Collapsed;
+                NativeOutlineTransform.X = 0;
+                NativeOutlineSidebar.Opacity = 1;
+                lastOutlineModel = null;
+                lastOutlineTab = null;
+                lastOutlineActiveLine = null;
+                if (!string.IsNullOrEmpty(NativeOutlineFilter.Text))
+                {
+                    syncingOutlineFilter = true;
+                    try { NativeOutlineFilter.Text = string.Empty; }
+                    finally { syncingOutlineFilter = false; }
+                }
                 return;
             }
             nativeOutlineNarrow = GetBoolean(model, "narrow");
@@ -1611,6 +1870,7 @@ namespace MarkdownStudio.Uwp
             NativeOutlineRows.IsEnabled = enabled;
             NativeOutlineTab.IsEnabled = enabled;
             NativeBlocksTab.IsEnabled = enabled;
+            NativeOutlineFilter.IsEnabled = enabled;
             NativeOutlineClose.Visibility = nativeOutlineNarrow ? Visibility.Visible : Visibility.Collapsed;
             var closeLabel = GetString(model, "closeLabel");
             outlineCloseLabel = closeLabel;
@@ -1621,7 +1881,15 @@ namespace MarkdownStudio.Uwp
                 AutomationProperties.SetName(NativeOutlineClose, closeLabel);
                 ToolTipService.SetToolTip(NativeOutlineClose, closeLabel);
             }
-            NativeOutlineSidebar.Opacity = 1;
+            if (nativeOutlineNarrow && !wasVisible)
+            {
+                PlayEntranceMotion(NativeOutlineSidebar, NativeOutlineTransform, -24, 0);
+            }
+            else
+            {
+                NativeOutlineTransform.X = 0;
+                NativeOutlineSidebar.Opacity = 1;
+            }
             NativeOutlineSidebar.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
 
             var highContrast = new AccessibilitySettings().HighContrast;
@@ -1632,12 +1900,14 @@ namespace MarkdownStudio.Uwp
             var inkColor = ParseColor(GetString(palette, "ink"), dark ? Colors.White : Colors.Black);
             var mutedColor = ParseColor(GetString(palette, "muted"), inkColor);
             var accentColor = activeAccentColor;
+            var highlightTextColor = activeAccentInkColor;
             if (highContrast)
             {
                 var uiSettings = new UISettings();
                 bg = surface = uiSettings.UIElementColor(UIElementType.Window);
                 border = soft = inkColor = mutedColor = uiSettings.UIElementColor(UIElementType.WindowText);
                 accentColor = uiSettings.UIElementColor(UIElementType.Highlight);
+                highlightTextColor = uiSettings.UIElementColor(UIElementType.HighlightText);
             }
             var surfaceBrush = new SolidColorBrush(surface);
             var borderBrush = new SolidColorBrush(border);
@@ -1645,14 +1915,34 @@ namespace MarkdownStudio.Uwp
             var ink = new SolidColorBrush(inkColor);
             var muted = new SolidColorBrush(mutedColor);
             var h1Accent = new SolidColorBrush(accentColor);
+            var activeTextBrush = new SolidColorBrush(highlightTextColor);
+            var activeRowTint = new SolidColorBrush(highContrast
+                ? accentColor
+                : Color.FromArgb(dark ? (byte)0x28 : (byte)0x18, accentColor.R, accentColor.G, accentColor.B));
+            var transparentBrush = new SolidColorBrush(Colors.Transparent);
 
             NativeOutlineSidebar.Background = new SolidColorBrush(bg);
             NativeOutlineSidebar.BorderBrush = borderBrush;
             NativeOutlineHeaderBorder.BorderBrush = borderBrush;
+            NativeOutlineFilterBorder.BorderBrush = borderBrush;
+            NativeOutlineEmptyIcon.Foreground = muted;
             NativeOutlineEmpty.Foreground = muted;
             NativeOutlineClose.Foreground = ink;
+            if (highContrast) NativeOutlineFilter.ClearValue(Control.ForegroundProperty);
+            else NativeOutlineFilter.Foreground = ink;
 
             var activeTab = GetString(model, "tab");
+            if (lastOutlineTab != null && lastOutlineTab != activeTab && !string.IsNullOrEmpty(NativeOutlineFilter.Text))
+            {
+                syncingOutlineFilter = true;
+                try { NativeOutlineFilter.Text = string.Empty; }
+                finally { syncingOutlineFilter = false; }
+            }
+            lastOutlineTab = activeTab;
+            lastOutlineModel = model;
+            lastOutlinePalette = palette;
+            lastOutlineDark = dark;
+
             var outlineActive = activeTab == "outline";
             NativeOutlineTab.Content = GetString(model, "outlineLabel");
             NativeBlocksTab.Content = GetString(model, "blocksLabel");
@@ -1662,25 +1952,54 @@ namespace MarkdownStudio.Uwp
             NativeBlocksTab.FontWeight = !outlineActive ? FontWeights.SemiBold : FontWeights.Normal;
             NativeOutlineTab.Foreground = outlineActive ? ink : muted;
             NativeBlocksTab.Foreground = !outlineActive ? ink : muted;
+            NativeOutlineFilter.PlaceholderText = GetString(model, "filterLabel");
+            AutomationProperties.SetName(NativeOutlineFilter, NativeOutlineFilter.PlaceholderText);
 
+            var filterQuery = NativeOutlineFilter.Text.Trim();
             var touch = UseTouchDensity;
-            var description = model.Stringify() + "|" + dark + "|" + palette.Stringify() + "|" + highContrast + "|" + touch + "|" + activeAccentMode + "|" + accentColor.ToString();
+            var description = model.Stringify() + "|" + filterQuery + "|" + dark + "|" + palette.Stringify() + "|" + highContrast + "|" + touch + "|" + activeAccentMode + "|" + accentColor.ToString();
             if (description == nativeOutlineDescription) return;
             nativeOutlineDescription = description;
 
             var items = model.GetNamedArray("items", new JsonArray());
-            NativeOutlineEmpty.Text = GetString(model, "empty");
-            NativeOutlineEmpty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            NativeOutlineFilterBorder.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            var activeLine = GetString(model, "activeLine");
             NativeOutlineRows.Items.Clear();
             var consolas = new FontFamily("Consolas");
+            FrameworkElement activeRowElement = null;
+
             foreach (var value in items)
             {
                 var item = value.GetObject();
                 var labelText = GetString(item, "label");
                 var detailText = GetString(item, "detail");
                 var lineTag = GetString(item, "line");
+                if (!string.IsNullOrEmpty(filterQuery) &&
+                    labelText.IndexOf(filterQuery, StringComparison.OrdinalIgnoreCase) < 0 &&
+                    detailText.IndexOf(filterQuery, StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    continue;
+                }
 
-                var row = new Grid { Tag = lineTag, Background = new SolidColorBrush(Colors.Transparent) };
+                var isActive = !string.IsNullOrEmpty(activeLine) && lineTag == activeLine;
+                var row = new Grid
+                {
+                    Tag = lineTag,
+                    Background = isActive ? activeRowTint : transparentBrush
+                };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+                var indicatorBar = new Border
+                {
+                    Width = 3,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Stretch,
+                    Background = isActive ? (highContrast ? activeTextBrush : h1Accent) : transparentBrush
+                };
+                row.Children.Add(indicatorBar);
+
+                var rowContent = new Grid();
                 if (outlineActive)
                 {
                     var level = 1;
@@ -1691,52 +2010,53 @@ namespace MarkdownStudio.Uwp
                     }
                     var indentSteps = Math.Min(level - 1, 4);
                     var vPad = touch ? 10 : (level == 1 ? 6 : 5);
-                    row.Padding = new Thickness(12 + indentSteps * 10, vPad, 16, vPad);
-                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
-                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    rowContent.Padding = new Thickness(9 + indentSteps * 10, vPad, 16, vPad);
+                    rowContent.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+                    rowContent.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
                     var levelBlock = new TextBlock
                     {
                         Text = detailText,
                         FontFamily = consolas,
                         FontSize = touch ? 11 : 10.5,
-                        Foreground = level == 1 ? h1Accent : muted,
-                        Opacity = level == 1 ? 0.95 : 0.72,
-                        FontWeight = level == 1 ? FontWeights.SemiBold : FontWeights.Normal,
+                        Foreground = (isActive && highContrast) ? activeTextBrush : (isActive || level == 1 ? h1Accent : muted),
+                        Opacity = isActive || level == 1 ? 0.95 : 0.72,
+                        FontWeight = isActive || level == 1 ? FontWeights.SemiBold : FontWeights.Normal,
                         VerticalAlignment = VerticalAlignment.Center
                     };
                     var titleBlock = new TextBlock
                     {
                         Text = labelText,
                         FontSize = touch ? 13.5 : (level >= 3 ? 12 : 12.5),
-                        FontWeight = level == 1 ? FontWeights.SemiBold : FontWeights.Normal,
-                        Foreground = ink,
+                        FontWeight = (isActive || level == 1) ? FontWeights.SemiBold : FontWeights.Normal,
+                        Foreground = (isActive && highContrast) ? activeTextBrush : ink,
                         TextTrimming = TextTrimming.CharacterEllipsis,
                         VerticalAlignment = VerticalAlignment.Center
                     };
-                    row.Children.Add(levelBlock);
+                    rowContent.Children.Add(levelBlock);
                     Grid.SetColumn(titleBlock, 1);
-                    row.Children.Add(titleBlock);
+                    rowContent.Children.Add(titleBlock);
                 }
                 else
                 {
                     var vPad = touch ? 10 : 5;
-                    row.Padding = new Thickness(12, vPad, 16, vPad);
-                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    rowContent.Padding = new Thickness(9, vPad, 16, vPad);
+                    rowContent.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    rowContent.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
                     var titleBlock = new TextBlock
                     {
                         Text = labelText,
                         FontSize = touch ? 13.5 : 12.5,
-                        Foreground = ink,
+                        FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal,
+                        Foreground = (isActive && highContrast) ? activeTextBrush : ink,
                         TextTrimming = TextTrimming.CharacterEllipsis,
                         VerticalAlignment = VerticalAlignment.Center
                     };
                     var typeBadge = new Border
                     {
                         Background = surfaceBrush,
-                        BorderBrush = softBrush,
+                        BorderBrush = isActive ? h1Accent : softBrush,
                         BorderThickness = new Thickness(1),
                         Padding = new Thickness(5, 1, 5, 1),
                         Margin = new Thickness(8, 0, 0, 0),
@@ -1746,13 +2066,16 @@ namespace MarkdownStudio.Uwp
                             Text = detailText,
                             FontFamily = consolas,
                             FontSize = 10,
-                            Foreground = muted
+                            Foreground = isActive ? (highContrast ? ink : h1Accent) : muted
                         }
                     };
-                    row.Children.Add(titleBlock);
+                    rowContent.Children.Add(titleBlock);
                     Grid.SetColumn(typeBadge, 1);
-                    row.Children.Add(typeBadge);
+                    rowContent.Children.Add(typeBadge);
                 }
+
+                Grid.SetColumn(rowContent, 1);
+                row.Children.Add(rowContent);
 
                 AutomationProperties.SetName(row, string.IsNullOrEmpty(detailText) ? labelText : detailText + " " + labelText);
                 ToolTipService.SetToolTip(row, labelText);
@@ -1762,7 +2085,38 @@ namespace MarkdownStudio.Uwp
                     ShowOutlineRowContextMenu(row, args.GetPosition(row), lineTag, labelText);
                 };
                 NativeOutlineRows.Items.Add(row);
+                if (isActive && activeRowElement == null) activeRowElement = row;
             }
+
+            if (items.Count == 0)
+            {
+                NativeOutlineEmptyIcon.Glyph = outlineActive ? "\uE8FD" : "\uE8A5";
+                NativeOutlineEmpty.Text = GetString(model, "empty");
+                NativeOutlineEmptyState.Visibility = Visibility.Visible;
+            }
+            else if (NativeOutlineRows.Items.Count == 0)
+            {
+                NativeOutlineEmptyIcon.Glyph = "\uE721";
+                NativeOutlineEmpty.Text = GetString(model, "filterEmpty");
+                NativeOutlineEmptyState.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                NativeOutlineEmptyState.Visibility = Visibility.Collapsed;
+            }
+
+            if (activeRowElement != null && activeLine != lastOutlineActiveLine)
+            {
+                NativeOutlineRows.ScrollIntoView(activeRowElement);
+            }
+            lastOutlineActiveLine = activeLine;
+        }
+
+        private void OnNativeOutlineFilterChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+        {
+            if (syncingOutlineFilter || lastOutlineModel == null || NativeOutlineSidebar.Visibility != Visibility.Visible) return;
+            nativeOutlineDescription = null;
+            UpdateNativeOutlineSidebar(lastOutlineModel, lastOutlinePalette, lastOutlineDark, NativeOutlineRows.IsEnabled);
         }
 
         private async void OnNativeOutlineTabClick(object sender, RoutedEventArgs e)
@@ -1903,6 +2257,11 @@ namespace MarkdownStudio.Uwp
         {
             if (e.Key != VirtualKey.Escape || !NativeOutlineRows.IsEnabled) return;
             e.Handled = true;
+            if (!string.IsNullOrEmpty(NativeOutlineFilter.Text))
+            {
+                NativeOutlineFilter.Text = string.Empty;
+                return;
+            }
             try
             {
                 await InvokeEditorShellAsync("closeNativeOutline");
@@ -1922,6 +2281,8 @@ namespace MarkdownStudio.Uwp
             if (!visible)
             {
                 inspectorDetailNarrow = false;
+                NativeInspectorDetailTransform.X = 0;
+                NativeInspectorDetail.Opacity = 1;
                 return;
             }
 
@@ -1938,7 +2299,15 @@ namespace MarkdownStudio.Uwp
             NativeInspectorScrim.Margin = margin;
             NativeInspectorScrim.Visibility = enabled ? Visibility.Collapsed : Visibility.Visible;
             NativeInspectorDetail.IsHitTestVisible = enabled;
-            NativeInspectorDetail.Opacity = 1;
+            if (opening && narrow)
+            {
+                PlayEntranceMotion(NativeInspectorDetail, NativeInspectorDetailTransform, 24, 0);
+            }
+            else
+            {
+                NativeInspectorDetailTransform.X = 0;
+                NativeInspectorDetail.Opacity = 1;
+            }
             NativeInspectorDetail.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
 
             var highContrast = new AccessibilitySettings().HighContrast;
@@ -1978,15 +2347,36 @@ namespace MarkdownStudio.Uwp
             InspectorFind.Background = InspectorReplace.Background = surfaceBrush;
             InspectorFind.BorderBrush = InspectorReplace.BorderBrush = borderBrush;
             InspectorFind.Foreground = InspectorReplace.Foreground = ink;
+            InspectorFindIcon.Foreground = InspectorReplaceIcon.Foreground = muted;
             InspectorFind.PlaceholderText = GetString(model, "search");
             InspectorReplace.PlaceholderText = GetString(model, "replace");
             AutomationProperties.SetName(InspectorFind, InspectorFind.PlaceholderText);
             AutomationProperties.SetName(InspectorReplace, InspectorReplace.PlaceholderText);
 
-            InspectorMatchCase.Content = GetString(model, "matchCase");
-            InspectorWholeWord.Content = GetString(model, "wholeWord");
-            InspectorRegex.Content = GetString(model, "regex");
-            InspectorMatchCase.Foreground = InspectorWholeWord.Foreground = InspectorRegex.Foreground = ink;
+            var matchCaseLabel = GetString(model, "matchCase");
+            var wholeWordLabel = GetString(model, "wholeWord");
+            var regexLabel = GetString(model, "regex");
+            AutomationProperties.SetName(InspectorMatchCase, matchCaseLabel);
+            AutomationProperties.SetName(InspectorWholeWord, wholeWordLabel);
+            AutomationProperties.SetName(InspectorRegex, regexLabel);
+            ToolTipService.SetToolTip(InspectorMatchCase, matchCaseLabel);
+            ToolTipService.SetToolTip(InspectorWholeWord, wholeWordLabel);
+            ToolTipService.SetToolTip(InspectorRegex, regexLabel);
+            foreach (var flagButton in new[] { InspectorMatchCase, InspectorWholeWord, InspectorRegex })
+            {
+                if (highContrast)
+                {
+                    flagButton.ClearValue(Control.BackgroundProperty);
+                    flagButton.ClearValue(Control.BorderBrushProperty);
+                    flagButton.ClearValue(Control.ForegroundProperty);
+                }
+                else
+                {
+                    flagButton.Background = surfaceBrush;
+                    flagButton.BorderBrush = borderBrush;
+                    flagButton.Foreground = ink;
+                }
+            }
 
             InspectorPrev.Background = InspectorNext.Background = InspectorReplaceOne.Background = InspectorReplaceAll.Background = surfaceBrush;
             InspectorPrev.BorderBrush = InspectorNext.BorderBrush = InspectorReplaceOne.BorderBrush = InspectorReplaceAll.BorderBrush = borderBrush;
@@ -2007,9 +2397,28 @@ namespace MarkdownStudio.Uwp
             InspectorReplaceAll.IsEnabled = enabled && !readOnly;
 
             var statusText = GetString(model, "status");
+            var hasStatus = !string.IsNullOrWhiteSpace(statusText);
             InspectorMatchStatus.Text = statusText;
-            InspectorMatchStatus.Foreground = muted;
-            InspectorMatchStatus.Visibility = string.IsNullOrWhiteSpace(statusText) ? Visibility.Collapsed : Visibility.Visible;
+            InspectorMatchBadge.Visibility = hasStatus ? Visibility.Visible : Visibility.Collapsed;
+            if (hasStatus)
+            {
+                var matchCount = (int)model.GetNamedNumber("matchCount", 0);
+                var hasError = GetBoolean(model, "hasError");
+                var hasQuery = !string.IsNullOrEmpty(GetString(model, "query"));
+                var warn = (hasQuery && matchCount == 0) || hasError;
+                if (warn && !highContrast)
+                {
+                    InspectorMatchBadge.Background = new SolidColorBrush(dark ? ColorFromRgb(0x3e, 0x26, 0x26) : ColorFromRgb(0xfe, 0xf2, 0xf2));
+                    InspectorMatchBadge.BorderBrush = new SolidColorBrush(dark ? ColorFromRgb(0x8c, 0x42, 0x3e) : ColorFromRgb(0xf5, 0xc2, 0xc0));
+                    InspectorMatchStatus.Foreground = new SolidColorBrush(dark ? ColorFromRgb(0xf5, 0xa3, 0x9b) : ColorFromRgb(0xb4, 0x23, 0x18));
+                }
+                else
+                {
+                    InspectorMatchBadge.Background = surfaceBrush;
+                    InspectorMatchBadge.BorderBrush = borderBrush;
+                    InspectorMatchStatus.Foreground = ink;
+                }
+            }
 
             InspectorReferencesLabel.Text = GetString(model, "references");
             InspectorReferencesLabel.Foreground = muted;
@@ -2166,19 +2575,32 @@ namespace MarkdownStudio.Uwp
         private void UpdateNativeInspectorSummary(JsonObject model, bool enabled)
         {
             var visible = model.GetNamedNumber("version", 0) == 1;
+            var wasVisible = NativeInspectorSummary.Visibility == Visibility.Visible;
             NativeInspectorSummary.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             if (!visible)
             {
                 NativeInspectorScrim.Visibility = Visibility.Collapsed;
+                NativeInspectorSummaryTransform.X = 0;
+                NativeInspectorSummary.Opacity = 1;
                 return;
             }
 
             NativeInspectorScrim.Visibility = enabled ? Visibility.Collapsed : Visibility.Visible;
             NativeInspectorSummary.IsEnabled = enabled;
             var description = model.Stringify();
+            var narrow = GetBoolean(model, "narrow");
+            if (narrow && !wasVisible)
+            {
+                PlayEntranceMotion(NativeInspectorSummary, NativeInspectorSummaryTransform, 24, 0);
+            }
+            else if (!narrow)
+            {
+                NativeInspectorSummaryTransform.X = 0;
+                NativeInspectorSummary.Opacity = 1;
+            }
             if (description == inspectorSummaryModel) return;
 
-            inspectorSummaryNarrow = GetBoolean(model, "narrow");
+            inspectorSummaryNarrow = narrow;
             var alignment = inspectorSummaryNarrow ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
             var width = inspectorSummaryNarrow ? double.NaN : Math.Max(0, model.GetNamedNumber("width"));
             var margin = new Thickness(0, Math.Max(0, model.GetNamedNumber("top")), 0, 0);
@@ -2316,7 +2738,7 @@ namespace MarkdownStudio.Uwp
             if (compactMenu == null)
             {
                 compactMenu = new MenuFlyout();
-                TrackNativeFlyout(compactMenu);
+                TrackNativeFlyout(compactMenu, CompactMenuButton);
                 foreach (var value in groups)
                 {
                     var group = value.GetObject();
@@ -2324,7 +2746,9 @@ namespace MarkdownStudio.Uwp
                     var button = new Button {
                         Tag = id,
                         Style = (Style)Application.Current.Resources["TypelleGhostButtonStyle"],
-                        Padding = new Thickness(9, 4, 9, 4),
+                        BorderThickness = new Thickness(0, 0, 0, 2),
+                        BorderBrush = new SolidColorBrush(Colors.Transparent),
+                        Padding = new Thickness(9, 4, 9, 2),
                         FontSize = 12.5
                     };
                     AutomationProperties.SetAutomationId(button, "NativeMenu-" + id);
@@ -2333,7 +2757,7 @@ namespace MarkdownStudio.Uwp
                     NativeMenus.Children.Add(button);
                     nativeMenuButtons.Add(id, button);
                     var flyout = new MenuFlyout();
-                    TrackNativeFlyout(flyout);
+                    TrackNativeFlyout(flyout, button);
                     nativeMenuFlyouts.Add(id, flyout);
                     var compactGroup = new MenuFlyoutSubItem();
                     nativeCompactGroups.Add(id, compactGroup);
@@ -2793,6 +3217,7 @@ namespace MarkdownStudio.Uwp
             NativeSaveState.Foreground = mutedBrush;
 
             ApplyTitleBarPalette(dark, palette, effectiveAccent, effectiveAccentInk, highContrast);
+            ApplyActiveMenuAnchorStyle();
             if (NativeInlineToolbar.Visibility == Visibility.Visible) ApplyNativeInlineToolbarPalette(dark);
         }
 
@@ -3418,10 +3843,64 @@ namespace MarkdownStudio.Uwp
             return control;
         }
 
-        private void TrackNativeFlyout(MenuFlyout flyout)
+        private void TrackNativeFlyout(MenuFlyout flyout, Button anchorButton = null)
         {
-            flyout.Opened += (sender, args) => { activeNativeMenu = flyout; };
-            flyout.Closed += (sender, args) => { if (activeNativeMenu == flyout) activeNativeMenu = null; };
+            flyout.Opened += (sender, args) =>
+            {
+                activeNativeMenu = flyout;
+                if (anchorButton != null) SetActiveMenuAnchor(anchorButton);
+            };
+            flyout.Closed += (sender, args) =>
+            {
+                if (activeNativeMenu == flyout)
+                {
+                    activeNativeMenu = null;
+                    if (anchorButton != null && activeMenuAnchorButton == anchorButton) SetActiveMenuAnchor(null);
+                }
+            };
+        }
+
+        private void SetActiveMenuAnchor(Button button)
+        {
+            if (activeMenuAnchorButton != null && activeMenuAnchorButton != button)
+            {
+                RestoreMenuAnchorStyle(activeMenuAnchorButton);
+            }
+            activeMenuAnchorButton = button;
+            ApplyActiveMenuAnchorStyle();
+        }
+
+        private void RestoreMenuAnchorStyle(Button button)
+        {
+            if (button == null) return;
+            button.Background = new SolidColorBrush(Colors.Transparent);
+            button.BorderBrush = new SolidColorBrush(Colors.Transparent);
+            button.BorderThickness = new Thickness(0, 0, 0, 2);
+            if (new AccessibilitySettings().HighContrast) button.ClearValue(Control.ForegroundProperty);
+            else if (activeInkBrush != null) button.Foreground = activeInkBrush;
+        }
+
+        private void ApplyActiveMenuAnchorStyle()
+        {
+            if (activeMenuAnchorButton == null) return;
+            var highContrast = new AccessibilitySettings().HighContrast;
+            if (highContrast)
+            {
+                var uiSettings = new UISettings();
+                var hi = new SolidColorBrush(uiSettings.UIElementColor(UIElementType.Highlight));
+                var hiText = new SolidColorBrush(uiSettings.UIElementColor(UIElementType.HighlightText));
+                activeMenuAnchorButton.Background = hi;
+                activeMenuAnchorButton.BorderBrush = hiText;
+                activeMenuAnchorButton.Foreground = hiText;
+            }
+            else
+            {
+                var inkColor = activeInkBrush != null ? activeInkBrush.Color : (activeDarkTheme ? Colors.White : Colors.Black);
+                activeMenuAnchorButton.Background = new SolidColorBrush(Color.FromArgb(activeDarkTheme ? (byte)0x22 : (byte)0x12, inkColor.R, inkColor.G, inkColor.B));
+                activeMenuAnchorButton.BorderBrush = new SolidColorBrush(activeAccentColor);
+                if (activeInkBrush != null) activeMenuAnchorButton.Foreground = activeInkBrush;
+            }
+            activeMenuAnchorButton.BorderThickness = new Thickness(0, 0, 0, 2);
         }
 
         private async void OnNativeMenuClick(object sender, RoutedEventArgs e)
@@ -3874,6 +4353,7 @@ namespace MarkdownStudio.Uwp
             activeAccentInkColor = effectiveAccentInk;
             SyncSharedThemeBrushes(panelColor, panelAltColor, lineColor, lineSoftColor, inkColor, mutedColor, effectiveAccent, effectiveAccentInk);
             ApplyTitleBarPalette(dark, palette, effectiveAccent, effectiveAccentInk, highContrast);
+            ApplyActiveMenuAnchorStyle();
             if (NativeInlineToolbar.Visibility == Visibility.Visible) ApplyNativeInlineToolbarPalette(dark);
         }
 

@@ -37,7 +37,8 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel x:Name="NativeMenus" Orientation="Horizontal" VerticalAlignment="Center" />
                 <Button x:Name="CompactMenuButton" Visibility="Collapsed" VerticalAlignment="Center"
-                        Style="{StaticResource TypelleGhostButtonStyle}" Padding="9,5" Click="OnCompactMenuClick">
+                        Style="{StaticResource TypelleGhostButtonStyle}" BorderThickness="0,0,0,2" Padding="9,5,9,3"
+                        Click="OnCompactMenuClick">
                     <FontIcon Glyph="&#xE700;" FontSize="15" />
                 </Button>
                 <Grid x:Name="NativeTitleContainer" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0">
@@ -70,8 +71,12 @@
                 HorizontalAlignment="Left" BorderThickness="0,0,1,0"
                 AutomationProperties.AutomationId="NativeOutlineSidebar"
                 KeyDown="OnNativeOutlineKeyDown" RightTapped="OnNativeOutlineSidebarRightTapped">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="NativeOutlineTransform" />
+            </Border.RenderTransform>
             <Grid>
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
@@ -94,21 +99,40 @@
                         </Button>
                     </Grid>
                 </Border>
-                <ListView x:Name="NativeOutlineRows" Grid.Row="1" Padding="0,4,0,8" IsItemClickEnabled="True"
+                <Border x:Name="NativeOutlineFilterBorder" Grid.Row="1" BorderThickness="0,0,0,1" Padding="10,6" Visibility="Collapsed">
+                    <AutoSuggestBox x:Name="NativeOutlineFilter"
+                                    QueryIcon="Find"
+                                    TextBoxStyle="{StaticResource TypelleAutoSuggestBoxTextBoxStyle}"
+                                    TextChanged="OnNativeOutlineFilterChanged"
+                                    AutomationProperties.AutomationId="NativeOutlineFilter" />
+                </Border>
+                <ListView x:Name="NativeOutlineRows" Grid.Row="2" Padding="0,4,0,8" IsItemClickEnabled="True"
                           SelectionMode="None" ItemContainerStyle="{StaticResource TypelleCompactListItemStyle}"
                           ItemClick="OnNativeOutlineItemClick" />
-                <TextBlock x:Name="NativeOutlineEmpty" Grid.Row="1" Margin="14,12" FontSize="12"
-                           IsHitTestVisible="False" TextWrapping="Wrap" Visibility="Collapsed" />
+                <StackPanel x:Name="NativeOutlineEmptyState" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Margin="20,24" IsHitTestVisible="False" Visibility="Collapsed">
+                    <FontIcon x:Name="NativeOutlineEmptyIcon" Glyph="&#xE8FD;" FontSize="28" Opacity="0.45"
+                              HorizontalAlignment="Center" Margin="0,0,0,10" />
+                    <TextBlock x:Name="NativeOutlineEmpty" FontSize="12.5" TextAlignment="Center"
+                               TextWrapping="Wrap" MaxWidth="200" />
+                </StackPanel>
             </Grid>
         </Border>
         <Border x:Name="NativeOutlineScrim" Grid.Row="1" HorizontalAlignment="Left" Visibility="Collapsed"
                 Background="#59000000" IsHitTestVisible="False" />
         <local:InspectorSummaryPane x:Name="NativeInspectorSummary" Grid.Row="1" Visibility="Collapsed"
                                     ActionRequested="OnNativeInspectorSummaryAction"
-                                    KeyDown="OnNativeInspectorSummaryKeyDown" />
+                                    KeyDown="OnNativeInspectorSummaryKeyDown">
+            <local:InspectorSummaryPane.RenderTransform>
+                <TranslateTransform x:Name="NativeInspectorSummaryTransform" />
+            </local:InspectorSummaryPane.RenderTransform>
+        </local:InspectorSummaryPane>
         <Border x:Name="NativeInspectorDetail" Grid.Row="1" Visibility="Collapsed"
                 HorizontalAlignment="Right" BorderThickness="1,0,0,0" KeyDown="OnNativeInspectorDetailKeyDown"
                 AutomationProperties.AutomationId="NativeInspectorDetail">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="NativeInspectorDetailTransform" />
+            </Border.RenderTransform>
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -139,18 +163,47 @@
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled"
                               HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
                     <StackPanel Margin="12,10,12,16">
-                        <TextBox x:Name="InspectorFind" Style="{StaticResource TypelleTextBoxStyle}" MinHeight="30" Padding="9,4,6,4"
-                                 Margin="0,0,0,8" IsSpellCheckEnabled="False" TextChanged="OnInspectorDetailTextChanged" />
-                        <TextBox x:Name="InspectorReplace" Style="{StaticResource TypelleTextBoxStyle}" MinHeight="30" Padding="9,4,6,4"
-                                 Margin="0,0,0,8" IsSpellCheckEnabled="False" TextChanged="OnInspectorDetailTextChanged" />
-                        <StackPanel Margin="0,0,0,10">
-                            <CheckBox x:Name="InspectorMatchCase" Style="{StaticResource TypelleCheckBoxStyle}" MinHeight="25" FontSize="12"
-                                      Margin="0,0,0,2" Click="OnInspectorDetailClick" Tag="change" />
-                            <CheckBox x:Name="InspectorWholeWord" Style="{StaticResource TypelleCheckBoxStyle}" MinHeight="25" FontSize="12"
-                                      Margin="0,0,0,2" Click="OnInspectorDetailClick" Tag="change" />
-                            <CheckBox x:Name="InspectorRegex" Style="{StaticResource TypelleCheckBoxStyle}" MinHeight="25" FontSize="12"
-                                      Click="OnInspectorDetailClick" Tag="change" />
-                        </StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <TextBox x:Name="InspectorFind" Style="{StaticResource TypelleTextBoxStyle}" MinHeight="30" Padding="30,4,6,4"
+                                     IsSpellCheckEnabled="False" TextChanged="OnInspectorDetailTextChanged" />
+                            <FontIcon x:Name="InspectorFindIcon" Glyph="&#xE721;" FontSize="12"
+                                      IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        </Grid>
+                        <Grid Margin="0,0,0,8">
+                            <TextBox x:Name="InspectorReplace" Style="{StaticResource TypelleTextBoxStyle}" MinHeight="30" Padding="30,4,6,4"
+                                     IsSpellCheckEnabled="False" TextChanged="OnInspectorDetailTextChanged" />
+                            <FontIcon x:Name="InspectorReplaceIcon" Glyph="&#xE8AC;" FontSize="12"
+                                      IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        </Grid>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ToggleButton x:Name="InspectorMatchCase" Style="{StaticResource TypelleSecondaryToggleButtonStyle}"
+                                              Content="Aa" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold"
+                                              MinWidth="32" MinHeight="28" Padding="6,2" Margin="0,0,4,0"
+                                              Click="OnInspectorDetailClick" Tag="change"
+                                              AutomationProperties.AutomationId="InspectorMatchCase" />
+                                <ToggleButton x:Name="InspectorWholeWord" Style="{StaticResource TypelleSecondaryToggleButtonStyle}"
+                                              Content="\b" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold"
+                                              MinWidth="32" MinHeight="28" Padding="6,2" Margin="0,0,4,0"
+                                              Click="OnInspectorDetailClick" Tag="change"
+                                              AutomationProperties.AutomationId="InspectorWholeWord" />
+                                <ToggleButton x:Name="InspectorRegex" Style="{StaticResource TypelleSecondaryToggleButtonStyle}"
+                                              Content=".*" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold"
+                                              MinWidth="32" MinHeight="28" Padding="6,2"
+                                              Click="OnInspectorDetailClick" Tag="change"
+                                              AutomationProperties.AutomationId="InspectorRegex" />
+                            </StackPanel>
+                            <Border x:Name="InspectorMatchBadge" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    BorderThickness="1" CornerRadius="0" Padding="7,3" Margin="8,0,0,0" Visibility="Collapsed"
+                                    AutomationProperties.AutomationId="InspectorMatchBadge">
+                                <TextBlock x:Name="InspectorMatchStatus" FontSize="11.5" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" />
+                            </Border>
+                        </Grid>
                         <Grid Margin="0,0,0,6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -185,8 +238,6 @@
                                     Style="{StaticResource TypelleSecondaryButtonStyle}" MinHeight="28" Padding="8,3" FontSize="12"
                                     Tag="replaceAll" Click="OnInspectorDetailClick" />
                         </Grid>
-                        <TextBlock x:Name="InspectorMatchStatus" FontSize="12" Margin="2,0,0,2"
-                                   TextWrapping="Wrap" Visibility="Collapsed" />
                         <Border x:Name="InspectorReferencesSeparator" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="0,10,0,0">
                             <StackPanel>
                                 <TextBlock x:Name="InspectorReferencesLabel" FontSize="11" FontWeight="SemiBold" CharacterSpacing="60"
@@ -256,11 +307,15 @@
               AutomationProperties.AutomationId="NativeCommandPalette">
             <Border x:Name="NativeCommandPaletteFrame" MaxWidth="600" HorizontalAlignment="Stretch" VerticalAlignment="Top"
                     Margin="20,44,20,24" BorderThickness="1" CornerRadius="0" Tapped="OnNativePaletteCardTapped">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="NativeCommandPaletteTransform" />
+                </Border.RenderTransform>
                 <Border x:Name="NativeCommandPaletteCard" BorderThickness="1" CornerRadius="0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <Border x:Name="NativeCommandPaletteHeader" BorderThickness="0,0,0,1" Padding="12,9">
                             <Grid>
@@ -290,6 +345,19 @@
                             <TextBlock x:Name="NativeCommandPaletteEmpty" Margin="16,28" HorizontalAlignment="Center"
                                        FontSize="13" TextWrapping="Wrap" Visibility="Collapsed" />
                         </Grid>
+                        <Border x:Name="NativeCommandPaletteFooter" Grid.Row="2" BorderThickness="0,1,0,0" Padding="12,6"
+                                AutomationProperties.AutomationId="NativeCommandPaletteFooter">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="NativeCommandPaletteCount" FontSize="11.5" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="NativeCommandPaletteCount" />
+                                <TextBlock x:Name="NativeCommandPaletteHint" Grid.Column="1" FontSize="11.5" VerticalAlignment="Center"
+                                           Margin="12,0,0,0" AutomationProperties.AutomationId="NativeCommandPaletteHint" />
+                            </Grid>
+                        </Border>
                     </Grid>
                 </Border>
             </Border>
@@ -317,11 +385,11 @@
                            FontSize="12" TextWrapping="Wrap" TextAlignment="Center" IsTextSelectionEnabled="True" />
                 <StackPanel x:Name="StatusProgress" Orientation="Horizontal" HorizontalAlignment="Center"
                             Margin="0,16,0,0" AutomationProperties.AccessibilityView="Raw">
-                    <Ellipse x:Name="StatusPulseFirst" Width="6" Height="6" Opacity="0.4" />
-                    <Ellipse x:Name="StatusPulseSecond" Width="6" Height="6" Opacity="0.4" Margin="6,0"
-                             Fill="{Binding Fill, ElementName=StatusPulseFirst}" />
-                    <Ellipse x:Name="StatusPulseThird" Width="6" Height="6" Opacity="0.4"
-                             Fill="{Binding Fill, ElementName=StatusPulseFirst}" />
+                    <Rectangle x:Name="StatusPulseFirst" Width="6" Height="6" Opacity="0.4" />
+                    <Rectangle x:Name="StatusPulseSecond" Width="6" Height="6" Opacity="0.4" Margin="6,0"
+                               Fill="{Binding Fill, ElementName=StatusPulseFirst}" />
+                    <Rectangle x:Name="StatusPulseThird" Width="6" Height="6" Opacity="0.4"
+                               Fill="{Binding Fill, ElementName=StatusPulseFirst}" />
                 </StackPanel>
             </StackPanel>
         </Border>

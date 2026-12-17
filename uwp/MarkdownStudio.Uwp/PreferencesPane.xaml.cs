@@ -43,7 +43,6 @@ namespace MarkdownStudio.Uwp
         private sealed class RowView
         {
             public FrameworkElement Element;
-            public Border Divider;
             public bool Heading;
             public string Search;
             public Action<JsonObject> Update;
@@ -60,6 +59,9 @@ namespace MarkdownStudio.Uwp
         private readonly List<ToggleSwitch> toggleSwitches = new List<ToggleSwitch>();
         private readonly List<Slider> sliders = new List<Slider>();
         private bool lastDark;
+        private bool lastHighContrast;
+        private Brush lastInkBrush;
+        private Brush lastMutedBrush;
         private JsonObject lastPalette;
         private string toggleOnLabel = string.Empty;
         private string toggleOffLabel = string.Empty;
@@ -359,15 +361,46 @@ namespace MarkdownStudio.Uwp
                 }
             }
 
+            lastInkBrush = inkBrush;
+            lastMutedBrush = mutedBrush;
+            lastHighContrast = highContrast;
+
             foreach (var category in categories)
             {
                 category.ListItem.Foreground = inkBrush;
-                category.NavIcon.Foreground = mutedBrush;
-                category.NavLabel.Foreground = inkBrush;
             }
+            UpdateCategorySelectionVisuals();
             foreach (var text in inkTexts) text.Foreground = inkBrush;
             foreach (var text in mutedTexts) text.Foreground = mutedBrush;
             foreach (var divider in sectionDividers) divider.Background = lineSoftBrush;
+        }
+
+        private void UpdateCategorySelectionVisuals()
+        {
+            var searching = SearchBox.Text.Trim().Length != 0;
+            var accentBrush = Application.Current != null && Application.Current.Resources.ContainsKey("TypelleAccentBrush")
+                ? Application.Current.Resources["TypelleAccentBrush"] as SolidColorBrush
+                : null;
+            if (accentBrush == null)
+            {
+                var fallback = lastDark ? Color.FromArgb(0xff, 0x4e, 0x9a, 0xcf) : Color.FromArgb(0xff, 0x41, 0x83, 0xc4);
+                accentBrush = new SolidColorBrush(lastPalette != null ? ParseColor(Read(lastPalette, "accent"), fallback) : fallback);
+            }
+            foreach (var category in categories)
+            {
+                var isSelected = !searching && category.Id == activeCategory;
+                if (lastHighContrast)
+                {
+                    category.NavIcon.ClearValue(Control.ForegroundProperty);
+                    category.NavLabel.ClearValue(TextBlock.ForegroundProperty);
+                }
+                else
+                {
+                    category.NavIcon.Foreground = isSelected ? (Brush)accentBrush : lastMutedBrush;
+                    category.NavLabel.Foreground = lastInkBrush;
+                }
+                category.NavLabel.FontWeight = isSelected ? Windows.UI.Text.FontWeights.SemiBold : Windows.UI.Text.FontWeights.Normal;
+            }
         }
 
         private static void ApplyControlPalette(Control control, bool highContrast, Brush bg, Brush border, Brush fg)
@@ -793,7 +826,6 @@ namespace MarkdownStudio.Uwp
                 {
                     var visible = !searching || categoryMatch || ContainsQuery(row.Search, query);
                     row.Element.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-                    if (row.Divider != null) row.Divider.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
                     categoryVisible |= visible;
                     if (row.Heading) heading = row;
                     else if (visible && heading != null) heading.Element.Visibility = Visibility.Visible;
@@ -814,6 +846,7 @@ namespace MarkdownStudio.Uwp
                 CategoriesList.SelectedIndex = selected;
             }
             finally { selectingCategory = false; }
+            UpdateCategorySelectionVisuals();
         }
 
         private static bool ContainsQuery(string value, string query)
