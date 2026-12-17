@@ -5,6 +5,7 @@ using System.Linq;
 using Windows.Data.Json;
 using Windows.System;
 using Windows.UI;
+using Windows.UI.Core;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Automation;
@@ -48,6 +49,13 @@ namespace MarkdownStudio.Uwp
             public Action<JsonObject> Update;
         }
 
+        private sealed class ComboChoiceEntry
+        {
+            public string Tag;
+            public string Label;
+            public bool Enabled;
+        }
+
         private readonly List<CategoryView> categories = new List<CategoryView>();
         private readonly List<Action> textCommits = new List<Action>();
         private readonly List<TextBlock> inkTexts = new List<TextBlock>();
@@ -58,6 +66,9 @@ namespace MarkdownStudio.Uwp
         private readonly List<Border> valueBadges = new List<Border>();
         private readonly List<ToggleSwitch> toggleSwitches = new List<ToggleSwitch>();
         private readonly List<Slider> sliders = new List<Slider>();
+        private readonly Dictionary<ComboBox, Action> pendingComboRefreshes = new Dictionary<ComboBox, Action>();
+        private readonly HashSet<Popup> trackedComboPopups = new HashSet<Popup>();
+        private readonly Dictionary<Popup, ComboBox> popupToCombo = new Dictionary<Popup, ComboBox>();
         private bool lastDark;
         private bool lastHighContrast;
         private Brush lastInkBrush;
@@ -104,6 +115,10 @@ namespace MarkdownStudio.Uwp
                 valueBadges.Clear();
                 toggleSwitches.Clear();
                 sliders.Clear();
+                pendingComboRefreshes.Clear();
+                foreach (var popup in trackedComboPopups) popup.Closed -= OnComboPopupClosed;
+                trackedComboPopups.Clear();
+                popupToCombo.Clear();
                 foreach (var categoryValue in model.GetNamedArray("categories"))
                 {
                     var category = categoryValue.GetObject();
@@ -521,18 +536,20 @@ namespace MarkdownStudio.Uwp
                 label.Text = Read(row, "label");
                 AutomationProperties.SetName(combo, label.Text);
                 var choices = row.GetNamedArray("controls");
-                RefreshChoiceItems(combo, choices, "id");
+                var entries = new List<ComboChoiceEntry>(choices.Count);
                 var activeIndex = -1;
                 for (var index = 0; index < choices.Count; index++)
                 {
                     var choice = choices[index].GetObject();
-                    var item = (ComboBoxItem)combo.Items[index];
-                    AutomationProperties.SetAutomationId(item, "NativePreference-" + item.Tag);
-                    item.IsEnabled = choice.GetNamedBoolean("enabled", true);
+                    entries.Add(new ComboChoiceEntry
+                    {
+                        Tag = Read(choice, "id"),
+                        Label = Read(choice, "label"),
+                        Enabled = choice.GetNamedBoolean("enabled", true)
+                    });
                     if (Read(choice, "value") == "true") activeIndex = index;
                 }
-                UpdateSelection(combo, activeIndex);
-                combo.IsEnabled = combo.Items.OfType<ComboBoxItem>().Any(item => item.IsEnabled);
+                UpdateComboChoices(combo, entries, activeIndex, true);
             };
         }
 
@@ -667,13 +684,20 @@ namespace MarkdownStudio.Uwp
                         var selected = Read(control, "value");
                         var activeIndex = -1;
                         var options = control.GetNamedArray("options");
-                        RefreshChoiceItems(combo, options, "value");
+                        var entries = new List<ComboChoiceEntry>(options.Count);
                         for (var index = 0; index < options.Count; index++)
                         {
-                            var item = (ComboBoxItem)combo.Items[index];
-                            if ((string)item.Tag == selected) activeIndex = index;
+                            var option = options[index].GetObject();
+                            var optionValue = Read(option, "value");
+                            entries.Add(new ComboChoiceEntry
+                            {
+                                Tag = optionValue,
+                                Label = Read(option, "label"),
+                                Enabled = true
+                            });
+                            if (optionValue == selected) activeIndex = index;
                         }
-                        UpdateSelection(combo, activeIndex);
+                        UpdateComboChoices(combo, entries, activeIndex, false);
                     };
                 }
                 else if (kind == "range")
@@ -779,25 +803,117 @@ namespace MarkdownStudio.Uwp
             };
         }
 
-        private static void RefreshChoiceItems(ComboBox combo, JsonArray options, string valueKey)
+        private static bool NeedsComboRebuild(ComboBox combo, List<ComboChoiceEntry> entries)
         {
-            var changed = combo.Items.Count != options.Count;
-            for (var index = 0; !changed && index < options.Count; index++)
+            if (combo.Items.Count != entries.Count) return true;
+            for (var index = 0; index < entries.Count; index++)
             {
-                var item = (ComboBoxItem)combo.Items[index];
-                var option = options[index].GetObject();
-                changed = (string)item.Tag != Read(option, valueKey) || (string)item.Content != Read(option, "label");
+                var item = combo.Items[index] as ComboBoxItem;
+                var entry = entries[index];
+                if (item == null || (string)item.Tag != entry.Tag || (string)item.Content != entry.Label) return true;
             }
-            if (!changed) return;
+            return false;
+        }
 
-            // Older WinRT ComboBox controls cache the collapsed item's content.
-            // A changed projection needs new items before restoring selection.
-            combo.Items.Clear();
-            foreach (var value in options)
+        private void UpdateComboChoices(ComboBox combo, List<ComboChoiceEntry> entries, int activeIndex, bool isChoiceGroup)
+        {
+            Action apply = () =>
             {
-                var option = value.GetObject();
-                combo.Items.Add(new ComboBoxItem { Tag = Read(option, valueKey), Content = Read(option, "label") });
+                if (NeedsComboRebuild(combo, entries))
+                {
+                    combo.SelectedIndex = -1;
+                    // Older WinRT ComboBox controls cache the collapsed item's content.
+                    // A changed projection needs new items before restoring selection.
+                    combo.Items.Clear();
+                    foreach (var entry in entries)
+                    {
+                        var item = new ComboBoxItem
+                        {
+                            Tag = entry.Tag,
+                            Content = entry.Label,
+                            IsEnabled = entry.Enabled
+                        };
+                        if (isChoiceGroup) AutomationProperties.SetAutomationId(item, "NativePreference-" + entry.Tag);
+                        combo.Items.Add(item);
+                    }
+                }
+                else if (isChoiceGroup)
+                {
+                    for (var index = 0; index < entries.Count; index++)
+                    {
+                        var item = combo.Items[index] as ComboBoxItem;
+                        if (item == null) continue;
+                        AutomationProperties.SetAutomationId(item, "NativePreference-" + entries[index].Tag);
+                        item.IsEnabled = entries[index].Enabled;
+                    }
+                }
+                UpdateSelection(combo, activeIndex);
+                if (isChoiceGroup) combo.IsEnabled = entries.Any(entry => entry.Enabled);
+            };
+
+            if (NeedsComboRebuild(combo, entries) && IsComboPopupOpen(combo))
+            {
+                // Clearing ComboBox.Items while its Popup/CarouselPanel is still open or animating
+                // re-enters ItemContainerGenerator::StartAt during layout and raises E_UNEXPECTED.
+                pendingComboRefreshes[combo] = apply;
+                return;
             }
+
+            pendingComboRefreshes.Remove(combo);
+            apply();
+        }
+
+        private static Popup FindTemplatePopup(DependencyObject root)
+        {
+            if (root == null) return null;
+            var count = VisualTreeHelper.GetChildrenCount(root);
+            for (var index = 0; index < count; index++)
+            {
+                var child = VisualTreeHelper.GetChild(root, index);
+                var popup = child as Popup;
+                if (popup != null) return popup;
+                var nested = FindTemplatePopup(child);
+                if (nested != null) return nested;
+            }
+            return null;
+        }
+
+        private bool IsComboPopupOpen(ComboBox combo)
+        {
+            if (combo == null) return false;
+            var popup = FindTemplatePopup(combo);
+            if (popup != null && trackedComboPopups.Add(popup))
+            {
+                popupToCombo[popup] = combo;
+                popup.Closed += OnComboPopupClosed;
+            }
+            return combo.IsDropDownOpen || (popup != null && popup.IsOpen);
+        }
+
+        private void OnComboPopupClosed(object sender, object e)
+        {
+            var popup = sender as Popup;
+            ComboBox combo;
+            if (popup != null && popupToCombo.TryGetValue(popup, out combo))
+            {
+                ScheduleFlushPendingComboRefresh(combo);
+            }
+        }
+
+        private void ScheduleFlushPendingComboRefresh(ComboBox combo)
+        {
+            if (combo == null || !pendingComboRefreshes.ContainsKey(combo)) return;
+            var ignored = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+            {
+                if (IsComboPopupOpen(combo)) return;
+                Action apply;
+                if (!pendingComboRefreshes.TryGetValue(combo, out apply)) return;
+                pendingComboRefreshes.Remove(combo);
+                var wasUpdating = updating;
+                updating = true;
+                try { apply(); }
+                finally { updating = wasUpdating; }
+            });
         }
 
         private static void UpdateSelection(ComboBox combo, int activeIndex)
@@ -910,10 +1026,15 @@ namespace MarkdownStudio.Uwp
 
         private void TrackDropDown(ComboBox combo)
         {
-            combo.DropDownOpened += (sender, args) => openDropDown = combo;
+            combo.DropDownOpened += (sender, args) =>
+            {
+                openDropDown = combo;
+                IsComboPopupOpen(combo);
+            };
             combo.DropDownClosed += (sender, args) =>
             {
                 if (openDropDown == combo) openDropDown = null;
+                ScheduleFlushPendingComboRefresh(combo);
             };
         }
 
