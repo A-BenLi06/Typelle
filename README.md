@@ -1,19 +1,107 @@
+<div align="center">
+
+<img src="brand/typelle-mark.png" alt="Typelle Logo" width="108" height="108">
+
 # Typelle
 
-Typelle is an offline Markdown writing app for Windows 10. It edits one document at a time and uses the Plume editing engine. Open a file, write, keep images with the document, and share the finished work.
+**Offline Markdown writing app for Windows 10 (`10.0.14393.0+`), powered by the <img src="brand/plume-mark.png" alt="Plume Logo" width="18" height="18"> Plume editing engine.**
+
+Open a file, write in a native Windows 10 UWP workspace, keep images with the document, and share or export the finished work.
+
+[Releases](https://github.com/A-BenLi06/Typelle/releases) · [Screenshots](#screenshots) · [Download & Use](#download-and-use) · [Build & Verify](#build-and-verify) · [Release & Support](docs/release-and-support.md) · [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+
+<br>
+
+![Typelle desktop workspace](docs/screenshots/01-main-workspace.png)
+
+</div>
+
+---
 
 The current channel is **preview**. See the device and maintenance checks for stable releases in [Release and support](docs/release-and-support.md). ZIPs bearing earlier product names are historical local builds.
 
-## Use the editor
+## Highlights
+
+- **Native Windows 10 `10.0.14393.0` UWP Interface**
+  - Sharp `0px` Anniversary Update visual styling with light/dark themes, configurable Typelle or Windows system accent color, and High Contrast support.
+  - Native top menubar with open-state accent underline and `MenuFlyout` submenus, left Outline / Blocks sidebar with active heading tracking and `AutoSuggestBox` filter, right Inspector (Recent files, Frontmatter metadata, References, Find & Replace), and bottom status bar with Write / Source / Read switcher and cursor jump.
+  - Native right-click `MenuFlyout` context menus across the editor canvas, links, Outline, Inspector, and status bar, plus a floating native `AppBarButton` inline formatting toolbar on text selection.
+  - Windows 10 Settings-style `SplitView` Preferences with instant settings search and unified Back-arrow navigation across Preferences, Keyboard Shortcuts, and Product Info, plus live Windows 10 Mobile & Continuum adaptation.
+- <img src="brand/plume-mark.png" alt="Plume Logo" width="18" height="18"> **Plume Markdown Editing Engine**
+  - Visual Write mode, Source view, and Read view with slash/block commands, 185-language code syntax highlighting, offline KaTeX math and Mermaid diagrams, focus mode, and configurable typography.
+- **Native Windows File & Export Workflows**
+  - Native Open, Save, and Save As with explicit completion/error handling; `.md`, `.markdown`, and `.txt` file activation; managed/relative image portability; Windows Share source & target; standalone HTML, Word-compatible HTML (`.doc`), plain text, Print/PDF, local recovery draft, and workspace backup import/export.
+
+> **Backup note:** A recovery draft is stored in application data. It supplements the Markdown file and does not replace independent backups. Keep important documents and attachments in a location you back up. See the in-app Help for save, image, recovery, and export guidance.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/02-top-menu-open.png"><img src="docs/screenshots/02-top-menu-open.png" alt="Native top menubar and MenuFlyout"></a>
+      <br><sub><strong>Native Top Menubar &amp; MenuFlyout</strong> — Open-state accent underline with sharp <code>0px</code> Win10 menus and right-aligned shortcut columns</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/03-command-palette.png"><img src="docs/screenshots/03-command-palette.png" alt="Native Command Palette"></a>
+      <br><sub><strong>Command Palette (<code>Ctrl+K</code>)</strong> — Real-time accent query highlight, <code>Segoe MDL2 Assets</code> icons, keycaps, and match footer</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/04-find-replace.png"><img src="docs/screenshots/04-find-replace.png" alt="Find and Replace Inspector"></a>
+      <br><sub><strong>Find &amp; Replace Inspector (<code>Ctrl+F</code>)</strong> — Compact <code>Aa</code> / <code>\b</code> / <code>.*</code> toggles, leading icons, and live match badge</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/05-native-context-menu.png"><img src="docs/screenshots/05-native-context-menu.png" alt="Native right-click MenuFlyout"></a>
+      <br><sub><strong>Native Context Menu</strong> — Authentic UWP <code>MenuFlyout</code> on editor selections for formatting, block conversion, and movement</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/06-native-inline-toolbar.png"><img src="docs/screenshots/06-native-inline-toolbar.png" alt="Native floating inline formatting toolbar"></a>
+      <br><sub><strong>Native Inline Toolbar</strong> — Floating native <code>AppBarButton</code> strip on Write-mode text selections</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/07-preferences-win10-settings.png"><img src="docs/screenshots/07-preferences-win10-settings.png" alt="Windows 10 Settings-style Preferences"></a>
+      <br><sub><strong>Windows 10 Settings-Style Preferences (<code>Ctrl+,</code>)</strong> — <code>SplitView</code> rail, instant filter, native <code>ToggleSwitch</code>, <code>ComboBox</code>, and <code>Slider</code></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/08-shortcuts-pane.png"><img src="docs/screenshots/08-shortcuts-pane.png" alt="Keyboard Shortcuts pane"></a>
+      <br><sub><strong>Keyboard Shortcuts Editor</strong> — Searchable bindings, grouped categories, keycaps, and custom shortcut reset</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/01-main-workspace.png"><img src="docs/screenshots/01-main-workspace.png" alt="Desktop main workspace"></a>
+      <br><sub><strong>Three-Column Workspace</strong> — Outline filter with <code>3px</code> active accent bar, live document canvas, inspector summary, and native status bar</sub>
+    </td>
+  </tr>
+</table>
+
+## Download and use
+
+### Windows 10 UWP Preview Packages
+
+Signed preview archives (`x86`, `x64`, and `ARM` for Windows 10 `10.0.14393.0+`) are published on [GitHub Releases](https://github.com/A-BenLi06/Typelle/releases). UWP `ARM64` requires `TargetPlatformMinVersion >= 10.0.16299.0`, whereas Typelle maintains Windows 10 `10.0.14393.0` (including Windows 10 Mobile) compatibility.
+
+1. Extract the release ZIP (`Typelle-<version>-preview-uwp-release.zip`).
+2. Verify package and dependency hashes without installing:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+.\Install.ps1 -VerifyOnly -Platform x64
+```
+
+3. Sideload from an elevated PowerShell prompt after inspecting/trusting the `CN=MarkdownStudio` signing certificate (`-Platform x86`, `-Platform x64`, or `-Platform ARM`):
+
+```powershell
+.\Install.ps1 -Platform x64
+```
+
+### Browser Preview
 
 Open `index.html` locally, or serve this directory with `python -m http.server 4173 --bind 127.0.0.1` and visit `http://127.0.0.1:4173/`. The browser version supports Markdown editing and downloads; Windows file binding, native pickers, sharing, and printing use the UWP host.
-
-- Write, source/split, and reading views; visual Markdown editing, search/replace, outline, code highlighting, offline math and diagrams.
-- Native open, save, and Save As with explicit completion/error handling; recent documents, recovery draft, and document backup import/export.
-- Images, standalone HTML, plain text, and printing/PDF. Help in the installed app explains actual portability and export limits.
-- Keyboard shortcuts, focus mode, configurable typography, and accessible modal navigation.
-
-A recovery draft is stored in application data. It supplements the Markdown file and does not replace independent backups. Keep important documents and attachments in a location you back up. See the in-app Help for save, image, recovery, and export guidance.
 
 ## Build and verify
 
@@ -26,7 +114,7 @@ The repository has two product development branches.
 
 Make app UI, adapter, and packaging changes on the product's branch. Use `tools/sync-editor-core.mjs --target <other-checkout>` to verify the shared Plume package, and add `--write` for intentional Core updates. Merged topics can be recorded with archive tags. Use detached validation checkouts and their packages as evidence for the source revision in their release metadata.
 
-The native host is `uwp/MarkdownStudio.Uwp.sln`. Typelle retains the package name and publisher used by ZenMD UWP so a correctly signed higher-version package can upgrade an existing installation and keep its app data. Display branding and the three-component public version come from `product.json`. Public versions start at `0.2.0`; each changed packaged-source iteration increments only the last component (`0.2.1`, `0.2.2`, …, `0.2.11`). The middle component stays `2`. UWP requires four numeric components, so the physical package and assembly version append `.0` (public `0.2.11` becomes package `0.2.11.0`).
+The native host is `uwp/MarkdownStudio.Uwp.sln`. Typelle retains the package name and publisher used by ZenMD UWP so a correctly signed higher-version package can upgrade an existing installation and keep its app data. Display branding and the three-component public version come from `product.json`. Public versions start at `0.2.0`; each changed packaged-source iteration increments only the last component (`0.2.1`, `0.2.2`, …, `0.2.60`). The middle component stays `2`. UWP requires four numeric components, so the physical package and assembly version append `.0` (public `0.2.60` becomes package `0.2.60.0`).
 
 Read [UWP build environment](docs/uwp-build-environment.md) before building. Signing requires an explicitly configured publisher certificate. No private key or machine-specific certificate identity is committed.
 
