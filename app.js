@@ -232,6 +232,7 @@
   var settingsShowToolbar = document.getElementById("settingsShowToolbar");
   var settingsDarkThemeToggle = document.getElementById("settingsDarkThemeToggle");
   var settingsDarkTheme = document.getElementById("settingsDarkTheme");
+  var settingsAccentMode = document.getElementById("settingsAccentMode");
   var customShortcutsBtn = document.getElementById("customShortcutsBtn");
   var prefsSearch = document.getElementById("prefsSearch");
   var settingsDebug = document.getElementById("settingsDebug");
@@ -1059,6 +1060,9 @@
     "prefs.appearance.themeSection": "主题与界面风格",
     "prefs.appearance.theme": "主题",
     "prefs.appearance.uiStyle": "界面风格",
+    "prefs.appearance.accentMode": "强调色",
+    "prefs.appearance.accentTypelle": "跟随 Typelle 主题（默认）",
+    "prefs.appearance.accentSystem": "跟随 Windows 系统",
     "prefs.appearance.darkThemeToggle": "当 Windows 处于深色模式时自动切换主题",
     "prefs.appearance.darkTheme": "深色主题",
     "prefs.appearance.themeHint": "在上方选择内置主题，切换主题不会修改您的文档内容。",
@@ -1359,7 +1363,9 @@
       titleImage: "Insert image",
       titleGoToLine: "Go to line",
       unsavedChangesTitle: "Unsaved file changes",
-      savedChangesTitle: "No unsaved file changes"
+      savedChangesTitle: "No unsaved file changes",
+      toggleOn: "On",
+      toggleOff: "Off"
     },
     "zh-CN": {
       ok: "确定",
@@ -1424,7 +1430,9 @@
       titleImage: "插入图像",
       titleGoToLine: "跳转到行",
       unsavedChangesTitle: "未保存的文件更改",
-      savedChangesTitle: "没有未保存的更改"
+      savedChangesTitle: "没有未保存的更改",
+      toggleOn: "开",
+      toggleOff: "关"
     }
   };
 
@@ -2575,6 +2583,12 @@
       invalidateDiagramRenders();
       renderDiagramsInPreview();
     });
+    if (settingsAccentMode) {
+      settingsAccentMode.addEventListener("change", function () {
+        updateSetting("accentMode", settingsAccentMode.value);
+        scheduleNativeShellSync();
+      });
+    }
     settingsDebug.addEventListener("change", function () {
       updateSetting("debugMode", settingsDebug.checked);
     });
@@ -4099,6 +4113,7 @@
       shortcuts: normalizeShortcutMap(settings.shortcuts),
       uiLang: ["en", "zh-CN", "auto"].indexOf(settings.uiLang) !== -1 ? settings.uiLang : "en",
       darkTheme: ["night", "newsprint", "pixyll"].indexOf(settings.darkTheme) !== -1 ? settings.darkTheme : "night",
+      accentMode: settings.accentMode === "system" ? "system" : "typelle",
     };
   }
 
@@ -4266,6 +4281,7 @@
     settingsDarkThemeToggle.checked = Boolean(state.settings.darkThemeToggle);
     settingsDarkTheme.value = state.settings.darkTheme;
     settingsDarkTheme.disabled = !state.settings.darkThemeToggle;
+    if (settingsAccentMode) settingsAccentMode.value = state.settings.accentMode || "typelle";
     settingsDebug.checked = Boolean(state.settings.debugMode);
     settingsShowBlockSource.checked = Boolean(state.settings.showBlockSource !== false);
     settingsLf.classList.toggle("active", !state.settings.crlf);
@@ -4486,6 +4502,8 @@
       categoryLabel: categoryList.getAttribute("aria-label"),
       activeCategory: active ? active.getAttribute("data-prefs") : categories[0].id,
       language: getUiLanguage(),
+      toggleOnLabel: uiDialogText("toggleOn"),
+      toggleOffLabel: uiDialogText("toggleOff"),
       dark: effectiveTheme() === "night",
       palette: readNativeThemePalette(),
       categories: categories,
@@ -4728,6 +4746,8 @@
       clearLabel: uiDialogText("shortcutClear"),
       unassignedLabel: uiDialogText("shortcutUnassigned"),
       language: getUiLanguage(),
+      toggleOnLabel: uiDialogText("toggleOn"),
+      toggleOffLabel: uiDialogText("toggleOff"),
       dark: effectiveTheme() === "night",
       palette: readNativeThemePalette(),
       groups: shortcutGroups(),
@@ -4893,6 +4913,8 @@
       session: session.id,
       page: session.page,
       language: getUiLanguage(),
+      toggleOnLabel: uiDialogText("toggleOn"),
+      toggleOffLabel: uiDialogText("toggleOff"),
       dark: effectiveTheme() === "night",
       palette: readNativeThemePalette(),
       closeLabel: document.getElementById("aboutCloseBtn").textContent.trim(),
@@ -5371,6 +5393,7 @@
       accent: readVar("--accent", "accent"),
       accentInk: readVar("--accent-ink", "accentInk"),
       gold: readVar("--gold", "gold"),
+      accentMode: (state.settings && state.settings.accentMode === "system") ? "system" : "typelle",
     };
   }
 
@@ -5443,7 +5466,8 @@
     if (!hasNativeBridge()) return;
     var theme = effectiveTheme();
     var uiStyle = state.uiStyle === "obsidian" ? "obsidian" : "typora";
-    var cacheKey = theme + ":" + uiStyle;
+    var accentMode = (state.settings && state.settings.accentMode === "system") ? "system" : "typelle";
+    var cacheKey = theme + ":" + uiStyle + ":" + accentMode;
     if (state.lastNativeTitleBarTheme === cacheKey) return;
     state.lastNativeTitleBarTheme = cacheKey;
     callNativeBridge("setTitleBarTheme", {
@@ -8215,6 +8239,8 @@
       width: Math.max(0, bounds.right - bounds.left),
       top: Math.max(0, bounds.top),
       language: getUiLanguage(),
+      toggleOnLabel: uiDialogText("toggleOn"),
+      toggleOffLabel: uiDialogText("toggleOff"),
       dark: effectiveTheme() === "night",
       palette: readNativeThemePalette(),
       recentLabel: uiMarkupText("panel.recent"),

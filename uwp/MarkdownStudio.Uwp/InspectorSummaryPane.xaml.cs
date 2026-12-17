@@ -50,6 +50,8 @@ namespace MarkdownStudio.Uwp
         private Color menuSep = Colors.LightGray;
         private bool menuDark;
         private bool menuHighContrast;
+        private JsonObject lastPalette;
+        private bool lastDark;
 
         public InspectorSummaryPane()
         {
@@ -300,8 +302,15 @@ namespace MarkdownStudio.Uwp
             }
         }
 
+        internal void RefreshPalette()
+        {
+            if (lastPalette != null) ApplyPalette(lastPalette, lastDark);
+        }
+
         private void ApplyPalette(JsonObject palette, bool dark)
         {
+            lastPalette = palette;
+            lastDark = dark;
             RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
             var background = ReadColor(palette, "panelAlt", dark ? Colors.Black : Colors.White);
             var surface = ReadColor(palette, "panel", background);

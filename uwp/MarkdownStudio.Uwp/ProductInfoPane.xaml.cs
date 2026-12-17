@@ -53,6 +53,8 @@ namespace MarkdownStudio.Uwp
         private bool selecting;
         private bool resetScrollOnFocus;
         private bool touchDensity;
+        private bool lastDark;
+        private JsonObject lastPalette;
 
         public event EventHandler CloseRequested;
         public event EventHandler<ProductInfoActionEventArgs> ActionRequested;
@@ -444,7 +446,12 @@ namespace MarkdownStudio.Uwp
                 {
                     var link = value.GetObject();
                     var url = Read(link, "url");
-                    var button = new HyperlinkButton { Content = Read(link, "title"), Padding = new Thickness(0, 6, 0, 6) };
+                    var button = new HyperlinkButton
+                    {
+                        Style = FindAppStyle("TypelleHyperlinkButtonStyle"),
+                        Content = Read(link, "title"),
+                        Padding = new Thickness(0, 6, 0, 6)
+                    };
                     button.Click += (sender, args) => OpenSource(url);
                     target.Children.Add(button);
                 }
@@ -634,8 +641,15 @@ namespace MarkdownStudio.Uwp
             OpenSource(componentSource);
         }
 
+        internal void RefreshPalette()
+        {
+            if (lastPalette != null) ApplyPalette(lastDark, lastPalette);
+        }
+
         private void ApplyPalette(bool dark, JsonObject palette)
         {
+            lastDark = dark;
+            lastPalette = palette;
             var background = ReadColor(palette, "bg", dark ? Colors.Black : Colors.White);
             var panel = ReadColor(palette, "panel", background);
             var panelAlt = ReadColor(palette, "panelAlt", panel);
@@ -661,6 +675,8 @@ namespace MarkdownStudio.Uwp
             surfaceAlt.Color = panelAlt;
             ApplyButtonChrome(CloseButton);
             ApplyButtonChrome(DiagnosticsButton);
+            ApplyButtonChrome(ComponentSelector);
+            ApplyButtonChrome(DocumentSelector);
             foreach (var button in actionButtonList) ApplyButtonChrome(button);
         }
 

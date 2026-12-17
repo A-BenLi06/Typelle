@@ -53,6 +53,8 @@ namespace MarkdownStudio.Uwp
         private string capturingId;
         private double returnScrollOffset;
         private bool touchDensity;
+        private bool lastDark;
+        private JsonObject lastPalette;
 
         public event EventHandler CloseRequested;
         public event EventHandler ResetRequested;
@@ -424,8 +426,15 @@ namespace MarkdownStudio.Uwp
             EndCapture();
         }
 
+        internal void RefreshPalette()
+        {
+            if (lastPalette != null) ApplyPalette(lastDark, lastPalette);
+        }
+
         private void ApplyPalette(bool dark, JsonObject palette)
         {
+            lastDark = dark;
+            lastPalette = palette;
             var bg = ReadColor(palette, "bg", dark ? Colors.Black : Colors.White);
             var panel = ReadColor(palette, "panel", bg);
             var panelAlt = ReadColor(palette, "panelAlt", panel);

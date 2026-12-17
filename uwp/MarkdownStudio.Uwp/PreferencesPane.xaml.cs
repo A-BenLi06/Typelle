@@ -57,6 +57,12 @@ namespace MarkdownStudio.Uwp
         private readonly List<Border> sectionDividers = new List<Border>();
         private readonly List<Control> themedSurfaceControls = new List<Control>();
         private readonly List<Border> valueBadges = new List<Border>();
+        private readonly List<ToggleSwitch> toggleSwitches = new List<ToggleSwitch>();
+        private readonly List<Slider> sliders = new List<Slider>();
+        private bool lastDark;
+        private JsonObject lastPalette;
+        private string toggleOnLabel = string.Empty;
+        private string toggleOffLabel = string.Empty;
         private string activeCategory;
         private bool updating;
         private bool selectingCategory;
@@ -95,6 +101,8 @@ namespace MarkdownStudio.Uwp
                 sectionDividers.Clear();
                 themedSurfaceControls.Clear();
                 valueBadges.Clear();
+                toggleSwitches.Clear();
+                sliders.Clear();
                 foreach (var categoryValue in model.GetNamedArray("categories"))
                 {
                     var category = categoryValue.GetObject();
@@ -172,6 +180,14 @@ namespace MarkdownStudio.Uwp
             {
                 if (control != null) control.MinHeight = height;
             }
+            foreach (var slider in sliders)
+            {
+                if (slider != null) slider.MinHeight = touch ? 40 : 32;
+            }
+            foreach (var toggle in toggleSwitches)
+            {
+                if (toggle != null) toggle.Margin = touch ? new Thickness(0, 4, 0, 4) : new Thickness(0, 1, 0, 1);
+            }
         }
 
         private void AddCompactCategory(CategoryView view, string label)
@@ -200,6 +216,13 @@ namespace MarkdownStudio.Uwp
                 AutomationProperties.SetName(CategoriesList, Read(model, "categoryLabel"));
                 AutomationProperties.SetName(CompactCategories, Read(model, "categoryLabel"));
                 NoResults.Text = Read(model, "noResults");
+                toggleOnLabel = Read(model, "toggleOnLabel");
+                toggleOffLabel = Read(model, "toggleOffLabel");
+                foreach (var toggle in toggleSwitches)
+                {
+                    toggle.OnContent = toggleOnLabel;
+                    toggle.OffContent = toggleOffLabel;
+                }
 
                 var compactLabelsChanged = false;
                 foreach (var categoryValue in model.GetNamedArray("categories"))
@@ -272,6 +295,8 @@ namespace MarkdownStudio.Uwp
 
         private void ApplyPalette(bool dark, JsonObject palette)
         {
+            lastDark = dark;
+            lastPalette = palette;
             var bgColor = ParseColor(Read(palette, "bg"), dark ? Color.FromArgb(0xff, 0x36, 0x3b, 0x40) : Color.FromArgb(0xff, 0xff, 0xff, 0xff));
             var panelColor = ParseColor(Read(palette, "panel"), bgColor);
             var panelAltColor = ParseColor(Read(palette, "panelAlt"), dark ? Color.FromArgb(0xff, 0x2e, 0x33, 0x38) : Color.FromArgb(0xff, 0xfa, 0xfa, 0xfa));
@@ -309,6 +334,11 @@ namespace MarkdownStudio.Uwp
             ApplyControlPalette(CompactCategories, highContrast, panelBrush, lineBrush, inkBrush);
             foreach (var control in themedSurfaceControls)
                 ApplyControlPalette(control, highContrast, panelBrush, lineBrush, inkBrush);
+            foreach (var toggle in toggleSwitches)
+            {
+                if (highContrast) toggle.ClearValue(Control.ForegroundProperty);
+                else toggle.Foreground = mutedBrush;
+            }
             foreach (var badge in valueBadges)
             {
                 if (highContrast)
@@ -480,16 +510,35 @@ namespace MarkdownStudio.Uwp
             TextBlock rangeValueText = null;
             if (kind == "toggle")
             {
-                var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
+                var text = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13.5 };
                 inkTexts.Add(text);
-                var check = new CheckBox { Style = FindAppStyle("TypelleCheckBoxStyle"), Content = text };
-                check.Checked += (sender, args) => ReportChange(check, id, "true");
-                check.Unchecked += (sender, args) => ReportChange(check, id, "false");
-                widget = check;
+                var toggle = new ToggleSwitch
+                {
+                    Style = FindAppStyle("TypelleToggleSwitchStyle"),
+                    Header = text,
+                    OnContent = toggleOnLabel,
+                    OffContent = toggleOffLabel,
+                    MinWidth = 0,
+                    Margin = touchDensity ? new Thickness(0, 4, 0, 4) : new Thickness(0, 1, 0, 1)
+                };
+                toggleSwitches.Add(toggle);
+                var syncingToggle = false;
+                toggle.Toggled += (sender, args) =>
+                {
+                    if (updating || syncingToggle || !toggle.IsEnabled) return;
+                    ReportChange(toggle, id, toggle.IsOn ? "true" : "false");
+                };
+                widget = toggle;
                 update = control =>
                 {
                     text.Text = Read(control, "label");
-                    check.IsChecked = Read(control, "value") == "true";
+                    var next = Read(control, "value") == "true";
+                    if (toggle.IsOn != next)
+                    {
+                        syncingToggle = true;
+                        try { toggle.IsOn = next; }
+                        finally { syncingToggle = false; }
+                    }
                 };
             }
             else if (kind == "action")
@@ -579,12 +628,14 @@ namespace MarkdownStudio.Uwp
                     var pendingValues = new Queue<double>();
                     var slider = new Slider
                     {
+                        Style = FindAppStyle("TypelleSliderStyle"),
                         Maximum = spec.GetNamedNumber("maximum"),
                         Minimum = spec.GetNamedNumber("minimum"),
                         StepFrequency = spec.GetNamedNumber("step"),
                         SnapsTo = SliderSnapsTo.StepValues,
                         MinWidth = 170, MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left
                     };
+                    sliders.Add(slider);
                     slider.ValueChanged += (sender, args) =>
                     {
                         if (updating || !slider.IsEnabled) return;
@@ -835,6 +886,11 @@ namespace MarkdownStudio.Uwp
             if (openDropDown == null || !openDropDown.IsDropDownOpen) return false;
             openDropDown.IsDropDownOpen = false;
             return true;
+        }
+
+        internal void RefreshPalette()
+        {
+            if (lastPalette != null) ApplyPalette(lastDark, lastPalette);
         }
 
         internal void RequestClose()

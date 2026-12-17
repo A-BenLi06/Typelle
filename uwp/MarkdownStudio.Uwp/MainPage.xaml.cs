@@ -196,8 +196,11 @@ namespace MarkdownStudio.Uwp
         private bool lastStatusShowWordCount = true;
         private Color activeAccentColor = ColorFromRgb(0x41, 0x83, 0xc4);
         private Color activeAccentInkColor = ColorFromRgb(0xff, 0xff, 0xff);
+        private string activeAccentMode = "typelle";
         private SolidColorBrush activeInkBrush = new SolidColorBrush(ColorFromRgb(0x33, 0x33, 0x33));
         private SolidColorBrush activeMutedBrush = new SolidColorBrush(ColorFromRgb(0x77, 0x77, 0x77));
+        private UISettings systemUiSettings;
+        private AccessibilitySettings systemAccessibilitySettings;
 #if DEBUG
         private bool runDebugFileSelfTestOnReady;
         private bool runDebugImageSelfTestOnReady;
@@ -231,6 +234,10 @@ namespace MarkdownStudio.Uwp
             inputPane = InputPane.GetForCurrentView();
             inputPane.Showing += OnInputPaneShowing;
             inputPane.Hiding += OnInputPaneHiding;
+            systemUiSettings = new UISettings();
+            systemUiSettings.ColorValuesChanged += OnSystemColorValuesChanged;
+            systemAccessibilitySettings = new AccessibilitySettings();
+            systemAccessibilitySettings.HighContrastChanged += OnSystemHighContrastChanged;
             RefreshHostEnvironment(false);
             pendingActivatedFile = e.Parameter as StorageFile ?? App.TakePendingActivatedFile();
             pendingSharedDocument = e.Parameter as App.PendingSharedDocument ?? App.TakePendingSharedDocument();
@@ -265,10 +272,59 @@ namespace MarkdownStudio.Uwp
                 inputPane.Hiding -= OnInputPaneHiding;
                 inputPane = null;
             }
+            if (systemUiSettings != null)
+            {
+                systemUiSettings.ColorValuesChanged -= OnSystemColorValuesChanged;
+                systemUiSettings = null;
+            }
+            if (systemAccessibilitySettings != null)
+            {
+                systemAccessibilitySettings.HighContrastChanged -= OnSystemHighContrastChanged;
+                systemAccessibilitySettings = null;
+            }
             inputPaneHeight = 0;
             inputPaneVisible = false;
             UpdateInputPaneInsets();
             base.OnNavigatedFrom(e);
+        }
+
+        private async void OnSystemColorValuesChanged(UISettings sender, object args)
+        {
+            await Dispatcher.RunAsync(CoreDispatcherPriority.Normal, RefreshSystemThemeColors);
+        }
+
+        private async void OnSystemHighContrastChanged(AccessibilitySettings sender, object args)
+        {
+            await Dispatcher.RunAsync(CoreDispatcherPriority.Normal, RefreshSystemThemeColors);
+        }
+
+        private async void RefreshSystemThemeColors()
+        {
+            if (nativeShellReady)
+            {
+                ApplyNativePalette(lastThemeDark, lastThemePalette ?? new JsonObject());
+                if (NativeOutlineSidebar.Visibility == Visibility.Visible)
+                {
+                    nativeOutlineDescription = null;
+                    try
+                    {
+                        var shellState = await InvokeEditorShellAsync("getShellState");
+                        if (!string.IsNullOrWhiteSpace(shellState)) ApplyNativeShellState(JsonObject.Parse(shellState));
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine("Refresh outline colors: " + ex.Message);
+                    }
+                }
+                if (NativeInspectorSummary.Visibility == Visibility.Visible) NativeInspectorSummary.RefreshPalette();
+                if (NativePreferences.Visibility == Visibility.Visible) NativePreferences.RefreshPalette();
+                if (NativeShortcuts.Visibility == Visibility.Visible) NativeShortcuts.RefreshPalette();
+                if (NativeProductInfo.Visibility == Visibility.Visible) NativeProductInfo.RefreshPalette();
+            }
+            else
+            {
+                ApplyInitialOverlayTheme();
+            }
         }
 
         private void OnWindowSizeChanged(object sender, WindowSizeChangedEventArgs e)
@@ -1563,12 +1619,13 @@ namespace MarkdownStudio.Uwp
             var soft = ParseColor(GetString(palette, "lineSoft"), border);
             var inkColor = ParseColor(GetString(palette, "ink"), dark ? Colors.White : Colors.Black);
             var mutedColor = ParseColor(GetString(palette, "muted"), inkColor);
-            var accentColor = ParseColor(GetString(palette, "accent"), activeAccentColor);
+            var accentColor = activeAccentColor;
             if (highContrast)
             {
                 var uiSettings = new UISettings();
                 bg = surface = uiSettings.UIElementColor(UIElementType.Window);
-                border = soft = inkColor = mutedColor = accentColor = uiSettings.UIElementColor(UIElementType.WindowText);
+                border = soft = inkColor = mutedColor = uiSettings.UIElementColor(UIElementType.WindowText);
+                accentColor = uiSettings.UIElementColor(UIElementType.Highlight);
             }
             var surfaceBrush = new SolidColorBrush(surface);
             var borderBrush = new SolidColorBrush(border);
@@ -1595,7 +1652,7 @@ namespace MarkdownStudio.Uwp
             NativeBlocksTab.Foreground = !outlineActive ? ink : muted;
 
             var touch = UseTouchDensity;
-            var description = model.Stringify() + "|" + dark + "|" + palette.Stringify() + "|" + highContrast + "|" + touch;
+            var description = model.Stringify() + "|" + dark + "|" + palette.Stringify() + "|" + highContrast + "|" + touch + "|" + activeAccentMode + "|" + accentColor.ToString();
             if (description == nativeOutlineDescription) return;
             nativeOutlineDescription = description;
 
@@ -2559,27 +2616,107 @@ namespace MarkdownStudio.Uwp
             }
         }
 
+        private static Color ChooseReadableInk(Color background)
+        {
+            var luminance = (0.299 * background.R + 0.587 * background.G + 0.114 * background.B) / 255.0;
+            return luminance >= 0.58 ? ColorFromRgb(0x11, 0x11, 0x11) : ColorFromRgb(0xff, 0xff, 0xff);
+        }
+
+        private void ResolveEffectiveAccent(JsonObject palette, bool dark, bool highContrast, out Color accent, out Color accentInk)
+        {
+            if (highContrast)
+            {
+                var uiSettings = new UISettings();
+                accent = uiSettings.UIElementColor(UIElementType.Highlight);
+                accentInk = uiSettings.UIElementColor(UIElementType.HighlightText);
+                return;
+            }
+            if (string.Equals(activeAccentMode, "system", StringComparison.Ordinal))
+            {
+                try
+                {
+                    var uiSettings = new UISettings();
+                    accent = uiSettings.GetColorValue(UIColorType.Accent);
+                    accentInk = ChooseReadableInk(accent);
+                    return;
+                }
+                catch (Exception)
+                {
+                    // Fall back to Typelle theme accent when OS accent is unavailable.
+                }
+            }
+            accent = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x4e, 0x9a, 0xcf) : ColorFromRgb(0x41, 0x83, 0xc4));
+            accentInk = ParseColor(GetString(palette, "accentInk"), dark ? ColorFromRgb(0x10, 0x23, 0x1f) : ColorFromRgb(0xff, 0xff, 0xff));
+        }
+
+        private static void UpdateAppBrush(string key, Color color)
+        {
+            object resource;
+            if (Application.Current == null || !Application.Current.Resources.TryGetValue(key, out resource)) return;
+            var brush = resource as SolidColorBrush;
+            if (brush != null && brush.Color != color) brush.Color = color;
+        }
+
+        private static void SyncSharedThemeBrushes(
+            Color panel,
+            Color panelAlt,
+            Color line,
+            Color lineSoft,
+            Color ink,
+            Color muted,
+            Color accent,
+            Color accentInk)
+        {
+            UpdateAppBrush("TypelleSurfaceBrush", panel);
+            UpdateAppBrush("TypelleSurfaceAltBrush", panelAlt);
+            UpdateAppBrush("TypelleBorderBrush", line);
+            UpdateAppBrush("TypelleBorderSoftBrush", lineSoft);
+            UpdateAppBrush("TypelleInkBrush", ink);
+            UpdateAppBrush("TypelleMutedBrush", muted);
+            UpdateAppBrush("TypelleAccentBrush", accent);
+            UpdateAppBrush("TypelleAccentInkBrush", accentInk);
+        }
+
         private void ApplyNativePalette(bool dark, JsonObject palette)
         {
+            palette = palette ?? new JsonObject();
+            var accentModeValue = GetString(palette, "accentMode");
+            if (!string.IsNullOrEmpty(accentModeValue))
+            {
+                activeAccentMode = string.Equals(accentModeValue, "system", StringComparison.OrdinalIgnoreCase) ? "system" : "typelle";
+            }
+
             var panelColor = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x36, 0x3b, 0x40) : ColorFromRgb(0xff, 0xff, 0xff));
             var panelAltColor = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
             var inkColor = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xc8, 0xcc, 0xd0) : ColorFromRgb(0x33, 0x33, 0x33));
             var mutedColor = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x8d, 0x94, 0x9a) : ColorFromRgb(0x77, 0x77, 0x77));
             var lineColor = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4a, 0x50, 0x55) : ColorFromRgb(0xe5, 0xe5, 0xe5));
             var lineSoftColor = ParseColor(GetString(palette, "lineSoft"), dark ? ColorFromRgb(0x43, 0x49, 0x4f) : ColorFromRgb(0xee, 0xee, 0xee));
-            var accentColor = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x4e, 0x9a, 0xcf) : ColorFromRgb(0x41, 0x83, 0xc4));
-            var accentInkColor = ParseColor(GetString(palette, "accentInk"), dark ? ColorFromRgb(0x10, 0x23, 0x1f) : ColorFromRgb(0xff, 0xff, 0xff));
             var goldColor = ParseColor(GetString(palette, "gold"), dark ? ColorFromRgb(0xc6, 0x90, 0x26) : ColorFromRgb(0xb0, 0x88, 0x00));
+
+            var highContrast = new AccessibilitySettings().HighContrast;
+            if (highContrast)
+            {
+                var uiSettings = new UISettings();
+                panelColor = panelAltColor = uiSettings.UIElementColor(UIElementType.Window);
+                inkColor = mutedColor = lineColor = lineSoftColor = goldColor = uiSettings.UIElementColor(UIElementType.WindowText);
+            }
+
+            Color effectiveAccent;
+            Color effectiveAccentInk;
+            ResolveEffectiveAccent(palette, dark, highContrast, out effectiveAccent, out effectiveAccentInk);
 
             lastThemeDark = dark;
             lastThemePalette = palette;
             activeDarkTheme = dark;
-            activeAccentColor = accentColor;
-            activeAccentInkColor = accentInkColor;
+            activeAccentColor = effectiveAccent;
+            activeAccentInkColor = effectiveAccentInk;
             activePanelColor = panelColor;
             activePanelAltColor = panelAltColor;
             activeLineColor = lineColor;
             activeLineSoftColor = lineSoftColor;
+
+            SyncSharedThemeBrushes(panelColor, panelAltColor, lineColor, lineSoftColor, inkColor, mutedColor, effectiveAccent, effectiveAccentInk);
 
             var panelBrush = new SolidColorBrush(panelColor);
             var panelAltBrush = new SolidColorBrush(panelAltColor);
@@ -2619,15 +2756,8 @@ namespace MarkdownStudio.Uwp
             {
                 button.Foreground = inkBrush;
             }
-            var highContrast = new AccessibilitySettings().HighContrast;
-            Brush activeModeBg = new SolidColorBrush(accentColor);
-            Brush activeModeFg = new SolidColorBrush(accentInkColor);
-            if (highContrast)
-            {
-                var uiSettings = new UISettings();
-                activeModeBg = new SolidColorBrush(uiSettings.UIElementColor(UIElementType.Highlight));
-                activeModeFg = new SolidColorBrush(uiSettings.UIElementColor(UIElementType.HighlightText));
-            }
+            Brush activeModeBg = new SolidColorBrush(effectiveAccent);
+            Brush activeModeFg = new SolidColorBrush(effectiveAccentInk);
             foreach (var button in nativeModeButtons.Values)
             {
                 var isActive = button.FontWeight.Weight == FontWeights.SemiBold.Weight;
@@ -2642,7 +2772,7 @@ namespace MarkdownStudio.Uwp
             NativeCursorButton.Foreground = inkBrush;
             NativeSaveState.Foreground = mutedBrush;
 
-            ApplyTitleBarPalette(dark, palette);
+            ApplyTitleBarPalette(dark, palette, effectiveAccent, effectiveAccentInk, highContrast);
         }
 
         private async Task<JsonObject> ShowNativeDialogAsync(JsonObject payload)
@@ -2661,16 +2791,60 @@ namespace MarkdownStudio.Uwp
                 var language = GetString(payload, "language");
                 var buttonEntries = payload.GetNamedArray("buttons", new JsonArray());
                 var palette = GetObject(payload, "palette");
-                if (palette.Count > 0)
+                var accentModeValue = GetString(palette, "accentMode");
+                if (!string.IsNullOrEmpty(accentModeValue))
                 {
-                    activeAccentColor = ParseColor(GetString(palette, "accent"), activeAccentColor);
-                    activeAccentInkColor = ParseColor(GetString(palette, "accentInk"), activeAccentInkColor);
+                    activeAccentMode = string.Equals(accentModeValue, "system", StringComparison.OrdinalIgnoreCase) ? "system" : "typelle";
                 }
+
+                var highContrast = new AccessibilitySettings().HighContrast;
+                var panelColor = palette.Count > 0
+                    ? ParseColor(GetString(palette, "panel"), activePanelColor)
+                    : activePanelColor;
+                var panelAltColor = palette.Count > 0
+                    ? ParseColor(GetString(palette, "panelAlt"), activePanelAltColor)
+                    : activePanelAltColor;
+                var lineColor = palette.Count > 0
+                    ? ParseColor(GetString(palette, "line"), activeLineColor)
+                    : activeLineColor;
+                var lineSoftColor = palette.Count > 0
+                    ? ParseColor(GetString(palette, "lineSoft"), activeLineSoftColor)
+                    : activeLineSoftColor;
+                var inkColor = palette.Count > 0
+                    ? ParseColor(GetString(palette, "ink"), activeInkBrush.Color)
+                    : activeInkBrush.Color;
+                var mutedColor = palette.Count > 0
+                    ? ParseColor(GetString(palette, "muted"), activeMutedBrush.Color)
+                    : activeMutedBrush.Color;
+
+                if (highContrast)
+                {
+                    var uiSettings = new UISettings();
+                    panelColor = panelAltColor = uiSettings.UIElementColor(UIElementType.Window);
+                    lineColor = lineSoftColor = inkColor = mutedColor = uiSettings.UIElementColor(UIElementType.WindowText);
+                }
+
+                Color effectiveAccent;
+                Color effectiveAccentInk;
+                ResolveEffectiveAccent(palette, dark, highContrast, out effectiveAccent, out effectiveAccentInk);
+                activeAccentColor = effectiveAccent;
+                activeAccentInkColor = effectiveAccentInk;
+                SyncSharedThemeBrushes(panelColor, panelAltColor, lineColor, lineSoftColor, inkColor, mutedColor, effectiveAccent, effectiveAccentInk);
+
+                var panelBrush = new SolidColorBrush(panelColor);
+                var panelAltBrush = new SolidColorBrush(panelAltColor);
+                var borderBrush = new SolidColorBrush(lineColor);
+                var softBorderBrush = new SolidColorBrush(lineSoftColor);
+                var inkBrush = new SolidColorBrush(inkColor);
 
                 var dialog = new ContentDialog
                 {
                     Title = string.IsNullOrWhiteSpace(title) ? App.ProductName : title,
-                    RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light
+                    RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light,
+                    Style = Application.Current.Resources["TypelleContentDialogStyle"] as Style,
+                    Background = panelBrush,
+                    BorderBrush = borderBrush,
+                    Foreground = inkBrush
                 };
                 if (!string.IsNullOrWhiteSpace(language)) dialog.Language = language;
 
@@ -2681,128 +2855,154 @@ namespace MarkdownStudio.Uwp
                     {
                         Style = (Style)Application.Current.Resources["TypelleTextBoxStyle"],
                         Text = inputValue,
-                        Margin = new Thickness(0, 0, 0, 4)
+                        Margin = new Thickness(0, 0, 0, 16)
                     };
+                    if (!highContrast)
+                    {
+                        inputBox.Background = panelAltBrush;
+                        inputBox.BorderBrush = borderBrush;
+                        inputBox.Foreground = inkBrush;
+                    }
                     if (!string.IsNullOrWhiteSpace(inputLabel))
                     {
                         AutomationProperties.SetName(inputBox, inputLabel);
                     }
                 }
 
-                if (buttonEntries.Count <= 2)
+                var primaryIndex = -1;
+                for (var i = 0; i < buttonEntries.Count; i += 1)
                 {
-                    if (buttonEntries.Count >= 1) dialog.PrimaryButtonText = GetString(buttonEntries[0].GetObject(), "label");
-                    if (buttonEntries.Count >= 2) dialog.SecondaryButtonText = GetString(buttonEntries[1].GetObject(), "label");
-
-                    var enterSubmitted = false;
-                    if (inputBox != null)
+                    if (GetBoolean(buttonEntries[i].GetObject(), "primary"))
                     {
-                        var panel = new StackPanel();
-                        if (!string.IsNullOrEmpty(message))
-                        {
-                            panel.Children.Add(new TextBlock
-                            {
-                                Text = message,
-                                TextWrapping = TextWrapping.WrapWholeWords,
-                                Margin = new Thickness(0, 0, 0, 10)
-                            });
-                        }
-                        panel.Children.Add(inputBox);
-                        dialog.Content = panel;
-                        inputBox.KeyDown += (sender, args) =>
-                        {
-                            if (args.Key != VirtualKey.Enter) return;
-                            args.Handled = true;
-                            enterSubmitted = true;
-                            dialog.Hide();
-                        };
-                        dialog.Opened += (sender, args) =>
-                        {
-                            inputBox.Focus(FocusState.Programmatic);
-                            inputBox.SelectAll();
-                        };
+                        primaryIndex = i;
+                        break;
                     }
-                    else
-                    {
-                        dialog.Content = new TextBlock
-                        {
-                            Text = message,
-                            TextWrapping = TextWrapping.WrapWholeWords
-                        };
-                    }
+                }
+                if (primaryIndex < 0 && buttonEntries.Count > 0) primaryIndex = 0;
 
-                    var dlgResult = await dialog.ShowAsync();
-                    var buttonIndex = -1;
-                    if (enterSubmitted) buttonIndex = 0;
-                    else if (dlgResult == ContentDialogResult.Primary && buttonEntries.Count >= 1) buttonIndex = 0;
-                    else if (dlgResult == ContentDialogResult.Secondary && buttonEntries.Count >= 2) buttonIndex = 1;
-
-                    return new JsonObject
+                var chosenIndex = -1;
+                var panel = new StackPanel();
+                if (!string.IsNullOrEmpty(message))
+                {
+                    panel.Children.Add(new TextBlock
                     {
-                        ["canceled"] = JsonValue.CreateBooleanValue(buttonIndex < 0),
-                        ["buttonIndex"] = JsonValue.CreateNumberValue(buttonIndex),
-                        ["inputValue"] = JsonValue.CreateStringValue(inputBox != null ? inputBox.Text : string.Empty)
+                        Text = message,
+                        FontSize = 13.5,
+                        LineHeight = 20,
+                        Foreground = inkBrush,
+                        TextWrapping = TextWrapping.WrapWholeWords,
+                        Margin = new Thickness(0, 0, 0, inputBox != null ? 10 : 16)
+                    });
+                }
+                if (inputBox != null)
+                {
+                    panel.Children.Add(inputBox);
+                    inputBox.KeyDown += (sender, args) =>
+                    {
+                        if (args.Key != VirtualKey.Enter || primaryIndex < 0) return;
+                        args.Handled = true;
+                        chosenIndex = primaryIndex;
+                        dialog.Hide();
                     };
                 }
-                else
+
+                if (buttonEntries.Count > 0)
                 {
-                    var chosenIndex = -1;
-                    var panel = new StackPanel();
-                    if (!string.IsNullOrEmpty(message))
+                    panel.Children.Add(new Border
                     {
-                        panel.Children.Add(new TextBlock
-                        {
-                            Text = message,
-                            TextWrapping = TextWrapping.WrapWholeWords,
-                            Margin = new Thickness(0, 0, 0, 16)
-                        });
-                    }
-                    if (inputBox != null)
-                    {
-                        inputBox.Margin = new Thickness(0, 0, 0, 16);
-                        panel.Children.Add(inputBox);
-                    }
+                        Height = 1,
+                        Background = softBorderBrush,
+                        Margin = new Thickness(0, 2, 0, 14)
+                    });
 
                     var buttonGrid = new Grid { HorizontalAlignment = HorizontalAlignment.Stretch };
+                    var primaryStyle = Application.Current.Resources["TypellePrimaryButtonStyle"] as Style;
+                    var secondaryStyle = Application.Current.Resources["TypelleSecondaryButtonStyle"] as Style;
+                    var buttonHeight = UseTouchDensity ? 38 : 34;
                     Button firstButton = null;
-                    for (var i = 0; i < buttonEntries.Count; i += 1)
+                    Button primaryButton = null;
+
+                    if (buttonEntries.Count == 1)
                     {
-                        buttonGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                        var entry = buttonEntries[i].GetObject();
-                        var idx = i;
+                        var entry = buttonEntries[0].GetObject();
                         var label = GetString(entry, "label");
+                        var isPrimary = GetBoolean(entry, "primary");
                         var btn = new Button
                         {
-                            Style = (Style)Application.Current.Resources["TypelleSecondaryButtonStyle"],
+                            Style = isPrimary ? primaryStyle : secondaryStyle,
                             Content = new TextBlock
                             {
                                 Text = label,
                                 TextAlignment = TextAlignment.Center,
                                 TextWrapping = TextWrapping.Wrap
                             },
-                            HorizontalAlignment = HorizontalAlignment.Stretch,
-                            VerticalAlignment = VerticalAlignment.Stretch,
-                            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                            VerticalContentAlignment = VerticalAlignment.Center,
-                            Margin = i < buttonEntries.Count - 1 ? new Thickness(0, 0, 8, 0) : new Thickness(0)
+                            MinWidth = 112,
+                            MinHeight = buttonHeight,
+                            HorizontalAlignment = HorizontalAlignment.Right,
+                            HorizontalContentAlignment = HorizontalAlignment.Center,
+                            VerticalContentAlignment = VerticalAlignment.Center
                         };
-                        AutomationProperties.SetName(btn, label);
-                        if (GetBoolean(entry, "primary"))
+                        if (!isPrimary && !highContrast)
                         {
-                            btn.Background = new SolidColorBrush(activeAccentColor);
-                            btn.Foreground = new SolidColorBrush(activeAccentInkColor);
+                            btn.Background = panelAltBrush;
+                            btn.BorderBrush = borderBrush;
+                            btn.Foreground = inkBrush;
                         }
+                        AutomationProperties.SetName(btn, label);
                         btn.Click += (sender, args) =>
                         {
-                            chosenIndex = idx;
+                            chosenIndex = 0;
                             dialog.Hide();
                         };
-                        Grid.SetColumn(btn, i);
                         buttonGrid.Children.Add(btn);
-                        if (i == 0) firstButton = btn;
+                        firstButton = btn;
+                        if (isPrimary) primaryButton = btn;
                     }
+                    else
+                    {
+                        for (var i = 0; i < buttonEntries.Count; i += 1)
+                        {
+                            buttonGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                            var entry = buttonEntries[i].GetObject();
+                            var idx = i;
+                            var label = GetString(entry, "label");
+                            var isPrimary = GetBoolean(entry, "primary");
+                            var btn = new Button
+                            {
+                                Style = isPrimary ? primaryStyle : secondaryStyle,
+                                Content = new TextBlock
+                                {
+                                    Text = label,
+                                    TextAlignment = TextAlignment.Center,
+                                    TextWrapping = TextWrapping.Wrap
+                                },
+                                MinHeight = buttonHeight,
+                                HorizontalAlignment = HorizontalAlignment.Stretch,
+                                VerticalAlignment = VerticalAlignment.Stretch,
+                                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                                VerticalContentAlignment = VerticalAlignment.Center,
+                                Margin = i < buttonEntries.Count - 1 ? new Thickness(0, 0, 8, 0) : new Thickness(0)
+                            };
+                            if (!isPrimary && !highContrast)
+                            {
+                                btn.Background = panelAltBrush;
+                                btn.BorderBrush = borderBrush;
+                                btn.Foreground = inkBrush;
+                            }
+                            AutomationProperties.SetName(btn, label);
+                            btn.Click += (sender, args) =>
+                            {
+                                chosenIndex = idx;
+                                dialog.Hide();
+                            };
+                            Grid.SetColumn(btn, i);
+                            buttonGrid.Children.Add(btn);
+                            if (i == 0) firstButton = btn;
+                            if (isPrimary && primaryButton == null) primaryButton = btn;
+                        }
+                    }
+
                     panel.Children.Add(buttonGrid);
-                    dialog.Content = panel;
                     dialog.Opened += (sender, args) =>
                     {
                         if (inputBox != null)
@@ -2810,20 +3010,25 @@ namespace MarkdownStudio.Uwp
                             inputBox.Focus(FocusState.Programmatic);
                             inputBox.SelectAll();
                         }
+                        else if (primaryButton != null)
+                        {
+                            primaryButton.Focus(FocusState.Programmatic);
+                        }
                         else if (firstButton != null)
                         {
                             firstButton.Focus(FocusState.Programmatic);
                         }
                     };
-
-                    await dialog.ShowAsync();
-                    return new JsonObject
-                    {
-                        ["canceled"] = JsonValue.CreateBooleanValue(chosenIndex < 0),
-                        ["buttonIndex"] = JsonValue.CreateNumberValue(chosenIndex),
-                        ["inputValue"] = JsonValue.CreateStringValue(inputBox != null ? inputBox.Text : string.Empty)
-                    };
                 }
+
+                dialog.Content = panel;
+                await dialog.ShowAsync();
+                return new JsonObject
+                {
+                    ["canceled"] = JsonValue.CreateBooleanValue(chosenIndex < 0),
+                    ["buttonIndex"] = JsonValue.CreateNumberValue(chosenIndex),
+                    ["inputValue"] = JsonValue.CreateStringValue(inputBox != null ? inputBox.Text : string.Empty)
+                };
             }
             finally
             {
@@ -3432,14 +3637,30 @@ namespace MarkdownStudio.Uwp
             };
         }
 
-        private static JsonObject SetTitleBarTheme(JsonObject payload)
+        private JsonObject SetTitleBarTheme(JsonObject payload)
         {
             var theme = GetString(payload, "theme");
             var dark = GetBoolean(payload, "dark") ||
                 string.Equals(theme, "dark", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(theme, "night", StringComparison.OrdinalIgnoreCase);
             var palette = GetObject(payload, "palette");
-            ApplyTitleBarPalette(dark, palette);
+            var accentModeValue = GetString(palette, "accentMode");
+            if (!string.IsNullOrEmpty(accentModeValue))
+            {
+                activeAccentMode = string.Equals(accentModeValue, "system", StringComparison.OrdinalIgnoreCase) ? "system" : "typelle";
+            }
+
+            if (nativeShellReady)
+            {
+                ApplyNativePalette(dark, palette);
+            }
+            else
+            {
+                lastThemeDark = dark;
+                lastThemePalette = palette;
+                activeDarkTheme = dark;
+                ApplyTitleBarPalette(dark, palette);
+            }
 
             return new JsonObject
             {
@@ -3448,16 +3669,57 @@ namespace MarkdownStudio.Uwp
             };
         }
 
-        private static void ApplyTitleBarPalette(bool dark, JsonObject palette)
+        private void ApplyTitleBarPalette(bool dark, JsonObject palette)
+        {
+            palette = palette ?? new JsonObject();
+            var highContrast = new AccessibilitySettings().HighContrast;
+            var panelColor = ParseColor(GetString(palette, "panel"), dark ? ColorFromRgb(0x36, 0x3b, 0x40) : ColorFromRgb(0xff, 0xff, 0xff));
+            var panelAltColor = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
+            var inkColor = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xc8, 0xcc, 0xd0) : ColorFromRgb(0x33, 0x33, 0x33));
+            var mutedColor = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x8d, 0x94, 0x9a) : ColorFromRgb(0x77, 0x77, 0x77));
+            var lineColor = ParseColor(GetString(palette, "line"), dark ? ColorFromRgb(0x4a, 0x50, 0x55) : ColorFromRgb(0xe5, 0xe5, 0xe5));
+            var lineSoftColor = ParseColor(GetString(palette, "lineSoft"), dark ? ColorFromRgb(0x43, 0x49, 0x4f) : ColorFromRgb(0xee, 0xee, 0xee));
+            if (highContrast)
+            {
+                var uiSettings = new UISettings();
+                panelColor = panelAltColor = uiSettings.UIElementColor(UIElementType.Window);
+                inkColor = mutedColor = lineColor = lineSoftColor = uiSettings.UIElementColor(UIElementType.WindowText);
+            }
+            Color effectiveAccent;
+            Color effectiveAccentInk;
+            ResolveEffectiveAccent(palette, dark, highContrast, out effectiveAccent, out effectiveAccentInk);
+            activeAccentColor = effectiveAccent;
+            activeAccentInkColor = effectiveAccentInk;
+            SyncSharedThemeBrushes(panelColor, panelAltColor, lineColor, lineSoftColor, inkColor, mutedColor, effectiveAccent, effectiveAccentInk);
+            ApplyTitleBarPalette(dark, palette, effectiveAccent, effectiveAccentInk, highContrast);
+        }
+
+        private static void ApplyTitleBarPalette(bool dark, JsonObject palette, Color effectiveAccent, Color effectiveAccentInk, bool highContrast)
         {
             var titleBar = ApplicationView.GetForCurrentView().TitleBar;
+            if (highContrast)
+            {
+                titleBar.BackgroundColor = null;
+                titleBar.ForegroundColor = null;
+                titleBar.InactiveBackgroundColor = null;
+                titleBar.InactiveForegroundColor = null;
+                titleBar.ButtonBackgroundColor = null;
+                titleBar.ButtonForegroundColor = null;
+                titleBar.ButtonHoverBackgroundColor = null;
+                titleBar.ButtonHoverForegroundColor = null;
+                titleBar.ButtonPressedBackgroundColor = null;
+                titleBar.ButtonPressedForegroundColor = null;
+                titleBar.ButtonInactiveBackgroundColor = null;
+                titleBar.ButtonInactiveForegroundColor = null;
+                ApplyMobileStatusBarPalette(dark, palette, true);
+                return;
+            }
+
             var bg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
             var fg = ParseColor(GetString(palette, "ink"), dark ? ColorFromRgb(0xc8, 0xcc, 0xd0) : ColorFromRgb(0x33, 0x33, 0x33));
             var inactiveBg = ParseColor(GetString(palette, "panelAlt"), dark ? ColorFromRgb(0x2e, 0x33, 0x38) : ColorFromRgb(0xfa, 0xfa, 0xfa));
             var inactiveFg = ParseColor(GetString(palette, "muted"), dark ? ColorFromRgb(0x8d, 0x94, 0x9a) : ColorFromRgb(0x77, 0x77, 0x77));
             var hoverBg = ParseColor(GetString(palette, "hover"), dark ? ColorFromRgb(0x43, 0x49, 0x4f) : ColorFromRgb(0xf2, 0xf2, 0xf2));
-            var accent = ParseColor(GetString(palette, "accent"), dark ? ColorFromRgb(0x4e, 0x9a, 0xcf) : ColorFromRgb(0x41, 0x83, 0xc4));
-            var accentInk = ParseColor(GetString(palette, "accentInk"), dark ? ColorFromRgb(0x10, 0x23, 0x1f) : ColorFromRgb(0xff, 0xff, 0xff));
 
             titleBar.BackgroundColor = bg;
             titleBar.ForegroundColor = fg;
@@ -3467,11 +3729,11 @@ namespace MarkdownStudio.Uwp
             titleBar.ButtonForegroundColor = fg;
             titleBar.ButtonHoverBackgroundColor = hoverBg;
             titleBar.ButtonHoverForegroundColor = fg;
-            titleBar.ButtonPressedBackgroundColor = accent;
-            titleBar.ButtonPressedForegroundColor = accentInk;
+            titleBar.ButtonPressedBackgroundColor = effectiveAccent;
+            titleBar.ButtonPressedForegroundColor = effectiveAccentInk;
             titleBar.ButtonInactiveBackgroundColor = inactiveBg;
             titleBar.ButtonInactiveForegroundColor = inactiveFg;
-            ApplyMobileStatusBarPalette(dark, palette, new AccessibilitySettings().HighContrast);
+            ApplyMobileStatusBarPalette(dark, palette, false);
         }
 
         private static void ApplyMobileStatusBarPalette(bool dark, JsonObject palette, bool highContrast)

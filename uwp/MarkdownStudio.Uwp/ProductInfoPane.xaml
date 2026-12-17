@@ -81,6 +81,7 @@
                     <TextBlock x:Name="ComponentTitle" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <TextBlock x:Name="ComponentMeta" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,8" />
                     <HyperlinkButton x:Name="SourceLink" Margin="0,0,0,8" Padding="0,8"
+                                     Style="{StaticResource TypelleHyperlinkButtonStyle}"
                                      Click="OnSourceClick" AutomationProperties.AutomationId="NativeLicenseSource" />
                     <ComboBox x:Name="DocumentSelector" HorizontalAlignment="Stretch" Margin="0,0,0,10"
                               Style="{StaticResource TypelleComboBoxStyle}"

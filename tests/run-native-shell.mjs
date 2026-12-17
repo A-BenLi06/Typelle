@@ -682,6 +682,11 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   assert.equal(initial.version, 1);
   assert.equal(initial.title, 'Preferences');
   assert.equal(initial.language, 'en');
+  assert.equal(initial.toggleOnLabel, 'On');
+  assert.equal(initial.toggleOffLabel, 'Off');
+  const initialAccentControl = control(initial, 'settingsAccentMode');
+  assert.equal(initialAccentControl.value, 'typelle');
+  assert.deepEqual(initialAccentControl.options.map(opt => opt.value), ['typelle', 'system']);
   assert.equal(control(initial, 'settingsDebug'), undefined, 'Release Preferences omit unavailable diagnostics');
   assert.equal(await submit('settingsDebug', 'true'), 'false', 'Release Preferences reject unsupported diagnostics settings');
   assert.ok(initial.categories.some(category => category.id === initial.activeCategory));
@@ -753,9 +758,24 @@ async function verifyNativePreferences({ send, evaluate: cdpEvaluate, model, com
   assert.equal(prefs.dark, true);
   assert.equal(prefs.palette.bg, '#1e1e1e');
   assert.equal((await model()).palette.bg, prefs.palette.bg);
+  await evaluate('window.hostThemes = []');
+  prefs = await change('settingsAccentMode', 'system');
+  assert.equal(prefs.palette.accentMode, 'system');
+  assert.equal(await evaluate('hostThemes[hostThemes.length - 1].palette.accentMode'), 'system');
+  assert.equal((await model()).palette.accentMode, 'system');
+  prefs = await change('settingsAccentMode', 'typelle');
+  assert.equal(prefs.palette.accentMode, 'typelle');
+  assert.equal(await evaluate('hostThemes[hostThemes.length - 1].palette.accentMode'), 'typelle');
+  assert.equal((await model()).palette.accentMode, 'typelle');
   prefs = await change('settingsUiLang', 'zh-CN');
   assert.equal(prefs.language, 'zh-CN');
   assert.equal(prefs.title, '偏好设置');
+  assert.equal(prefs.toggleOnLabel, '开');
+  assert.equal(prefs.toggleOffLabel, '关');
+  assert.deepEqual(control(prefs, 'settingsAccentMode').options, [
+    { value: 'typelle', label: '跟随 Typelle 主题（默认）' },
+    { value: 'system', label: '跟随 Windows 系统' }
+  ]);
   assert.equal(prefs.categories.find(category => category.id === 'file').label, '文件');
   assert.equal((await model()).menus[0].label, '文件');
 
