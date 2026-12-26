@@ -13,6 +13,68 @@
         <SolidColorBrush x:Key="TypelleInkBrush" Color="#FF333333" />
         <SolidColorBrush x:Key="TypelleMutedBrush" Color="#FF777777" />
 
+        <ControlTemplate x:Key="TypelleMenuCommandTemplate" TargetType="MenuFlyoutItem">
+            <Grid x:Name="Row" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                <VisualStateManager.VisualStateGroups>
+                    <VisualStateGroup x:Name="CommonStates">
+                        <VisualState x:Name="Normal" />
+                        <VisualState x:Name="PointerOver">
+                            <VisualState.Setters>
+                                <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPointerOver}" />
+                                <Setter Target="Label.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}" />
+                            </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="Pressed">
+                            <VisualState.Setters>
+                                <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPressed}" />
+                                <Setter Target="Label.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}" />
+                            </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="Disabled">
+                            <VisualState.Setters>
+                                <Setter Target="Row.Background" Value="{ThemeResource MenuFlyoutItemBackgroundDisabled}" />
+                                <Setter Target="Label.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundDisabled}" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                    <VisualStateGroup x:Name="PlaceholderStates">
+                        <VisualState x:Name="NoPlaceholder" />
+                        <VisualState x:Name="CheckPlaceholder">
+                            <VisualState.Setters>
+                                <Setter Target="Check.Visibility" Value="Visible" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                    <VisualStateGroup x:Name="CheckStates">
+                        <VisualState x:Name="Unchecked">
+                            <VisualState.Setters>
+                                <Setter Target="Check.Visibility" Value="Visible" />
+                            </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="Checked">
+                            <VisualState.Setters>
+                                <Setter Target="Check.Visibility" Value="Visible" />
+                                <Setter Target="Check.Opacity" Value="1" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon x:Name="Check" Glyph="&#xE73E;" FontSize="12" Margin="0,0,12,0"
+                          Visibility="Collapsed" Opacity="0" Foreground="{Binding Foreground, ElementName=Label}" />
+                <TextBlock x:Name="Label" Grid.Column="1" Text="{TemplateBinding Text}"
+                           Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Text="{Binding Text}" Visibility="{Binding Visibility}"
+                           Foreground="{Binding Foreground, ElementName=Label}" Opacity="{Binding Opacity}"
+                           Margin="20,0,0,0" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </ControlTemplate>
+
         <Style x:Key="TypellePrimaryButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="{StaticResource TypelleAccentBrush}" />
             <Setter Property="Foreground" Value="{StaticResource TypelleAccentInkBrush}" />

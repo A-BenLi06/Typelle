@@ -1239,3 +1239,8 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - local: 2026-12-17 23:53:49 +0800
 - done: Finished the Antigravity documentation handoff by collecting the eight existing Typelle 0.2.60 screenshots and the README refresh in one commit. The README presents the Windows workspace and native controls, with links to the preview packages, browser entry point, and support documentation. Verified the local README links and section anchors, decoded all eight 1920x1170 PNGs, and verified release metadata and the editor asset version. This documentation update keeps the public version at 0.2.60.
 
+### WT-182 · 2026-12-26T08:34:46Z · Align native menu shortcut hints in Typelle 0.2.61
+- agent: Codex
+- local: 2026-12-26 16:34:46 +0800
+- done: Replaced space-padded command text with a shared SDK 14393 XAML template for regular, compact and context flyouts. The label can trim before the smaller right-aligned shortcut. Empty and narrow touch hints collapse, high contrast uses full opacity, and command routing and tooltip text stay separate. Regenerated version metadata and asset tokens. Passed native shell contract, template structure checks, release identity regressions, git diff --check and unsigned x64 Debug packaging. Signed validation lacked signing configuration. With SKIP_UWP_BUILD, distribution and build-plan checks passed. The harness hit its 25-second child deadline on the zero-assertion fixture. A retry passed that fixture and the runtime exception fixture but timed out on the timeout fixture. No installed-app visual check.
+

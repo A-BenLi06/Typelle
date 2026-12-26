@@ -23,13 +23,6 @@ namespace MarkdownStudio.Uwp
             return style;
         }
 
-        public static string FormatMenuLabel(string label, string shortcut, bool hideShortcut)
-        {
-            var text = label ?? string.Empty;
-            if (hideShortcut || string.IsNullOrEmpty(shortcut)) return text;
-            return text + "    " + shortcut;
-        }
-
         public static void ApplyItemChrome(
             MenuFlyoutItemBase item,
             string glyph,
@@ -51,7 +44,18 @@ namespace MarkdownStudio.Uwp
                 return;
             }
 
-            AutomationProperties.SetAcceleratorKey(item, hideShortcut ? string.Empty : (shortcut ?? string.Empty));
+            var hint = hideShortcut ? string.Empty : (shortcut ?? string.Empty);
+            AutomationProperties.SetAcceleratorKey(item, hint);
+            var command = item as MenuFlyoutItem;
+            if (command != null)
+            {
+                // SDK 14393 predates KeyboardAcceleratorTextOverride. Keep command.Tag for routing.
+                command.Template = (ControlTemplate)Application.Current.Resources["TypelleMenuCommandTemplate"];
+                var current = command.DataContext as MenuShortcutHint;
+                var opacity = highContrast ? 1.0 : 0.75;
+                if (current == null || current.Text != hint || current.Opacity != opacity)
+                    command.DataContext = new MenuShortcutHint { Text = hint, Opacity = opacity };
+            }
             item.MinHeight = touchDensity ? 40 : 32;
             item.Padding = touchDensity ? new Thickness(14, 9, 14, 9) : new Thickness(12, 6, 12, 6);
             if (highContrast) item.ClearValue(Control.ForegroundProperty);
@@ -72,12 +76,19 @@ namespace MarkdownStudio.Uwp
         {
             var item = new MenuFlyoutItem
             {
-                Text = FormatMenuLabel(label, shortcut, hideShortcut),
+                Text = label ?? string.Empty,
                 IsEnabled = enabled
             };
             if (onClick != null) item.Click += onClick;
             ApplyItemChrome(item, glyph, shortcut, touchDensity, hideShortcut, inkColor, separatorColor, highContrast);
             return item;
         }
+    }
+
+    public sealed class MenuShortcutHint
+    {
+        public string Text { get; set; }
+        public double Opacity { get; set; }
+        public Visibility Visibility { get { return string.IsNullOrEmpty(Text) ? Visibility.Collapsed : Visibility.Visible; } }
     }
 }

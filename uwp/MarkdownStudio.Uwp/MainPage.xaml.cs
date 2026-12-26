@@ -136,7 +136,6 @@ namespace MarkdownStudio.Uwp
         private readonly Dictionary<string, List<MenuFlyoutItem>> nativeMenuItems = new Dictionary<string, List<MenuFlyoutItem>>();
         private readonly List<MenuFlyoutSeparator> nativeMenuSeparators = new List<MenuFlyoutSeparator>();
         private readonly Dictionary<string, string> nativeMenuItemIcons = new Dictionary<string, string>(StringComparer.Ordinal);
-        private readonly Dictionary<string, string> nativeMenuItemLabels = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> nativeMenuItemShortcuts = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<string, AppBarButton> nativeInlineToolbarButtons = new Dictionary<string, AppBarButton>(StringComparer.Ordinal);
         private string outlineJumpLabel = string.Empty;
@@ -1182,7 +1181,6 @@ namespace MarkdownStudio.Uwp
             nativeMenuItems.Clear();
             nativeMenuSeparators.Clear();
             nativeMenuItemIcons.Clear();
-            nativeMenuItemLabels.Clear();
             nativeMenuItemShortcuts.Clear();
             nativeInlineToolbarButtons.Clear();
             NativeInlineToolbarButtons.Children.Clear();
@@ -2824,11 +2822,10 @@ namespace MarkdownStudio.Uwp
                     var itemLabel = GetString(item, "label");
                     var itemShortcut = GetString(item, "shortcut");
                     nativeMenuItemIcons[itemId] = GetString(item, "icon");
-                    nativeMenuItemLabels[itemId] = itemLabel;
                     nativeMenuItemShortcuts[itemId] = itemShortcut;
                     foreach (var control in nativeMenuItems[itemId])
                     {
-                        control.Text = NativeMenuStyling.FormatMenuLabel(itemLabel, itemShortcut, UseTouchDensity && ActualWidth > 0 && ActualWidth <= 480);
+                        control.Text = itemLabel;
                         control.IsEnabled = GetBoolean(item, "enabled");
                         var toggle = control as ToggleMenuFlyoutItem;
                         if (toggle != null) toggle.IsChecked = GetBoolean(item, "checked");
@@ -2875,14 +2872,10 @@ namespace MarkdownStudio.Uwp
             {
                 string glyph;
                 if (!nativeMenuItemIcons.TryGetValue(pair.Key, out glyph)) glyph = string.Empty;
-                string label;
-                if (!nativeMenuItemLabels.TryGetValue(pair.Key, out label)) label = string.Empty;
                 string shortcut;
                 if (!nativeMenuItemShortcuts.TryGetValue(pair.Key, out shortcut)) shortcut = string.Empty;
-                var formattedLabel = NativeMenuStyling.FormatMenuLabel(label, shortcut, hideShortcut);
                 foreach (var control in pair.Value)
                 {
-                    if (!string.IsNullOrEmpty(label)) control.Text = formattedLabel;
                     NativeMenuStyling.ApplyItemChrome(control, glyph, shortcut, touch, hideShortcut, ink, sep, highContrast);
                 }
             }
@@ -3535,7 +3528,7 @@ namespace MarkdownStudio.Uwp
                 var itemShortcut = GetString(entry, "shortcut");
                 var control = new MenuFlyoutItem
                 {
-                    Text = NativeMenuStyling.FormatMenuLabel(itemLabel, itemShortcut, hideShortcut),
+                    Text = itemLabel,
                     IsEnabled = GetBoolean(entry, "enabled")
                 };
                 NativeMenuStyling.ApplyItemChrome(control, GetString(entry, "icon"), itemShortcut, touch, hideShortcut, inkColor, sepColor, highContrast);
@@ -3667,10 +3660,9 @@ namespace MarkdownStudio.Uwp
                 button.Width = btnWidth;
                 button.Height = btnHeight;
                 var label = GetString(entry, "label");
-                var shortcut = GetString(entry, "shortcut");
                 button.Label = label;
                 AutomationProperties.SetName(button, label);
-                ToolTipService.SetToolTip(button, NativeMenuStyling.FormatMenuLabel(label, shortcut, false));
+                ToolTipService.SetToolTip(button, NativeMenuText(entry));
                 var glyph = GetString(entry, "icon");
                 var fontIcon = button.Icon as FontIcon;
                 if (fontIcon != null && !string.IsNullOrEmpty(glyph) && fontIcon.Glyph != glyph) fontIcon.Glyph = glyph;
