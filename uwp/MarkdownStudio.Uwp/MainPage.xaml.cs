@@ -148,7 +148,7 @@ namespace MarkdownStudio.Uwp
         private readonly Dictionary<string, MenuFlyout> nativeMenuFlyouts = new Dictionary<string, MenuFlyout>();
         private readonly Dictionary<string, MenuFlyoutSubItem> nativeCompactGroups = new Dictionary<string, MenuFlyoutSubItem>();
         private readonly Dictionary<string, ButtonBase> nativeActionButtons = new Dictionary<string, ButtonBase>();
-        private readonly Dictionary<string, ButtonBase> nativeStatusActionButtons = new Dictionary<string, ButtonBase>();
+        private readonly Dictionary<string, ButtonBase> navigationButtons = new Dictionary<string, ButtonBase>();
         private readonly Dictionary<string, Button> nativeModeButtons = new Dictionary<string, Button>();
         private MenuFlyout compactMenu;
         private MenuFlyout activeNativeMenu;
@@ -438,7 +438,8 @@ namespace MarkdownStudio.Uwp
                     var mode = IsTouchInteraction ? "touch" : "mouse";
                     var continuum = currentContinuumDesktop ? "true" : "false";
                     var sip = inputPaneVisible ? "true" : "false";
-                    await InvokeEditorShellAsync("setHostInteractionMode", mode, continuum, sip);
+                    await InvokeEditorShellAsync("setHostInteractionMode", mode, continuum, sip,
+                        Math.Round(ActualWidth).ToString(System.Globalization.CultureInfo.InvariantCulture));
                     if (currentKey == lastHostInteractionKey) break;
                 }
             }
@@ -467,12 +468,7 @@ namespace MarkdownStudio.Uwp
             }
 
             NativeStatusBarGrid.MinHeight = touch ? 38 : 30;
-            foreach (var statusButton in nativeStatusActionButtons.Values)
-            {
-                statusButton.MinWidth = touch ? 34 : 0;
-                statusButton.MinHeight = touch ? 34 : 0;
-                statusButton.Padding = touch ? new Thickness(7, 6, 7, 6) : new Thickness(6, 3, 6, 3);
-            }
+            UpdateNavigationLayout();
             foreach (var modeButton in nativeModeButtons.Values)
             {
                 modeButton.Height = touch ? 28 : 22;
@@ -1152,7 +1148,9 @@ namespace MarkdownStudio.Uwp
             NativeInspectorDetail.Visibility = Visibility.Collapsed;
             NativeOutlineSidebar.Visibility = Visibility.Collapsed;
             NativeOutlineScrim.Visibility = Visibility.Collapsed;
-            NativeOutlineBackdrop.Visibility = Visibility.Collapsed;
+            NavigationPane.Visibility = Visibility.Collapsed;
+            NavigationSplitView.IsPaneOpen = false;
+            NavigationSplitView.CompactPaneLength = 0;
             nativeOutlineDescription = null;
             NativeInspectorSummary.Visibility = Visibility.Collapsed;
             NativeInspectorScrim.Visibility = Visibility.Collapsed;
@@ -1174,7 +1172,8 @@ namespace MarkdownStudio.Uwp
             NativeStatusBar.Visibility = Visibility.Collapsed;
             NativeMenus.Children.Clear();
             NativeQuickActions.Children.Clear();
-            NativeStatusActions.Children.Clear();
+            NavigationActions.Children.Clear();
+            NavigationFooter.Children.Clear();
             NativeModeSwitch.Children.Clear();
             nativeMenuItems.Clear();
             nativeMenuSeparators.Clear();
@@ -1192,7 +1191,7 @@ namespace MarkdownStudio.Uwp
             nativeMenuFlyouts.Clear();
             nativeCompactGroups.Clear();
             nativeActionButtons.Clear();
-            nativeStatusActionButtons.Clear();
+            navigationButtons.Clear();
             nativeModeButtons.Clear();
             compactMenu = null;
             lastMenuFlyoutKey = null;
@@ -1713,7 +1712,7 @@ namespace MarkdownStudio.Uwp
                 {
                     // Leave the editor ready for a tap without opening its input pane.
                     ButtonBase settingsButton;
-                    if (nativeStatusActionButtons.TryGetValue("command:settings", out settingsButton))
+                    if (navigationButtons.TryGetValue("command:settings", out settingsButton))
                         settingsButton.Focus(FocusState.Programmatic);
                     else if (CompactMenuButton.Visibility == Visibility.Visible)
                         CompactMenuButton.Focus(FocusState.Programmatic);
@@ -1833,15 +1832,13 @@ namespace MarkdownStudio.Uwp
         private void UpdateNativeOutlineSidebar(JsonObject model, JsonObject palette, bool dark, bool enabled)
         {
             var visible = GetBoolean(model, "visible");
-            var wasVisible = NativeOutlineSidebar.Visibility == Visibility.Visible;
             NativeOutlineSidebar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            nativeOutlineNarrow = GetBoolean(model, "narrow");
+            NavigationSplitView.IsPaneOpen = visible;
+            UpdateNavigationLayout();
             if (!visible)
             {
-                nativeOutlineNarrow = false;
                 NativeOutlineScrim.Visibility = Visibility.Collapsed;
-                NativeOutlineBackdrop.Visibility = Visibility.Collapsed;
-                NativeOutlineTransform.X = 0;
-                NativeOutlineSidebar.Opacity = 1;
                 lastOutlineModel = null;
                 lastOutlineTab = null;
                 lastOutlineActiveLine = null;
@@ -1853,16 +1850,7 @@ namespace MarkdownStudio.Uwp
                 }
                 return;
             }
-            nativeOutlineNarrow = GetBoolean(model, "narrow");
-            var width = Math.Max(0, model.GetNamedNumber("width"));
-            var margin = new Thickness(0, Math.Max(0, model.GetNamedNumber("top")), 0, 0);
-            NativeOutlineSidebar.Width = width;
-            NativeOutlineSidebar.Margin = margin;
-            NativeOutlineScrim.Width = width;
-            NativeOutlineScrim.Margin = margin;
             NativeOutlineScrim.Visibility = enabled ? Visibility.Collapsed : Visibility.Visible;
-            NativeOutlineBackdrop.Margin = margin;
-            NativeOutlineBackdrop.Visibility = nativeOutlineNarrow && enabled ? Visibility.Visible : Visibility.Collapsed;
             NativeOutlineRows.IsEnabled = enabled;
             NativeOutlineTab.IsEnabled = enabled;
             NativeBlocksTab.IsEnabled = enabled;
@@ -1876,15 +1864,6 @@ namespace MarkdownStudio.Uwp
             {
                 AutomationProperties.SetName(NativeOutlineClose, closeLabel);
                 ToolTipService.SetToolTip(NativeOutlineClose, closeLabel);
-            }
-            if (nativeOutlineNarrow && !wasVisible)
-            {
-                PlayEntranceMotion(NativeOutlineSidebar, NativeOutlineTransform, -24, 0);
-            }
-            else
-            {
-                NativeOutlineTransform.X = 0;
-                NativeOutlineSidebar.Opacity = 1;
             }
             NativeOutlineSidebar.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
 
@@ -2243,8 +2222,32 @@ namespace MarkdownStudio.Uwp
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
         }
 
-        private async void OnNativeOutlineBackdropTapped(object sender, TappedRoutedEventArgs e)
+        private void OnNavigationSizeChanged(object sender, SizeChangedEventArgs args)
         {
+            UpdateNavigationLayout();
+        }
+
+        private void UpdateNavigationLayout()
+        {
+            var height = NavigationSplitView.ActualHeight;
+            var expanded = NavigationSplitView.IsPaneOpen;
+            var shortPane = expanded && height > 0 && height < 440;
+            NavigationSplitView.OpenPaneLength = Math.Max(48, Math.Min(288, ActualWidth - 48));
+            NavigationActions.Orientation = shortPane ? Orientation.Horizontal : Orientation.Vertical;
+            foreach (var button in navigationButtons.Values)
+            {
+                var iconOnly = shortPane && button.Parent == NavigationActions;
+                button.Width = iconOnly ? 48 : double.NaN;
+                button.Height = UseTouchDensity ? 48 : 44;
+                if (!expanded && height > 0) button.Height = Math.Min(button.Height, height / navigationButtons.Count);
+                ((Grid)button.Content).Children[1].Visibility = expanded && !iconOnly ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+
+        private async void OnNavigationPaneClosed(SplitView sender, object args)
+        {
+            // Light dismiss is initiated by SplitView. Model-driven closes already hid the outline.
+            if (!nativeShellReady || sender.IsPaneOpen || NativeOutlineSidebar.Visibility != Visibility.Visible) return;
             try { await InvokeEditorShellAsync("closeNativeOutline"); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
         }
@@ -2896,9 +2899,14 @@ namespace MarkdownStudio.Uwp
                 return;
             }
             statusBarModelVisible = GetBoolean(status, "visible");
-            var statusActions = status.GetNamedArray("actions", new JsonArray());
+            var showNavigation = GetBoolean(status, "navigationVisible");
+            NavigationPane.Visibility = showNavigation ? Visibility.Visible : Visibility.Collapsed;
+            NavigationSplitView.CompactPaneLength = showNavigation ? 48 : 0;
+            NavigationSplitView.DisplayMode = GetBoolean(status, "navigationOverlay")
+                ? SplitViewDisplayMode.CompactOverlay : SplitViewDisplayMode.CompactInline;
+            var statusActions = status.GetNamedArray("navigation", new JsonArray());
             var statusModes = status.GetNamedArray("modes", new JsonArray());
-            if (nativeStatusActionButtons.Count == 0 && statusActions.Count > 0)
+            if (navigationButtons.Count == 0 && statusActions.Count > 0)
             {
                 foreach (var value in statusActions)
                 {
@@ -2908,13 +2916,23 @@ namespace MarkdownStudio.Uwp
                     ButtonBase button = isToggle ? (ButtonBase)new ToggleButton() : new Button();
                     button.Tag = id;
                     button.Style = (Style)Application.Current.Resources[isToggle ? "TypelleGhostToggleButtonStyle" : "TypelleGhostButtonStyle"];
-                    button.Padding = new Thickness(6, 3, 6, 3);
-                    button.Margin = new Thickness(0, 0, 2, 0);
-                    button.Content = new FontIcon { Glyph = GetString(item, "icon"), FontSize = 13 };
-                    AutomationProperties.SetAutomationId(button, "NativeStatus-" + id);
+                    button.HorizontalAlignment = HorizontalAlignment.Stretch;
+                    button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+                    button.Padding = new Thickness(0);
+                    var row = new Grid();
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    row.Children.Add(new FontIcon { Glyph = GetString(item, "icon"), FontSize = 16 });
+                    var label = new TextBlock { FontSize = 14, VerticalAlignment = VerticalAlignment.Center,
+                        Margin = new Thickness(0, 0, 12, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+                    Grid.SetColumn(label, 1);
+                    row.Children.Add(label);
+                    button.Content = row;
+                    AutomationProperties.SetAutomationId(button, "NativeNavigation-" + id);
                     button.Click += OnNativeCommandClick;
-                    NativeStatusActions.Children.Add(button);
-                    nativeStatusActionButtons.Add(id, button);
+                    var stack = id == "command:settings" ? NavigationFooter : NavigationActions;
+                    stack.Children.Add(button);
+                    navigationButtons.Add(id, button);
                 }
             }
             if (nativeModeButtons.Count == 0 && statusModes.Count > 0)
@@ -2942,7 +2960,9 @@ namespace MarkdownStudio.Uwp
                 var item = value.GetObject();
                 var id = GetString(item, "id");
                 ButtonBase button;
-                if (!nativeStatusActionButtons.TryGetValue(id, out button)) continue;
+                if (!navigationButtons.TryGetValue(id, out button)) continue;
+                var row = (Grid)button.Content;
+                ((TextBlock)row.Children[1]).Text = GetString(item, "label");
                 button.IsEnabled = GetBoolean(item, "enabled");
                 var toggle = button as ToggleButton;
                 if (toggle != null) toggle.IsChecked = GetBoolean(item, "checked");
@@ -3014,7 +3034,6 @@ namespace MarkdownStudio.Uwp
             if (phoneCompact)
             {
                 NativeStatusBar.Padding = new Thickness(6, 0, 6, 0);
-                NativeStatusDivider.Margin = new Thickness(5, 0, 5, 0);
                 NativeWordCount.Visibility = lastStatusShowWordCount && width >= 340 ? Visibility.Visible : Visibility.Collapsed;
                 NativeWordCount.Margin = new Thickness(0, 0, 2, 0);
                 NativeStatusSep1.Visibility = Visibility.Collapsed;
@@ -3030,7 +3049,6 @@ namespace MarkdownStudio.Uwp
             else
             {
                 NativeStatusBar.Padding = new Thickness(8, 0, 10, 0);
-                NativeStatusDivider.Margin = new Thickness(8, 0, 8, 0);
                 NativeWordCount.Visibility = lastStatusShowWordCount ? Visibility.Visible : Visibility.Collapsed;
                 NativeWordCount.Margin = new Thickness(0, 0, 12, 0);
                 NativeStatusSep1.Visibility = lastStatusShowWordCount ? Visibility.Visible : Visibility.Collapsed;
@@ -3169,7 +3187,8 @@ namespace MarkdownStudio.Uwp
             NativeShell.BorderBrush = lineBrush;
             NativeStatusBar.Background = panelAltBrush;
             NativeStatusBar.BorderBrush = lineBrush;
-            NativeStatusDivider.Background = lineBrush;
+            NavigationSplitView.PaneBackground = panelAltBrush;
+            NavigationPane.BorderBrush = lineBrush;
             NativeStatusSep1.Background = lineSoftBrush;
             NativeStatusSep2.Background = lineSoftBrush;
             NativeModeTrack.Background = panelBrush;
@@ -3187,7 +3206,7 @@ namespace MarkdownStudio.Uwp
             {
                 button.Foreground = inkBrush;
             }
-            foreach (var button in nativeStatusActionButtons.Values)
+            foreach (var button in navigationButtons.Values)
             {
                 button.Foreground = inkBrush;
             }
@@ -3678,11 +3697,10 @@ namespace MarkdownStudio.Uwp
             var selBottom = (payload.GetNamedNumber("bottom", selTop) / vh) * hostH;
             var barWidth = items.Count * btnWidth + 6.0;
             var barHeight = btnHeight + 6.0;
-            var leftInset = (NativeOutlineSidebar.Visibility == Visibility.Visible && NativeOutlineBackdrop.Visibility != Visibility.Visible) ? NativeOutlineSidebar.ActualWidth : 0.0;
             var rightInset = (NativeInspectorDetail.Visibility == Visibility.Visible && NativeInspectorScrim.Visibility != Visibility.Visible)
                 ? NativeInspectorDetail.ActualWidth
                 : ((NativeInspectorSummary.Visibility == Visibility.Visible && NativeInspectorScrim.Visibility != Visibility.Visible) ? NativeInspectorSummary.ActualWidth : 0.0);
-            var minLeft = leftInset + 8.0;
+            var minLeft = 8.0;
             var maxLeft = Math.Max(minLeft, hostW - rightInset - barWidth - 8.0);
             var barLeft = Math.Max(minLeft, Math.Min(maxLeft, (selLeft + selRight - barWidth) / 2.0));
             var barTop = selTop - barHeight - 8.0;
@@ -3755,18 +3773,18 @@ namespace MarkdownStudio.Uwp
                 NativeMenuStyling.ApplyItemChrome(toggle, string.Empty, string.Empty, touch, true, ink, sepColor, highContrast);
                 flyout.Items.Add(toggle);
             }
-            if (flyout.Items.Count > 0 && nativeStatusActionButtons.Count > 0)
+            if (flyout.Items.Count > 0 && navigationButtons.Count > 0)
             {
                 var sep = new MenuFlyoutSeparator();
                 NativeMenuStyling.ApplyItemChrome(sep, string.Empty, string.Empty, touch, true, ink, sepColor, highContrast);
                 flyout.Items.Add(sep);
             }
-            foreach (var statusButton in nativeStatusActionButtons.Values)
+            foreach (var statusButton in navigationButtons.Values)
             {
                 var cmdId = statusButton.Tag as string;
                 var label = AutomationProperties.GetName(statusButton);
                 if (string.IsNullOrEmpty(cmdId) || string.IsNullOrEmpty(label)) continue;
-                var glyph = (statusButton.Content as FontIcon)?.Glyph ?? string.Empty;
+                var glyph = ((FontIcon)((Grid)statusButton.Content).Children[0]).Glyph;
                 var toggleBtn = statusButton as ToggleButton;
                 if (toggleBtn != null)
                 {

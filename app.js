@@ -375,6 +375,8 @@
   var nativeProductInfo = null;
   var nativeProductInfoSequence = 0;
   var nativeInspectorView = "summary";
+  var outlineTab = "outline";
+  var hostWindowWidth = 0;
 
   var blockCommands = [
     { id: "paragraph", key: "P", label: "Paragraph", run: function () { replaceCurrentLine(""); } },
@@ -504,7 +506,14 @@
       nativeShell.shortcutsEnabled = nativeShell.enabled && shortcutsEnabled === "true";
       nativeShell.inspectorSummaryEnabled = nativeShell.enabled && inspectorSummaryEnabled === "true";
       nativeShell.productInfoEnabled = nativeShell.enabled && productInfoEnabled === "true";
+      var previousWorkspace = nativeShell.workspaceEnabled;
       nativeShell.workspaceEnabled = nativeShell.enabled && nativeWorkspaceEnabled === "true";
+      if (nativeShell.workspaceEnabled) {
+        outlinePanel.textContent = blocksPanel.textContent = "";
+      } else if (previousWorkspace && state.lastParse) {
+        hostWindowWidth = 0;
+        renderDocumentPanels(state.lastParse);
+      }
       app.setAttribute("data-native-workspace", String(nativeShell.workspaceEnabled));
       if (!nativeShell.contextMenusEnabled) nativeShell.contextMenu = null;
       app.setAttribute("data-native-shell", String(nativeShell.enabled));
@@ -532,7 +541,8 @@
     closeShortcuts: closeNativeShortcuts,
     selectNativeOutlineTab: function (tab) {
       if (nativeEditorBlocked() || !sidePanelVisible("outline") || !/^(outline|blocks)$/.test(tab)) return "false";
-      setPanel(tab);
+      if (tab === outlineTab && state.settings.outlineCollapse !== false) setSidePanelOpen("outline", false);
+      else setPanel(tab);
       return "true";
     },
     navigateNativeOutline: function (line, restoreFocus) {
@@ -3509,14 +3519,17 @@
     app.style.width = width + "px";
     app.style.height = (innerHeight / scale) + "px";
     document.documentElement.setAttribute("data-compact", String(width <= 700));
-    document.documentElement.setAttribute("data-narrow", String(width <= 820));
-    state.singleSidePanel = width <= 1120;
+    // SplitView changes the WebView width. Use the outer window to avoid a dock/overlay resize loop.
+    var workspaceWidth = nativeShell.workspaceEnabled && hostWindowWidth ? hostWindowWidth / scale : width;
+    document.documentElement.setAttribute("data-narrow", String(workspaceWidth <= 820));
+    state.singleSidePanel = workspaceWidth <= 1120;
     applySidePanelVisibility();
     positionMenuBarPanel();
     queueTypewriterScroll();
   }
 
-  function setHostInteractionMode(mode, continuum, inputPaneOpen) {
+  function setHostInteractionMode(mode, continuum, inputPaneOpen, windowWidth) {
+    hostWindowWidth = Number(windowWidth) || 0;
     var interaction = mode === "touch" ? "touch" : "mouse";
     var isTouch = interaction === "touch";
     var isContinuum = continuum === "true";
@@ -8245,15 +8258,25 @@
     renderReferences(parsed);
   }
 
-  function renderOutline(items) {
+  function outlineItemText(item) {
+    return String(item.text || "").replace(/\\\$|\\\(|\\\)|\\\[|\\\]/g, "");
+  }
+
+  function emptyNavigationText(tab) {
     var isZh = getUiLanguage() === "zh-CN";
+    return tab === "outline" ? (isZh ? "\u6682\u65e0\u6807\u9898" : "No headings")
+      : (isZh ? "\u6682\u65e0\u5757" : "No blocks");
+  }
+
+  function renderOutline(items) {
+    if (nativeShell.workspaceEnabled) return;
     if (!items.length) {
-      outlinePanel.innerHTML = "<div class=\"outline-empty\">" + (isZh ? "暂无标题" : "No headings") + "</div>";
+      outlinePanel.innerHTML = '<div class="outline-empty">' + emptyNavigationText("outline") + "</div>";
       return;
     }
     outlinePanel.innerHTML = items.map(function (item) {
       // math delimiters are noise in the sidebar; show the bare TeX instead
-      var outlineText = String(item.text || "").replace(/\\\$|\\\(|\\\)|\\\[|\\\]/g, "");
+      var outlineText = outlineItemText(item);
       return "<button class=\"outline-item\" data-line=\"" + item.line + "\" style=\"padding-left:" + (8 + item.level * 8) +
         "px\"><span class=\"outline-level\">H" + item.level + "</span><span class=\"outline-text\">" +
         escapeHtml(outlineText) + "</span></button>";
@@ -8266,9 +8289,9 @@
   }
 
   function renderBlocks(blocks) {
-    var isZh = getUiLanguage() === "zh-CN";
+    if (nativeShell.workspaceEnabled) return;
     if (!blocks.length) {
-      blocksPanel.innerHTML = "<div class=\"block-empty\">" + (isZh ? "暂无块" : "No blocks") + "</div>";
+      blocksPanel.innerHTML = '<div class="block-empty">' + emptyNavigationText("blocks") + "</div>";
       return;
     }
     blocksPanel.innerHTML = blocks.map(function (block) {
@@ -9873,7 +9896,12 @@
     var block = findPreviewBlockForLine(line);
     if (block) block.classList.add("is-source-active");
     var activeLine = block ? Number(block.getAttribute("data-md-line")) : line;
+    var changed = state.activeSourceLine !== activeLine;
     state.activeSourceLine = activeLine;
+    if (nativeShell.workspaceEnabled) {
+      if (changed && sidePanelVisible("outline")) scheduleNativeShellSync();
+      return;
+    }
     [outlinePanel, blocksPanel].forEach(function (panel) {
       var activeButton = null;
       panel.querySelectorAll("[data-line]").forEach(function (button) {
@@ -14583,6 +14611,7 @@
   }
 
   function setPanel(panel) {
+    outlineTab = panel;
     state.activeSidePanel = "outline";
     applySidePanelVisibility();
     document.querySelectorAll("[data-panel]").forEach(function (button) {
@@ -15505,14 +15534,13 @@
 
   function buildNativeOutlineSidebar() {
     if (!nativeShell.workspaceEnabled || !sidePanelVisible("outline")) return null;
-    var bounds = document.getElementById("outlineSidebar").getBoundingClientRect();
-    if (bounds.width <= 0) return null;
-    var panel = blocksPanel.classList.contains("hidden") ? outlinePanel : blocksPanel;
-    var items = Array.prototype.map.call(panel.querySelectorAll("[data-line]"), function (row) {
+    var headings = outlineTab === "outline";
+    var parsed = state.lastParse || {};
+    var items = ((headings ? parsed.outline : parsed.blocks) || []).map(function (item) {
       return {
-        line: row.getAttribute("data-line"),
-        label: row.querySelector(".outline-text, .block-text").textContent,
-        detail: row.querySelector(".outline-level, .block-type").textContent
+        line: String(item.line),
+        label: headings ? outlineItemText(item) : String(item.text || item.type),
+        detail: headings ? "H" + item.level : item.type
       };
     });
     var activeRefLine = Number(state.activeSourceLine || 0);
@@ -15527,16 +15555,14 @@
       closeLabel: document.getElementById("aboutCloseBtn").textContent.trim(),
       jumpLabel: contextText("jumpTo"),
       copyLabel: contextText("copyText"),
-      filterLabel: panel === outlinePanel ? uiDialogText("outlineFilter") : uiDialogText("blocksFilter"),
+      filterLabel: headings ? uiDialogText("outlineFilter") : uiDialogText("blocksFilter"),
       filterEmpty: uiDialogText("outlineFilterEmpty"),
       activeLine: activeLine,
-      width: bounds.width,
-      top: Math.max(0, bounds.top),
-      tab: panel === outlinePanel ? "outline" : "blocks",
+      tab: outlineTab,
       outlineLabel: uiMarkupText("panel.outline"),
       blocksLabel: uiMarkupText("panel.blocks"),
       items: items,
-      empty: panel.querySelector(".outline-empty, .block-empty") ? panel.textContent : ""
+      empty: items.length ? "" : emptyNavigationText(outlineTab)
     };
   }
 
@@ -15576,6 +15602,18 @@
       }),
       status: {
         visible: Boolean(state.settings && state.settings.showStatus && !state.focus),
+        navigationVisible: nativeShell.workspaceEnabled && !state.focus,
+        navigationOverlay: document.documentElement.getAttribute("data-narrow") === "true",
+        navigation: [{ panel: "outline" }, { command: "openDocument" }, { command: "recentFiles" },
+          { command: "find" }, { command: "settings" }].map(function (entry) {
+          var action = describeMenuEntry(entry);
+          if (entry.panel) {
+            action.icon = "\uE700";
+            action.label = document.getElementById("outlineSidebar").getAttribute("aria-label");
+          }
+          action.tooltip = action.label + (action.shortcut ? " (" + action.shortcut + ")" : "");
+          return action;
+        }),
         showWordCount: !(state.settings && state.settings.alwaysWordCount === false),
         dirty: Boolean(state.dirty),
         mode: state.mode,

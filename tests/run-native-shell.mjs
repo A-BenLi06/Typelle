@@ -1199,6 +1199,18 @@ async function verifyNativeInformation({ send, evaluate, model, command, baseUrl
   assert.equal(await command('panel:outline'), 'true');
   const trackedOutline = (await model()).outlineSidebar;
   assert.equal(trackedOutline.visible, true);
+  const navigation = (await model()).status.navigation;
+  assert.deepEqual(navigation.map(item => item.id), ['panel:outline', 'command:openDocument', 'command:recentFiles', 'command:find', 'command:settings']);
+  assert.ok(navigation.every(item => item.icon && item.label && item.tooltip));
+  assert.equal(navigation[0].checked, true);
+  assert.equal(await evaluate('document.getElementById("outlineSidebar").offsetWidth'), 0, 'SplitView owns the entire navigation slot');
+  assert.equal(await evaluate('document.querySelectorAll("#outlinePanel button, #blocksPanel button").length'), 0);
+  assert.deepEqual(trackedOutline.items.map(item => item.label), ['Top', 'Sub']);
+  await evaluate('MarkdownStudioUwp.setHostInteractionMode("mouse", "false", "false", "1280")');
+  await send('Emulation.setDeviceMetricsOverride', { width: 780, height: 640, deviceScaleFactor: 1, mobile: false });
+  await waitForBrowser(evaluate, 'window.innerWidth === 780', 'WebView viewport did not shrink');
+  await evaluate('MarkdownStudioUwp.setHostInteractionMode("mouse", "false", "false", "1280")');
+  assert.equal((await model()).outlineSidebar.narrow, false, 'Docking must not trigger overlay mode from the reduced editor width');
   assert.ok(trackedOutline.filterLabel && trackedOutline.filterEmpty);
   assert.equal(trackedOutline.activeLine, '4', 'Outline tracks the current heading containing the caret');
   assert.equal(await evaluate('MarkdownStudioUwp.selectNativeOutlineTab("blocks")'), 'true');
@@ -1220,6 +1232,7 @@ async function verifyNativeInformation({ send, evaluate, model, command, baseUrl
   assert.equal(await command('panel:outline'), 'true');
   const phoneOutline = (await model()).outlineSidebar;
   assert.equal(phoneOutline.narrow, true);
+  assert.equal((await model()).status.navigationOverlay, true);
   assert.ok(phoneOutline.closeLabel && phoneOutline.closeLabel.length > 0);
   await evaluate('document.activeElement && document.activeElement.blur && document.activeElement.blur()');
   assert.equal(await evaluate('MarkdownStudioUwp.navigateNativeOutline("4", "false")'), 'true');
@@ -1238,6 +1251,7 @@ async function verifyNativeInformation({ send, evaluate, model, command, baseUrl
     narrow: false,
   }, 'Continuum dock transition immediately switches back to desktop viewport mode');
   assert.equal((await model()).outlineSidebar.narrow, false, 'Continuum restores the docked desktop outline');
+  assert.equal((await model()).status.navigationOverlay, false);
   assert.equal(await evaluate('MarkdownStudioUwp.closeNativeOutline()'), 'true');
   await evaluate('MarkdownStudioUwp.setHostInteractionMode("mouse", "false", "false")');
 
