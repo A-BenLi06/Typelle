@@ -1554,6 +1554,7 @@ async function main() {
   await runStep("Verify UWP build target policy", process.execPath, [path.join(workspaceRoot, "tests", "run-uwp-build-plan.mjs")]);
   await runStep("Verify acceptance harness failure detection", process.execPath, [path.join(workspaceRoot, "tests", "run-harness-regression.mjs")]);
   await runStep("Verify file lifecycle transactions", process.execPath, [path.join(workspaceRoot, "tests", "run-file-lifecycle.mjs")]);
+  await runStep("Verify document window isolation", process.execPath, [path.join(workspaceRoot, "tests", "run-document-windows.mjs")]);
   await runStep("Verify document image portability", process.execPath, [path.join(workspaceRoot, "tests", "run-document-images.mjs")]);
   await runStep("Verify product help, accessibility and recovery", process.execPath, [path.join(workspaceRoot, "tests", "run-productization.mjs")]);
   await runStep("Verify About and offline licenses", process.execPath, [path.join(workspaceRoot, "tests", "run-about-licenses.mjs")]);

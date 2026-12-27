@@ -3,7 +3,14 @@
 
   installWebViewCompatibility();
 
-  var STORAGE_KEY = "typora-markdown-studio:v1";
+  var WORKSPACE_KEY = "typora-markdown-studio:v1";
+  var multiWindow = /[?&]multiWindow=1(?:&|$)/.test(window.location.search) && hasNativeBridge();
+  var windowMatch = multiWindow && /[?&]documentWindow=([0-9a-f]{32})(?:&|$)/.exec(window.location.search);
+  var DRAFT_PREFIX = WORKSPACE_KEY + ":window:";
+  var STORAGE_KEY = windowMatch ? DRAFT_PREFIX + windowMatch[1] : WORKSPACE_KEY;
+  var PREFERENCES_KEY = WORKSPACE_KEY + ":preferences";
+  var RECENTS_KEY = WORKSPACE_KEY + ":recent";
+  var lastPreferences, lastRecents, recoveryStarted;
   var releaseInfo = window.ZenMDRelease || {};
   var PRODUCT_NAME = releaseInfo.productName || document.title;
   var PRODUCT_VERSION = releaseInfo.version || "Development";
@@ -2119,6 +2126,7 @@
   }
 
   function applyLaunchOption() {
+    if (windowMatch) return;
     if (!(state.settings && state.settings.launch === "reopen")) return;
     var hasDraft;
     try {
@@ -2182,6 +2190,14 @@
     state.lastPersistedSignature = persistedSignature === null ? currentSignature : persistedSignature;
     state.requiresFileSave = Boolean(stored.requiresFileSave || persistedSignature === null);
     state.recentDocuments = normalizeRecentDocuments(stored.recentDocuments);
+    if (multiWindow) {
+      lastPreferences = JSON.stringify(sharedPreferences());
+      lastRecents = JSON.stringify(state.recentDocuments);
+      window.addEventListener("storage", function (event) {
+        if (event.key === RECENTS_KEY) refreshWindowRecents();
+      });
+      window.addEventListener("focus", refreshWindowRecents);
+    }
     applyShellState();
     applyUiLanguage();
     bindEvents();
@@ -3862,9 +3878,79 @@
     }
   }
 
+  function sharedPreferences() {
+    return { theme: state.theme, uiStyle: state.uiStyle, mode: state.mode, focus: state.focus,
+      settings: state.settings, settingsVersion: 2 };
+  }
+
+  function refreshWindowRecents() {
+    if (!multiWindow) return;
+    try {
+      var raw = localStorage.getItem(RECENTS_KEY);
+      if (!raw || raw === lastRecents) return;
+      state.recentDocuments = normalizeRecentDocuments(JSON.parse(raw));
+      lastRecents = JSON.stringify(state.recentDocuments);
+      renderRecentDocuments();
+    } catch (error) { /* Keep the current list if storage is unavailable. */ }
+  }
+
+  function saveWindowPreferences() {
+    // Background autosaves must not publish stale settings or recent files.
+    var preferences = JSON.stringify(sharedPreferences());
+    var recent = JSON.stringify(state.recentDocuments);
+    if (lastPreferences !== preferences || !localStorage.getItem(PREFERENCES_KEY)) {
+      localStorage.setItem(PREFERENCES_KEY, preferences);
+      lastPreferences = preferences;
+    }
+    if (lastRecents !== recent || !localStorage.getItem(RECENTS_KEY)) {
+      localStorage.setItem(RECENTS_KEY, recent);
+      lastRecents = recent;
+    }
+  }
+
+  function openDocumentWindow(payload) {
+    return callNativeBridge("newDocumentWindow", payload).then(function () { return true; })
+      .catch(function (error) { setSaveStatus("importFailed", error.message); return false; });
+  }
+
+  function recoverDocumentWindows() {
+    if (!multiWindow || windowMatch || recoveryStarted) return;
+    recoveryStarted = true;
+    var pending = Promise.resolve();
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (key.indexOf(DRAFT_PREFIX) !== 0) continue;
+        var id = key.slice(DRAFT_PREFIX.length);
+        if (/^[0-9a-f]{32}$/.test(id)) pending = pending.then(openDocumentWindow.bind(null, { draftId: id }));
+      }
+    } catch (error) { setSaveStatus("storageUnavailable"); }
+  }
+
   function loadStored() {
     try {
-      return parseStoredWorkspace(localStorage.getItem(STORAGE_KEY) || "");
+      var stored = parseStoredWorkspace(localStorage.getItem(STORAGE_KEY) || "");
+      if (!multiWindow) return stored;
+      var preferences = localStorage.getItem(PREFERENCES_KEY);
+      var recent = localStorage.getItem(RECENTS_KEY);
+      var original = windowMatch && (!preferences || !recent)
+        ? parseStoredWorkspace(localStorage.getItem(WORKSPACE_KEY) || "") : stored;
+      var shared = preferences ? parseStoredWorkspace(preferences) : original;
+      ["theme", "uiStyle", "mode", "focus", "settings", "settingsVersion"].forEach(function (key) {
+        stored[key] = shared[key];
+      });
+      stored.recentDocuments = original.recentDocuments;
+      if (recent) {
+        try {
+          var items = JSON.parse(recent);
+          if (Array.isArray(items)) stored.recentDocuments = items;
+        } catch (error) { /* Keep the workspace list. */ }
+      }
+      if (windowMatch && !Object.prototype.hasOwnProperty.call(stored, "markdown")) {
+        stored.markdown = "";
+        stored.title = "Untitled";
+      }
+      return stored;
     } catch (error) {
       return attachStorageDiagnostic({}, storageDiagnostic("unavailable", "Autosave storage unavailable"));
     }
@@ -5801,6 +5887,7 @@
     if (!hasNativeBridge()) return Promise.resolve(false);
     return callNativeBridge("bridgeReadyCheck").then(function (result) {
       var ready = Boolean(result && result.ready);
+      if (ready) recoverDocumentWindows();
       nativeBridge.debugFileSelfTest = ready && result.debugFileSelfTest === true;
       settingsDebug.disabled = !nativeBridge.debugFileSelfTest;
       settingsDebug.parentElement.classList.toggle("hidden", settingsDebug.disabled);
@@ -5881,6 +5968,7 @@
   }
 
   function createNewDocument() {
+    if (multiWindow) return openDocumentWindow({});
     return confirmDiscardChanges().then(function (ok) {
       if (!ok) return false;
       beginDocumentReplacement();
@@ -5970,6 +6058,12 @@
       if (name) docTitle.value = name.replace(/\.(md|markdown|txt)$/i, "");
       updateAll();
       markDocumentPersisted(name || "", options.token || "");
+      if (windowMatch && !options.token) {
+        // Shared and dropped text has no writable StorageFile behind it.
+        if (/[?&]importDraft=1(?:&|$)/.test(window.location.search)) state.currentFileName = "";
+        state.requiresFileSave = true;
+        saveNow();
+      }
       hydrateDocumentImages().catch(function (error) { setSaveStatus("localImagesUnavailable", error.message); });
       adoptCurrentDocument();
       flushHistory("import");
@@ -6022,7 +6116,7 @@
         return Promise.resolve(false);
       }
       return callNativeBridge("openMarkdown").then(function (result) {
-        if (!result || result.canceled) return;
+        if (!result || result.canceled || result.openedInWindow) return;
         return applyImportedMarkdown(result.markdown || "", result.fileName || "", {
           token: result.token || "", requestId: result.requestId || ""
         });
@@ -6166,7 +6260,11 @@
     window.clearTimeout(state.saveTimer);
     state.saveTimer = null;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      if (multiWindow) saveWindowPreferences();
+      updateDirtyState();
+      // Keep only unsaved drafts for secondary windows.
+      if (windowMatch && !state.dirty) localStorage.removeItem(STORAGE_KEY);
+      else localStorage.setItem(STORAGE_KEY, JSON.stringify({
         markdown: markdownForSave(),
         title: docTitle.value,
         theme: state.theme,
@@ -6186,7 +6284,6 @@
       if (!state.storageDiagnostic || /^(empty|loaded|ready|unavailable|save-error)$/.test(state.storageDiagnostic.status)) {
         state.storageDiagnostic = storageDiagnostic("ready", "Autosave ready");
       }
-      updateDirtyState();
       setSaveStatus(state.dirty ? "draftSaved" : "draftCurrent");
       return true;
     } catch (error) {
@@ -8255,6 +8352,7 @@
   }
 
   function addRecentDocument(fileName, token) {
+    refreshWindowRecents();
     if (!fileName || !token) return;
     if (state.settings && state.settings.recordHistory === false) return;
     var next = {
@@ -8478,10 +8576,10 @@
         setSaveStatus("recentRequiresUwp");
         return;
       }
-      return callNativeBridge("openRecentMarkdown", {
-        token: item.token,
-      }).then(function (result) {
-        if (!result || result.canceled) return;
+      var request = { token: item.token };
+      if (multiWindow) request.newWindow = true;
+      return callNativeBridge("openRecentMarkdown", request).then(function (result) {
+        if (!result || result.canceled || result.openedInWindow) return;
         return applyImportedMarkdown(result.markdown || "", result.fileName || item.fileName, {
           token: result.token || item.token,
           requestId: result.requestId || "",
@@ -13458,6 +13556,16 @@
     });
     if (!markdownFiles.length && !imageFiles.length) return;
     event.preventDefault();
+    if (multiWindow && markdownFiles.length) {
+      markdownFiles.forEach(function (file) {
+        var open = /\.(md|markdown)$/i.test(file.name) ? state.settings.dropMd === "open" : state.settings.dropImport === "open";
+        readFile(file, function (text) {
+          openDocumentWindow({ fileName: file.name, markdown: text, importDraft: !open });
+        });
+      });
+      imageFiles.forEach(insertImageFile);
+      return;
+    }
     var proceedWithDrop = function () {
       if (markdownFiles.length === 1 && supportedFiles.length === 1) {
         var file = markdownFiles[0];

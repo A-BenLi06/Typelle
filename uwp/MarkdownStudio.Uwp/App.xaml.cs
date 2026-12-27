@@ -5,6 +5,9 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
+using Windows.ApplicationModel.Core;
+using Windows.UI.Core;
+using Windows.UI.ViewManagement;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.ApplicationModel.Resources;
 using Windows.Security.Cryptography;
@@ -17,8 +20,17 @@ namespace MarkdownStudio.Uwp
 {
     sealed partial class App : Application
     {
-        internal static StorageFile PendingActivatedFile { get; private set; }
-        private static PendingSharedDocument pendingSharedDocument;
+        // File activation is delivered on the main dispatcher even after its window closes.
+        private static readonly List<int> secondaryViews = new List<int>();
+
+        internal sealed class DocumentWindow
+        {
+            public string Id = Guid.NewGuid().ToString("N");
+            public StorageFile File;
+            public string Token;
+            public bool ImportDraft;
+            public PendingSharedDocument Shared;
+        }
 
         internal static string ProductName => Package.Current.DisplayName;
 
@@ -42,20 +54,6 @@ namespace MarkdownStudio.Uwp
         {
             public string FileName { get; set; }
             public string Markdown { get; set; }
-        }
-
-        internal static StorageFile TakePendingActivatedFile()
-        {
-            var file = PendingActivatedFile;
-            PendingActivatedFile = null;
-            return file;
-        }
-
-        internal static PendingSharedDocument TakePendingSharedDocument()
-        {
-            var document = pendingSharedDocument;
-            pendingSharedDocument = null;
-            return document;
         }
 
         public App()
@@ -82,50 +80,81 @@ namespace MarkdownStudio.Uwp
             Window.Current.Activate();
         }
 
-        protected override void OnFileActivated(FileActivatedEventArgs e)
+        internal static async Task ShowDocumentWindowAsync(DocumentWindow document)
         {
-            var rootFrame = Window.Current.Content as Frame;
-
-            if (rootFrame == null)
+            var source = ApplicationView.GetForCurrentView().Id;
+            if (!Window.Current.Visible && CoreApplication.GetCurrentView().IsMain)
             {
-                rootFrame = new Frame();
-                Window.Current.Content = rootFrame;
-            }
-
-            var file = e.Files.Count > 0 ? e.Files[0] as StorageFile : null;
-            PendingActivatedFile = file;
-
-            if (rootFrame.Content == null)
-            {
-                rootFrame.Navigate(typeof(MainPage), file);
-            }
-            else
-            {
-                var page = rootFrame.Content as MainPage;
-                if (page != null && file != null)
+                lock (secondaryViews)
                 {
-                    page.OpenActivatedFile(file);
-                    PendingActivatedFile = null;
-                }
-                else if (file != null)
-                {
-                    rootFrame.Navigate(typeof(MainPage), file);
+                    if (secondaryViews.Count > 0) source = secondaryViews[secondaryViews.Count - 1];
                 }
             }
+            var view = CoreApplication.CreateNewView();
+            int id = 0;
+            try
+            {
+                await view.Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+                {
+                    var frame = new Frame();
+                    Window.Current.Content = frame;
+                    if (!frame.Navigate(typeof(MainPage), document))
+                        throw new InvalidOperationException("Could not initialize the document window.");
+                    var appView = ApplicationView.GetForCurrentView();
+                    id = appView.Id;
+                    lock (secondaryViews) secondaryViews.Add(id);
+                    appView.Consolidated += async (sender, args) =>
+                    {
+                        lock (secondaryViews) secondaryViews.Remove(id);
+                        var page = frame.Content as MainPage;
+                        try { if (page != null) await page.PersistEditorStateForSuspensionAsync(); }
+                        catch (Exception error) { System.Diagnostics.Debug.WriteLine(error); }
+                        finally { Window.Current.Close(); }
+                    };
+                    Window.Current.Activate();
+                });
+                if (!await ApplicationViewSwitcher.TryShowAsStandaloneAsync(
+                    id, ViewSizePreference.Default, source, ViewSizePreference.Default))
+                    throw new InvalidOperationException("Windows could not display another document window.");
+            }
+            catch
+            {
+                lock (secondaryViews) secondaryViews.Remove(id);
+                await view.Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () => Window.Current.Close());
+                throw;
+            }
+        }
 
-            Window.Current.Activate();
+        private static async Task ActivateDocumentAsync(DocumentWindow document)
+        {
+            // A cold activation already owns an empty view. Never navigate an existing editor.
+            var frame = Window.Current.Content as Frame;
+            if (frame == null || frame.Content == null)
+            {
+                if (frame == null) Window.Current.Content = frame = new Frame();
+                frame.Navigate(typeof(MainPage), document);
+                Window.Current.Activate();
+                return;
+            }
+            try { await ShowDocumentWindowAsync(document); }
+            catch (Exception error)
+            {
+                var page = frame.Content as MainPage;
+                if (page != null) page.ShowStatus(error.Message);
+            }
+        }
+
+        protected override async void OnFileActivated(FileActivatedEventArgs e)
+        {
+            foreach (var item in e.Files)
+            {
+                var file = item as StorageFile;
+                if (file != null) await ActivateDocumentAsync(new DocumentWindow { File = file });
+            }
         }
 
         protected override async void OnShareTargetActivated(ShareTargetActivatedEventArgs e)
         {
-            var rootFrame = Window.Current.Content as Frame;
-
-            if (rootFrame == null)
-            {
-                rootFrame = new Frame();
-                Window.Current.Content = rootFrame;
-            }
-
             PendingSharedDocument sharedDocument = null;
 
             try
@@ -137,29 +166,24 @@ namespace MarkdownStudio.Uwp
                 sharedDocument = CreateShareReadErrorDocument(ex);
             }
 
+            await ActivateDocumentAsync(new DocumentWindow { Shared = sharedDocument });
             e.ShareOperation.ReportCompleted();
+        }
 
-            pendingSharedDocument = sharedDocument;
-
-            if (rootFrame.Content == null)
+        private static async Task SaveViewAsync(CoreApplicationView view)
+        {
+            try
             {
-                rootFrame.Navigate(typeof(MainPage), sharedDocument);
-            }
-            else
-            {
-                var page = rootFrame.Content as MainPage;
-                if (page != null && sharedDocument != null)
+                Task save = null;
+                await view.Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
                 {
-                    page.OpenSharedDocument(sharedDocument);
-                    pendingSharedDocument = null;
-                }
-                else if (sharedDocument != null)
-                {
-                    rootFrame.Navigate(typeof(MainPage), sharedDocument);
-                }
+                    var frame = Window.Current.Content as Frame;
+                    var page = frame == null ? null : frame.Content as MainPage;
+                    if (page != null) save = page.PersistEditorStateForSuspensionAsync();
+                });
+                if (save != null) await save;
             }
-
-            Window.Current.Activate();
+            catch (Exception error) { System.Diagnostics.Debug.WriteLine(error); }
         }
 
         private async void OnSuspending(object sender, Windows.ApplicationModel.SuspendingEventArgs e)
@@ -167,12 +191,9 @@ namespace MarkdownStudio.Uwp
             var deferral = e.SuspendingOperation.GetDeferral();
             try
             {
-                var rootFrame = Window.Current.Content as Frame;
-                var page = rootFrame == null ? null : rootFrame.Content as MainPage;
-                if (page != null)
-                {
-                    await page.PersistEditorStateForSuspensionAsync();
-                }
+                var saves = new List<Task>();
+                foreach (var view in CoreApplication.Views) saves.Add(SaveViewAsync(view));
+                await Task.WhenAll(saves);
             }
             finally
             {

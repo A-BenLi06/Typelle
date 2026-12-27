@@ -118,6 +118,7 @@ namespace MarkdownStudio.Uwp
         }
         private readonly Dictionary<string, DocumentOpenRequest> documentOpenRequests = new Dictionary<string, DocumentOpenRequest>();
         private StorageFile pendingActivatedFile;
+        private string pendingActivatedToken;
         private App.PendingSharedDocument pendingSharedDocument;
         private string pendingShareTitle;
         private string pendingShareMarkdown;
@@ -225,7 +226,9 @@ namespace MarkdownStudio.Uwp
             ApplyInitialOverlayTheme();
             ShowLoadingStatus();
 #if DEBUG
-            NativeDebugHarness.Attach(EditorWebView);
+            // The debugger's single request channel owns a main-thread DispatcherTimer.
+            if (Windows.ApplicationModel.Core.CoreApplication.GetCurrentView().IsMain)
+                NativeDebugHarness.Attach(EditorWebView);
 #endif
             EditorWebView.ScriptNotify += OnEditorScriptNotify;
             EditorWebView.NavigationStarting += OnEditorNavigationStarting;
@@ -251,8 +254,10 @@ namespace MarkdownStudio.Uwp
             systemAccessibilitySettings = new AccessibilitySettings();
             systemAccessibilitySettings.HighContrastChanged += OnSystemHighContrastChanged;
             RefreshHostEnvironment(false);
-            pendingActivatedFile = e.Parameter as StorageFile ?? App.TakePendingActivatedFile();
-            pendingSharedDocument = e.Parameter as App.PendingSharedDocument ?? App.TakePendingSharedDocument();
+            var document = e.Parameter as App.DocumentWindow;
+            pendingActivatedFile = document?.File;
+            pendingActivatedToken = document?.Token;
+            pendingSharedDocument = document?.Shared;
 #if DEBUG
             var launchArguments = e.Parameter as string;
             runDebugFileSelfTestOnReady = !string.IsNullOrWhiteSpace(launchArguments) &&
@@ -261,7 +266,7 @@ namespace MarkdownStudio.Uwp
                 launchArguments.IndexOf("debug-image-self-test", StringComparison.OrdinalIgnoreCase) >= 0;
 #endif
             await LoadStartupMarkAsync();
-            EditorWebView.Navigate(BuildEditorUri());
+            EditorWebView.Navigate(BuildEditorUri(document));
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -575,14 +580,12 @@ namespace MarkdownStudio.Uwp
         // unversioned index.html URL can serve stale assets across deploys.
         // deploy-www.py writes www/version.txt with the current stamp; threading
         // it into the query forces a fresh HTML (and thus fresh stamped assets).
-        private static System.Uri BuildEditorUri()
+        private static System.Uri BuildEditorUri(App.DocumentWindow document)
         {
-            var token = ReadVersionToken();
-            if (token.Length == 0)
-            {
-                return new System.Uri("ms-appx-web:///www/index.html");
-            }
-            return new System.Uri("ms-appx-web:///www/index.html?v=" + token);
+            var query = "?v=" + ReadVersionToken() + "&multiWindow=1";
+            if (document != null) query += "&documentWindow=" + document.Id;
+            if (document != null && document.ImportDraft) query += "&importDraft=1";
+            return new System.Uri("ms-appx-web:///www/index.html" + query);
         }
 
         private static string ReadVersionToken()
@@ -610,32 +613,6 @@ namespace MarkdownStudio.Uwp
             catch
             {
                 return "";
-            }
-        }
-
-        internal async void OpenActivatedFile(StorageFile file)
-        {
-            pendingActivatedFile = file;
-            if (editorReady)
-            {
-                var error = await LoadActivatedFileAsync();
-                if (!string.IsNullOrEmpty(error))
-                {
-                    ShowStatus(error);
-                }
-            }
-        }
-
-        internal async void OpenSharedDocument(App.PendingSharedDocument document)
-        {
-            pendingSharedDocument = document;
-            if (editorReady)
-            {
-                var error = await LoadSharedDocumentAsync();
-                if (!string.IsNullOrEmpty(error))
-                {
-                    ShowStatus(error);
-                }
             }
         }
 
@@ -806,11 +783,32 @@ namespace MarkdownStudio.Uwp
                         UpdateNativeProductInfo(payload);
                         responsePayload = CreateReadyResponse();
                         break;
+                    case "newDocumentWindow":
+                        var window = new App.DocumentWindow();
+                        var draftId = GetString(payload, "draftId");
+                        Guid parsedId;
+                        if (!string.IsNullOrEmpty(draftId))
+                        {
+                            if (!Guid.TryParseExact(draftId, "N", out parsedId)) throw new ArgumentException("Invalid draft identifier.");
+                            window.Id = parsedId.ToString("N");
+                        }
+                        else if (payload.ContainsKey("markdown"))
+                        {
+                            window.ImportDraft = GetBoolean(payload, "importDraft");
+                            window.Shared = new App.PendingSharedDocument
+                            {
+                                FileName = GetString(payload, "fileName"),
+                                Markdown = GetString(payload, "markdown")
+                            };
+                        }
+                        await App.ShowDocumentWindowAsync(window);
+                        responsePayload = CreateReadyResponse();
+                        break;
                     case "openMarkdown":
                         responsePayload = await OpenMarkdownAsync();
                         break;
                     case "openRecentMarkdown":
-                        responsePayload = await OpenRecentMarkdownAsync(GetString(payload, "token"));
+                        responsePayload = await OpenRecentMarkdownAsync(GetString(payload, "token"), GetBoolean(payload, "newWindow"));
                         break;
                     case "reloadCurrentMarkdown":
                         responsePayload = ReloadCurrentMarkdown();
@@ -4496,19 +4494,16 @@ namespace MarkdownStudio.Uwp
             picker.FileTypeFilter.Add(".markdown");
             picker.FileTypeFilter.Add(".txt");
 
-            var file = await picker.PickSingleFileAsync();
-            var result = new JsonObject();
+            var files = await picker.PickMultipleFilesAsync();
+            if (files == null || files.Count == 0)
+                return new JsonObject { ["canceled"] = JsonValue.CreateBooleanValue(true) };
 
-            if (file == null)
-            {
-                result["canceled"] = JsonValue.CreateBooleanValue(true);
-                return result;
-            }
-
-            return CreateDocumentOpenOffer(file, AddToRecentFiles(file));
+            foreach (var file in files)
+                await App.ShowDocumentWindowAsync(new App.DocumentWindow { File = file });
+            return new JsonObject { ["openedInWindow"] = JsonValue.CreateBooleanValue(true) };
         }
 
-        private async Task<JsonObject> OpenRecentMarkdownAsync(string token)
+        private async Task<JsonObject> OpenRecentMarkdownAsync(string token, bool newWindow)
         {
             var result = new JsonObject();
 
@@ -4520,6 +4515,11 @@ namespace MarkdownStudio.Uwp
 
             var file = token == currentMarkdownToken && currentMarkdownFile != null ? currentMarkdownFile :
                 await StorageApplicationPermissions.MostRecentlyUsedList.GetFileAsync(token);
+            if (newWindow)
+            {
+                await App.ShowDocumentWindowAsync(new App.DocumentWindow { File = file, Token = token });
+                return new JsonObject { ["openedInWindow"] = JsonValue.CreateBooleanValue(true) };
+            }
             return CreateDocumentOpenOffer(file, token);
         }
 
@@ -4832,7 +4832,8 @@ namespace MarkdownStudio.Uwp
 
             try
             {
-                var recentToken = AddToRecentFiles(file);
+                var recentToken = pendingActivatedToken ?? AddToRecentFiles(file);
+                pendingActivatedToken = null;
                 if (!await OfferDocumentAsync(file, file.Name, string.Empty, recentToken))
                 {
                     if (pendingActivatedFile == file) pendingActivatedFile = null;
@@ -5016,7 +5017,7 @@ namespace MarkdownStudio.Uwp
                 string.Equals(uri.Scheme, "tel", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static StorageFile lastExportFile;
+        private StorageFile lastExportFile;
 
         private async Task<JsonObject> SaveTextAsync(string title, string text, string defaultExtension, string label, IEnumerable<string> extensions, bool startInDocuments = false)
         {
@@ -5255,7 +5256,7 @@ namespace MarkdownStudio.Uwp
             StatusDetails.Visibility = Visibility.Visible;
         }
 
-        private void ShowStatus(string message)
+        internal void ShowStatus(string message)
         {
             StartupFade.Stop();
             StartupPulse.Stop();
