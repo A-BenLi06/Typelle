@@ -3528,7 +3528,7 @@
     queueTypewriterScroll();
   }
 
-  function setHostInteractionMode(mode, continuum, inputPaneOpen, windowWidth) {
+  function setHostInteractionMode(mode, continuum, inputPaneOpen, windowWidth, animations) {
     hostWindowWidth = Number(windowWidth) || 0;
     var interaction = mode === "touch" ? "touch" : "mouse";
     var isTouch = interaction === "touch";
@@ -3539,10 +3539,12 @@
     root.setAttribute("data-touch", String(isTouch));
     root.setAttribute("data-continuum", String(isContinuum));
     root.setAttribute("data-input-pane", String(isSipOpen));
-    window.clearTimeout(hostResizeTimer);
-    hostResizeTimer = null;
-    handleHostResize();
-    updateLineGutter();
+    root.setAttribute("data-reduced-motion", String(animations === "false"));
+    if (hostResizeFrame !== null) {
+      if (useResizeFrame) window.cancelAnimationFrame(hostResizeFrame);
+      else window.clearTimeout(hostResizeFrame);
+    }
+    flushHostResize();
     return JSON.stringify({
       interaction: interaction,
       touch: isTouch,
@@ -3553,13 +3555,16 @@
     });
   }
 
-  var hostResizeTimer = null;
+  var hostResizeFrame = null;
+  var useResizeFrame = typeof window.requestAnimationFrame === "function" && typeof window.cancelAnimationFrame === "function";
+  function flushHostResize() {
+    hostResizeFrame = null;
+    handleHostResize();
+    updateLineGutter();
+  }
   window.addEventListener("resize", function () {
-    window.clearTimeout(hostResizeTimer);
-    hostResizeTimer = window.setTimeout(handleHostResize, 120);
-  });
-  window.addEventListener("resize", function () {
-    window.setTimeout(updateLineGutter, 130);
+    if (hostResizeFrame !== null) return;
+    hostResizeFrame = useResizeFrame ? window.requestAnimationFrame(flushHostResize) : window.setTimeout(flushHostResize, 16);
   });
 
   // EdgeHTML (the Windows 10 UWP WebView engine) collapses the whole document

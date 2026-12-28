@@ -87,6 +87,8 @@ namespace MarkdownStudio.Uwp
         public event EventHandler CloseRequested;
         public event EventHandler<PreferenceChangeEventArgs> PreferenceChanged;
 
+        internal SplitView CategoryPane => SettingsSplitView;
+
         public PreferencesPane()
         {
             InitializeComponent();
@@ -180,7 +182,7 @@ namespace MarkdownStudio.Uwp
             finally { updating = false; }
             ApplyModel(model);
             SetTouchDensity(touchDensity);
-            UpdateResponsiveLayout(ActualWidth);
+            UpdateResponsiveLayout(ActualWidth, true);
             ContentScroll.ChangeView(null, 0, null, true);
         }
 
@@ -1002,11 +1004,16 @@ namespace MarkdownStudio.Uwp
             UpdateResponsiveLayout(e.NewSize.Width);
         }
 
-        private void UpdateResponsiveLayout(double width)
+        private void UpdateResponsiveLayout(double width, bool opening = false)
         {
             var compact = width > 0 && width < 720;
-            SettingsSplitView.DisplayMode = compact ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
-            SettingsSplitView.IsPaneOpen = !compact;
+            var mode = compact ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
+            // Resizing within overlay mode (including a keyboard inset) preserves the user's drawer.
+            if (opening || SettingsSplitView.DisplayMode != mode)
+            {
+                SettingsSplitView.DisplayMode = mode;
+                SettingsSplitView.IsPaneOpen = !compact;
+            }
             CompactHeader.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
             CategoryContent.Margin = compact ? new Thickness(16, 16, 16, 28) : new Thickness(36, 24, 40, 40);
             CategoryContent.HorizontalAlignment = compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;

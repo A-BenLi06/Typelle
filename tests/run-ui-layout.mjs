@@ -19,7 +19,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   }
   async function viewport(width, height) {
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-    await sleep(200); // The host resize handler settles after 120 ms.
+    await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
   }
   async function screenshot(name) {
     const result = await send('Page.captureScreenshot', { format: 'png' });
@@ -38,6 +38,24 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   }
 
   await viewport(1280, 800);
+  const resize = await evaluate(`(async () => {
+    const shell = document.querySelector('.app-shell');
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    shell.style.width = '1px';
+    shell.style.height = '1px';
+    for (let i = 0; i < 12; i++) window.dispatchEvent(new Event('resize'));
+    await frame();
+    return [shell.style.width, shell.style.height];
+  })()`);
+  assert.deepEqual(resize, ['1280px', '800px'], 'Resize bursts settle by the next frame');
+  const menuMotion = 'getComputedStyle(document.querySelector(".menu-btn")).transitionDuration';
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  assert.equal(await evaluate(menuMotion), '0s');
+  await send('Emulation.setEmulatedMedia', { features: [] });
+  await evaluate('MarkdownStudioUwp.setHostInteractionMode("mouse", "false", "false", "1280", "false")');
+  assert.equal(await evaluate(menuMotion), '0s', 'The host can disable transitions without a media query');
+  await evaluate('MarkdownStudioUwp.setHostInteractionMode("mouse", "false", "false", "1280", "true")');
+  assert.equal(await evaluate('document.documentElement.dataset.reducedMotion'), 'false');
   assert.deepEqual(await visibleSidebars(), [false, false], 'The default editor opens without sidebars');
   await evaluate('ribbonFilesBtn.click()');
   assert.deepEqual(await visibleSidebars(), [true, false], 'The outline button does not open the inspector');
@@ -154,7 +172,7 @@ await withBrowser(root, async ({ send, evaluate, logs, baseUrl }) => {
   await viewport(400,600);
   await key(',',188,2); await screenshot('settings-chinese-dark'); await key('Escape',27);
   await viewport(1000,700);
-  for (const zoom of [75,125,150,200]) {
+  for (const zoom of [75,90,100,110,125,150,175,200]) {
     await evaluate(`settingsZoom.value='${zoom}';settingsZoom.dispatchEvent(new Event('change'))`);
     await fits('.app-shell'); await fits('.statusbar'); await fits('.menubar-actions');
     await fits('#saveState');

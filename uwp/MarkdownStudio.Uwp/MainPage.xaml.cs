@@ -126,7 +126,7 @@ namespace MarkdownStudio.Uwp
         private string pendingShareHtml;
         private bool editorReady;
         private bool nativeShellReady;
-        private bool startupAnimationsEnabled;
+        private readonly Dictionary<UIElement, Storyboard> entranceMotions = new Dictionary<UIElement, Storyboard>();
         private SystemNavigationManager systemNavigation;
         private string webModalBackTarget = string.Empty;
         private bool webModalBackPending;
@@ -221,7 +221,13 @@ namespace MarkdownStudio.Uwp
 
         public MainPage()
         {
+            // Register before the SplitViews install their own resize/light-dismiss handlers.
+            Window.Current.SizeChanged += OnResizeStarting;
+            Window.Current.CoreWindow.PointerPressed += OnResizePointerPressed;
+            Window.Current.CoreWindow.KeyDown += OnResizeKeyDown;
             InitializeComponent();
+            NavigationSplitView.PaneClosing += OnOverlayClosing;
+            NativePreferences.CategoryPane.PaneClosing += OnOverlayClosing;
             StatusBrand.Text = App.ProductName;
             ApplyInitialOverlayTheme();
             ShowLoadingStatus();
@@ -236,12 +242,34 @@ namespace MarkdownStudio.Uwp
             DataTransferManager.GetForCurrentView().DataRequested += OnShareDataRequested;
         }
 
+        private readonly System.Diagnostics.Stopwatch resizeAge = new System.Diagnostics.Stopwatch();
+
+        private void OnResizeStarting(object sender, WindowSizeChangedEventArgs args)
+        {
+            resizeAge.Restart();
+        }
+
+        private void OnResizePointerPressed(CoreWindow sender, PointerEventArgs args) { resizeAge.Reset(); }
+        private void OnResizeKeyDown(CoreWindow sender, KeyEventArgs args) { resizeAge.Reset(); }
+
+        private void OnOverlayClosing(SplitView sender, SplitViewPaneClosingEventArgs args)
+        {
+            // Windows can request light dismiss both before and after the resize layout pass.
+            // An explicit close has already set IsPaneOpen to false and must always win.
+            if (!sender.IsPaneOpen) return;
+            // A delayed request from overlay mode may arrive after the pane has already docked.
+            var docked = sender.DisplayMode == SplitViewDisplayMode.Inline ||
+                sender.DisplayMode == SplitViewDisplayMode.CompactInline;
+            if (docked || (resizeAge.IsRunning && resizeAge.ElapsedMilliseconds < 180)) args.Cancel = true;
+        }
+
         protected override async void OnNavigatedTo(NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
             systemNavigation = SystemNavigationManager.GetForCurrentView();
             systemNavigation.BackRequested += OnSystemBackRequested;
             Window.Current.SizeChanged += OnWindowSizeChanged;
+            Window.Current.Activated += OnWindowActivated;
             SizeChanged += OnPageSizeChanged;
             applicationView = ApplicationView.GetForCurrentView();
             applicationView.SetDesiredBoundsMode(ApplicationViewBoundsMode.UseVisible);
@@ -276,7 +304,12 @@ namespace MarkdownStudio.Uwp
                 systemNavigation.BackRequested -= OnSystemBackRequested;
                 systemNavigation = null;
             }
+            Window.Current.SizeChanged -= OnResizeStarting;
+            Window.Current.CoreWindow.PointerPressed -= OnResizePointerPressed;
+            Window.Current.CoreWindow.KeyDown -= OnResizeKeyDown;
             Window.Current.SizeChanged -= OnWindowSizeChanged;
+            Window.Current.Activated -= OnWindowActivated;
+            StopAllEntranceMotions();
             SizeChanged -= OnPageSizeChanged;
             if (applicationView != null)
             {
@@ -319,6 +352,7 @@ namespace MarkdownStudio.Uwp
         {
             if (nativeShellReady)
             {
+                SyncHostInteractionModeToWebAsync();
                 ApplyNativePalette(lastThemeDark, lastThemePalette ?? new JsonObject());
                 if (NativeOutlineSidebar.Visibility == Visibility.Visible)
                 {
@@ -342,6 +376,12 @@ namespace MarkdownStudio.Uwp
             {
                 ApplyInitialOverlayTheme();
             }
+        }
+
+        private void OnWindowActivated(object sender, WindowActivatedEventArgs args)
+        {
+            if (args.WindowActivationState != CoreWindowActivationState.Deactivated && editorReady && nativeShellReady)
+                SyncHostInteractionModeToWebAsync();
         }
 
         private void OnWindowSizeChanged(object sender, WindowSizeChangedEventArgs e)
@@ -421,12 +461,14 @@ namespace MarkdownStudio.Uwp
 
         private async void SyncHostInteractionModeToWebAsync()
         {
+            var animate = ShouldAnimateMotion();
+            if (!animate) StopAllEntranceMotions();
             var key = (IsTouchInteraction ? "touch" : "mouse") + "|" +
                 (currentContinuumDesktop ? "1" : "0") + "|" +
                 (inputPaneVisible ? "1" : "0") + "|" +
                 Math.Round(ActualWidth) + "x" + Math.Round(ActualHeight) + "|" +
-                Math.Round(inputPaneHeight);
-            if (key == lastHostInteractionKey && hostInteractionSyncQueued) return;
+                Math.Round(inputPaneHeight) + "|" + animate;
+            if (key == lastHostInteractionKey) return;
             lastHostInteractionKey = key;
             if (hostInteractionSyncQueued) return;
             hostInteractionSyncQueued = true;
@@ -439,12 +481,14 @@ namespace MarkdownStudio.Uwp
                     var continuum = currentContinuumDesktop ? "true" : "false";
                     var sip = inputPaneVisible ? "true" : "false";
                     await InvokeEditorShellAsync("setHostInteractionMode", mode, continuum, sip,
-                        Math.Round(ActualWidth).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        Math.Round(ActualWidth).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        ShouldAnimateMotion() ? "true" : "false");
                     if (currentKey == lastHostInteractionKey) break;
                 }
             }
             catch (Exception ex)
             {
+                lastHostInteractionKey = string.Empty;
                 System.Diagnostics.Debug.WriteLine("Host interaction sync: " + ex.Message);
             }
             finally
@@ -992,7 +1036,6 @@ namespace MarkdownStudio.Uwp
             var dark = Application.Current.RequestedTheme == ApplicationTheme.Dark;
             var uiSettings = new UISettings();
             var highContrast = new AccessibilitySettings().HighContrast;
-            startupAnimationsEnabled = uiSettings.AnimationsEnabled && !highContrast;
             try
             {
                 var bgColor = uiSettings.GetColorValue(UIColorType.Background);
@@ -1040,11 +1083,12 @@ namespace MarkdownStudio.Uwp
             }
         }
 
-        private static bool ShouldAnimateMotion()
+        private bool ShouldAnimateMotion()
         {
             try
             {
-                return !new AccessibilitySettings().HighContrast && new UISettings().AnimationsEnabled;
+                return !(systemAccessibilitySettings ?? new AccessibilitySettings()).HighContrast &&
+                    (systemUiSettings ?? new UISettings()).AnimationsEnabled;
             }
             catch (Exception)
             {
@@ -1052,82 +1096,56 @@ namespace MarkdownStudio.Uwp
             }
         }
 
-        private static void PlayEntranceMotion(UIElement element, TranslateTransform transform, double fromX, double fromY)
+        private void StopEntranceMotion(UIElement element)
         {
-            if (element == null) return;
-            if (!ShouldAnimateMotion())
-            {
-                element.Opacity = 1;
-                if (transform != null)
-                {
-                    transform.X = 0;
-                    transform.Y = 0;
-                }
-                return;
-            }
+            Storyboard motion;
+            if (!entranceMotions.TryGetValue(element, out motion)) return;
+            entranceMotions.Remove(element);
+            motion.Stop();
+        }
 
-            var duration = new Duration(TimeSpan.FromMilliseconds(120));
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            var storyboard = new Storyboard();
+        private void StopAllEntranceMotions()
+        {
+            foreach (var element in entranceMotions.Keys.ToArray()) StopEntranceMotion(element);
+        }
 
-            element.Opacity = 0;
-            var fade = new DoubleAnimation
+        private void PlayEntranceMotion(UIElement element, TranslateTransform transform, double fromX, double fromY)
+        {
+            StopEntranceMotion(element);
+            if (!ShouldAnimateMotion()) return;
+
+            // The base XAML state is already visible and unshifted. Never hold animated values on close.
+            var motion = new Storyboard { FillBehavior = FillBehavior.Stop };
+            AddEntranceTrack(motion, element, "Opacity", 0, 1);
+            if (fromX != 0) AddEntranceTrack(motion, transform, "X", fromX, 0);
+            if (fromY != 0) AddEntranceTrack(motion, transform, "Y", fromY, 0);
+            entranceMotions[element] = motion;
+            motion.Completed += (sender, args) =>
             {
-                From = 0,
-                To = 1,
-                Duration = duration,
-                EasingFunction = ease
+                Storyboard active;
+                if (entranceMotions.TryGetValue(element, out active) && active == motion)
+                    entranceMotions.Remove(element);
             };
-            Storyboard.SetTarget(fade, element);
-            Storyboard.SetTargetProperty(fade, "Opacity");
-            storyboard.Children.Add(fade);
+            motion.Begin();
+        }
 
-            if (transform != null)
+        private static void AddEntranceTrack(Storyboard motion, DependencyObject target, string property, double from, double to)
+        {
+            var track = new DoubleAnimation
             {
-                if (Math.Abs(fromX) > 0.1)
-                {
-                    transform.X = fromX;
-                    var slideX = new DoubleAnimation
-                    {
-                        From = fromX,
-                        To = 0,
-                        Duration = duration,
-                        EasingFunction = ease
-                    };
-                    Storyboard.SetTarget(slideX, transform);
-                    Storyboard.SetTargetProperty(slideX, "X");
-                    storyboard.Children.Add(slideX);
-                }
-                else
-                {
-                    transform.X = 0;
-                }
-
-                if (Math.Abs(fromY) > 0.1)
-                {
-                    transform.Y = fromY;
-                    var slideY = new DoubleAnimation
-                    {
-                        From = fromY,
-                        To = 0,
-                        Duration = duration,
-                        EasingFunction = ease
-                    };
-                    Storyboard.SetTarget(slideY, transform);
-                    Storyboard.SetTargetProperty(slideY, "Y");
-                    storyboard.Children.Add(slideY);
-                }
-                else
-                {
-                    transform.Y = 0;
-                }
-            }
-
-            storyboard.Begin();
+                From = from,
+                To = to,
+                Duration = new Duration(TimeSpan.FromMilliseconds(120)),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            Storyboard.SetTarget(track, target);
+            Storyboard.SetTargetProperty(track, property);
+            motion.Children.Add(track);
         }
 
         private void ResetNativeShell()
         {
+            StopAllEntranceMotions();
             nativeShellReady = false;
             webModalBackTarget = string.Empty;
             nativeContextMenuId = null;
@@ -1280,14 +1298,14 @@ namespace MarkdownStudio.Uwp
         private void UpdateCommandPaletteBounds()
         {
             var width = ActualWidth;
-            var compact = width > 0 && width <= 540;
+            var availableHeight = ActualHeight > 0 ? Math.Max(0, ActualHeight - (inputPaneVisible ? inputPaneHeight : 0)) : 700;
+            var compact = (width > 0 && width <= 540) || availableHeight < 400;
             NativeCommandPaletteFrame.Margin = compact ? new Thickness(8, 8, 8, 8) : new Thickness(20, 44, 20, 24);
             NativeCommandPaletteHeader.Padding = compact ? new Thickness(8, 8, 8, 8) : new Thickness(12, 9, 12, 9);
             NativeCommandPaletteFooter.Padding = compact ? new Thickness(10, 5, 10, 5) : new Thickness(12, 6, 12, 6);
             NativeCommandPaletteHint.Visibility = (width > 0 && width < 460) ? Visibility.Collapsed : Visibility.Visible;
-            var availableHeight = ActualHeight > 0 ? Math.Max(0, ActualHeight - (inputPaneVisible ? inputPaneHeight : 0)) : 700;
-            var chrome = compact ? 120.0 : 178.0;
-            NativeCommandPaletteList.MaxHeight = Math.Max(120, Math.Min(408, availableHeight - chrome));
+            NativeCommandPaletteFooter.Visibility = availableHeight < 190 ? Visibility.Collapsed : Visibility.Visible;
+            NativeCommandPaletteList.MaxHeight = Math.Max(0, Math.Min(408, availableHeight - (compact ? 80 : 128)));
         }
 
         private void RefreshNativeCommandPalette()
@@ -1502,6 +1520,7 @@ namespace MarkdownStudio.Uwp
             var tcs = nativePaletteCompletion;
             nativePaletteCompletion = null;
             nativePaletteCommands = new JsonObject[0];
+            StopEntranceMotion(NativeCommandPaletteFrame);
             NativeCommandPaletteOverlay.Visibility = Visibility.Collapsed;
             NativeCommandPaletteList.Items.Clear();
             if (tcs != null) tcs.TrySetResult(commandId ?? string.Empty);
@@ -2273,8 +2292,7 @@ namespace MarkdownStudio.Uwp
             if (!visible)
             {
                 inspectorDetailNarrow = false;
-                NativeInspectorDetailTransform.X = 0;
-                NativeInspectorDetail.Opacity = 1;
+                StopEntranceMotion(NativeInspectorDetail);
                 return;
             }
 
@@ -2295,10 +2313,9 @@ namespace MarkdownStudio.Uwp
             {
                 PlayEntranceMotion(NativeInspectorDetail, NativeInspectorDetailTransform, 24, 0);
             }
-            else
+            else if (!narrow)
             {
-                NativeInspectorDetailTransform.X = 0;
-                NativeInspectorDetail.Opacity = 1;
+                StopEntranceMotion(NativeInspectorDetail);
             }
             NativeInspectorDetail.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
 
@@ -2572,8 +2589,7 @@ namespace MarkdownStudio.Uwp
             if (!visible)
             {
                 NativeInspectorScrim.Visibility = Visibility.Collapsed;
-                NativeInspectorSummaryTransform.X = 0;
-                NativeInspectorSummary.Opacity = 1;
+                StopEntranceMotion(NativeInspectorSummary);
                 return;
             }
 
@@ -2587,8 +2603,7 @@ namespace MarkdownStudio.Uwp
             }
             else if (!narrow)
             {
-                NativeInspectorSummaryTransform.X = 0;
-                NativeInspectorSummary.Opacity = 1;
+                StopEntranceMotion(NativeInspectorSummary);
             }
             if (description == inspectorSummaryModel) return;
 
@@ -5228,7 +5243,8 @@ namespace MarkdownStudio.Uwp
             StatusText.Text = App.GetNativeString("StartupLoading");
             StatusProgress.Visibility = Visibility.Visible;
             StatusOverlay.Visibility = Visibility.Visible;
-            if (startupAnimationsEnabled) StartupPulse.Begin();
+            StartupPulse.Stop();
+            if (ShouldAnimateMotion()) StartupPulse.Begin();
         }
 
         private async Task LoadStartupMarkAsync()
@@ -5255,7 +5271,8 @@ namespace MarkdownStudio.Uwp
         {
             if (StatusProgress.Visibility != Visibility.Visible) return;
 
-            if (startupAnimationsEnabled) StartupFade.Begin();
+            StartupPulse.Stop();
+            if (ShouldAnimateMotion()) StartupFade.Begin();
             else StatusOverlay.Visibility = Visibility.Collapsed;
         }
 
