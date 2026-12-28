@@ -28,19 +28,22 @@
         <Border x:Name="NativeShell" Visibility="Collapsed"
                 Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
                 BorderBrush="{ThemeResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,0,0,1" Padding="6,0" SizeChanged="OnNativeShellSizeChanged" KeyDown="OnNativeShellKeyDown">
+                BorderThickness="0,0,0,1" Padding="0,0,6,0" SizeChanged="OnNativeShellSizeChanged" KeyDown="OnNativeShellKeyDown">
             <Grid x:Name="NativeShellGrid" MinHeight="36">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel x:Name="NativeMenus" Orientation="Horizontal" VerticalAlignment="Center" />
-                <Button x:Name="CompactMenuButton" Visibility="Collapsed" VerticalAlignment="Center"
-                        Style="{StaticResource TypelleGhostButtonStyle}" BorderThickness="0,0,0,2" Padding="9,5,9,3"
-                        Click="OnCompactMenuClick">
-                    <FontIcon Glyph="&#xE712;" FontSize="15" />
-                </Button>
+                <StackPanel Orientation="Horizontal">
+                    <Grid x:Name="NavigationToggleSlot" Width="48" Visibility="Collapsed" />
+                    <StackPanel x:Name="NativeMenus" Orientation="Horizontal" VerticalAlignment="Center" />
+                    <Button x:Name="CompactMenuButton" Visibility="Collapsed" VerticalAlignment="Center"
+                            Style="{StaticResource TypelleGhostButtonStyle}" BorderThickness="0,0,0,2" Padding="9,5,9,3"
+                            Click="OnCompactMenuClick">
+                        <FontIcon Glyph="&#xE712;" FontSize="15" />
+                    </Button>
+                </StackPanel>
                 <Grid x:Name="NativeTitleContainer" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -60,67 +63,75 @@
         </Border>
         <SplitView x:Name="NavigationSplitView" Grid.Row="1" DisplayMode="CompactInline"
                    CompactPaneLength="0" OpenPaneLength="288" PanePlacement="Left"
-                   PaneClosed="OnNavigationPaneClosed" SizeChanged="OnNavigationSizeChanged">
+                   PaneClosed="OnNavigationPaneClosed">
             <SplitView.Pane>
                 <Grid x:Name="NavigationPane" Visibility="Collapsed" BorderThickness="0,0,1,0"
                       KeyDown="OnNativeShellKeyDown">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <StackPanel x:Name="NavigationActions" />
-                    <Border x:Name="NativeOutlineSidebar" Grid.Row="1" Visibility="Collapsed"
-                            BorderThickness="0,1,0,0"
-                            AutomationProperties.AutomationId="NativeOutlineSidebar"
-                            KeyDown="OnNativeOutlineKeyDown" RightTapped="OnNativeOutlineSidebarRightTapped">
-                        <Grid>
+                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto" SizeChanged="OnNavigationViewportChanged">
+                        <Grid x:Name="NavigationBody">
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <Border x:Name="NativeOutlineHeaderBorder" BorderThickness="0,0,0,1" Padding="12,0,12,0">
-                                <Grid x:Name="NativeOutlineHeaderGrid" Height="36">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch">
-                                        <ToggleButton x:Name="NativeOutlineTab" Tag="outline" Height="36" Margin="0,0,16,0" Click="OnNativeOutlineTabClick"
-                                                      Style="{StaticResource TypelleTabToggleButtonStyle}" />
-                                        <ToggleButton x:Name="NativeBlocksTab" Tag="blocks" Height="36" Click="OnNativeOutlineTabClick"
-                                                      Style="{StaticResource TypelleTabToggleButtonStyle}" />
+                            <StackPanel x:Name="NavigationActions" />
+                            <Border x:Name="NativeOutlineSidebar" Grid.Row="1" Visibility="Collapsed"
+                                    BorderThickness="0,1,0,0"
+                                    AutomationProperties.AutomationId="NativeOutlineSidebar"
+                                    KeyDown="OnNativeOutlineKeyDown" RightTapped="OnNativeOutlineSidebarRightTapped">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Border x:Name="NativeOutlineHeaderBorder" BorderThickness="0,0,0,1" Padding="12,0,12,0">
+                                        <Grid x:Name="NativeOutlineHeaderGrid" Height="36">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Stretch">
+                                                <ToggleButton x:Name="NativeOutlineTab" Tag="outline" Height="36" Margin="0,0,16,0" Click="OnNativeOutlineTabClick"
+                                                              Style="{StaticResource TypelleTabToggleButtonStyle}" />
+                                                <ToggleButton x:Name="NativeBlocksTab" Tag="blocks" Height="36" Click="OnNativeOutlineTabClick"
+                                                              Style="{StaticResource TypelleTabToggleButtonStyle}" />
+                                            </StackPanel>
+                                            <Button x:Name="NativeOutlineClose" Grid.Column="1" Style="{StaticResource TypelleGhostButtonStyle}"
+                                                    MinWidth="28" MinHeight="28" Padding="5" VerticalAlignment="Center" Visibility="Collapsed"
+                                                    Click="OnNativeOutlineCloseClick" AutomationProperties.AutomationId="NativeOutlineClose">
+                                                <FontIcon Glyph="&#xE711;" FontSize="11" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="NativeOutlineFilterBorder" Grid.Row="1" BorderThickness="0,0,0,1" Padding="10,6" Visibility="Collapsed">
+                                        <AutoSuggestBox x:Name="NativeOutlineFilter"
+                                                        QueryIcon="Find"
+                                                        TextBoxStyle="{StaticResource TypelleAutoSuggestBoxTextBoxStyle}"
+                                                        TextChanged="OnNativeOutlineFilterChanged"
+                                                        AutomationProperties.AutomationId="NativeOutlineFilter" />
+                                    </Border>
+                                    <ListView x:Name="NativeOutlineRows" Grid.Row="2" Padding="0,4,0,8" IsItemClickEnabled="True"
+                                              SelectionMode="None" ItemContainerStyle="{StaticResource TypelleCompactListItemStyle}"
+                                              ItemClick="OnNativeOutlineItemClick" />
+                                    <StackPanel x:Name="NativeOutlineEmptyState" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                Margin="20,24" IsHitTestVisible="False" Visibility="Collapsed">
+                                        <FontIcon x:Name="NativeOutlineEmptyIcon" Glyph="&#xE8FD;" FontSize="28" Opacity="0.45"
+                                                  HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                        <TextBlock x:Name="NativeOutlineEmpty" FontSize="12.5" TextAlignment="Center"
+                                                   TextWrapping="Wrap" MaxWidth="200" />
                                     </StackPanel>
-                                    <Button x:Name="NativeOutlineClose" Grid.Column="1" Style="{StaticResource TypelleGhostButtonStyle}"
-                                            MinWidth="28" MinHeight="28" Padding="5" VerticalAlignment="Center" Visibility="Collapsed"
-                                            Click="OnNativeOutlineCloseClick" AutomationProperties.AutomationId="NativeOutlineClose">
-                                        <FontIcon Glyph="&#xE711;" FontSize="11" />
-                                    </Button>
                                 </Grid>
                             </Border>
-                            <Border x:Name="NativeOutlineFilterBorder" Grid.Row="1" BorderThickness="0,0,0,1" Padding="10,6" Visibility="Collapsed">
-                                <AutoSuggestBox x:Name="NativeOutlineFilter"
-                                                QueryIcon="Find"
-                                                TextBoxStyle="{StaticResource TypelleAutoSuggestBoxTextBoxStyle}"
-                                                TextChanged="OnNativeOutlineFilterChanged"
-                                                AutomationProperties.AutomationId="NativeOutlineFilter" />
-                            </Border>
-                            <ListView x:Name="NativeOutlineRows" Grid.Row="2" Padding="0,4,0,8" IsItemClickEnabled="True"
-                                      SelectionMode="None" ItemContainerStyle="{StaticResource TypelleCompactListItemStyle}"
-                                      ItemClick="OnNativeOutlineItemClick" />
-                            <StackPanel x:Name="NativeOutlineEmptyState" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                        Margin="20,24" IsHitTestVisible="False" Visibility="Collapsed">
-                                <FontIcon x:Name="NativeOutlineEmptyIcon" Glyph="&#xE8FD;" FontSize="28" Opacity="0.45"
-                                          HorizontalAlignment="Center" Margin="0,0,0,10" />
-                                <TextBlock x:Name="NativeOutlineEmpty" FontSize="12.5" TextAlignment="Center"
-                                           TextWrapping="Wrap" MaxWidth="200" />
-                            </StackPanel>
+                            <Border x:Name="NativeOutlineScrim" Grid.Row="1" Visibility="Collapsed"
+                                    Background="#59000000" IsHitTestVisible="False" />
                         </Grid>
-                    </Border>
-                    <Border x:Name="NativeOutlineScrim" Grid.Row="1" Visibility="Collapsed"
-                            Background="#59000000" IsHitTestVisible="False" />
-                    <StackPanel x:Name="NavigationFooter" Grid.Row="2" />
+                    </ScrollViewer>
+                    <StackPanel x:Name="NavigationFooter" Grid.Row="1" />
                 </Grid>
             </SplitView.Pane>
             <Grid>

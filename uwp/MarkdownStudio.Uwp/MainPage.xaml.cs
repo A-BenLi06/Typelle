@@ -456,7 +456,7 @@ namespace MarkdownStudio.Uwp
         private void ApplyAdaptiveShellDensity()
         {
             var touch = UseTouchDensity;
-            NativeShellGrid.MinHeight = touch ? 42 : 36;
+            NativeShellGrid.MinHeight = touch ? 48 : 44;
             CompactMenuButton.MinWidth = touch ? 38 : 0;
             CompactMenuButton.MinHeight = touch ? 36 : 0;
             CompactMenuButton.Padding = touch ? new Thickness(10, 8, 10, 8) : new Thickness(9, 5, 9, 5);
@@ -468,7 +468,7 @@ namespace MarkdownStudio.Uwp
             }
 
             NativeStatusBarGrid.MinHeight = touch ? 38 : 30;
-            UpdateNavigationLayout();
+            foreach (var button in navigationButtons.Values) button.Height = touch ? 48 : 44;
             foreach (var modeButton in nativeModeButtons.Values)
             {
                 modeButton.Height = touch ? 28 : 22;
@@ -1172,6 +1172,7 @@ namespace MarkdownStudio.Uwp
             NativeStatusBar.Visibility = Visibility.Collapsed;
             NativeMenus.Children.Clear();
             NativeQuickActions.Children.Clear();
+            NavigationToggleSlot.Children.Clear();
             NavigationActions.Children.Clear();
             NavigationFooter.Children.Clear();
             NativeModeSwitch.Children.Clear();
@@ -1834,8 +1835,17 @@ namespace MarkdownStudio.Uwp
             var visible = GetBoolean(model, "visible");
             NativeOutlineSidebar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             nativeOutlineNarrow = GetBoolean(model, "narrow");
+            NavigationSplitView.DisplayMode = nativeOutlineNarrow
+                ? SplitViewDisplayMode.CompactOverlay : SplitViewDisplayMode.CompactInline;
+            NavigationSplitView.OpenPaneLength = Math.Max(48, Math.Min(288, ActualWidth - 48));
             NavigationSplitView.IsPaneOpen = visible;
-            UpdateNavigationLayout();
+            // Keep the action column vertical and the footer pinned even in short windows.
+            NavigationBody.MinHeight = visible ? 320 : 0;
+            foreach (var action in navigationButtons)
+            {
+                var label = ((Grid)action.Value.Content).Children[1];
+                label.Visibility = visible && action.Key != "panel:outline" ? Visibility.Visible : Visibility.Collapsed;
+            }
             if (!visible)
             {
                 NativeOutlineScrim.Visibility = Visibility.Collapsed;
@@ -2222,26 +2232,9 @@ namespace MarkdownStudio.Uwp
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
         }
 
-        private void OnNavigationSizeChanged(object sender, SizeChangedEventArgs args)
+        private void OnNavigationViewportChanged(object sender, SizeChangedEventArgs args)
         {
-            UpdateNavigationLayout();
-        }
-
-        private void UpdateNavigationLayout()
-        {
-            var height = NavigationSplitView.ActualHeight;
-            var expanded = NavigationSplitView.IsPaneOpen;
-            var shortPane = expanded && height > 0 && height < 440;
-            NavigationSplitView.OpenPaneLength = Math.Max(48, Math.Min(288, ActualWidth - 48));
-            NavigationActions.Orientation = shortPane ? Orientation.Horizontal : Orientation.Vertical;
-            foreach (var button in navigationButtons.Values)
-            {
-                var iconOnly = shortPane && button.Parent == NavigationActions;
-                button.Width = iconOnly ? 48 : double.NaN;
-                button.Height = UseTouchDensity ? 48 : 44;
-                if (!expanded && height > 0) button.Height = Math.Min(button.Height, height / navigationButtons.Count);
-                ((Grid)button.Content).Children[1].Visibility = expanded && !iconOnly ? Visibility.Visible : Visibility.Collapsed;
-            }
+            NavigationBody.Height = args.NewSize.Height;
         }
 
         private async void OnNavigationPaneClosed(SplitView sender, object args)
@@ -2900,10 +2893,9 @@ namespace MarkdownStudio.Uwp
             }
             statusBarModelVisible = GetBoolean(status, "visible");
             var showNavigation = GetBoolean(status, "navigationVisible");
+            NavigationToggleSlot.Visibility = showNavigation ? Visibility.Visible : Visibility.Collapsed;
             NavigationPane.Visibility = showNavigation ? Visibility.Visible : Visibility.Collapsed;
             NavigationSplitView.CompactPaneLength = showNavigation ? 48 : 0;
-            NavigationSplitView.DisplayMode = GetBoolean(status, "navigationOverlay")
-                ? SplitViewDisplayMode.CompactOverlay : SplitViewDisplayMode.CompactInline;
             var statusActions = status.GetNamedArray("navigation", new JsonArray());
             var statusModes = status.GetNamedArray("modes", new JsonArray());
             if (navigationButtons.Count == 0 && statusActions.Count > 0)
@@ -2930,8 +2922,16 @@ namespace MarkdownStudio.Uwp
                     button.Content = row;
                     AutomationProperties.SetAutomationId(button, "NativeNavigation-" + id);
                     button.Click += OnNativeCommandClick;
-                    var stack = id == "command:settings" ? NavigationFooter : NavigationActions;
-                    stack.Children.Add(button);
+                    if (id == "panel:outline")
+                    {
+                        label.Visibility = Visibility.Collapsed;
+                        NavigationToggleSlot.Children.Add(button);
+                    }
+                    else
+                    {
+                        var stack = id == "command:settings" ? NavigationFooter : NavigationActions;
+                        stack.Children.Add(button);
+                    }
                     navigationButtons.Add(id, button);
                 }
             }
@@ -4117,11 +4117,12 @@ namespace MarkdownStudio.Uwp
                 menuWidth += button.DesiredSize.Width;
             }
             NativeQuickActions.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
-            var compact = menuWidth + NativeQuickActions.DesiredSize.Width + 160 > NativeShell.ActualWidth;
+            var toggleWidth = NavigationToggleSlot.Visibility == Visibility.Visible ? NavigationToggleSlot.Width : 0;
+            var compact = toggleWidth + menuWidth + NativeQuickActions.DesiredSize.Width + 160 > NativeShell.ActualWidth;
             var ultraCompact = compact && NativeShell.ActualWidth <= 420;
             NativeMenus.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
             CompactMenuButton.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-            NativeShell.Padding = ultraCompact ? new Thickness(4, 0, 4, 0) : new Thickness(6, 0, 6, 0);
+            NativeShell.Padding = new Thickness(0, 0, ultraCompact ? 4 : 6, 0);
             NativeTitleContainer.Margin = ultraCompact ? new Thickness(4, 0, 4, 0) : new Thickness(8, 0, 8, 0);
             NativeTitleContainer.HorizontalAlignment = compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
             NativeDocumentTitle.MinWidth = ultraCompact ? 48 : 72;

@@ -11,7 +11,7 @@ The application chrome uses UWP XAML controls across the header, status bar (`Na
 | Surface | Current owner | Assessment |
 | --- | --- | --- |
 | Application menus, title editing, dirty badge, dynamic Sun/Moon theme icon, header actions | UWP XAML | Native XAML in Row 0 with translated labels, user shortcut hints, unified theme palette, and focus/modal isolation |
-| Navigation | UWP XAML (`NavigationSplitView`) | The hamburger expands the icon rail to show Open, Recent files, Find, the outline or blocks list, and Preferences. Focus mode hides the rail. |
+| Navigation | UWP XAML (`NavigationSplitView`) | The fixed upper-left pane toggle precedes File or the compact menu. Open, Recent files and Find align under the toggle. Preferences stays in the pane footer. |
 | Status bar (`NativeStatusBar`) | UWP XAML | The mode switcher, reading statistics, cursor location and save state remain below the editor. |
 | Confirmation and input dialogs | UWP XAML (`ContentDialog`) | Serialized through `SemaphoreSlim(1, 1)` with SDK 10586 1/2/3-button support, localized titles, selection/modal focus restoration, pending-dialog lock, and automatic fallback to `#dialogModal` |
 | Context menus (Write, Source, and Read modes) | UWP XAML (`MenuFlyout`) | Native `MenuFlyout` + `MenuFlyoutSubItem` (`Table`, `Turn into`), custom shortcuts, UWP clipboard Cut/Copy/Paste via host bridge, bilingual labels, and zoom-invariant keyboard-navigable web `.context-menu` fallback |
@@ -44,7 +44,7 @@ Preferences uses a versioned bridge descriptor derived from the same controls, l
 
 The shortcut editor projects the same command groups, labels and effective bindings as the browser dialog. The WebView adapter applies changes, handles conflicts and persists the binding map. XAML owns search, key capture, the clear and reset controls, and the Back action. Back cancels active capture before closing the pane. Closing a pane opened from Preferences returns to its existing category, search and action. Opening directly from the editor preserves its selection while the document and mode match.
 
-The left SplitView uses CompactInline on wide windows and CompactOverlay on narrow windows. It measures the outer window at the current zoom so that docking never changes the breakpoint. Short panes put the top actions in a horizontal row to leave room for navigation. The editor sends parsed headings and blocks directly to the native list. Browser hosts retain the HTML sidebar.
+The left SplitView uses CompactInline on wide windows and CompactOverlay on narrow windows. The outer window width at the current zoom determines docking. In short windows the vertical command list and outline scroll together between the fixed pane toggle and Preferences. Focus mode hides both the toggle and the rail. The editor sends parsed headings and blocks directly to the native list. Browser hosts retain the HTML sidebar.
 
 The native inspector keeps the WebView's original right sidebar layout slot and uses the live document and recent-file models. Open, remove and clear continue through the existing recent-file and document-open transactions. The Search and References buttons reveal the native detail controls in the right sidebar, with a Recent button to return. About uses the existing version copy and support-report actions. The product info pane also renders bundled license texts and the offline guide, with browser fallbacks when the host declines the pane.
 

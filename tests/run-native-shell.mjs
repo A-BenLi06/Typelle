@@ -1232,7 +1232,8 @@ async function verifyNativeInformation({ send, evaluate, model, command, baseUrl
   assert.equal(await command('panel:outline'), 'true');
   const phoneOutline = (await model()).outlineSidebar;
   assert.equal(phoneOutline.narrow, true);
-  assert.equal((await model()).status.navigationOverlay, true);
+  assert.deepEqual((await model()).status.navigation.map(item => item.id), navigation.map(item => item.id),
+    'The pane toggle and footer keep their positions on narrow windows');
   assert.ok(phoneOutline.closeLabel && phoneOutline.closeLabel.length > 0);
   await evaluate('document.activeElement && document.activeElement.blur && document.activeElement.blur()');
   assert.equal(await evaluate('MarkdownStudioUwp.navigateNativeOutline("4", "false")'), 'true');
@@ -1251,7 +1252,6 @@ async function verifyNativeInformation({ send, evaluate, model, command, baseUrl
     narrow: false,
   }, 'Continuum dock transition immediately switches back to desktop viewport mode');
   assert.equal((await model()).outlineSidebar.narrow, false, 'Continuum restores the docked desktop outline');
-  assert.equal((await model()).status.navigationOverlay, false);
   assert.equal(await evaluate('MarkdownStudioUwp.closeNativeOutline()'), 'true');
   await evaluate('MarkdownStudioUwp.setHostInteractionMode("mouse", "false", "false")');
 

@@ -15603,7 +15603,6 @@
       status: {
         visible: Boolean(state.settings && state.settings.showStatus && !state.focus),
         navigationVisible: nativeShell.workspaceEnabled && !state.focus,
-        navigationOverlay: document.documentElement.getAttribute("data-narrow") === "true",
         navigation: [{ panel: "outline" }, { command: "openDocument" }, { command: "recentFiles" },
           { command: "find" }, { command: "settings" }].map(function (entry) {
           var action = describeMenuEntry(entry);
