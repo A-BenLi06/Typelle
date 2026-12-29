@@ -1264,3 +1264,8 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - local: 2026-12-28 22:31:18 +0800
 - done: Coalesced WebView layout and gutter work per frame. Propagated the Windows motion preference and stopped custom entrance storyboards on close or docking. Used compact command palette spacing in short windows. Reproduced automatic SplitView dismissal during resizing and traced a second close after layout. Guarded automatic dismissals while preserving explicit user actions and preference category selection. The isolated x64 Debug host passed repeated overlay and dock transitions, quick palette reopen and search layout checks. The UI layout, native shell, smoke, document windows and gesture tests passed. See docs/motion-layout-0.2.65.md for scope and limitations. Unregistered the disposable app and removed its files. Ignored artifacts contain screenshots and an empty hidden package metadata folder.
 
+### WT-187 · 2026-12-29T05:02:35Z · Use the native Windows ProgressRing for Typelle 0.2.66 startup
+- agent: Codex
+- local: 2026-12-29 13:02:35 +0800
+- done: Replaced three pulsing rectangles and their repeating storyboard with a 40 DIP UWP ProgressRing. Use the system accent, localized loading text and existing motion preference. Stop the ring on successful dismissal, failure and navigation away. Passed x64 Debug unsigned packaging, release and asset validation and diff checks. UI Automation confirmed the ProgressRing and localized accessible name in an isolated package, then verified disappearance after startup. Repeated with a missing editor bridge in the disposable test copy and confirmed the error replaced the ring. Removed the test registration and files, leaving an empty hidden metadata directory.
+

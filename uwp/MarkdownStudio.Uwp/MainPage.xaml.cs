@@ -299,6 +299,7 @@ namespace MarkdownStudio.Uwp
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
+            StatusProgress.IsActive = false;
             if (systemNavigation != null)
             {
                 systemNavigation.BackRequested -= OnSystemBackRequested;
@@ -1072,7 +1073,7 @@ namespace MarkdownStudio.Uwp
             StatusOverlay.Background = new SolidColorBrush(background);
             StatusBrand.Foreground = StatusTitle.Foreground = new SolidColorBrush(ink);
             StatusText.Foreground = StatusDetails.Foreground = new SolidColorBrush(muted);
-            StatusPulseFirst.Fill = new SolidColorBrush(accent);
+            StatusProgress.Foreground = new SolidColorBrush(accent);
             if (dark || highContrast)
             {
                 StatusMarkPlate.Background = new SolidColorBrush(ColorFromRgb(0xf2, 0xf2, 0xf2));
@@ -5243,8 +5244,7 @@ namespace MarkdownStudio.Uwp
             StatusText.Text = App.GetNativeString("StartupLoading");
             StatusProgress.Visibility = Visibility.Visible;
             StatusOverlay.Visibility = Visibility.Visible;
-            StartupPulse.Stop();
-            if (ShouldAnimateMotion()) StartupPulse.Begin();
+            StatusProgress.IsActive = ShouldAnimateMotion();
         }
 
         private async Task LoadStartupMarkAsync()
@@ -5271,15 +5271,20 @@ namespace MarkdownStudio.Uwp
         {
             if (StatusProgress.Visibility != Visibility.Visible) return;
 
-            StartupPulse.Stop();
             if (ShouldAnimateMotion()) StartupFade.Begin();
-            else StatusOverlay.Visibility = Visibility.Collapsed;
+            else HideLoadingStatus();
         }
 
         private void OnStartupFadeCompleted(object sender, object e)
         {
+            HideLoadingStatus();
+        }
+
+        private void HideLoadingStatus()
+        {
+            StatusProgress.IsActive = false;
+            StatusProgress.Visibility = Visibility.Collapsed;
             StatusOverlay.Visibility = Visibility.Collapsed;
-            StartupPulse.Stop();
             StartupFade.Stop();
         }
 
@@ -5295,7 +5300,7 @@ namespace MarkdownStudio.Uwp
         internal void ShowStatus(string message)
         {
             StartupFade.Stop();
-            StartupPulse.Stop();
+            StatusProgress.IsActive = false;
             StatusProgress.Visibility = Visibility.Collapsed;
             StatusTitle.Visibility = Visibility.Collapsed;
             StatusDetails.Visibility = Visibility.Collapsed;

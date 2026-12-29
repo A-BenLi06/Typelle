@@ -5,14 +5,6 @@
     xmlns:local="using:MarkdownStudio.Uwp"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
     <Page.Resources>
-        <Storyboard x:Name="StartupPulse" RepeatBehavior="Forever">
-            <DoubleAnimation Storyboard.TargetName="StatusPulseFirst" Storyboard.TargetProperty="Opacity"
-                             From="0.4" To="1" Duration="0:0:0.45" AutoReverse="True" />
-            <DoubleAnimation Storyboard.TargetName="StatusPulseSecond" Storyboard.TargetProperty="Opacity"
-                             From="0.4" To="1" Duration="0:0:0.45" BeginTime="0:0:0.15" AutoReverse="True" />
-            <DoubleAnimation Storyboard.TargetName="StatusPulseThird" Storyboard.TargetProperty="Opacity"
-                             From="0.4" To="1" Duration="0:0:0.45" BeginTime="0:0:0.30" AutoReverse="True" />
-        </Storyboard>
         <Storyboard x:Name="StartupFade" Completed="OnStartupFadeCompleted">
             <DoubleAnimation Storyboard.TargetName="StatusOverlay" Storyboard.TargetProperty="Opacity"
                              From="1" To="0" Duration="0:0:0.16" />
@@ -405,14 +397,9 @@
                            TextAlignment="Center" />
                 <TextBlock x:Name="StatusDetails" Margin="0,12,0,0" Visibility="Collapsed"
                            FontSize="12" TextWrapping="Wrap" TextAlignment="Center" IsTextSelectionEnabled="True" />
-                <StackPanel x:Name="StatusProgress" Orientation="Horizontal" HorizontalAlignment="Center"
-                            Margin="0,16,0,0" AutomationProperties.AccessibilityView="Raw">
-                    <Rectangle x:Name="StatusPulseFirst" Width="6" Height="6" Opacity="0.4" />
-                    <Rectangle x:Name="StatusPulseSecond" Width="6" Height="6" Opacity="0.4" Margin="6,0"
-                               Fill="{Binding Fill, ElementName=StatusPulseFirst}" />
-                    <Rectangle x:Name="StatusPulseThird" Width="6" Height="6" Opacity="0.4"
-                               Fill="{Binding Fill, ElementName=StatusPulseFirst}" />
-                </StackPanel>
+                <ProgressRing x:Name="StatusProgress" Width="40" Height="40" IsActive="False"
+                              HorizontalAlignment="Center" Margin="0,16,0,0"
+                              AutomationProperties.LabeledBy="{Binding ElementName=StatusText}" />
             </StackPanel>
         </Border>
     </Grid>
