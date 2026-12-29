@@ -1277,3 +1277,8 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - 坑: ARM64 requires build 16299 in the installed toolchain. Preserved 14393. WACK requires elevation. The configured channel is preview and only a matching test certificate was available. No test signing was used.
 - next: Authenticate to Partner Center and verify the reserved product identity before any upload. Obtain production signing and complete certification and upgrade checks before publication.
 
+### WT-189 · 2026-12-29T11:36:55Z · Isolate Partner Center packaging from the Typelle sideload family
+- agent: Codex
+- local: 2026-12-29 19:36:55 +0800
+- done: Added tools/build-store.py to stage committed sources in a temporary directory, apply a separate identity, regenerate metadata, build unsigned StoreUpload packages and verify the final bundle and symbols. Preserved the default identity, version 0.2.66 and Windows build 14393. Tested metadata generation in a temporary fixture, rejection of the sideload identity and archive checks on the existing x86, x64 and ARM candidate. No Store build or upload with a reserved identity yet. The Partner Center availability check rejected Typelle. Typelle Markdown was available at the time of checking. No name was reserved.
+
