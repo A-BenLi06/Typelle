@@ -1282,3 +1282,10 @@ Browser plugin not available, so rendered checks reused the repository Chromium/
 - local: 2026-12-29 19:36:55 +0800
 - done: Added tools/build-store.py to stage committed sources in a temporary directory, apply a separate identity, regenerate metadata, build unsigned StoreUpload packages and verify the final bundle and symbols. Preserved the default identity, version 0.2.66 and Windows build 14393. Tested metadata generation in a temporary fixture, rejection of the sideload identity and archive checks on the existing x86, x64 and ARM candidate. No Store build or upload with a reserved identity yet. The Partner Center availability check rejected Typelle. Typelle Markdown was available at the time of checking. No name was reserved.
 
+### WT-190 · 2026-12-29T12:58:10Z · Reserve Typelle Markdown and upload the first Store package
+- agent: Codex
+- local: 2026-12-29 20:58:10 +0800
+- commits: 6eb1839
+- done: Reserved standalone Store ID 9N7872VRNNPR and recorded its identity in uwp/store-identity.json. Build with python tools/build-store.py uwp/store-identity.json. The separate GitHub identity remains unchanged. Verified the three application manifests, embedded metadata and symbol archives for x86, x64 and ARM, version 0.2.66.0 and minimum 10.0.14393.0. SHA256 e5eb309e7aa555f408f53d0b359fffec26ed574b161d99b590eec3d8aec0e9a2. Launched isolated x64 native Release, captured English and Simplified Chinese screenshots and removed the temporary registration. Partner Center marked pricing, packages and both listings complete. Confirmed zero retail price, 240 markets, public audience, discoverability, immediate release after certification and no end date. Selected Desktop and Windows 10 Mobile. Submission 1 remains in draft. No public release or signed upgrade test.
+- next: Complete privacy policy and publisher acceptance of IARC terms before requesting certification. Check the direct link and independent exact-name search after publication.
+
